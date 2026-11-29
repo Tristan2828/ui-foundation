@@ -1,10 +1,10 @@
-// The four palettes (design-language.md "Palettes"): an app's own dark
-// look, one of those the shared style guide chose. FoundationProviders'
+// The four dark palettes (design-language.md "Palettes"): an app's own
+// look, graphite greys with one main colour each. FoundationProviders'
 // `palette` names the app's default; with `palettePicker` the app shell's
 // look menu or a settings page (PaletteSetting) offers all four and the
 // choice is remembered on this device (localStorage, this store). A new device starts on the default. The
 // palette rides on <html> as data-palette, so popups portaled to <body>
-// wear it too, and styles/theme.css's `.dark[data-palette]` blocks do the
+// wear it too, and styles/theme.css's `.dark[data-palette^="graphite-"]` blocks do the
 // rest (components/app/palette-provider.tsx, hooks/use-palette.ts).
 //
 // The light palettes (LIGHT_PALETTES, so far one: Palm LCD) are opt-in: an
@@ -14,20 +14,30 @@
 
 import { browserStorage, createDeviceChoiceStore, otherTabsSubscriber, type DeviceChoiceStore, type StorageLike } from '@/lib/device-choice'
 
-export const PALETTES = ['indigo-cyan', 'indigo-rose', 'graphite-periwinkle', 'violet'] as const
+export const PALETTES = ['graphite-periwinkle', 'graphite-amber', 'graphite-sky', 'graphite-green'] as const
 
 export type PaletteName = (typeof PALETTES)[number]
 
-/** Each palette's name as a person reads it, in the guide's ranked order. */
+/** Each palette's name as a person reads it, in the picker's order. */
 export const PALETTE_LABELS: Record<PaletteName, string> = {
-  'indigo-cyan': 'Indigo and Cyan',
-  'indigo-rose': 'Indigo and Rose',
   'graphite-periwinkle': 'Graphite and Periwinkle',
-  violet: 'Violet',
+  'graphite-amber': 'Graphite and Amber',
+  'graphite-sky': 'Graphite and Sky',
+  'graphite-green': 'Graphite and Green',
 }
 
 /** Where a device's chosen palette is kept. */
 export const PALETTE_STORAGE_KEY = 'ui-foundation:palette'
+
+/** The parts of a dark palette every one shares (its greys) and the parts that are its main colour. */
+const GREY_PARTS = ['background', 'panel', 'raised', 'border', 'strong-border', 'text', 'dim'] as const
+type MainPart = 'accent' | 'accent-light' | 'accent-deep' | 'on-accent' | 'second'
+export type PalettePart = (typeof GREY_PARTS)[number] | MainPart
+
+/** The theme.css primitive holding one part of a dark palette, for a swatch that shows it whichever palette is on screen. */
+export function paletteColour(name: PaletteName, part: PalettePart): string {
+  return (GREY_PARTS as readonly string[]).includes(part) ? `var(--palette-graphite-${part})` : `var(--palette-${name}-${part})`
+}
 
 export function isPaletteName(value: unknown): value is PaletteName {
   return typeof value === 'string' && (PALETTES as readonly string[]).includes(value)

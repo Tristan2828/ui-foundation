@@ -7,6 +7,44 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 5.0.0 — Four graphite palettes
+
+npm package and `ui-foundation-backend` 5.0.0. **Breaking:** the dark
+palettes are now four graphite ones. Indigo and Cyan, Indigo and Rose,
+and Violet are gone. Upgrade steps: [`docs/consuming.md`](docs/consuming.md)
+"Moving a 4.x app to 5.0".
+
+- **The four dark palettes** are Graphite and Periwinkle
+  (`graphite-periwinkle`, unchanged), Graphite and Amber
+  (`graphite-amber`), Graphite and Sky (`graphite-sky`) and Graphite and
+  Green (`graphite-green`), in that order in the picker and on
+  `PaletteSetting`'s tiles. They share Graphite's greys. Each new main
+  colour has Periwinkle's lightness and strength at its own hue, and
+  passes the same bars: accent 4.43 or more on cards, the text on it 5.4
+  or more, links 9.2 or more on cards, the second colour 5.07 or more.
+- **Removed:** `indigo-cyan`, `indigo-rose` and `violet` from `PALETTES`,
+  `PaletteName`, `PALETTE_LABELS` and `pwa({ palette })`. A device that
+  saved one of them starts on the app's default palette.
+- **theme.css:** the greys are one set, `--palette-graphite-*`. Each
+  palette's main colour is five primitives, `--palette-<name>-accent`,
+  `-accent-light`, `-accent-deep`, `-on-accent` and `-second`. One block,
+  `.dark[data-palette^="graphite-"]`, maps them onto the tokens. The
+  `--palette-indigo-cyan-*`, `--palette-indigo-rose-*`, `--palette-violet-*`
+  primitives are gone, and so are Graphite and Periwinkle's own greys
+  (`--palette-graphite-periwinkle-background` and the other six): they are
+  `--palette-graphite-*` now.
+- **`paletteColour(name, part)`** (in `src/lib/palettes.ts`) names the
+  primitive for one part of a palette. The header's swatches and the
+  settings tiles read it. It isn't exported.
+- **Tests:** the same number of runs per palette as before (four dark,
+  plus Palm LCD).
+
+### How an app adopts it
+
+Follow [`docs/consuming.md`](docs/consuming.md) "Moving a 4.x app to 5.0".
+An app on `graphite-periwinkle` or `palm-lcd`, or with no palette, changes
+nothing except the two pins.
+
 ## 4.157.0 — NotesOutline lists the editor's own headings
 
 npm package and `ui-foundation-backend` 4.157.0. Beside a long note in

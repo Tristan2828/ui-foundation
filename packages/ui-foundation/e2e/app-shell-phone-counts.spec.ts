@@ -9,7 +9,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 // ("News, 7 new"). Every bar item and tile a 44px target, and axe in both
 // themes and every palette with the bar and a sheet open.
 const HARNESS_URL = 'http://localhost:6180'
-const PALETTES = ['indigo-cyan', 'indigo-rose', 'graphite-periwinkle', 'violet', 'palm-lcd'] as const
+const PALETTES = ['graphite-periwinkle', 'graphite-amber', 'graphite-sky', 'graphite-green', 'palm-lcd'] as const
 
 function story(id: string, look: 'light' | 'dark' | (typeof PALETTES)[number] = 'light') {
   const base = `${HARNESS_URL}/story.html?id=app-appshell--${id}`

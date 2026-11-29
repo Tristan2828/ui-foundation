@@ -498,6 +498,29 @@ whose backend is still copied in:
    any access proxy.
 5. `npm run verify:backend`.
 
+## Moving a 4.x app to 5.0 (four graphite palettes)
+
+5.0 removes three dark palettes. Nothing else changes, and the contract
+and the backend are untouched.
+
+1. **Upgrade and sync:** `npm install @tristan2828/ui-foundation@^5.0.0`,
+   set `ui-foundation-backend==5.0.0` in `backend/pyproject.toml`, then
+   `npx ui-foundation sync`.
+2. **A removed palette.** If the app names `indigo-cyan`, `indigo-rose` or
+   `violet` (in `FoundationProviders`' `palette`, `pwa({ palette })`, or
+   an a11y suite's `palettes`), tsc points at it. Pick one of
+   `graphite-periwinkle`, `graphite-amber`, `graphite-sky` or
+   `graphite-green`. Devices that saved a removed one start on the app's
+   default.
+3. **Raw palette primitives.** If the app's own CSS or code reads
+   `--palette-<name>-*`: the greys are `--palette-graphite-background`,
+   `-panel`, `-raised`, `-border`, `-strong-border`, `-text` and `-dim`.
+   Only a main colour's five (`-accent`, `-accent-light`, `-accent-deep`,
+   `-on-accent`, `-second`) stay under the palette's own name. The
+   semantic tokens (`--primary`, `--card` and the rest) are unchanged.
+   Run `grep -rn "palette-" src` to find any.
+4. `npm run verify`.
+
 ## Moving a 3.x app to 4.0 (sign-in limits and two-step sign-in)
 
 4.0 changes the foundation's part of the contract (`POST /auth/login`), so

@@ -16,7 +16,7 @@
     "verify:backend": "bash backend/scripts/verify.sh"
   },
   "dependencies": {
-    "@tristan2828/ui-foundation": "^4.0.0",
+    "@tristan2828/ui-foundation": "^5.0.0",
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^5.9.2",
     "@tanstack/react-query": "^5.107.1",

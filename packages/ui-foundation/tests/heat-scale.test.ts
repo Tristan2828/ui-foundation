@@ -50,7 +50,8 @@ const palettePanel = (name: string, part: 'panel' | 'raised') => {
   if (!hex) throw new Error(`no ${part} for ${name}`)
   return hexToLinear(hex)
 }
-const PALETTES = ['indigo-cyan', 'indigo-rose', 'graphite-periwinkle', 'violet']
+// Every dark palette is graphite: one set of greys.
+const PALETTES = ['graphite']
 
 const THEMES = {
   light: { shade: '700', selector: ':root', cards: { card: WHITE, muted: grey(0.97) } as Record<string, Rgb> },

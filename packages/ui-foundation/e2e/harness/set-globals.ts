@@ -1,5 +1,5 @@
 // The theme, palette and density a page was opened with
-// (`?theme=dark&palette=violet&density=large`),
+// (`?theme=dark&palette=graphite-green&density=large`),
 // set on <html> before anything renders, as an app sets them for the whole
 // screen so popups portaled to <body> get them too (styles/theme.css
 // "Large"). Mirrors next-themes' attribute="class" without its providers.

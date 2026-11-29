@@ -8,7 +8,7 @@ import { cn } from 'cn'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { usePalette } from '@/hooks/use-palette'
 import { useRows } from '@/hooks/use-rows'
-import { isPaletteName, PALETTE_LABELS, PALETTES, type PaletteName } from '@/lib/palettes'
+import { isPaletteName, PALETTE_LABELS, paletteColour, PALETTES, type PaletteName, type PalettePart } from '@/lib/palettes'
 import { ROWS, ROWS_LABELS } from '@/lib/rows'
 import { ChoiceButtons } from './choice-buttons'
 import { SettingsRow } from './settings-page'
@@ -28,8 +28,8 @@ const TILE = cn(
 // title, a line and a button. Read from the palette primitives, so every
 // tile shows its own whichever palette is on screen.
 function PalettePreview({ name }: { name: PaletteName }) {
-  const colour = (part: string) => `var(--palette-${name}-${part})`
-  const bar = (part: string, className?: string) => (
+  const colour = (part: PalettePart) => paletteColour(name, part)
+  const bar = (part: PalettePart, className?: string) => (
     <span className={cn('h-1.25 rounded-full', className)} style={{ background: colour(part) }} />
   )
   return (

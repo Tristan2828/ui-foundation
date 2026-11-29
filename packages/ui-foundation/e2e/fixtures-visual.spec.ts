@@ -623,7 +623,7 @@ function storyUrlById(id: string, theme: 'light' | 'dark', density?: LargeDensit
 // The palettes (styles/theme.css, design-language.md "Palettes"): each
 // forces its theme, so each runs once, in it: the four on top of the dark
 // theme, Palm LCD on top of the light one.
-const PALETTES = ['indigo-cyan', 'indigo-rose', 'graphite-periwinkle', 'violet', 'palm-lcd'] as const
+const PALETTES = ['graphite-periwinkle', 'graphite-amber', 'graphite-sky', 'graphite-green', 'palm-lcd'] as const
 type Palette = (typeof PALETTES)[number]
 const paletteTheme = (palette: Palette) => (palette === 'palm-lcd' ? 'light' : 'dark')
 
