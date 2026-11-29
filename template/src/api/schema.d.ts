@@ -304,11 +304,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * The signed-in user's devices that get notifications, newest first
+         * @description Never an endpoint or a key: a browser finds its own device by endpointHash. A plain array (a user has at most 20). 404 when the backend has push turned off.
+         */
+        get: operations["listPushDevices"];
         put?: never;
         /**
          * Save this device's push subscription for the signed-in user
-         * @description The browser's PushSubscription.toJSON(). The same endpoint again replaces its keys and owner and answers the same id. The endpoint must be a push service's (422 otherwise): the backend POSTs to it.
+         * @description The browser's PushSubscription.toJSON(). The same endpoint again replaces its keys and owner, keeps its name and when it was first added, and answers the same id. A new device is named from the request's User-Agent. The endpoint must be a push service's (422 otherwise): the backend POSTs to it.
          */
         post: operations["savePushSubscription"];
         delete?: never;
@@ -329,6 +333,30 @@ export interface paths {
         post?: never;
         /** Stop sending to one of the signed-in user's devices */
         delete: operations["deletePushSubscription"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename one of the signed-in user's devices
+         * @description The name is trimmed, then 1 to 60 characters (422 otherwise). 404 for another user's device.
+         */
+        patch: operations["renamePushDevice"];
+        trace?: never;
+    };
+    "/push/subscriptions/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send one test notification to one of the signed-in user's devices
+         * @description To that device only. 404 for another user's device, or for one its push service says is gone (its row is deleted). 429 after 5 a minute per user. 502 when the push service refused it for another reason.
+         */
+        post: operations["sendTestPush"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -558,6 +586,25 @@ export interface components {
         };
         PushSubscriptionCreated: {
             id: number;
+        };
+        PushDevice: {
+            id: number;
+            /** @description What the device is called: from its user agent when first saved ("iPhone, Home Screen app"), or as renamed. null for a device saved before names. */
+            name: string | null;
+            /**
+             * Format: date-time
+             * @description When the device was first added. Subscribing again keeps it.
+             */
+            createdAt: string;
+            /** @description The endpoint's SHA-256, base64url without padding: how a browser finds its own device here without the list holding endpoints. */
+            endpointHash: string;
+        };
+        PushDeviceRename: {
+            name: string;
+        };
+        PushTestRequest: {
+            /** @description The app's own path the notification opens, starting with one /. */
+            url: string;
         };
         ClientErrorReport: {
             /**
@@ -1186,6 +1233,29 @@ export interface operations {
             500: components["responses"]["ServerError"];
         };
     };
+    listPushDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDevice"][];
+                };
+            };
+            401: components["responses"]["UnauthorizedError"];
+            404: components["responses"]["NotFoundError"];
+            500: components["responses"]["ServerError"];
+        };
+    };
     savePushSubscription: {
         parameters: {
             query?: never;
@@ -1235,6 +1305,66 @@ export interface operations {
             401: components["responses"]["UnauthorizedError"];
             404: components["responses"]["NotFoundError"];
             500: components["responses"]["ServerError"];
+        };
+    };
+    renamePushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushDeviceRename"];
+            };
+        };
+        responses: {
+            /** @description Renamed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            401: components["responses"]["UnauthorizedError"];
+            404: components["responses"]["NotFoundError"];
+            422: components["responses"]["ValidationError"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    sendTestPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Taken by the device's push service. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["UnauthorizedError"];
+            404: components["responses"]["NotFoundError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["ServerError"];
+            502: components["responses"]["ServerError"];
         };
     };
     listJobs: {

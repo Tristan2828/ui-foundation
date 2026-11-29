@@ -1,4 +1,4 @@
-"""foundation_backend.push and foundation_backend.routers.push: Web Push (issue #167).
+"""foundation_backend.push and foundation_backend.routers.push: Web Push.
 
 The encryption is checked byte for byte against RFC 8291's worked example
 (Appendix A), and every message is decrypted here as the browser would.
@@ -22,7 +22,7 @@ from httpx import AsyncClient
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from foundation_backend import config, push
+from foundation_backend import config, push, rate_window
 from foundation_backend.models import PushSubscription, User
 from foundation_backend.routers import push as push_router
 
@@ -419,3 +419,240 @@ async def test_send_push_carries_the_action_and_renotify_to_the_device(
     data = json.loads(phone.decrypt(push_service.sent[0]["body"]))
     assert data["renotify"] is True
     assert data["action"] == {"title": "Done", "path": "/api/reminders/3/done", "body": {"occurrence": "2026-11-05T09:00:00+00:00"}}
+
+
+# ------------------------------------------------------- the device list
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_window() -> None:
+    rate_window.reset()
+
+
+IPHONE_SAFARI = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+)
+WINDOWS_CHROME = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+
+@pytest.mark.parametrize(
+    ("user_agent", "name"),
+    [
+        (IPHONE_SAFARI, "iPhone, Safari"),
+        (
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+            "iPhone, Home Screen app",
+        ),
+        (
+            "Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+            "Version/17.6 Mobile/15E148 Safari/604.1",
+            "iPad, Safari",
+        ),
+        (
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/131.0.0.0 Mobile Safari/537.36",
+            "Android, Chrome",
+        ),
+        (
+            "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) "
+            "SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36",
+            "Android, Samsung Internet",
+        ),
+        (WINDOWS_CHROME, "Windows, Chrome"),
+        (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+            "Windows, Edge",
+        ),
+        (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+            "Version/18.1 Safari/605.1.15",
+            "Mac, Safari",
+        ),
+        ("Mozilla/5.0 (Macintosh; Intel Mac OS X 14.7; rv:132.0) Gecko/20100101 Firefox/132.0", "Mac, Firefox"),
+        ("Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0", "Linux, Firefox"),
+        (
+            "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/131.0.0.0 Safari/537.36",
+            "Chromebook, Chrome",
+        ),
+        ("curl/8.4.0", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_a_device_is_named_from_its_user_agent(user_agent: str | None, name: str | None) -> None:
+    assert push.device_name(user_agent) == name
+
+
+def test_a_name_is_at_most_60_characters() -> None:
+    assert len(push.device_name("Windows Chrome/1 " + "x" * 200) or "") <= push.MAX_DEVICE_NAME
+
+
+# The vector the package's tests/use-push-permission.test.ts checks its
+# browser-side hash against: both must give the same string.
+HASH_VECTOR = (FCM, "05WsUk2skTnEadK3gumTP-dXSxF6KLphv0QpFkDOJ84")
+
+
+def test_the_endpoint_hash_is_base64url_sha256_without_padding() -> None:
+    endpoint, expected = HASH_VECTOR
+    assert push.endpoint_hash(endpoint) == expected
+    assert "=" not in expected
+
+
+async def _other_user(session: AsyncSession) -> None:
+    session.add(User(id=2, email="other@example.com", name="Other", password_hash="unused"))
+    await session.commit()
+
+
+async def test_every_new_route_is_404_when_push_is_off(client: AsyncClient) -> None:
+    assert config.PUSH_ENABLED is False
+    assert (await client.get("/api/push/subscriptions")).status_code == 404
+    assert (await client.patch("/api/push/subscriptions/1", json={"name": "Phone"})).status_code == 404
+    assert (await client.post("/api/push/subscriptions/1/test", json={"url": "/"})).status_code == 404
+
+
+async def test_the_list_is_mine_only_newest_first_without_endpoints_or_keys(
+    client: AsyncClient, session: AsyncSession, push_on: None
+) -> None:
+    await _other_user(session)
+    session.add(
+        PushSubscription(
+            user_id=2, endpoint=f"{FCM}-other", p256dh="x", auth="y", name="Theirs", created_at=datetime.now(timezone.utc)
+        )
+    )
+    await session.commit()
+    device = Device()
+    older = await client.post(
+        "/api/push/subscriptions", json=_subscription(device, f"{FCM}-old"), headers={"user-agent": WINDOWS_CHROME}
+    )
+    newer = await client.post("/api/push/subscriptions", json=_subscription(device, FCM), headers={"user-agent": IPHONE_SAFARI})
+    response = await client.get("/api/push/subscriptions")
+    assert response.status_code == 200
+    devices = response.json()
+    assert [d["id"] for d in devices] == [newer.json()["id"], older.json()["id"]]
+    assert [d["name"] for d in devices] == ["iPhone, Safari", "Windows, Chrome"]
+    assert set(devices[0]) == {"id", "name", "createdAt", "endpointHash"}
+    assert devices[0]["endpointHash"] == HASH_VECTOR[1]
+    text = response.text
+    assert "fcm.googleapis.com" not in text and device.p256dh not in text and "Theirs" not in text
+
+
+async def test_subscribing_again_keeps_the_name_and_date_and_fills_a_missing_name(
+    client: AsyncClient, session: AsyncSession, push_on: None
+) -> None:
+    added = datetime(2026, 10, 28, 9, 0, tzinfo=timezone.utc)
+    session.add(PushSubscription(id=7, user_id=1, endpoint=FCM, p256dh="x", auth="y", created_at=added))
+    await session.commit()
+    headers = {"user-agent": IPHONE_SAFARI}
+    assert (await client.post("/api/push/subscriptions", json=_subscription(Device()), headers=headers)).json() == {"id": 7}
+    listed = (await client.get("/api/push/subscriptions")).json()
+    assert listed[0]["name"] == "iPhone, Safari"
+    assert listed[0]["createdAt"].startswith("2026-10-28T09:00:00")
+    assert (await client.patch("/api/push/subscriptions/7", json={"name": "Kitchen iPad"})).status_code == 200
+    await client.post("/api/push/subscriptions", json=_subscription(Device()), headers={"user-agent": WINDOWS_CHROME})
+    again = (await client.get("/api/push/subscriptions")).json()[0]
+    assert again["name"] == "Kitchen iPad"
+    assert again["createdAt"].startswith("2026-10-28T09:00:00")
+
+
+async def test_a_rename_is_trimmed_between_1_and_60_characters_and_mine_only(
+    client: AsyncClient, session: AsyncSession, push_on: None
+) -> None:
+    await _other_user(session)
+    session.add(
+        PushSubscription(id=50, user_id=2, endpoint=f"{FCM}-other", p256dh="x", auth="y", created_at=datetime.now(timezone.utc))
+    )
+    await session.commit()
+    mine = (await client.post("/api/push/subscriptions", json=_subscription(Device()))).json()["id"]
+    renamed = await client.patch(f"/api/push/subscriptions/{mine}", json={"name": "  Work laptop  "})
+    assert renamed.status_code == 200
+    assert renamed.json()["name"] == "Work laptop"
+    assert set(renamed.json()) == {"id", "name", "createdAt", "endpointHash"}
+    for bad in ("   ", "x" * 61):
+        refused = await client.patch(f"/api/push/subscriptions/{mine}", json={"name": bad})
+        assert refused.status_code == 422
+        assert refused.json()["detail"][0]["loc"] == ["body", "name"]
+    assert (await client.patch(f"/api/push/subscriptions/{mine}", json={"name": "x" * 60})).status_code == 200
+    assert (await client.patch("/api/push/subscriptions/50", json={"name": "Mine now"})).status_code == 404
+    theirs = await session.get(PushSubscription, 50)
+    assert theirs is not None and theirs.name is None
+
+
+async def _my_device_id(client: AsyncClient, endpoint: str) -> int:
+    devices = (await client.get("/api/push/subscriptions")).json()
+    return int(next(d["id"] for d in devices if d["endpointHash"] == push.endpoint_hash(endpoint)))
+
+
+async def test_a_test_goes_to_that_device_only(
+    client: AsyncClient, session: AsyncSession, push_on: None, push_service: PushService
+) -> None:
+    phone, laptop = Device(), Device()
+    await _subscribe(session, phone, f"{FCM}-phone")
+    await _subscribe(session, laptop, f"{FCM}-laptop")
+    phone_id = await _my_device_id(client, f"{FCM}-phone")
+    response = await client.post(f"/api/push/subscriptions/{phone_id}/test", json={"url": "/settings/notifications"})
+    assert response.status_code == 204
+    assert [sent["endpoint"] for sent in push_service.sent] == [f"{FCM}-phone"]
+    assert json.loads(phone.decrypt(push_service.sent[0]["body"])) == {
+        "title": "Test notification",
+        "body": "Notifications work on this device.",
+        "url": "/settings/notifications",
+        "tag": "push-test",
+    }
+
+
+async def test_a_test_to_another_users_device_or_a_bad_url_is_refused(
+    client: AsyncClient, session: AsyncSession, push_on: None, push_service: PushService
+) -> None:
+    await _other_user(session)
+    await _subscribe(session, Device(), f"{FCM}-other", user_id=2)
+    theirs = (await session.exec(select(col(PushSubscription.id)))).one()
+    assert (await client.post(f"/api/push/subscriptions/{theirs}/test", json={"url": "/"})).status_code == 404
+    await _subscribe(session, Device(), FCM)
+    mine = await _my_device_id(client, FCM)
+    for url in ("https://example.com", "//example.com/x"):
+        refused = await client.post(f"/api/push/subscriptions/{mine}/test", json={"url": url})
+        assert refused.status_code == 422
+        assert refused.json()["detail"][0]["loc"] == ["body", "url"]
+    assert push_service.sent == []
+
+
+async def test_a_test_to_a_device_gone_from_its_push_service_deletes_it(
+    client: AsyncClient, session: AsyncSession, push_on: None, push_service: PushService
+) -> None:
+    await _subscribe(session, Device(), FCM)
+    push_service.statuses[FCM] = 410
+    mine = await _my_device_id(client, FCM)
+    response = await client.post(f"/api/push/subscriptions/{mine}/test", json={"url": "/"})
+    assert response.status_code == 404
+    assert response.json() == {"detail": "This device can't be reached any more."}
+    assert (await client.get("/api/push/subscriptions")).json() == []
+
+
+async def test_a_test_the_push_service_refuses_otherwise_is_a_502_and_kept(
+    client: AsyncClient, session: AsyncSession, push_on: None, push_service: PushService
+) -> None:
+    await _subscribe(session, Device(), FCM)
+    push_service.statuses[FCM] = 503
+    mine = await _my_device_id(client, FCM)
+    response = await client.post(f"/api/push/subscriptions/{mine}/test", json={"url": "/"})
+    assert response.status_code == 502
+    assert response.json() == {"detail": "The push service didn't take it. Try again later."}
+    assert len((await client.get("/api/push/subscriptions")).json()) == 1
+
+
+async def test_the_sixth_test_in_a_minute_is_a_429_with_retry_after(
+    client: AsyncClient, session: AsyncSession, push_on: None, push_service: PushService
+) -> None:
+    await _subscribe(session, Device(), FCM)
+    mine = await _my_device_id(client, FCM)
+    for _ in range(push_router.TEST_SENDS_PER_MINUTE):
+        assert (await client.post(f"/api/push/subscriptions/{mine}/test", json={"url": "/"})).status_code == 204
+    limited = await client.post(f"/api/push/subscriptions/{mine}/test", json={"url": "/"})
+    assert limited.status_code == 429
+    assert 1 <= int(limited.headers["retry-after"]) <= 60
+    assert len(push_service.sent) == push_router.TEST_SENDS_PER_MINUTE

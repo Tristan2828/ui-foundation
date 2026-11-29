@@ -1,4 +1,4 @@
-"""Web Push (issue #167): a notification on the user's device, sent by the
+"""Web Push: a notification on the user's device, sent by the
 backend, that arrives with the app closed.
 
     result = await send_push(session, user_id, title="Time to stretch", body="Two minutes.", url="/routines")
@@ -267,7 +267,7 @@ def encrypt(
 MAX_ACTION_TITLE = 40
 
 
-def _is_app_path(value: str) -> bool:
+def is_app_path(value: str) -> bool:
     """A path in the app itself: one leading /, never // or a backslash
     (a browser reads either as the start of another host), and no control
     characters."""
@@ -280,7 +280,7 @@ def _is_app_path(value: str) -> bool:
 
 @dataclass(frozen=True)
 class PushAction:
-    """A button on the notification (4.104): tapped, the service worker
+    """A button on the notification: tapped, the service worker
     POSTs `body` as JSON to `path`, the app's own endpoint, with the
     session cookie, and opens nothing. A browser without notification
     actions (iOS Safari) shows no button; the tap still opens the url.
@@ -293,7 +293,7 @@ class PushAction:
     title: str = "Done"
 
     def problem(self) -> str | None:
-        if not _is_app_path(self.path):
+        if not is_app_path(self.path):
             return "A push action's path is the app's own, starting with one /."
         if not self.title.strip():
             return "A push action needs a title."
@@ -320,7 +320,7 @@ class PushMessage:
     action: PushAction | None = None
 
     def payload(self) -> bytes:
-        if not _is_app_path(self.url):
+        if not is_app_path(self.url):
             raise ValueError("A push message's url is a path in the app, starting with one /.")
         data: dict[str, object] = {"title": self.title[:MAX_TITLE], "body": self.body[:MAX_BODY], "url": self.url}
         if self.tag:
@@ -336,6 +336,57 @@ class PushMessage:
         if len(encoded) > MAX_PAYLOAD_BYTES:
             raise ValueError(f"A push message is at most {MAX_PAYLOAD_BYTES} bytes as JSON.")
         return encoded
+
+
+# ---------------------------------------------------------- the device
+
+MAX_DEVICE_NAME = 60
+
+# The first that matches names the device. An iPad that says it's a Mac
+# (iPadOS's desktop-class Safari) can't be told apart here: it is named
+# "Mac, Safari", and the user can rename it.
+_PLATFORMS = (
+    ("iPhone", "iPhone"),
+    ("iPad", "iPad"),
+    ("Android", "Android"),
+    ("CrOS", "Chromebook"),
+    ("Windows", "Windows"),
+    ("Macintosh", "Mac"),
+    ("Linux", "Linux"),
+)
+# Before Chrome and Safari: Edge, Samsung Internet and Opera all say
+# Chrome/ and Safari/ too.
+_BROWSERS = (
+    (("Edg/",), "Edge"),
+    (("SamsungBrowser/",), "Samsung Internet"),
+    (("OPR/",), "Opera"),
+    (("Firefox/", "FxiOS/"), "Firefox"),
+    (("Chrome/", "CriOS/"), "Chrome"),
+)
+
+
+def device_name(user_agent: str | None) -> str | None:
+    """What a new subscription is called, from its request's User-Agent:
+    "<platform>, <browser>" ("Windows, Chrome", "iPhone, Home Screen app"),
+    whichever of the two is known, or None. At most 60 characters."""
+    if not user_agent:
+        return None
+    platform = next((name for token, name in _PLATFORMS if token in user_agent), None)
+    browser = next((name for tokens, name in _BROWSERS if any(t in user_agent for t in tokens)), None)
+    if browser is None and "Version/" in user_agent and "Safari/" in user_agent:
+        browser = "Safari"
+    if browser is None and platform in ("iPhone", "iPad"):
+        # The app opened from the Home Screen: its user agent has no Safari/.
+        browser = "Home Screen app"
+    name = ", ".join(part for part in (platform, browser) if part)
+    return name[:MAX_DEVICE_NAME] or None
+
+
+def endpoint_hash(endpoint: str) -> str:
+    """The endpoint's SHA-256, base64url without padding: how the browser
+    finds its own device in the list without the list holding endpoints
+    (the package's usePushPermission hashes its subscription the same way)."""
+    return b64url_encode(hashlib.sha256(endpoint.encode()).digest())
 
 
 # ------------------------------------------------------------------ send
@@ -394,6 +445,62 @@ class PushResult:
         return ", ".join(parts)
 
 
+def _send_ready() -> EllipticCurvePrivateKey:
+    if not config.PUSH_ENABLED or not config.VAPID_PRIVATE_KEY or not config.VAPID_SUBJECT:
+        raise RuntimeError("Push is off (PUSH_ENABLED, VAPID_PRIVATE_KEY, VAPID_SUBJECT).")
+    return load_private_key(config.VAPID_PRIVATE_KEY)
+
+
+async def _deliver_to(subscription: PushSubscription, payload: bytes, key: EllipticCurvePrivateKey, ttl: int) -> str:
+    """One device: "sent", "gone" (its push service says it no longer
+    exists, or its keys could never be sent to) or "failed" (kept)."""
+    if endpoint_problem(subscription.endpoint) is not None:
+        # Stored before PUSH_ALLOWED_HOSTS changed: never sent to.
+        return "failed"
+    try:
+        message = encrypt(payload, subscription.p256dh, subscription.auth)
+    except ValueError:
+        # Keys no browser could have made; it can't ever be sent to.
+        return "gone"
+    assert config.VAPID_SUBJECT is not None
+    authorization = vapid_authorization(subscription.endpoint, key, config.VAPID_SUBJECT)
+    status = await asyncio.to_thread(deliver, subscription.endpoint, message, authorization, ttl)
+    if 200 <= status < 300:
+        return "sent"
+    if status in (404, 410):
+        return "gone"
+    logger.warning("push: %s answered %s", urlsplit(subscription.endpoint).hostname, status)
+    return "failed"
+
+
+async def send_to_subscription(
+    session: AsyncSession,
+    subscription: PushSubscription,
+    title: str,
+    body: str = "",
+    url: str = "/",
+    *,
+    tag: str | None = None,
+    ttl: int = DEFAULT_TTL_SECONDS,
+) -> PushResult:
+    """Sends a notification to one device only (the settings page's Send a
+    Test). Deletes the subscription, and commits, when its push service
+    says it is gone: the result's `removed` is then 1."""
+    key = _send_ready()
+    payload = PushMessage(title=title, body=body, url=url, tag=tag).payload()
+    outcome = PushResult()
+    status = await _deliver_to(subscription, payload, key, ttl)
+    if status == "sent":
+        outcome.sent = 1
+    elif status == "gone":
+        await session.delete(subscription)
+        await session.commit()
+        outcome.removed = 1
+    else:
+        outcome.failed = 1
+    return outcome
+
+
 async def send_push(
     session: AsyncSession,
     user_id: int,
@@ -411,34 +518,19 @@ async def send_push(
     that. A user with no subscriptions is sent nothing (0 sent).
     `renotify` and `action` are PushMessage's: a re-send that sounds
     again, and a button that posts to the app."""
-    if not config.PUSH_ENABLED or not config.VAPID_PRIVATE_KEY or not config.VAPID_SUBJECT:
-        raise RuntimeError("Push is off (PUSH_ENABLED, VAPID_PRIVATE_KEY, VAPID_SUBJECT).")
+    key = _send_ready()
     payload = PushMessage(title=title, body=body, url=url, tag=tag, renotify=renotify, action=action).payload()
-    key = load_private_key(config.VAPID_PRIVATE_KEY)
     result = await session.exec(select(PushSubscription).where(col(PushSubscription.user_id) == user_id))
     outcome = PushResult()
     gone: list[int] = []
     for subscription in result.all():
-        if endpoint_problem(subscription.endpoint) is not None:
-            # Stored before PUSH_ALLOWED_HOSTS changed: never sent to.
-            outcome.failed += 1
-            continue
-        try:
-            message = encrypt(payload, subscription.p256dh, subscription.auth)
-        except ValueError:
-            # Keys no browser could have made; it can't ever be sent to.
-            assert subscription.id is not None
-            gone.append(subscription.id)
-            continue
-        authorization = vapid_authorization(subscription.endpoint, key, config.VAPID_SUBJECT)
-        status = await asyncio.to_thread(deliver, subscription.endpoint, message, authorization, ttl)
-        if 200 <= status < 300:
+        status = await _deliver_to(subscription, payload, key, ttl)
+        if status == "sent":
             outcome.sent += 1
-        elif status in (404, 410):
+        elif status == "gone":
             assert subscription.id is not None
             gone.append(subscription.id)
         else:
-            logger.warning("push: %s answered %s", urlsplit(subscription.endpoint).hostname, status)
             outcome.failed += 1
     if gone:
         await session.exec(delete(PushSubscription).where(col(PushSubscription.id).in_(gone)))

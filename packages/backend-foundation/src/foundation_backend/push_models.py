@@ -1,7 +1,8 @@
 """Web Push's table (foundation_backend.push): the devices a user allowed
-reminders on. Apart from models.py (#247), so it reaches `SQLModel.metadata`
+reminders on. Apart from models.py, so it reaches `SQLModel.metadata`
 only for an app that uses push: importing push, its router or this module
-puts it there. Its migration is the reference copy 0015 in `migrations/`.
+puts it there. Its migrations are the reference copies 0014 (the table) and
+0016 (the device's name) in `migrations/`.
 """
 
 from datetime import datetime
@@ -27,4 +28,9 @@ class PushSubscription(SQLModel, table=True):
     # The browser's P-256 public key and auth secret, base64url.
     p256dh: str = Field(max_length=100)
     auth: str = Field(max_length=32)
+    # What the settings page calls the device: from its user agent when it
+    # first subscribed (push.device_name), or as the user renamed it. None
+    # for a device that subscribed before names, until it subscribes again.
+    name: str | None = Field(default=None, max_length=60)
+    # When the device was first added. Subscribing again keeps it.
     created_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))

@@ -2,9 +2,16 @@
 // fake browser and backend: what each device and permission reads as, that
 // enable() asks the browser before anything else, subscribes with the
 // backend's key and saves it, replaces a subscription made with another
-// key, and that disable() drops it on both sides.
+// key, and that disable() drops it on both sides. With the account's
+// device list: push off on the server reads unavailable, a device removed
+// elsewhere unsubscribes and reads off, and a list that fails reads the
+// browser alone.
 import { describe, expect, it } from 'vitest'
+import type { AppError } from '../src/api/contracts'
+import type { PushDevice } from '../src/api/gateway/push'
 import { createPushController, type PushEnvironment } from '../src/hooks/use-push-permission'
+import { hashEndpoint } from '../src/lib/push-endpoint-hash'
+import { pushDeviceRows, removePushDevice, type PushDeviceRow } from '../src/hooks/use-push-devices'
 
 const KEY = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
 const OTHER_KEY = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4'
@@ -185,5 +192,95 @@ describe('createPushController', () => {
     const browser = fake({}, 'granted')
     expect(await createPushController(browser.env).disable()).toBe('off')
     expect(browser.log).toEqual([])
+  })
+})
+
+// The backend's tests/test_push.py checks its endpoint_hash against the
+// same pair: the two sides must agree, or no device finds itself.
+const HASH_VECTOR = ['https://fcm.googleapis.com/fcm/send/abc123', '05WsUk2skTnEadK3gumTP-dXSxF6KLphv0QpFkDOJ84'] as const
+
+const listed = async (...endpoints: string[]): Promise<PushDevice[]> =>
+  Promise.all(
+    endpoints.map(async (endpoint, i) => ({
+      id: i + 1,
+      name: null,
+      createdAt: '2026-11-01T00:00:00Z',
+      endpointHash: await hashEndpoint(endpoint),
+    })),
+  )
+
+describe('createPushController with the device list', () => {
+  it('hashes an endpoint as the backend does', async () => {
+    expect(await hashEndpoint(HASH_VECTOR[0])).toBe(HASH_VECTOR[1])
+  })
+
+  it('reads a backend with push off (the list is a 404) as unavailable', async () => {
+    const browser = fake({}, 'granted')
+    const notFound: AppError = { kind: 'notfound', message: 'Not Found' }
+    browser.env.api.list = () => Promise.reject(notFound)
+    expect(await createPushController(browser.env).status()).toBe('unavailable')
+  })
+
+  it('unsubscribes quietly and reads off when this device was removed elsewhere', async () => {
+    const browser = fake({}, 'granted')
+    const old = browser.subscribeWith(KEY)
+    browser.env.api.list = () => listed('https://fcm.googleapis.com/fcm/send/another')
+    expect(await createPushController(browser.env).status()).toBe('off')
+    expect(old.unsubscribed).toBe(true)
+    // Nothing is saved or deleted on the server: it's gone there already.
+    expect(browser.log).toEqual([])
+  })
+
+  it('reads on when this device is in the list, and gives its hash', async () => {
+    const browser = fake({}, 'granted')
+    const current = browser.subscribeWith(KEY)
+    browser.env.api.list = () => listed('https://fcm.googleapis.com/fcm/send/another', current.endpoint)
+    const push = createPushController(browser.env)
+    expect(await push.status()).toBe('on')
+    expect(current.unsubscribed).toBe(false)
+    expect(await push.thisDeviceHash()).toBe(await hashEndpoint(current.endpoint))
+  })
+
+  it('reads the browser alone when the list fails for another reason', async () => {
+    const browser = fake({}, 'granted')
+    const current = browser.subscribeWith(KEY)
+    const offline: AppError = { kind: 'network', message: 'Network error' }
+    browser.env.api.list = () => Promise.reject(offline)
+    expect(await createPushController(browser.env).status()).toBe('on')
+    expect(current.unsubscribed).toBe(false)
+  })
+
+  it('has no hash with no subscription, or where push is out of reach', async () => {
+    expect(await createPushController(fake({}, 'granted').env).thisDeviceHash()).toBeNull()
+    expect(await createPushController(fake({ pushSupported: false }).env).thisDeviceHash()).toBeNull()
+  })
+})
+
+describe('the device list', () => {
+  const device = (id: number, createdAt: string, endpointHash: string): PushDevice => ({ id, name: null, createdAt, endpointHash })
+
+  it('marks this device and puts it first, then the newest', () => {
+    const rows = pushDeviceRows(
+      [device(1, '2026-11-03T00:00:00Z', 'a'), device(2, '2026-11-01T00:00:00Z', 'mine'), device(3, '2026-11-05T00:00:00Z', 'c')],
+      'mine',
+    )
+    expect(rows.map((row) => [row.id, row.thisDevice])).toEqual([
+      [2, true],
+      [3, false],
+      [1, false],
+    ])
+    expect(pushDeviceRows([device(1, '2026-11-03T00:00:00Z', 'a')], null)[0].thisDevice).toBe(false)
+  })
+
+  it('removes this device by turning it off, and another on the server', async () => {
+    const calls: string[] = []
+    const how = {
+      disable: async () => void calls.push('disable'),
+      remove: async (id: number) => void calls.push(`remove ${id}`),
+    }
+    const row = (id: number, thisDevice: boolean): PushDeviceRow => ({ ...device(id, '2026-11-01T00:00:00Z', 'x'), thisDevice })
+    await removePushDevice(row(4, true), how)
+    await removePushDevice(row(5, false), how)
+    expect(calls).toEqual(['disable', 'remove 5'])
   })
 })

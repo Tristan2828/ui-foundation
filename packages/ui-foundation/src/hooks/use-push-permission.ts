@@ -1,11 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { AppError } from '@/api/contracts'
 import {
   deletePushSubscription,
   getPushPublicKey,
+  listPushDevices,
   savePushSubscription,
+  type PushDevice,
   type PushSubscriptionRequest,
 } from '@/api/gateway/push'
+import { hashEndpoint } from '@/lib/push-endpoint-hash'
 
 // Whether this device gets the app's reminders (Web Push), and the one
 // control that changes it. It never asks on its own: `enable()` is for a
@@ -19,16 +22,23 @@ import {
 // worker there would replace it, so with mocks this says 'mock' and does
 // nothing. The rules live in createPushController, React-free, so they're
 // unit tested against a fake browser (tests/use-push-permission.test.ts).
+//
+// `status()` also asks the backend for the account's devices. A backend
+// with push off answers 404, read as `unavailable`. A browser still
+// subscribed but missing from the list was removed from another device: it
+// unsubscribes quietly and reads `off`, so nothing is ever sent to it. Any
+// other failure (offline, a 500) reads the browser alone.
 
 /**
  * - `unsupported`: this browser has no push.
  * - `needs-install`: iPhone or iPad in a browser tab; push works once the
  *   app is added to the Home Screen and opened from there.
  * - `mock`: the page runs on MSW; reminders need the real backend.
+ * - `unavailable`: the app's backend has push turned off.
  * - `blocked`: the person said no; only the browser's site settings undo it.
  * - `off`: can be turned on. `on`: this device gets reminders.
  */
-export type PushStatus = 'unsupported' | 'needs-install' | 'mock' | 'blocked' | 'off' | 'on'
+export type PushStatus = 'unsupported' | 'needs-install' | 'mock' | 'unavailable' | 'blocked' | 'off' | 'on'
 
 type PushRegistration = {
   active: { scriptURL: string } | null
@@ -57,6 +67,11 @@ export type PushEnvironment = {
     getPublicKey: () => Promise<string>
     save: (subscription: PushSubscriptionRequest) => Promise<number>
     remove: (id: number) => Promise<void>
+    /**
+     * The account's devices. Without it `status()` reads the browser
+     * alone: never `unavailable`, and a device removed elsewhere reads `on`.
+     */
+    list?: () => Promise<PushDevice[]>
   }
 }
 
@@ -66,6 +81,8 @@ export type PushController = {
   enable: () => Promise<PushStatus>
   /** Stops sending to this device, and unsubscribes it. */
   disable: () => Promise<PushStatus>
+  /** This browser's subscription as the device list names it (`endpointHash`); null with none. */
+  thisDeviceHash: () => Promise<string | null>
 }
 
 export type PushControllerOptions = {
@@ -88,6 +105,8 @@ function sameKey(current: ArrayBuffer | null | undefined, wanted: Uint8Array): b
   const bytes = new Uint8Array(current)
   return bytes.length === wanted.length && bytes.every((byte, i) => byte === wanted[i])
 }
+
+const isNotFound = (error: unknown) => (error as Partial<AppError> | null)?.kind === 'notfound'
 
 function toRequest(subscription: PushSubscription): PushSubscriptionRequest {
   const json = subscription.toJSON()
@@ -113,15 +132,35 @@ export function createPushController(env: PushEnvironment, options: PushControll
   const ours = (registration: PushRegistration | undefined) =>
     registration?.active && !isMockWorker(registration.active.scriptURL) ? registration : undefined
 
+  const currentSubscription = async () =>
+    (await ours(await env.serviceWorker?.getRegistration())?.pushManager.getSubscription()) ?? null
+
   return {
     async status() {
       const known = knownNow()
       if (known) return known
       const registration = await env.serviceWorker!.getRegistration()
       if (isMockWorker(registration?.active?.scriptURL)) return 'mock'
+      let devices: PushDevice[] | null = null
+      if (env.api.list) {
+        try {
+          devices = await env.api.list()
+        } catch (error) {
+          if (isNotFound(error)) return 'unavailable'
+        }
+      }
       if (env.notification!.permission !== 'granted') return 'off'
       const subscription = await ours(registration)?.pushManager.getSubscription()
-      return subscription ? 'on' : 'off'
+      if (!subscription) return 'off'
+      if (devices) {
+        const hash = await hashEndpoint(subscription.endpoint)
+        if (!devices.some((device) => device.endpointHash === hash)) {
+          // Removed from another device: nothing is sent here any more.
+          await subscription.unsubscribe()
+          return 'off'
+        }
+      }
+      return 'on'
     },
 
     async enable() {
@@ -145,7 +184,7 @@ export function createPushController(env: PushEnvironment, options: PushControll
     },
 
     async disable() {
-      const subscription = await ours(await env.serviceWorker?.getRegistration())?.pushManager.getSubscription()
+      const subscription = await currentSubscription()
       if (subscription) {
         // Saving again is how the device learns its id (the same endpoint
         // answers the same one), so nothing is kept on the device.
@@ -155,10 +194,16 @@ export function createPushController(env: PushEnvironment, options: PushControll
       }
       return 'off'
     },
+
+    async thisDeviceHash() {
+      if (knownNow()) return null
+      const subscription = await currentSubscription()
+      return subscription ? hashEndpoint(subscription.endpoint) : null
+    },
   }
 }
 
-function browserEnvironment(): PushEnvironment {
+function browserEnvironment(list: () => Promise<PushDevice[]>): PushEnvironment {
   const hasWindow = typeof window !== 'undefined'
   const container = hasWindow && 'serviceWorker' in navigator ? navigator.serviceWorker : undefined
   const ua = hasWindow ? navigator.userAgent : ''
@@ -177,7 +222,7 @@ function browserEnvironment(): PushEnvironment {
         (navigator as Navigator & { standalone?: boolean }).standalone === true),
     // iPadOS says it's a Mac; a Mac has no touch screen.
     appleMobile: /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && hasWindow && navigator.maxTouchPoints > 1),
-    api: { getPublicKey: getPushPublicKey, save: savePushSubscription, remove: deletePushSubscription },
+    api: { getPublicKey: getPushPublicKey, save: savePushSubscription, remove: deletePushSubscription, list },
   }
 }
 
@@ -192,17 +237,34 @@ function messageOf(error: unknown): string {
 }
 
 export const PUSH_STATUS_QUERY_KEY = ['ui-foundation', 'push-status'] as const
+/** The account's devices (`GET /push/subscriptions`), shared by the status check and the list. */
+export const PUSH_DEVICES_QUERY_KEY = ['ui-foundation', 'push-devices'] as const
+/** This browser's `endpointHash`, or null. */
+export const PUSH_THIS_DEVICE_QUERY_KEY = ['ui-foundation', 'push-this-device'] as const
 
-/** What usePushPermission returns, and what AllowReminders shows. */
+/** The device list as one fetch for the status check and the list both, fresh for 30 seconds. */
+export function fetchPushDevices(queryClient: QueryClient): Promise<PushDevice[]> {
+  return queryClient.fetchQuery({ queryKey: PUSH_DEVICES_QUERY_KEY, queryFn: listPushDevices, staleTime: 30_000 })
+}
+
+/** What usePushPermission returns, and what AllowReminders and the notification settings show. */
 export type PushPermission = {
   /** Undefined while it's being worked out. */
   status: PushStatus | undefined
   enable: () => void
   disable: () => void
+  /** `disable`, settled when it's done; rejects with why it failed. */
+  disableAsync?: () => Promise<void>
   /** Turning on or off is under way. */
   pending: boolean
   /** Why the last enable or disable failed, in words to show. */
   error: string | null
+  /**
+   * This browser's device in the list (`PushDevice.endpointHash`): null
+   * with no subscription, undefined while it's worked out. The
+   * notification settings mark that row This Device.
+   */
+  thisDeviceHash?: string | null
 }
 
 /**
@@ -212,13 +274,26 @@ export type PushPermission = {
  */
 export function usePushPermission(options: PushControllerOptions = {}): PushPermission {
   const queryClient = useQueryClient()
-  const controller = createPushController(browserEnvironment(), options)
+  const controller = createPushController(
+    browserEnvironment(() => fetchPushDevices(queryClient)),
+    options,
+  )
   const { data: status } = useQuery({
     queryKey: PUSH_STATUS_QUERY_KEY,
     queryFn: () => controller.status(),
     staleTime: Infinity,
   })
-  const settle = (next: PushStatus) => queryClient.setQueryData(PUSH_STATUS_QUERY_KEY, next)
+  const { data: thisDeviceHash } = useQuery({
+    queryKey: [...PUSH_THIS_DEVICE_QUERY_KEY, status],
+    queryFn: () => controller.thisDeviceHash(),
+    enabled: status !== undefined,
+    staleTime: Infinity,
+  })
+  const settle = (next: PushStatus) => {
+    queryClient.setQueryData(PUSH_STATUS_QUERY_KEY, next)
+    void queryClient.invalidateQueries({ queryKey: PUSH_DEVICES_QUERY_KEY })
+    void queryClient.invalidateQueries({ queryKey: PUSH_THIS_DEVICE_QUERY_KEY })
+  }
   // Each takes the run already started: enable() must ask the browser in
   // the click itself, and mutate() may call its function a tick later.
   const enable = useMutation({ mutationFn: (run: Promise<PushStatus>) => run, onSuccess: settle })
@@ -234,7 +309,12 @@ export function usePushPermission(options: PushControllerOptions = {}): PushPerm
       enable.reset()
       disable.mutate(controller.disable())
     },
+    disableAsync: async () => {
+      enable.reset()
+      await disable.mutateAsync(controller.disable())
+    },
     pending: enable.isPending || disable.isPending,
     error: failed ? messageOf(failed) : null,
+    thisDeviceHash: status === undefined ? undefined : thisDeviceHash,
   }
 }
