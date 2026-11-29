@@ -69,6 +69,8 @@ function fakeAudio(initialState: AudioContextState = 'suspended') {
 
 function fakeSpeech() {
   const spoken: { text: string; volume: number; lang: string }[] = []
+  // Each line as spoken, so a test can end it (onend) as the browser would.
+  const lines: SpeechSynthesisUtterance[] = []
   let cancels = 0
   class Utterance {
     volume = 1
@@ -79,12 +81,16 @@ function fakeSpeech() {
   return {
     env: {
       speechSynthesis: {
-        speak: (line: SpeechSynthesisUtterance) => void spoken.push({ text: line.text, volume: line.volume, lang: line.lang }),
+        speak: (line: SpeechSynthesisUtterance) => {
+          lines.push(line)
+          spoken.push({ text: line.text, volume: line.volume, lang: line.lang })
+        },
         cancel: () => void cancels++,
       },
       SpeechSynthesisUtterance: Utterance as unknown as new (text?: string) => SpeechSynthesisUtterance,
     },
     spoken,
+    lines,
     get cancels() {
       return cancels
     },
@@ -386,6 +392,102 @@ describe('recovering from an interruption', () => {
     await settle()
     expect(() => cues.chime()).not.toThrow()
     expect(audio.strikes).toHaveLength(1)
+  })
+})
+
+// On iOS a line starting to speak interrupts the audio context, and resuming
+// the context then takes the audio back and cuts the line off partway: the
+// resume waits for the line to end. Nothing but the next line or hush() stops one.
+describe('a line being spoken', () => {
+  const speaking = async () => {
+    const audio = fakeAudio()
+    const speech = fakeSpeech()
+    const fallbacks: { callback: () => void; ms: number }[] = []
+    const cues = createAudioCues({
+      AudioContext: audio.AudioContext,
+      ...speech.env,
+      setTimeout: (callback, ms) => fallbacks.push({ callback, ms }),
+    })
+    cues.unlockAudio()
+    await settle()
+    const context = audio.contexts[0]
+    const recovered = vi.fn()
+    cues.onCuesRecovered(recovered)
+    return { audio, speech, cues, context, recovered, fallbacks, resumes: context.resumes }
+  }
+  const end = (line: SpeechSynthesisUtterance) => line.onend?.(new Event('end') as SpeechSynthesisEvent)
+
+  it('is not cut off by resuming the context its speaking stopped: the resume waits for its end', async () => {
+    const { speech, cues, context, recovered, resumes } = await speaking()
+    cues.say('Get ready. First: Plank')
+    const cancels = speech.cancels
+    context.change('interrupted')
+    await settle()
+    expect(context.resumes).toBe(resumes)
+    expect(recovered).not.toHaveBeenCalled()
+
+    end(speech.lines.at(-1)!)
+    expect(context.resumes).toBe(resumes + 1)
+    await settle()
+    expect(recovered).toHaveBeenCalledTimes(1)
+    expect(speech.cancels).toBe(cancels)
+  })
+
+  it('is not stopped by the next beep, a booked chime, a sequence or cancelCues()', async () => {
+    const { audio, speech, cues } = await speaking()
+    cues.say('4')
+    const cancels = speech.cancels
+    cues.chime()
+    cues.chime({ at: Date.now() + 1000 })
+    cues.sequence([{ pitch: 523 }, { pitch: 784 }])
+    cues.cancelCues()
+    expect(audio.strikes).toHaveLength(4)
+    expect(speech.cancels).toBe(cancels)
+  })
+
+  it('hush() stops it and lets the waiting resume go at once', async () => {
+    const { speech, cues, context, recovered, resumes } = await speaking()
+    cues.say('Rest. Next: Plank')
+    context.change('interrupted')
+    const cancels = speech.cancels
+    cues.hush()
+    expect(speech.cancels).toBe(cancels + 1)
+    expect(context.resumes).toBe(resumes + 1)
+    await settle()
+    expect(recovered).toHaveBeenCalledTimes(1)
+  })
+
+  it('cut off by the next line, holds the resume for that one instead', async () => {
+    const { speech, cues, context, resumes } = await speaking()
+    cues.say('Get ready')
+    context.change('interrupted')
+    const first = speech.lines.at(-1)!
+    cues.say('30 left')
+    // The first line's end arrives late, after the cancel: not the one speaking.
+    end(first)
+    expect(context.resumes).toBe(resumes)
+    end(speech.lines.at(-1)!)
+    expect(context.resumes).toBe(resumes + 1)
+  })
+
+  it("whose end never comes holds the resume only until its fallback, longer for a longer line", async () => {
+    const { cues, context, fallbacks, resumes } = await speaking()
+    cues.say('4')
+    cues.say('Switch sides. Next: Quad, right side')
+    expect(fallbacks.at(-1)!.ms).toBeGreaterThan(fallbacks.at(-2)!.ms)
+    context.change('interrupted')
+    fallbacks.at(-2)!.callback()
+    expect(context.resumes).toBe(resumes)
+    fallbacks.at(-1)!.callback()
+    expect(context.resumes).toBe(resumes + 1)
+  })
+
+  it('an interruption with nothing being spoken is resumed at once, as before', async () => {
+    const { speech, cues, context, resumes } = await speaking()
+    cues.say('Plank')
+    end(speech.lines.at(-1)!)
+    context.change('interrupted')
+    expect(context.resumes).toBe(resumes + 1)
   })
 })
 
