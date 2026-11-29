@@ -3,51 +3,51 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 60–143
-- [Glow](#glow) · lines 145–164
-- [Semantic tones](#semantic-tones) · lines 166–194
-- [The three badge styles](#the-three-badge-styles) · lines 196–213
-- [Status marks](#status-marks) · lines 215–258
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 260–289
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 291–302
-- [Logos and brand marks](#logos-and-brand-marks) · lines 304–344
-- [Emoji](#emoji) · lines 346–386
-- [Categorical colour](#categorical-colour) · lines 388–453
-- [Heat scale](#heat-scale) · lines 455–507
-- [Depth ramps](#depth-ramps) · lines 509–576
-- [A stored colour](#a-stored-colour) · lines 578–625
-- [Shapes and sizes](#shapes-and-sizes) · lines 627–648
-- [Typography](#typography) · lines 650–820
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 684–716
-  - [Written text (notes)](#written-text-notes) · lines 718–820
-- [Density](#density) · lines 822–951
-  - [Rows on this device](#rows-on-this-device) · lines 895–923
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 925–951
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 953–1070
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1072–1144
-- [Notices](#notices) · lines 1146–1173
-- [A value over time](#a-value-over-time) · lines 1175–1305
-  - [Several values over time](#several-values-over-time) · lines 1224–1262
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1264–1305
-- [A list as a board](#a-list-as-a-board) · lines 1307–1417
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1360–1417
-- [A list as cards](#a-list-as-cards) · lines 1419–1466
-- [Images full screen](#images-full-screen) · lines 1468–1514
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1516–1552
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1554–1590
-- [A few equal things](#a-few-equal-things) · lines 1592–1707
-- [An overview page](#an-overview-page) · lines 1709–1774
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1776–1839
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1841–1928
-- [Picking at random](#picking-at-random) · lines 1930–1961
-- [Filling in what's missing](#filling-in-whats-missing) · lines 1963–2030
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2032–2051
-- [A quick add line](#a-quick-add-line) · lines 2053–2081
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2083–2107
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2109–2135
-- [A month calendar](#a-month-calendar) · lines 2137–2169
-- [A settings page](#a-settings-page) · lines 2171–2228
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2230–2289
+- [Palettes](#palettes) · lines 60–150
+- [Glow](#glow) · lines 152–171
+- [Semantic tones](#semantic-tones) · lines 173–201
+- [The three badge styles](#the-three-badge-styles) · lines 203–220
+- [Status marks](#status-marks) · lines 222–265
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 267–296
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 298–309
+- [Logos and brand marks](#logos-and-brand-marks) · lines 311–351
+- [Emoji](#emoji) · lines 353–393
+- [Categorical colour](#categorical-colour) · lines 395–460
+- [Heat scale](#heat-scale) · lines 462–514
+- [Depth ramps](#depth-ramps) · lines 516–583
+- [A stored colour](#a-stored-colour) · lines 585–632
+- [Shapes and sizes](#shapes-and-sizes) · lines 634–655
+- [Typography](#typography) · lines 657–827
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 691–723
+  - [Written text (notes)](#written-text-notes) · lines 725–827
+- [Density](#density) · lines 829–958
+  - [Rows on this device](#rows-on-this-device) · lines 902–930
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 932–958
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 960–1077
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1079–1151
+- [Notices](#notices) · lines 1153–1180
+- [A value over time](#a-value-over-time) · lines 1182–1312
+  - [Several values over time](#several-values-over-time) · lines 1231–1269
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1271–1312
+- [A list as a board](#a-list-as-a-board) · lines 1314–1424
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1367–1424
+- [A list as cards](#a-list-as-cards) · lines 1426–1473
+- [Images full screen](#images-full-screen) · lines 1475–1521
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1523–1559
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1561–1597
+- [A few equal things](#a-few-equal-things) · lines 1599–1714
+- [An overview page](#an-overview-page) · lines 1716–1781
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1783–1846
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1848–1935
+- [Picking at random](#picking-at-random) · lines 1937–1968
+- [Filling in what's missing](#filling-in-whats-missing) · lines 1970–2037
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2039–2058
+- [A quick add line](#a-quick-add-line) · lines 2060–2088
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2090–2114
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2116–2142
+- [A month calendar](#a-month-calendar) · lines 2144–2176
+- [A settings page](#a-settings-page) · lines 2178–2235
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2237–2296
 
 <!-- /index -->
 
@@ -60,14 +60,20 @@ composites don't grow that way; they are built against a real app's screen.
 ## Palettes
 
 A palette is an app's own look: its surfaces, text, accent and a
-second colour. Four dark ones serve every app:
+second colour. Four dark ones serve every app. They are all graphite:
+the same neutral grey surfaces, text and borders, each with its own main
+colour (the accent, its light and deep shades, the text on it, and a
+second colour):
 
 | Name | `palette` | Accent | Second colour |
 |---|---|---|---|
-| Indigo and Cyan | `indigo-cyan` | indigo, the only accent that passes 4.5:1 on cards | cyan |
-| Indigo and Rose | `indigo-rose` | indigo-violet | rose |
-| Graphite and Periwinkle | `graphite-periwinkle` | periwinkle on neutral grey | lilac |
-| Violet | `violet` | violet | magenta |
+| Graphite and Periwinkle | `graphite-periwinkle` | periwinkle | lilac |
+| Graphite and Amber | `graphite-amber` | amber | orange |
+| Graphite and Sky | `graphite-sky` | sky blue | periwinkle blue |
+| Graphite and Green | `graphite-green` | green | olive |
+
+Amber, Sky and Green have Periwinkle's lightness and strength, at their
+own hue, so each reads as loud as the others.
 
 And one light one, which an app opts into by name (`LIGHT_PALETTES`):
 
@@ -75,7 +81,7 @@ And one light one, which an app opts into by name (`LIGHT_PALETTES`):
 |---|---|---|---|
 | Palm LCD | `palm-lcd` | a Palm OS LCD's green, flat (cards are the same green) | dark ink; ink is also the primary fill and the field border |
 
-**How an app picks one.** `<FoundationProviders palette="indigo-cyan">`
+**How an app picks one.** `<FoundationProviders palette="graphite-periwinkle">`
 names the app's default. Add `palettePicker` and the app shell's header
 offers the four dark ones (with swatches), or a page does, as tiles
 (`PaletteSetting`, "A settings page"); the one picked is remembered
@@ -113,28 +119,29 @@ uses no raw colours:
   in light ([Depth ramps](#depth-ramps)). Every heat and depth fill
   takes white text.
 
-**Where it lives.** `styles/theme.css`: each palette's colours as
-primitives (`--palette-<name>-*`, ratios beside them), and one block per
-palette that sets only what differs from its theme:
-`.dark[data-palette="<name>"]` for the four, and `[data-palette="palm-lcd"]`,
-on top of `:root`, for Palm LCD. `data-palette` goes on `<html>`, so popups
+**Where it lives.** `styles/theme.css`: the shared greys as primitives
+(`--palette-graphite-*`), each palette's main colour as five more
+(`--palette-<name>-*`), with ratios beside them. One block,
+`.dark[data-palette^="graphite-"]`, maps them onto the tokens; each
+palette's own block, `.dark[data-palette="<name>"]`, only names its main
+colour. `[data-palette="palm-lcd"]`, on top of `:root`, is Palm LCD's. `data-palette` goes on `<html>`, so popups
 portaled to `<body>` wear it too. An installed app's colours follow it with
 `pwa({ palette })`. For Palm LCD that is the ink and the green.
 
 **The accent is never small text.** It fails 4.5:1 as small text on
-Indigo and Rose and on Violet, and on every palette's cards but Indigo
-and Cyan: it is the ring, the primary fill and the active item's tint.
-Links are accent light (`--link`, 8.5:1 or more; the `link` Button
+every palette's cards (4.3 to 4.9): it is the ring, the primary fill and
+the active item's tint.
+Links are accent light (`--link`, 9.1:1 or more on cards; the `link` Button
 variant is `text-link`), and so is the theme colour as text
 (`--primary-text`: the open tab's name, a picked choice's word). The
 status colours as text are `--success-text`, `--warning-text` and
 `--destructive-text` (soft badges, icons, coloured words); solid fills
 keep the deeper shades with white text. Field borders (`--input`)
-measure 2.5 to 2.9 against the page, under 3:1; axe doesn't check
+measure 2.9 against the page, under 3:1; axe doesn't check
 borders.
 
 **An app's own axe specs** check its palettes instead of light and dark:
-`defineA11ySuite({ …, palettes: ['indigo-cyan'] })` (and
+`defineA11ySuite({ …, palettes: ['graphite-periwinkle'] })` (and
 `defineDataEnvironmentBannerSuite`'s `palettes`) saves each as the
 device's choice before the page loads and checks it in the theme it
 forces: dark, or light for `palettes: ['palm-lcd']`. Pass the app's
@@ -901,7 +908,7 @@ toggle in an app without a palette). `RowsSetting` offers the same choice
 on a page ("A settings page").
 
 ```tsx
-<FoundationProviders palette="indigo-cyan" palettePicker rowsPicker …>
+<FoundationProviders palette="graphite-periwinkle" palettePicker rowsPicker …>
 ```
 
 | Rows | Table cell padding (vertical) | Header height |

@@ -18,7 +18,7 @@ function fakeStorage(initial: Record<string, string> = {}) {
 describe('createRowsStore', () => {
   it('has no choice until one is saved, and reads back a saved one under its own key', () => {
     expect(createRowsStore(() => fakeStorage()).get()).toBeNull()
-    const storage = fakeStorage({ [ROWS_STORAGE_KEY]: 'regular', 'ui-foundation:palette': 'violet' })
+    const storage = fakeStorage({ [ROWS_STORAGE_KEY]: 'regular', 'ui-foundation:palette': 'graphite-green' })
     expect(createRowsStore(() => storage).get()).toBe('regular')
   })
 

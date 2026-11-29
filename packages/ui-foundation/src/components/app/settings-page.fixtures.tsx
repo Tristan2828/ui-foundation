@@ -28,7 +28,7 @@ import { SettingsCard, SettingsPage, SettingsRow } from './settings-page'
 // - WithTable: Labels, a framed list under the card, wider than it.
 // - NoPicker: an app that doesn't let a device pick its palette or rows.
 // On a hash router, so the address, Back and a reload are the browser's
-// own. The app's palette is the harness's, else Indigo and Cyan. The names
+// own. The app's palette is the harness's, else Graphite and Sky. The names
 // and rows are made up. e2e/settings-page.spec.ts; axe in both themes,
 // every palette and the large densities is e2e/fixtures-visual.spec.ts.
 
@@ -183,7 +183,7 @@ function LabelsGroup() {
   )
 }
 
-// What the harness put on <html> (`palette=violet`), as the app's default.
+// What the harness put on <html> (`palette=graphite-green`), as the app's default.
 function harnessPalette(): AppPaletteName | null {
   const name = document.documentElement.dataset.palette
   return isPaletteName(name) || isLightPaletteName(name) ? name : null
@@ -226,7 +226,7 @@ function Settings({ path, pickers }: { path: string; pickers: boolean }) {
       </AuthContext.Provider>
     </RowsProvider>
   )
-  const appPalette = palette ?? (pickers ? 'indigo-cyan' : undefined)
+  const appPalette = palette ?? (pickers ? 'graphite-sky' : undefined)
   return (
     <PaletteProvider palette={appPalette} picker={pickers}>
       {shell}

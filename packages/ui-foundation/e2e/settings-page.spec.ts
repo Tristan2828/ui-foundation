@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 // rows, and a framed table under a card. The story is on a hash router, so
 // the address, Back and a reload are the browser's own. Axe and the token
 // check are e2e/fixtures-visual.spec.ts's.
-const story = (id: string, { palette = 'indigo-cyan', hash = '', density = '' } = {}) =>
+const story = (id: string, { palette = 'graphite-sky', hash = '', density = '' } = {}) =>
   `http://localhost:6180/story.html?id=app-settingspage--${id}&theme=dark` +
   `${palette && `&palette=${palette}`}${density && `&density=${density}`}${hash && `#${hash}`}`
 
@@ -155,12 +155,12 @@ test.describe('on a laptop', () => {
     const tiles = page.getByRole('radiogroup', { name: 'Palette' })
     const radio = (name: string) => tiles.getByRole('radio', { name, exact: true })
     await expect(page.locator('[data-slot="palette-tile"]')).toHaveText([
-      'Indigo and Cyan',
-      'Indigo and Rose',
       'Graphite and Periwinkle',
-      'Violet',
+      'Graphite and Amber',
+      'Graphite and Sky',
+      'Graphite and Green',
     ])
-    await expect(radio('Indigo and Cyan')).toBeChecked()
+    await expect(radio('Graphite and Sky')).toBeChecked()
 
     // Each preview is its palette's own colours, whichever is on screen.
     const painted = await page.locator('[data-slot="palette-tile"] > span[aria-hidden]').evaluateAll((previews) =>
@@ -171,9 +171,10 @@ test.describe('on a laptop', () => {
     )
     const expected = await page.evaluate(() => {
       const probe = document.body.appendChild(document.createElement('span'))
-      const colours = ['indigo-cyan', 'indigo-rose', 'graphite-periwinkle', 'violet'].map((name) =>
+      const colours = ['graphite-periwinkle', 'graphite-amber', 'graphite-sky', 'graphite-green'].map((name) =>
         ['background', 'panel', 'accent', 'dim', 'dim', 'dim', 'second', 'accent'].map((part) => {
-          probe.style.backgroundColor = `var(--palette-${name}-${part})`
+          // The greys are every graphite palette's (theme.css --palette-graphite-*).
+          probe.style.backgroundColor = ['background', 'panel', 'dim'].includes(part) ? `var(--palette-graphite-${part})` : `var(--palette-${name}-${part})`
           return getComputedStyle(probe).backgroundColor
         }),
       )
@@ -184,18 +185,26 @@ test.describe('on a laptop', () => {
     expect(new Set(painted.map(String)).size).toBe(4)
 
     // The radio itself isn't seen, only its tile.
-    expect((await box(radio('Indigo and Cyan'))).width).toBeLessThanOrEqual(1)
+    expect((await box(radio('Graphite and Sky'))).width).toBeLessThanOrEqual(1)
 
     // One tab stop: Shift+Tab and Tab come back to the picked one.
-    await radio('Indigo and Cyan').focus()
-    const background = () => page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor)
-    const before = await background()
-    await page.keyboard.press('ArrowRight')
-    await page.keyboard.press('ArrowRight')
+    await radio('Graphite and Sky').focus()
+    // Every dark palette shares graphite's greys, so the accent is what changes.
+    const accent = () =>
+      page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement('span'))
+        probe.style.color = 'var(--primary)'
+        const colour = getComputedStyle(probe).color
+        probe.remove()
+        return colour
+      })
+    const before = await accent()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
     await expect(radio('Graphite and Periwinkle')).toBeChecked()
     await expect(radio('Graphite and Periwinkle')).toBeFocused()
     await expect(html(page)).toHaveAttribute('data-palette', 'graphite-periwinkle')
-    expect(await background()).not.toBe(before)
+    expect(await accent()).not.toBe(before)
     expect(await saved(page, 'palette')).toBe('graphite-periwinkle')
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: 'Compact' })).toBeFocused()
@@ -209,23 +218,23 @@ test.describe('on a laptop', () => {
 
   test('the tiles: a click anywhere on one picks it, and its edge is thicker', async ({ page }) => {
     await open(page, story('default'))
-    const violet = page.locator('[data-slot="palette-tile"]').filter({ hasText: 'Violet' })
-    const edge = () => violet.evaluate((el) => getComputedStyle(el).boxShadow)
+    const green = page.locator('[data-slot="palette-tile"]').filter({ hasText: 'Graphite and Green' })
+    const edge = () => green.evaluate((el) => getComputedStyle(el).boxShadow)
     const plain = await edge()
-    await violet.locator('> span[aria-hidden]').click()
-    await expect(html(page)).toHaveAttribute('data-palette', 'violet')
-    await expect(violet.getByRole('radio')).toBeChecked()
+    await green.locator('> span[aria-hidden]').click()
+    await expect(html(page)).toHaveAttribute('data-palette', 'graphite-green')
+    await expect(green.getByRole('radio')).toBeChecked()
     expect(await edge()).not.toBe(plain)
     expect(await edge()).toMatch(/0px 0px 0px 1px/)
-    expect(await saved(page, 'palette')).toBe('violet')
+    expect(await saved(page, 'palette')).toBe('graphite-green')
   })
 
   test('the focused tile wears the focus ring', async ({ page }) => {
     await open(page, story('default'))
     await page.locator('[data-slot="palette-tile"]').first().getByRole('radio').focus()
     await page.keyboard.press('ArrowRight')
-    const rose = page.locator('[data-slot="palette-tile"]').filter({ hasText: 'Indigo and Rose' })
-    await expect.poll(() => rose.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/0px 0px 0px 3px/)
+    const amber = page.locator('[data-slot="palette-tile"]').filter({ hasText: 'Graphite and Amber' })
+    await expect.poll(() => amber.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/0px 0px 0px 3px/)
   })
 
   test('the table rows: Compact or Regular, kept after a reload', async ({ page }) => {
@@ -240,7 +249,7 @@ test.describe('on a laptop', () => {
     await rows.getByRole('button', { name: 'Regular' }).click()
     await expect(html(page)).toHaveAttribute('data-rows', 'regular')
     // The palette is untouched.
-    await expect(html(page)).toHaveAttribute('data-palette', 'indigo-cyan')
+    await expect(html(page)).toHaveAttribute('data-palette', 'graphite-sky')
 
     await page.reload()
     await expect(html(page)).toHaveAttribute('data-rows', 'regular')
@@ -254,14 +263,14 @@ test.describe('on a laptop', () => {
 
   test("without the pickers neither setting is drawn, and the card's other rows are", async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('ui-foundation:palette', 'violet')
+      localStorage.setItem('ui-foundation:palette', 'graphite-green')
       localStorage.setItem('ui-foundation:rows', 'regular')
     })
     await open(page, story('no-picker'))
     await expect(page.locator('[data-slot="settings-row"]')).toHaveCount(3)
     await expect(page.getByRole('radiogroup')).toHaveCount(0)
     await expect(page.getByText('Table Rows')).toHaveCount(0)
-    await expect(html(page)).toHaveAttribute('data-palette', 'indigo-cyan')
+    await expect(html(page)).toHaveAttribute('data-palette', 'graphite-sky')
     await expect(html(page)).not.toHaveAttribute('data-rows', /.*/)
   })
 

@@ -39,7 +39,7 @@ import { useShellDocumentTitle } from '@/hooks/use-document-title'
 import { usePalette } from '@/hooks/use-palette'
 import { useRows } from '@/hooks/use-rows'
 import { clearRecentRecords } from '@/lib/search-palette'
-import { isPaletteName, PALETTE_LABELS, PALETTES, type PaletteName } from '@/lib/palettes'
+import { isPaletteName, PALETTE_LABELS, paletteColour, PALETTES, type PaletteName, type PalettePart } from '@/lib/palettes'
 import { isRowsName, ROWS, ROWS_LABELS } from '@/lib/rows'
 import { cn } from 'cn'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -229,7 +229,7 @@ function LookControl({ menu }: { menu: boolean }) {
 // colour on it, read from the palette primitives, so the menu shows all
 // four whichever is on screen.
 function PaletteSwatch({ name }: { name: PaletteName }) {
-  const colour = (part: string) => `var(--palette-${name}-${part})`
+  const colour = (part: PalettePart) => paletteColour(name, part)
   return (
     <span
       aria-hidden

@@ -13,6 +13,7 @@ import {
   PALETTE_LABELS,
   PALETTE_STORAGE_KEY,
   paletteColorScheme,
+  paletteColour,
   PALETTES,
 } from '../src/lib/palettes'
 
@@ -37,8 +38,8 @@ const blocked = {
 describe('createPaletteStore', () => {
   it('has no choice until one is saved, and reads back a saved palette', () => {
     expect(createPaletteStore(() => fakeStorage()).get()).toBeNull()
-    const storage = fakeStorage({ [PALETTE_STORAGE_KEY]: 'violet' })
-    expect(createPaletteStore(() => storage).get()).toBe('violet')
+    const storage = fakeStorage({ [PALETTE_STORAGE_KEY]: 'graphite-green' })
+    expect(createPaletteStore(() => storage).get()).toBe('graphite-green')
   })
 
   it('ignores a saved value that names no palette', () => {
@@ -56,9 +57,9 @@ describe('createPaletteStore', () => {
     const store = createPaletteStore(() => storage)
     let heard = 0
     store.subscribe(() => (heard += 1))
-    store.set('indigo-rose')
-    expect(storage.items.get(PALETTE_STORAGE_KEY)).toBe('indigo-rose')
-    expect(store.get()).toBe('indigo-rose')
+    store.set('graphite-amber')
+    expect(storage.items.get(PALETTE_STORAGE_KEY)).toBe('graphite-amber')
+    expect(store.get()).toBe('graphite-amber')
     expect(heard).toBe(1)
   })
 
@@ -72,10 +73,10 @@ describe('createPaletteStore', () => {
   it('a change in another tab replaces what this page held', () => {
     const storage = fakeStorage()
     const store = createPaletteStore(() => storage)
-    store.set('violet')
-    storage.items.set(PALETTE_STORAGE_KEY, 'indigo-cyan')
+    store.set('graphite-green')
+    storage.items.set(PALETTE_STORAGE_KEY, 'graphite-sky')
     store.changedElsewhere()
-    expect(store.get()).toBe('indigo-cyan')
+    expect(store.get()).toBe('graphite-sky')
   })
 })
 
@@ -101,36 +102,45 @@ describe('the palettes', () => {
     }
   })
 
-  // Each palette's block in theme.css sets the same tokens, and each
-  // primitive it reads exists: a palette missing one would show .dark's
-  // grey in its place, and a misspelt primitive would paint nothing.
+  // theme.css maps the shared graphite greys and a main colour in one
+  // block; each palette's own block sets that main colour, the same five
+  // names, from primitives that exist. A palette missing one would show
+  // .dark's grey in its place, and a misspelt primitive would paint nothing.
   const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')
-  const block = (name: string) => {
-    const start = css.indexOf(`.dark[data-palette="${name}"] {`)
-    if (start === -1) throw new Error(`theme.css has no block for ${name}`)
+  const block = (selector: string) => {
+    const start = css.indexOf(`${selector} {`)
+    if (start === -1) throw new Error(`theme.css has no block for ${selector}`)
     return css.slice(start, css.indexOf('\n}', start))
   }
+  const shared = block('.dark[data-palette^="graphite-"]')
+  const own = (name: string) => block(`.dark[data-palette="${name}"]`)
   const tokens = (text: string) => [...text.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1])
+  const reads = (text: string) => [...text.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1])
+  const declared = new Set(tokens(css))
 
-  it('every palette block sets the same tokens', () => {
-    const first = tokens(block(PALETTES[0]))
-    expect(first.length).toBeGreaterThan(20)
-    for (const name of PALETTES) expect(tokens(block(name)), name).toEqual(first)
+  it('the shared block maps the greys and the main colour, and reads nothing else', () => {
+    expect(tokens(shared).length).toBeGreaterThan(20)
+    expect(reads(shared).filter((token) => !/^--palette-(graphite-[a-z-]+|main-[a-z-]+|success|warning|danger|done|ended)$/.test(token))).toEqual([])
+    expect(reads(shared).filter((token) => token.startsWith('--palette-graphite-') && !declared.has(token))).toEqual([])
   })
 
-  it('every primitive a block reads is declared', () => {
-    const declared = new Set(tokens(css))
+  it('every palette sets the five main colour names the shared block reads, from its own primitives', () => {
+    const main = [...new Set(reads(shared).filter((token) => token.startsWith('--palette-main-')))].sort()
+    expect(main).toHaveLength(5)
     for (const name of PALETTES) {
-      const used = [...block(name).matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1])
+      expect(tokens(own(name)).sort(), name).toEqual(main)
+      const used = reads(own(name))
       expect(used.filter((token) => !declared.has(token)), name).toEqual([])
-      // And only its own palette's primitives, or the shared status ones.
-      expect(used.filter((token) => token.startsWith('--palette-') && !token.startsWith(`--palette-${name}-`) && !/^--palette-(success|warning|danger|done|ended)$/.test(token)), name).toEqual([])
+      expect(used.filter((token) => !token.startsWith(`--palette-${name}-`)), name).toEqual([])
     }
   })
 
   it("the shell's swatches and the settings' tiles read primitives every palette has", () => {
     for (const name of PALETTES) {
-      for (const part of ['background', 'accent', 'second', 'panel', 'dim']) expect(css).toContain(`--palette-${name}-${part}:`)
+      for (const part of ['background', 'accent', 'second', 'panel', 'dim'] as const) {
+        const token = /^var\((--[\w-]+)\)$/.exec(paletteColour(name, part))?.[1]
+        expect(token && declared.has(token), `${name} ${part}`).toBe(true)
+      }
     }
   })
 })
@@ -151,7 +161,7 @@ describe('the light palette', () => {
 
   it('sets every token a dark palette sets, and its own slots, heat and depth steps', () => {
     const own = tokens(palm)
-    expect(tokens(block(`.dark[data-palette="${PALETTES[0]}"]`)).filter((token) => !own.includes(token))).toEqual([])
+    expect(tokens(block('.dark[data-palette^="graphite-"]')).filter((token) => !own.includes(token))).toEqual([])
     for (let n = 1; n <= 12; n++) {
       expect(own).toContain(`--category-${n}`)
       for (let d = 1; d <= 5; d++) expect(own).toContain(`--category-${n}-depth-${d}-foreground`)

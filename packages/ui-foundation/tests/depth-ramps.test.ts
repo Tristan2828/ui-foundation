@@ -54,7 +54,7 @@ function block(selector: ':root' | '.dark' | '[data-palette="palm-lcd"]') {
 }
 
 const blockBody = (selector: string) => {
-  const escaped = selector.replace(/[.[\]"=]/g, '\\$&')
+  const escaped = selector.replace(/[.[\]"=^]/g, '\\$&')
   const body = css.replaceAll('\r\n', '\n').match(new RegExp(`^${escaped} \\{\n([\\s\\S]*?)^\\}`, 'm'))
   if (!body) throw new Error(`no ${selector} block`)
   return body[1]
@@ -89,7 +89,8 @@ const palettePanel = (name: string, part: 'panel' | 'raised') => {
   if (!hex) throw new Error(`no ${part} for ${name}`)
   return hexToLinear(hex)
 }
-const PALETTES = ['indigo-cyan', 'indigo-rose', 'graphite-periwinkle', 'violet']
+// Every dark palette is graphite: one set of greys.
+const PALETTES = ['graphite']
 
 const THEMES = {
   light: { shade: '700', selector: ':root', cards: { card: WHITE, muted: grey(0.97) } as Record<string, Rgb> },
@@ -187,7 +188,7 @@ describe('depth ramps', () => {
           ? [[':root']]
           : theme === 'palm-lcd'
             ? [['[data-palette="palm-lcd"]', ':root']]
-            : [['.dark', ':root'], ...PALETTES.map((name) => [`.dark[data-palette="${name}"]`, '.dark', ':root'])]
+            : [['.dark', ':root'], ['.dark[data-palette^="graphite-"]', '.dark', ':root']]
       const near: string[] = []
       for (const selectors of tones) {
         const tokens = selectors[0].includes('data-palette') ? GREY_TOKENS : [...GREY_TOKENS, ...CHART_GREYS]

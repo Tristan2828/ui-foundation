@@ -79,8 +79,14 @@ export function oklchToHex(value) {
 }
 
 // A palette's own colours for each token pwa() reads (styles/theme.css's
-// --palette-<name>-* primitives, already #rrggbb).
+// --palette-<name>-* primitives, already #rrggbb). A graphite palette's
+// greys are shared, as --palette-graphite-*.
 const PALETTE_PARTS = { primary: 'accent', 'primary-foreground': 'on-accent', background: 'background' }
+const GRAPHITE_GREYS = new Set(['background'])
+
+function palettePrimitive(palette, part) {
+  return palette.startsWith('graphite-') && GRAPHITE_GREYS.has(part) ? `palette-graphite-${part}` : `palette-${palette}-${part}`
+}
 
 function colour(value, token, palette) {
   if (value !== undefined) {
@@ -89,7 +95,7 @@ function colour(value, token, palette) {
   }
   const css = fs.readFileSync(THEME_CSS, 'utf8')
   if (palette !== undefined) {
-    const hex = themeToken(css, `palette-${palette}-${PALETTE_PARTS[token]}`)
+    const hex = themeToken(css, palettePrimitive(palette, PALETTE_PARTS[token]))
     if (!HEX.test(hex)) throw new Error(`pwa: no palette "${palette}" in the theme.`)
     return hex.toLowerCase()
   }

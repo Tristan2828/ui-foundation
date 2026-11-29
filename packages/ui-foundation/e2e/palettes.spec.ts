@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 // menu in its place that puts the choice on <html> at once and remembers it
 // on this device. Contrast in each palette is e2e/fixtures-visual.spec.ts;
 // the store's rules are tests/palettes.test.ts.
-const story = (id: string, query = 'theme=dark&palette=indigo-cyan') =>
+const story = (id: string, query = 'theme=dark&palette=graphite-sky') =>
   `http://localhost:6180/story.html?id=app-appshell--${id}&${query}`
 
 async function open(page: Page, id: string, query?: string) {
@@ -25,7 +25,7 @@ test('without a palette: the light/dark toggle, and no palette on <html>', async
 
 test('a fixed palette: no toggle and no picker', async ({ page }) => {
   await open(page, 'with-palette')
-  await expect(html(page)).toHaveAttribute('data-palette', 'indigo-cyan')
+  await expect(html(page)).toHaveAttribute('data-palette', 'graphite-sky')
   await expect(page.getByRole('button', { name: 'Toggle Dark Mode' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Palette/ })).toHaveCount(0)
 })
@@ -33,17 +33,25 @@ test('a fixed palette: no toggle and no picker', async ({ page }) => {
 test('the picker lists the four, switches at once and remembers the choice on this device', async ({ page }) => {
   await open(page, 'with-palette-picker')
   await expect(page.getByRole('button', { name: 'Toggle Dark Mode' })).toHaveCount(0)
-  const background = () => page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor)
-  const before = await background()
+  // Every dark palette shares graphite's greys, so the accent is what changes.
+  const accent = () =>
+    page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'))
+      probe.style.color = 'var(--primary)'
+      const colour = getComputedStyle(probe).color
+      probe.remove()
+      return colour
+    })
+  const before = await accent()
 
-  await page.getByRole('button', { name: 'Palette: Indigo and Cyan' }).click()
+  await page.getByRole('button', { name: 'Palette: Graphite and Sky' }).click()
   const items = page.getByRole('menuitemradio')
-  await expect(items).toHaveText(['Indigo and Cyan', 'Indigo and Rose', 'Graphite and Periwinkle', 'Violet'])
-  await expect(page.getByRole('menuitemradio', { name: 'Indigo and Cyan' })).toBeChecked()
+  await expect(items).toHaveText(['Graphite and Periwinkle', 'Graphite and Amber', 'Graphite and Sky', 'Graphite and Green'])
+  await expect(page.getByRole('menuitemradio', { name: 'Graphite and Sky' })).toBeChecked()
 
   await page.getByRole('menuitemradio', { name: 'Graphite and Periwinkle' }).click()
   await expect(html(page)).toHaveAttribute('data-palette', 'graphite-periwinkle')
-  expect(await background()).not.toBe(before)
+  expect(await accent()).not.toBe(before)
   expect(await page.evaluate(() => localStorage.getItem('ui-foundation:palette'))).toBe('graphite-periwinkle')
 
   // A reload keeps it, and the trigger names it.
@@ -53,20 +61,20 @@ test('the picker lists the four, switches at once and remembers the choice on th
 })
 
 test('a saved choice is ignored without the picker, and an unknown one falls back to the default', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('ui-foundation:palette', 'violet'))
+  await page.addInitScript(() => localStorage.setItem('ui-foundation:palette', 'graphite-green'))
   await open(page, 'with-palette')
-  await expect(html(page)).toHaveAttribute('data-palette', 'indigo-cyan')
+  await expect(html(page)).toHaveAttribute('data-palette', 'graphite-sky')
 
   await page.addInitScript(() => localStorage.setItem('ui-foundation:palette', 'tangerine'))
   await open(page, 'with-palette-picker')
-  await expect(html(page)).toHaveAttribute('data-palette', 'indigo-cyan')
+  await expect(html(page)).toHaveAttribute('data-palette', 'graphite-sky')
 })
 
 // Palm LCD, the light palette an app opts into by name: it forces light,
 // the shell has neither the toggle nor the picker (asked for or not), and a
 // device's saved dark palette doesn't replace it.
 test('the light palette: light, on its green, with no toggle and no picker', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('ui-foundation:palette', 'violet'))
+  await page.addInitScript(() => localStorage.setItem('ui-foundation:palette', 'graphite-green'))
   await open(page, 'with-light-palette', 'theme=light&palette=palm-lcd')
   await expect(html(page)).toHaveAttribute('data-palette', 'palm-lcd')
   await expect(html(page)).not.toHaveClass(/dark/)
@@ -86,7 +94,7 @@ test('the rows picker sits under the palettes and remembers Regular on this devi
   await expect(html(page)).not.toHaveAttribute('data-rows')
   expect(await cellPadding(page)).toBe(0.25)
 
-  await page.getByRole('button', { name: 'Palette: Indigo and Cyan' }).click()
+  await page.getByRole('button', { name: 'Palette: Graphite and Sky' }).click()
   await expect(page.getByText('Rows on This Device')).toBeVisible()
   await expect(page.getByRole('menuitemradio', { name: 'Compact' })).toBeChecked()
   await page.getByRole('menuitemradio', { name: 'Regular' }).click()
@@ -94,11 +102,11 @@ test('the rows picker sits under the palettes and remembers Regular on this devi
   expect(await cellPadding(page)).toBe(0.5)
   expect(await page.evaluate(() => localStorage.getItem('ui-foundation:rows'))).toBe('regular')
   // The palette is untouched.
-  await expect(html(page)).toHaveAttribute('data-palette', 'indigo-cyan')
+  await expect(html(page)).toHaveAttribute('data-palette', 'graphite-sky')
 
   await page.reload()
   await expect(html(page)).toHaveAttribute('data-rows', 'regular')
-  await page.getByRole('button', { name: 'Palette: Indigo and Cyan' }).click()
+  await page.getByRole('button', { name: 'Palette: Graphite and Sky' }).click()
   await page.getByRole('menuitemradio', { name: 'Compact' }).click()
   await expect(html(page)).not.toHaveAttribute('data-rows')
   expect(await cellPadding(page)).toBe(0.25)
@@ -118,7 +126,7 @@ test('a saved Regular is ignored without the rows picker', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ui-foundation:rows', 'regular'))
   await open(page, 'with-palette-picker')
   await expect(html(page)).not.toHaveAttribute('data-rows')
-  await page.getByRole('button', { name: 'Palette: Indigo and Cyan' }).click()
+  await page.getByRole('button', { name: 'Palette: Graphite and Sky' }).click()
   await expect(page.getByText('Rows on This Device')).toHaveCount(0)
 })
 
@@ -127,17 +135,17 @@ test('a saved Regular is ignored without the rows picker', async ({ page }) => {
 // picked stays.
 test('without the look menu a saved palette and rows still apply', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('ui-foundation:palette', 'violet')
+    localStorage.setItem('ui-foundation:palette', 'graphite-green')
     localStorage.setItem('ui-foundation:rows', 'regular')
   })
   await open(page, 'without-look-menu')
   await expect(page.getByRole('button', { name: /^(Palette|Rows):/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Toggle Dark Mode' })).toHaveCount(0)
-  await expect(html(page)).toHaveAttribute('data-palette', 'violet')
+  await expect(html(page)).toHaveAttribute('data-palette', 'graphite-green')
   await expect(html(page)).toHaveAttribute('data-rows', 'regular')
   // With the menu, the same two choices are offered.
   await open(page, 'with-palette-picker-and-rows')
-  await expect(page.getByRole('button', { name: 'Palette: Violet' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Palette: Graphite and Green' })).toBeVisible()
 })
 
 test('without the look menu or a palette the light/dark toggle stays', async ({ page }) => {
@@ -147,8 +155,8 @@ test('without the look menu or a palette the light/dark toggle stays', async ({ 
 })
 
 test('the link button reads in the palette’s link colour, not its accent', async ({ page }) => {
-  await page.goto('http://localhost:6180/story.html?id=ui-button--variants&theme=dark&palette=indigo-rose')
-  await expect(html(page)).toHaveAttribute('data-palette', 'indigo-rose')
+  await page.goto('http://localhost:6180/story.html?id=ui-button--variants&theme=dark&palette=graphite-amber')
+  await expect(html(page)).toHaveAttribute('data-palette', 'graphite-amber')
   const link = page.getByRole('button', { name: 'Link' })
   const { colour, expected } = await link.evaluate((el) => {
     const probe = document.createElement('span')
@@ -169,7 +177,7 @@ const shadow = (locator: import('@playwright/test').Locator) => locator.evaluate
 const glows = (value: string) => /\b38px 2px\b/.test(value)
 
 test('a primary button glows on hover and focus in a palette, and not without one', async ({ page }) => {
-  await page.goto('http://localhost:6180/story.html?id=ui-button--variants&theme=dark&palette=indigo-cyan')
+  await page.goto('http://localhost:6180/story.html?id=ui-button--variants&theme=dark&palette=graphite-sky')
   const primary = page.getByRole('button', { name: 'Primary' })
   const secondary = page.getByRole('button', { name: 'Secondary' })
   expect(glows(await shadow(primary))).toBe(false)
@@ -198,14 +206,14 @@ test('a hovered widget’s edge turns the accent in a palette', async ({ page })
     await page.waitForTimeout(300)
     return { before, after: await shadow(card) }
   }
-  const inPalette = await edge('theme=dark&palette=violet')
+  const inPalette = await edge('theme=dark&palette=graphite-green')
   expect(inPalette.after).not.toBe(inPalette.before)
   const plain = await edge('theme=dark')
   expect(plain.after).toBe(plain.before)
 })
 
 test('a slider’s thumb glows in a palette', async ({ page }) => {
-  await page.goto('http://localhost:6180/story.html?id=ui-slider--default&theme=dark&palette=indigo-rose')
+  await page.goto('http://localhost:6180/story.html?id=ui-slider--default&theme=dark&palette=graphite-amber')
   const thumb = page.locator('[data-slot=slider-thumb]').first()
   await expect(thumb).toBeVisible()
   expect(await shadow(thumb)).toMatch(/10px 2px/)

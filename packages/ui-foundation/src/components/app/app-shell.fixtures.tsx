@@ -385,7 +385,7 @@ function Shell({
   logo?: boolean
   /** /projects/:id is a project's EntityView. */
   view?: ShellView
-  /** An app with a palette (Indigo and Cyan): 'fixed', or 'picker' to offer all four; or 'palm-lcd', the light one, asking for the picker it never gets. */
+  /** An app with a palette (Graphite and Sky): 'fixed', or 'picker' to offer all four; or 'palm-lcd', the light one, asking for the picker it never gets. */
   palette?: 'fixed' | 'picker' | 'palm-lcd'
   /** Offers the table rows in the look menu (RowsProvider's picker). */
   rows?: boolean
@@ -441,7 +441,7 @@ function Shell({
     </RowsProvider>
   )
   return palette ? (
-    <PaletteProvider palette={palette === 'palm-lcd' ? 'palm-lcd' : 'indigo-cyan'} picker={palette !== 'fixed'}>
+    <PaletteProvider palette={palette === 'palm-lcd' ? 'palm-lcd' : 'graphite-sky'} picker={palette !== 'fixed'}>
       {shell}
     </PaletteProvider>
   ) : (
@@ -562,7 +562,7 @@ export const BottomBarSearchOnlyWithout: Story = {
 
 // An app with a palette (design-language.md "Palettes"): no light/dark
 // toggle in the header; with the picker, the palette menu in its place.
-// Open them with `palette=indigo-cyan`, as FoundationProviders forces dark.
+// Open them with `palette=graphite-sky`, as FoundationProviders forces dark.
 export const WithPalette: Story = { args: { nav: SECTIONS, path: '/projects/7', palette: 'fixed' } }
 export const WithPalettePicker: Story = { args: { nav: SECTIONS, path: '/projects/7', palette: 'picker' } }
 // Palm LCD, the light palette an app opts into: light, no toggle, and no
