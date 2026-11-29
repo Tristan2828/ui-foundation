@@ -1,4 +1,5 @@
 import { useCallback, useState, useSyncExternalStore } from 'react'
+import type { FoldHeading } from '@/lib/markdown-fold'
 
 // The headings folded in a text (src/lib/markdown-fold.ts), remembered on
 // this device under the text's `foldKey` (localStorage, a JSON list of
@@ -117,4 +118,62 @@ export function useFolds(foldKey: string | undefined): readonly [ReadonlySet<str
     [foldKey],
   )
   return [foldKey === undefined ? local : stored, set] as const
+}
+
+// The headings of the text a RichTextEditor shows under a `foldKey`, as
+// its fold plugin last built them (rich-text-fold.ts), so NotesOutline
+// beside it lists them without parsing the Markdown again. Only the page's
+// own editors publish here, never storage. Two editors on one key: the one
+// that published last is listed, and its headings stay until it goes (or
+// another publishes).
+
+export type HeadingStore = {
+  /** The headings published under `key`: the same array until they change, `null` with no editor there. */
+  get: (key: string) => readonly FoldHeading[] | null
+  /** `owner` (an editor) has these headings under `key`. */
+  publish: (key: string, owner: object, headings: readonly FoldHeading[]) => void
+  /** `owner` is gone: its headings go, if they are the ones published. */
+  withdraw: (key: string, owner: object) => void
+  subscribe: (key: string, listener: () => void) => () => void
+}
+
+export function createHeadingStore(): HeadingStore {
+  const current = new Map<string, { owner: object; headings: readonly FoldHeading[] }>()
+  const listeners = new Map<string, Set<() => void>>()
+  const notify = (key: string) => {
+    for (const listener of listeners.get(key) ?? []) listener()
+  }
+  return {
+    get: (key) => current.get(key)?.headings ?? null,
+    publish(key, owner, headings) {
+      current.set(key, { owner, headings })
+      notify(key)
+    },
+    withdraw(key, owner) {
+      if (current.get(key)?.owner !== owner) return
+      current.delete(key)
+      notify(key)
+    },
+    subscribe(key, listener) {
+      let set = listeners.get(key)
+      if (!set) listeners.set(key, (set = new Set()))
+      set.add(listener)
+      return () => set.delete(listener)
+    },
+  }
+}
+
+export const headingStore = createHeadingStore()
+
+/**
+ * The headings of the RichTextEditor showing the text under `foldKey`,
+ * as folding sees them, kept current as it's edited (a frame after a
+ * heading changes; typing in a paragraph changes nothing). `null` while no
+ * editor with that key is mounted.
+ */
+export function useFoldHeadings(foldKey: string): readonly FoldHeading[] | null {
+  const subscribe = useCallback((listener: () => void) => headingStore.subscribe(foldKey, listener), [foldKey])
+  const get = () => headingStore.get(foldKey)
+  // No editor publishes before hydration, so the server's is the same.
+  return useSyncExternalStore(subscribe, get, get)
 }

@@ -7,19 +7,26 @@
 // (`depth`), so a long text's outline stays a list of its parts.
 //
 // The jump lands on the heading's fold button, so from the keyboard the
-// next Enter folds what was just opened. The outline reads the Markdown
-// it's given: beside an editor, the text as last saved.
+// next Enter folds what was just opened. Beside a RichTextEditor with
+// the same `foldKey`, the outline lists the editor's own headings, as it
+// edits (src/hooks/fold-store.ts's heading store), and parses nothing;
+// otherwise it reads the Markdown it's given.
 import { useMemo } from 'react'
 import { ChevronRightIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { useFolds } from '@/hooks/fold-store'
+import { useFoldHeadings, useFolds } from '@/hooks/fold-store'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { allFoldable, markdownFoldPlan, openTo } from '@/lib/markdown-fold'
 
 export type NotesOutlineProps = {
-  /** The text whose headings are listed. */
-  markdown: string
+  /**
+   * The text whose headings are listed, beside <Markdown>. Beside a
+   * RichTextEditor with the same `foldKey` it isn't needed: the editor's
+   * headings are listed, current as it's edited, and this text is read
+   * only while no editor with the key is mounted.
+   */
+  markdown?: string
   /** The `foldKey` of the <Markdown> or RichTextEditor showing the text. */
   foldKey: string
   /**
@@ -55,9 +62,14 @@ export function NotesOutline({
 }: NotesOutlineProps) {
   const [folded, setFolded] = useFolds(foldKey)
   const reducedMotion = usePrefersReducedMotion()
-  const plan = useMemo(() => markdownFoldPlan(markdown), [markdown])
-  const top = Math.min(...plan.headings.map((heading) => heading.level))
-  const listed = plan.headings.filter((heading) => heading.level < top + depth)
+  const live = useFoldHeadings(foldKey)
+  // Parsed only with no editor publishing under the key.
+  const parsed = useMemo(() => (live || markdown === undefined ? null : markdownFoldPlan(markdown).headings), [live, markdown])
+  const headings = live ?? parsed
+  if (!headings) return null
+  const plan = { headings }
+  const top = Math.min(...headings.map((heading) => heading.level))
+  const listed = headings.filter((heading) => heading.level < top + depth)
   if (listed.length < minHeadings) return null
   const foldable = allFoldable(plan)
   const anyFolded = [...folded].some((id) => foldable.has(id))

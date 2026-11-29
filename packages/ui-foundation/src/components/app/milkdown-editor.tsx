@@ -124,7 +124,7 @@ import { DEFAULT_HIGHLIGHT, highlightHandler, isHighlightColor, remarkHighlightN
 import { textTopHeading } from '@/lib/markdown-top-heading'
 import { MarkdownMergeError, markdownStyle, mergeMarkdown } from '@/lib/markdown-merge'
 import { holdPendingEdit } from '@/lib/pending-edits'
-import { foldStore, listenForOtherTabs } from '@/hooks/fold-store'
+import { foldStore, headingStore, listenForOtherTabs } from '@/hooks/fold-store'
 import { toggleFold } from '@/lib/markdown-fold'
 import { DEFAULT_HEADING_LEVEL } from './prose-look'
 import { foldPlugin, setFolds, shownEnd } from './rich-text-fold'
@@ -648,11 +648,23 @@ export default function MilkdownEditor({
     openLinkRef.current = openLink
 
     // Folding by headings, with `foldKey` (read once, when it mounts):
-    // the fold store is the state, the plugin draws it.
+    // the fold store is the state, the plugin draws it, and publishes the
+    // headings for NotesOutline under the same key.
+    const headingsOwner = {}
     const folds =
       foldKey === undefined
         ? []
-        : [$prose(() => foldPlugin({ initial: foldStore.get(foldKey), onChange: (folded) => foldStore.set(foldKey, folded) }))]
+        : [
+            $prose(() =>
+              foldPlugin({
+                initial: foldStore.get(foldKey),
+                onChange: (folded) => foldStore.set(foldKey, folded),
+                onHeadings: (headings) => {
+                  if (!cancelled) headingStore.publish(foldKey, headingsOwner, headings)
+                },
+              }),
+            ),
+          ]
     const onFold = foldKey === undefined ? undefined : (id: string) => foldStore.set(foldKey, toggleFold(foldStore.get(foldKey), id))
     let stopFolds = () => {}
 
@@ -1060,6 +1072,7 @@ export default function MilkdownEditor({
       emit()
       cancelled = true
       stopFolds()
+      if (foldKey !== undefined) headingStore.withdraw(foldKey, headingsOwner)
       setEditorState(null)
       setEditorView(null)
       const editor = editorRef.current

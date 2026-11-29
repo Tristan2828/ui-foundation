@@ -16,11 +16,13 @@
 // What's folded lives outside the editor (src/hooks/fold-store.ts, shared
 // with NotesOutline and <Markdown>): a change there comes in as a
 // transaction with this plugin's meta, and every change made here goes
-// out through `onChange`.
+// out through `onChange`. The plan's headings go out through `onHeadings`
+// (NotesOutline lists them): once when the editor is up, then a frame
+// after an edit that changes them, never for typing in a paragraph.
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import { Plugin, PluginKey, TextSelection, type EditorState } from '@milkdown/kit/prose/state'
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view'
-import { foldPlan, openAt, toggleFold, type FoldHeadingInput, type FoldPlan } from '@/lib/markdown-fold'
+import { foldPlan, openAt, toggleFold, type FoldHeading, type FoldHeadingInput, type FoldPlan } from '@/lib/markdown-fold'
 
 /** What a heading's node view hears of its fold, through its node decoration's spec. */
 export type FoldSpec = { id: string; label: string; foldable: boolean; folded: boolean }
@@ -112,7 +114,31 @@ export function shownEnd(state: EditorState): number {
   return end
 }
 
-export function foldPlugin(options: { initial: ReadonlySet<string>; onChange: (folded: ReadonlySet<string>) => void }) {
+/** The same headings: each with the same id, words, level, kind, place and parents. */
+export function sameHeadings(a: readonly FoldHeading[], b: readonly FoldHeading[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  return a.every((one, at) => {
+    const other = b[at]
+    return (
+      one.id === other.id &&
+      one.level === other.level &&
+      one.text === other.text &&
+      one.toggle === other.toggle &&
+      one.foldable === other.foldable &&
+      one.index === other.index &&
+      one.end === other.end &&
+      one.parents.length === other.parents.length &&
+      one.parents.every((id, i) => id === other.parents[i])
+    )
+  })
+}
+
+export function foldPlugin(options: {
+  initial: ReadonlySet<string>
+  onChange: (folded: ReadonlySet<string>) => void
+  onHeadings?: (headings: readonly FoldHeading[]) => void
+}) {
   return new Plugin<FoldState>({
     key: foldPluginKey,
     state: {
@@ -146,26 +172,44 @@ export function foldPlugin(options: { initial: ReadonlySet<string>; onChange: (f
         return true
       },
     },
-    view: () => ({
-      update: (view: EditorView, previous: EditorState) => {
-        const fold = foldPluginKey.getState(view.state)
-        if (!fold) return
-        const index = view.state.selection.$from.index(0)
-        if (!fold.plan.hidden.has(index)) return
-        // Folded around the caret (a fold button, the outline): the caret
-        // goes to the end of the heading that folded, which shows.
-        if (fold.folded !== foldPluginKey.getState(previous)?.folded && view.state.selection.eq(previous.selection)) {
-          const outer = fold.plan.headings.find(
-            (heading) => fold.folded.has(heading.id) && heading.foldable && heading.index < index && index < heading.end,
-          )
-          if (outer) queueMicrotask(() => view.dispatch(caretToEnd(view.state, outer.index)))
-          return
-        }
-        // The caret put in a folded section: open it (after this update,
-        // as the change comes back in a transaction of its own).
-        const opened = openAt(fold.plan, fold.folded, index)
-        queueMicrotask(() => options.onChange(opened))
-      },
-    }),
+    view: (editorView) => {
+      // The headings last sent, and the frame that sends the next.
+      let sent = foldPluginKey.getState(editorView.state)?.plan.headings ?? []
+      let frame = 0
+      options.onHeadings?.(sent)
+      const sendHeadings = (view: EditorView) => {
+        frame = 0
+        const headings = foldPluginKey.getState(view.state)?.plan.headings
+        if (!headings || sameHeadings(headings, sent)) return
+        sent = headings
+        options.onHeadings?.(headings)
+      }
+      return {
+        destroy: () => cancelAnimationFrame(frame),
+        update: (view: EditorView, previous: EditorState) => {
+          const fold = foldPluginKey.getState(view.state)
+          if (!fold) return
+          // A doc change rebuilds the plan: its headings go out a frame on, if they changed.
+          if (options.onHeadings && frame === 0 && fold.plan !== foldPluginKey.getState(previous)?.plan) {
+            frame = requestAnimationFrame(() => sendHeadings(view))
+          }
+          const index = view.state.selection.$from.index(0)
+          if (!fold.plan.hidden.has(index)) return
+          // Folded around the caret (a fold button, the outline): the caret
+          // goes to the end of the heading that folded, which shows.
+          if (fold.folded !== foldPluginKey.getState(previous)?.folded && view.state.selection.eq(previous.selection)) {
+            const outer = fold.plan.headings.find(
+              (heading) => fold.folded.has(heading.id) && heading.foldable && heading.index < index && index < heading.end,
+            )
+            if (outer) queueMicrotask(() => view.dispatch(caretToEnd(view.state, outer.index)))
+            return
+          }
+          // The caret put in a folded section: open it (after this update,
+          // as the change comes back in a transaction of its own).
+          const opened = openAt(fold.plan, fold.folded, index)
+          queueMicrotask(() => options.onChange(opened))
+        },
+      }
+    },
   })
 }

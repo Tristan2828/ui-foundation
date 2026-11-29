@@ -120,12 +120,12 @@ export function markdownFoldPlan(markdown: string, folded?: ReadonlySet<string>)
 }
 
 /** Every heading with something to fold: Fold all. */
-export function allFoldable(plan: FoldPlan): Set<string> {
+export function allFoldable(plan: { headings: readonly FoldHeading[] }): Set<string> {
   return new Set(plan.headings.filter((heading) => heading.foldable).map((heading) => heading.id))
 }
 
 /** `folded` with the heading `id` and every heading it sits under opened: a jump to it. */
-export function openTo(plan: FoldPlan, folded: ReadonlySet<string>, id: string): Set<string> {
+export function openTo(plan: { headings: readonly FoldHeading[] }, folded: ReadonlySet<string>, id: string): Set<string> {
   const heading = plan.headings.find((one) => one.id === id)
   const next = new Set(folded)
   if (!heading) return next

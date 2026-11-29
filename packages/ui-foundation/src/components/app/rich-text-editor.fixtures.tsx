@@ -380,13 +380,14 @@ function InlineInRouter() {
 export const Inline: StoryObj<typeof RichTextEditor> = { render: () => <InlineInRouter /> }
 
 // Folding by headings (`foldKey`) while editing, the outline beside: it
-// opens with Watering folded (e2e/folding.spec.ts).
+// opens with Watering folded (e2e/folding.spec.ts). The outline is given
+// no Markdown: it lists the editor's own headings, as they're edited.
 function FoldingStory() {
   const foldKey = 'story:editor:folding'
   useState(() => startFolded(foldKey))
   return (
     <div className="flex max-w-3xl flex-col gap-6 md:flex-row">
-      <NotesOutline markdown={FOLDING_SAMPLE} foldKey={foldKey} className="md:w-56 md:shrink-0" />
+      <NotesOutline foldKey={foldKey} className="md:w-56 md:shrink-0" />
       <div className="min-w-0 flex-1">
         <Labelled label="folding" markdown={FOLDING_SAMPLE} foldKey={foldKey} />
       </div>
