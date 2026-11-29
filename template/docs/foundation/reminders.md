@@ -1,5 +1,20 @@
 # Reminders
 
+<!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
+## Index
+
+- [Allowing reminders](#allowing-reminders) · lines 40–72
+- [A settings page: this device, a test and the devices](#a-settings-page-this-device-a-test-and-the-devices) · lines 74–146
+- [On iPhone and iPad](#on-iphone-and-ipad) · lines 148–154
+- [The app's own icon](#the-apps-own-icon) · lines 156–186
+- [Home-screen shortcuts](#home-screen-shortcuts) · lines 188–204
+- [A reminder is the app's own row](#a-reminder-is-the-apps-own-row) · lines 206–261
+- [Repeating reminders](#repeating-reminders) · lines 263–340
+- [A Done button on the notification](#a-done-button-on-the-notification) · lines 342–385
+- [Testing](#testing) · lines 387–403
+
+<!-- /index -->
+
 A notification at a time the user chose ("time for your morning routine",
 "a short break at 3 pm", a habit, a medication) that reaches them with the
 app closed. It's Web Push: the browser subscribes with its push service
@@ -12,7 +27,9 @@ to the device, where the app's service worker shows it.
 | `pwa({ name })` | `vite.config.ts`, from `@tristan2828/ui-foundation/vite` | The app installable: a manifest, icons in the theme's colours (or the app's own), and `/push-sw.js`, the service worker that shows pushes and opens their path |
 | `usePushPermission()` | the package | Whether this device gets reminders, and `enable`/`disable` |
 | `AllowReminders` | the package | The control: says what reminders are, then asks, on a click |
-| `/push/public-key`, `/push/subscriptions` | `openapi.yaml`, the foundation's part (optional) | The VAPID key to subscribe with; this device's subscription saved or dropped |
+| `ThisDeviceSetting`, `TestNotificationSetting`, `NotificationDevices` | the package | A settings page's rows: this device's switch, a test send to it, and the account's devices (renamed, removed) |
+| `usePushDevices(push)` | the package | The account's devices for those rows, this one marked: `rename`, `remove`, `sendTest` |
+| `/push/public-key`, `/push/subscriptions`, `/push/subscriptions/{id}`, `/push/subscriptions/{id}/test` | `openapi.yaml`, the foundation's part (optional) | The VAPID key to subscribe with; this device's subscription saved or dropped; the devices listed and renamed; a test sent |
 | `foundation_backend.push` | `ui-foundation-backend` | `send_push(session, user_id, title, body, url)`: encrypted (RFC 8291), signed (VAPID), to every device the user allowed; optionally a `PushAction` button and `renotify` |
 | `foundation_backend.reminders`, `reminders` | `ui-foundation-backend` | A reminder row (when, which days, the text, the path), and the `send-reminders` job that sends each one when it's due |
 
@@ -44,6 +61,89 @@ const push = usePushPermission()
 | `blocked` | The person said no | Where to allow it again |
 | `unsupported` | No push in this browser | That it can't |
 | `mock` | The app runs on MSW | That reminders need the real backend |
+| `unavailable` | The backend has push turned off (`GET /push/subscriptions` is a 404) | That the app's server doesn't send notifications yet |
+
+`unavailable` is a status added after the first six: code of the app's
+own that switches over `PushStatus` gives it a case.
+
+A device removed from another one (the list below) is found the next
+time `usePushPermission` works its status out: the browser is still
+subscribed, but the account's list hasn't got it, so it unsubscribes
+quietly and reads `off`. Nothing is ever sent to it.
+
+## A settings page: this device, a test and the devices
+
+Three rows of a settings page (design-language.md "A settings page"), in
+one `SettingsCard`:
+
+```tsx
+import {
+  NotificationDevices,
+  SettingsCard,
+  TestNotificationSetting,
+  ThisDeviceSetting,
+  usePushPermission,
+} from '@tristan2828/ui-foundation'
+
+const push = usePushPermission()
+<SettingsCard>
+  <ThisDeviceSetting push={push} />
+  <TestNotificationSetting push={push} />
+  <NotificationDevices push={push} />
+</SettingsCard>
+```
+
+- **`ThisDeviceSetting`**, "On This Device": a switch that asks the
+  browser only from its click. Where it can't be switched (`blocked`,
+  `needs-install`, `unsupported`, `mock`, `unavailable`) it is off and
+  disabled, and its help line says what to do: the same words
+  `AllowReminders` shows.
+- **`TestNotificationSetting`**, "Send a Test": one notification to this
+  device, opening the page it was sent from (`url` to say otherwise). Its
+  answer is on its own help line, with no toast: sent, "Wait N seconds
+  and try again", or that the device can't be reached any more (its push
+  service said it's gone, so the backend deleted it).
+- **`NotificationDevices`**, "Devices": the account's devices, this one
+  first and marked This Device, then the newest. Each name is edited in
+  place (1 to 60 characters, ✓ Saved); one saved before names reads
+  "Unknown device". Each shows "Added Nov 25, 2026" and Remove, a hard
+  delete's confirm ("Removed iPhone, Safari"). Removing this device turns
+  it off; another stops getting notifications at once and turns itself off
+  the next time it opens. The list has its four states (loading, empty,
+  an error with Try again, the devices); `unavailable` says so, and isn't
+  an error.
+- The rows share one request for the list with `usePushPermission`'s
+  status check. Each fetches it itself; a story or test passes
+  `devices` (usePushDevices' shape) to show any state.
+- The names edit inside the page's `EditInPlaceScope` when there is one,
+  and inside their own otherwise. Either needs the data router every app
+  has.
+
+What the backend does:
+
+| Route | Does | Refuses |
+|---|---|---|
+| `GET /push/subscriptions` | The user's devices, newest first: `id`, `name`, `createdAt`, `endpointHash`. Never an endpoint or a key | 404 with push off |
+| `PATCH /push/subscriptions/{id}` | Renames it, trimmed | 422 under 1 or over 60 characters; 404 for another user's |
+| `POST /push/subscriptions/{id}/test` | One notification ("Test notification") to that device only, opening `url` (the app's own path) | 404 for another user's, or one its push service says is gone (deleted); 429 with `Retry-After` after 5 a minute per user; 502 when the push service refuses it otherwise |
+
+- **Names**: a new device is named from its request's User-Agent, as
+  "<platform>, <browser>" (`foundation_backend.push.device_name`):
+  "iPhone, Safari", "iPhone, Home Screen app" (the installed app says no
+  browser), "Android, Samsung Internet", "Windows, Edge", "Mac, Firefox",
+  "Chromebook, Chrome". Whichever half is known, or no name. An iPad that
+  reports itself as a Mac is "Mac, Safari"; the user can rename it.
+- **Subscribing again** (new keys, or `disable()` learning its id) keeps
+  the name and when the device was first added, and names a device that
+  had none. `created_at` is when it was first added.
+- **This Device** is found by hash: the browser hashes its own
+  subscription's endpoint (SHA-256, base64url, no padding; the package's
+  `hashEndpoint`) and finds the row with that `endpointHash`.
+- **The column**: `push_subscriptions.name` (varchar 60, null), with its
+  comment, and `created_at`'s comment rewritten. The backend package's
+  reference migration is `migrations/0016_push_device_names.py`; copy it
+  into the app's own chain, renumbered (the template carries it as
+  `0019_push_device_names.py`).
 
 ## On iPhone and iPad
 
@@ -288,7 +388,16 @@ reminders.register(
 
 Under MSW the page is held by MSW's service worker, so `usePushPermission`
 reads `mock` and never subscribes: screens show the `mock` state, and a
-Playwright spec checks it the same way. The rest is the backend's: its
-tests decrypt every message as a browser would. To try it end to end, run
-the real backend with push on, allow reminders in the browser, then
-`python -m foundation_backend.scripts.send_test_push <email>` (from `backend/`).
+Playwright spec checks it the same way. The device list works under MSW:
+`seedMockPushDevices([{ name, createdAt }])` (from the package's
+`/mocks`) puts devices in it, none of them This Device, and
+`resetMockPush()` clears them. A 404 for `GET /push/subscriptions` (an MSW
+override) shows `unavailable`. Send a Test can't be pressed there (the
+status is `mock`); its answers are the package's own tests. The rest is
+the backend's: its tests decrypt every message as a browser would.
+
+To try it end to end, run the real backend with push on, turn
+notifications on in the browser, and press Send a Test on the settings
+page. `python -m foundation_backend.scripts.send_test_push <email>` (from
+`backend/`) still sends to every device of an account, for a check on the
+server itself.

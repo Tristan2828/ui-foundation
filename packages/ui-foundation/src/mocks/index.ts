@@ -15,7 +15,14 @@ export {
 } from './auth'
 export { clientErrorHandlers, getMockClientErrors, resetMockClientErrors } from './client-errors'
 export { environmentHandlers } from './environment'
-export { getMockPushSubscriptions, MOCK_PUSH_PUBLIC_KEY, pushHandlers, resetMockPush } from './push'
+export {
+  getMockPushSubscriptions,
+  MOCK_PUSH_PUBLIC_KEY,
+  pushHandlers,
+  resetMockPush,
+  seedMockPushDevices,
+  type MockPushDevice,
+} from './push'
 export { exposeMswForE2E } from './e2e-hooks'
 export { MOCK_PROBE_PATH, startMockWorker } from './start-worker'
 export type { MswHandle, MswOverride } from './override'

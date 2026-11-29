@@ -7,6 +7,67 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 4.156.0 — Notification devices: this device, a test, and the account's devices
+
+npm package and `ui-foundation-backend` 4.156.0. A settings page can now
+show which devices get notifications, rename or remove them, and send a
+test to this one.
+
+- **Three rows for a settings page**: `ThisDeviceSetting` (a switch that
+  asks the browser only from its click), `TestNotificationSetting` (Send a
+  Test, its answer on its own line: sent, "Wait N seconds", or can't be
+  reached) and `NotificationDevices` (the account's devices, this one
+  first and marked This Device, each renamed in place, "Added <date>",
+  Remove with a hard delete's confirm; loading, empty, error and
+  unavailable). `usePushDevices(push)` is their data; `hashEndpoint` and
+  the `PushDevice` type are exported. `docs/foundation/reminders.md` "A
+  settings page: this device, a test and the devices".
+- **`PushStatus` gains `unavailable`**: the backend has push off (`GET
+  /push/subscriptions` answers 404). `AllowReminders` says so. An app's
+  own `switch` over `PushStatus` needs a case for it.
+- **A device removed elsewhere turns itself off**: `usePushPermission`'s
+  status check reads the account's devices, and a browser still
+  subscribed but no longer listed unsubscribes quietly and reads `off`.
+  A failed list (offline, a 500) reads the browser alone, as before.
+- **The contract** (`openapi/foundation.yaml`, all `x-optional`):
+  `GET /push/subscriptions` (`listPushDevices`: `PushDevice[]`, newest
+  first, `id`, `name`, `createdAt`, `endpointHash`; never an endpoint or
+  a key), `PATCH /push/subscriptions/{id}` (`renamePushDevice`,
+  `PushDeviceRename`, 1 to 60 characters) and
+  `POST /push/subscriptions/{id}/test` (`sendTestPush`,
+  `PushTestRequest`; 204, 404 for another user's or a gone device, 429
+  with `Retry-After` after 5 a minute per user, 502 when the push service
+  refuses).
+- **The backend**: the three routes; `push.device_name(user_agent)`
+  names a new device ("iPhone, Home Screen app", "Windows, Chrome");
+  `push.send_to_subscription(session, row, ...)` sends to one device
+  (`send_push` uses it per row); `push.endpoint_hash`. Subscribing again
+  no longer moves `created_at`: it keeps the name and the date, and names
+  a device that had none.
+- **Mocks**: `pushHandlers` serve the list, the rename and the test;
+  `seedMockPushDevices` puts devices in the list.
+
+To take it:
+
+1. Update both packages.
+2. **The migration (every app with `push_subscriptions`)**: add
+   `push_subscriptions.name` (`varchar(60)`, null) with its `COMMENT ON
+   COLUMN`, and rewrite `created_at`'s comment to "When the device was
+   first added (timestamptz, UTC). Subscribing again keeps it." Copy the
+   backend package's reference
+   `foundation_backend/migrations/0016_push_device_names.py` into the
+   app's own chain and renumber it (the template's is `0019`). Existing
+   devices read "Unknown device" until they subscribe again or are
+   renamed.
+3. **The contract**: copy `listPushDevices`, `renamePushDevice`,
+   `sendTestPush`, `PushDevice`, `PushDeviceRename` and `PushTestRequest`
+   from `openapi/foundation.yaml` into `openapi.yaml` beside the existing
+   `/push/*`, then `npm run gen:api`. An app without them still passes
+   `check-contract` (they're optional), but its status check then reads
+   the browser alone.
+4. Put the three rows on a settings page where wanted
+   (`docs/foundation/reminders.md`).
+
 ## 4.155.1 — No double-tap zoom on the editor's keyboard bar
 
 npm package and `ui-foundation-backend` 4.155.1 (the backend is unchanged

@@ -154,3 +154,27 @@ class PushSubscriptionOut(CamelModel):
     """openapi.yaml PushSubscriptionCreated."""
 
     id: int
+
+
+class PushDeviceOut(CamelModel):
+    """GET /push/subscriptions, one row (openapi.yaml PushDevice): never the
+    endpoint or the keys. `endpoint_hash` is how the browser finds itself."""
+
+    id: int
+    name: str | None
+    created_at: datetime
+    endpoint_hash: str
+
+
+class PushDeviceRenameIn(CamelModel):
+    """PATCH /push/subscriptions/{id} (openapi.yaml PushDeviceRename).
+    Trimmed by the route, which checks its length then."""
+
+    name: str
+
+
+class PushTestIn(CamelModel):
+    """POST /push/subscriptions/{id}/test (openapi.yaml PushTestRequest):
+    the app's own path the notification opens."""
+
+    url: str = Field(min_length=1, max_length=2048)

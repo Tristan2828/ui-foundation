@@ -303,6 +303,21 @@ const COMPOSITE_STORIES = [
   { id: 'app-richtexteditor--next-editor', mustShow: 'keys on the page' },
   // Allow reminders in every state, on a card.
   { id: 'app-allowreminders--default', mustShow: 'Reminders are on for this device.' },
+  // The notification settings' rows: the switch in each status, Send a
+  // Test's answers, and the device list's four states and its rows.
+  { id: 'app-notificationsettings--default', mustShow: 'This Device' },
+  { id: 'app-notificationsettings--this-device', mustShow: 'This app’s server doesn’t send notifications yet.' },
+  { id: 'app-notificationsettings--test-sent', mustShow: 'Sent. It should arrive in a few seconds.' },
+  { id: 'app-notificationsettings--test-off', mustShow: 'Turn on notifications for this device first.' },
+  { id: 'app-notificationsettings--test-rate-limited', mustShow: 'Wait 42 seconds and try again.' },
+  { id: 'app-notificationsettings--test-gone', mustShow: 'Turn it off and on again.' },
+  { id: 'app-notificationsettings--test-failed', mustShow: 'Try again later.' },
+  { id: 'app-notificationsettings--devices-loading', mustShow: 'Devices' },
+  { id: 'app-notificationsettings--devices-empty', mustShow: 'No devices get notifications yet.' },
+  { id: 'app-notificationsettings--devices-error', mustShow: 'Try Again' },
+  { id: 'app-notificationsettings--devices-unavailable', mustShow: 'This app’s server doesn’t send notifications yet.' },
+  { id: 'app-notificationsettings--devices-one', mustShow: 'iPhone, Home Screen app' },
+  { id: 'app-notificationsettings--devices-many', mustShow: 'Unknown device' },
   { id: 'app-datatable--content-width', mustShow: 'Finance' },
   { id: 'app-datatable--edit-in-the-rows', mustShow: 'Finance' },
   { id: 'app-datatable--grouped', mustShow: 'Earlier This Week' },
@@ -484,6 +499,9 @@ const GLYPH_STORIES: {
   { id: 'app-entityview--record-standard' },
   // The bells on the button, in the on notice and the blocked one.
   { id: 'app-allowreminders--default' },
+  // Send a Test's icon, and the device list's error icon.
+  { id: 'app-notificationsettings--default' },
+  { id: 'app-notificationsettings--devices-error' },
   { id: 'patterns-cellpatterns--pressed-icon-in-a-cell' },
   { id: 'patterns-cellpatterns--icons-with-one-tooltip' },
   // Every categorical slot, against the page and against a card.

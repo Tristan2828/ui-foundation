@@ -186,6 +186,41 @@ describe("MSW mock conformance", () => {
     await validate("/push/subscriptions/{id}", "delete", gone);
   });
 
+  it("/push/* devices match their schemas: listed, renamed, sent a test", async () => {
+    const saved = await fetch("http://localhost/api/push/subscriptions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ endpoint: "https://fcm.googleapis.com/fcm/send/b", keys: { p256dh: "k", auth: "a" } }),
+    });
+    const { id } = await saved.json();
+    const list = await fetch("http://localhost/api/push/subscriptions");
+    expect(list.status).toBe(200);
+    await validate("/push/subscriptions", "get", list.clone());
+    expect((await list.json()).map((device: { id: number }) => device.id)).toContain(id);
+    const rename = (name: string) =>
+      fetch(`http://localhost/api/push/subscriptions/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+    const renamed = await rename("Work laptop");
+    expect(renamed.status).toBe(200);
+    await validate("/push/subscriptions/{id}", "patch", renamed);
+    const blank = await rename("  ");
+    expect(blank.status).toBe(422);
+    await validate("/push/subscriptions/{id}", "patch", blank);
+    const test = (to: number) =>
+      fetch(`http://localhost/api/push/subscriptions/${to}/test`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: "/" }),
+      });
+    expect((await test(id)).status).toBe(204);
+    const missing = await test(9999);
+    expect(missing.status).toBe(404);
+    await validate("/push/subscriptions/{id}/test", "post", missing);
+  });
+
   it("GET /auth/me matches its 200 schema", async () => {
     const res = await fetch("http://localhost/api/auth/me");
     expect(res.status).toBe(200);

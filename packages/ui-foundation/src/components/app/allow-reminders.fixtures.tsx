@@ -16,6 +16,7 @@ const STATES: { label: string; status: PushStatus | undefined; pending?: boolean
   { label: 'Refused', status: 'blocked' },
   { label: 'No push in this browser', status: 'unsupported' },
   { label: 'Mock data', status: 'mock' },
+  { label: 'Push off on the server', status: 'unavailable' },
   { label: 'Working it out', status: undefined },
 ]
 

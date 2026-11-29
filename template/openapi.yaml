@@ -494,13 +494,34 @@ paths:
 
   /push/subscriptions:
     x-optional: true
+    get:
+      operationId: listPushDevices
+      summary: The signed-in user's devices that get notifications, newest first
+      description: >
+        Never an endpoint or a key: a browser finds its own device by
+        endpointHash. A plain array (a user has at most 20). 404 when the
+        backend has push turned off.
+      tags: [push]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PushDevice" }
+        "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "500": { $ref: "#/components/responses/ServerError" }
     post:
       operationId: savePushSubscription
       summary: Save this device's push subscription for the signed-in user
       description: >
         The browser's PushSubscription.toJSON(). The same endpoint again
-        replaces its keys and owner and answers the same id. The endpoint
-        must be a push service's (422 otherwise): the backend POSTs to it.
+        replaces its keys and owner, keeps its name and when it was first
+        added, and answers the same id. A new device is named from the
+        request's User-Agent. The endpoint must be a push service's (422
+        otherwise): the backend POSTs to it.
       tags: [push]
       requestBody:
         required: true
@@ -535,6 +556,64 @@ paths:
         "401": { $ref: "#/components/responses/UnauthorizedError" }
         "404": { $ref: "#/components/responses/NotFoundError" }
         "500": { $ref: "#/components/responses/ServerError" }
+    patch:
+      operationId: renamePushDevice
+      summary: Rename one of the signed-in user's devices
+      description: >
+        The name is trimmed, then 1 to 60 characters (422 otherwise). 404
+        for another user's device.
+      tags: [push]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PushDeviceRename" }
+      responses:
+        "200":
+          description: Renamed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushDevice" }
+        "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /push/subscriptions/{id}/test:
+    x-optional: true
+    post:
+      operationId: sendTestPush
+      summary: Send one test notification to one of the signed-in user's devices
+      description: >
+        To that device only. 404 for another user's device, or for one its
+        push service says is gone (its row is deleted). 429 after 5 a
+        minute per user. 502 when the push service refused it for another
+        reason.
+      tags: [push]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PushTestRequest" }
+      responses:
+        "204":
+          description: Taken by the device's push service.
+        "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimitedError" }
+        "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/ServerError" }
 
   /jobs:
     get:
@@ -944,6 +1023,44 @@ components:
       required: [id]
       properties:
         id: { type: integer }
+
+    PushDevice:
+      type: object
+      required: [id, name, createdAt, endpointHash]
+      properties:
+        id: { type: integer }
+        name:
+          type: ["string", "null"]
+          maxLength: 60
+          description: >
+            What the device is called: from its user agent when first saved
+            ("iPhone, Home Screen app"), or as renamed. null for a device
+            saved before names.
+        createdAt:
+          type: string
+          format: date-time
+          description: When the device was first added. Subscribing again keeps it.
+        endpointHash:
+          type: string
+          description: >
+            The endpoint's SHA-256, base64url without padding: how a browser
+            finds its own device here without the list holding endpoints.
+
+    PushDeviceRename:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+
+    PushTestRequest:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: The app's own path the notification opens, starting with one /.
 
     ClientErrorReport:
       type: object
