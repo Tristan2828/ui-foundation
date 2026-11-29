@@ -188,6 +188,23 @@ test.describe('folding in the rich-text editor', () => {
     await expect(fold(page, 'Beds')).toHaveAttribute('aria-expanded', 'false')
   })
 
+  test("the outline lists the editor's headings as they're edited, before the edit is saved", async ({ page }) => {
+    await expect(outline(page).getByRole('listitem')).toHaveText(['Garden plan', 'Beds', 'Watering (folded)', 'Harvest', 'Shopping list'])
+    await text(page).getByText('Harvest', { exact: true }).click()
+    await page.waitForTimeout(100)
+    await page.keyboard.press('End')
+    await page.keyboard.type(' soon')
+    // A frame after the change, not the 300 ms pause before a save.
+    await expect(outline(page).getByRole('button', { name: 'Harvest soon' })).toBeVisible({ timeout: 250 })
+    expect(await saved(page).textContent()).not.toContain('Harvest soon')
+    // Typing in a paragraph leaves the list as it is.
+    await text(page).getByText('Twine').click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' and labels')
+    await expect(saved(page)).toContainText('Twine and labels')
+    await expect(outline(page).getByRole('listitem')).toHaveText(['Garden plan', 'Beds', 'Watering (folded)', 'Harvest soon', 'Shopping list'])
+  })
+
   test('the outline beside the editor folds it and jumps into it', async ({ page }) => {
     await outline(page).getByRole('button', { name: 'Fold All' }).click()
     await expect(text(page).getByText('What goes where this year')).toBeHidden()

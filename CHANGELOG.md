@@ -7,6 +7,36 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 4.157.0 — NotesOutline lists the editor's own headings
+
+npm package and `ui-foundation-backend` 4.157.0. Beside a long note in
+`RichTextEditor`, the outline no longer parses the note's Markdown on
+every save (about 0.24 s of main-thread work per pause on a 157,000
+character note).
+
+- **A `RichTextEditor` with a `foldKey` publishes its headings** under
+  that key, as its fold plugin builds them: once when it's up, then a
+  frame after an edit that changes a heading (added, removed, renamed,
+  re-levelled, toggled, or moved by a block added above it), never for
+  typing in a paragraph. They go when the editor unmounts. Not with
+  `foldable={false}`.
+- **`NotesOutline`'s `markdown` is optional.** With an editor mounted
+  under its `foldKey` it lists that editor's headings and parses
+  nothing, `markdown` or not; with none, it reads `markdown` as before;
+  with neither, it shows nothing. A heading typed in the editor shows in
+  the outline before the edit is saved.
+- **`useFoldHeadings(foldKey)`** returns those headings, or `null` with
+  no editor under the key, for an app that draws its own list. The
+  `FoldHeading` type is exported.
+- **Docs:** cell pattern 18's outline beside a long note.
+
+### How an app adopts it
+
+Bump both pins and run `npx ui-foundation sync`. Beside a
+`RichTextEditor`, drop `markdown` from `NotesOutline` (or keep it, to
+list the headings while the editor loads). Nothing changes beside
+`<Markdown>`.
+
 ## 4.156.0 — Notification devices: this device, a test, and the account's devices
 
 npm package and `ui-foundation-backend` 4.156.0. A settings page can now
