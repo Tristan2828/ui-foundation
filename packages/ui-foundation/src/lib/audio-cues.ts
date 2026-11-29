@@ -18,7 +18,11 @@
 // speaking, a call, the lock screen) and booked strikes go silent or late.
 // The context is resumed as soon as it stops, and once it runs again every
 // booking is taken back and onCuesRecovered() callbacks fire, so the screen
-// rebooks from where its run is now. cuesInSync() catches the case
+// rebooks from where its run is now. Speech is the exception: a line starting
+// to speak is itself what stops the context, and resuming it then takes the
+// audio back and cuts the line off partway, so while a line is being spoken
+// the resume waits for its end (or hush(), or a fallback for a line whose end
+// never comes). cuesInSync() catches the case
 // where no statechange came, by comparing the audio clock with Date.now().
 //
 // createAudioCues takes the browser's APIs, so the rules are unit tested
@@ -72,6 +76,8 @@ export type AudioCuesEnvironment = {
   now?: () => number
   /** The page, for noticing it's visible again after the audio stopped. */
   document?: Pick<Document, 'addEventListener' | 'visibilityState'>
+  /** For the fallback that ends a line whose end never comes (default the global one). */
+  setTimeout?: (callback: () => void, ms: number) => unknown
 }
 
 export type AudioCues = {
@@ -97,7 +103,11 @@ export type AudioCues = {
    * on a tick, for where no recovery was announced. `now` is for tests.
    */
   cuesInSync: (now?: number) => boolean
-  /** Speaks `text`, cutting off any line still being spoken. */
+  /**
+   * Speaks `text`, cutting off any line still being spoken. Nothing else cuts
+   * it short: a chime, cancelCues(), and an interruption the line itself
+   * causes (iOS) wait for it to end.
+   */
   say: (text: string, options?: SayOptions) => void
   /** Stops whatever is being spoken. */
   hush: () => void
@@ -110,6 +120,10 @@ const ATTACK = 0.015
 const SILENT = 0.0001
 // How far the audio clock may drift from Date.now() before cuesInSync() says so.
 const SYNC_MARGIN = 250
+// A line whose end never comes (a browser that drops onend) holds an
+// interrupted context's resume no longer than this, plus its length's worth.
+const LINE_MS = 3000
+const LINE_MS_PER_CHARACTER = 120
 
 type Strike = { start: number; end: number; oscillator: OscillatorNode; gain: GainNode }
 
@@ -132,6 +146,10 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
   // The audio clock against Date.now() when the first of the current bookings
   // was made, for cuesInSync().
   let anchor: { audio: number; wall: number } | null = null
+  // The line being spoken, if any: while it speaks, a stopped context waits
+  // for its end to be resumed, since resuming it cuts the line off.
+  let speaking: SpeechSynthesisUtterance | null = null
+  const later = env.setTimeout ?? ((callback: () => void, ms: number) => globalThis.setTimeout(callback, ms))
 
   const playable = () => context !== null && (context.state === 'running' || resuming)
 
@@ -213,8 +231,16 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
       }
     } else if (everRan && stoppedState(ctx.state)) {
       stopped = true
-      resume(ctx)
+      if (!speaking) resume(ctx)
     }
+  }
+
+  // The line has ended (or been cut off by hush()): a context it stopped is
+  // resumed now. A line cut off by the next say() isn't the one speaking.
+  const lineOver = (line: SpeechSynthesisUtterance | null) => {
+    if (!line || speaking !== line) return
+    speaking = null
+    if (context && stopped) resume(context)
   }
 
   const watch = (ctx: AudioContext) => {
@@ -292,14 +318,24 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     say(text, { lang, rate, volume } = {}) {
       if (!env.speechSynthesis || !env.SpeechSynthesisUtterance) return
       try {
+        // The line cut off here ends without letting a stopped context go:
+        // the next one speaks straight after.
+        speaking = null
         env.speechSynthesis.cancel()
         const line = new env.SpeechSynthesisUtterance(text)
         if (lang) line.lang = lang
         if (rate !== undefined) line.rate = rate
         if (volume !== undefined) line.volume = volume
+        const over = () => lineOver(line)
+        line.onend = over
+        line.onerror = over
+        speaking = line
         env.speechSynthesis.speak(line)
+        later(over, LINE_MS + text.length * LINE_MS_PER_CHARACTER)
       } catch {
         // Speech unavailable: the cue is dropped.
+        speaking = null
+        if (context && stopped) resume(context)
       }
     },
     hush() {
@@ -308,6 +344,7 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
       } catch {
         // Nothing to stop.
       }
+      lineOver(speaking)
     },
     vibrate(pattern) {
       try {
