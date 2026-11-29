@@ -7,10 +7,10 @@
   - [The dark stage](#the-dark-stage) · lines 74–109
 - [The clock](#the-clock) · lines 111–141
 - [Sound](#sound) · lines 143–192
-- [Background tabs](#background-tabs) · lines 194–248
-  - [Interruptions](#interruptions) · lines 228–248
-- [Motion](#motion) · lines 250–254
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 256–408
+- [Background tabs](#background-tabs) · lines 194–255
+  - [Interruptions](#interruptions) · lines 228–255
+- [Motion](#motion) · lines 257–261
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 263–415
 
 <!-- /index -->
 
@@ -246,6 +246,13 @@ its run is now, so it rebooks:
   audio is stopped. It's true when nothing is booked. Check it on a tick,
   for where no recovery was announced: when it's false, `cancelCues()` and
   book again.
+
+**Speech is the one wait.** A line from `say()` starting to speak is itself
+what stops the context, and resuming it then cuts the line off partway, so
+while a line is being spoken the resume waits for its end (or `hush()`, or
+a fallback a few seconds past its length). A chime due while the line
+speaks stays silent, as it already did while the context stood still; the
+recovery after the line rebooks from there on.
 
 ## Motion
 

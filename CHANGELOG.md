@@ -67,6 +67,25 @@ To take it:
    the browser alone.
 4. Put the three rows on a settings page where wanted
    (`docs/foundation/reminders.md`).
+## 4.155.2 — A spoken line plays to its end on an iPhone
+
+npm package and `ui-foundation-backend` 4.155.2 (the backend is unchanged
+apart from its version). Found by an interval timer on an iPhone.
+
+- **`say()`'s line is no longer cut off partway.** On iOS a line starting
+  to speak interrupts the Web Audio context, and since 4.30.0 the package
+  resumed an interrupted context at once, which took the audio back from
+  the speech and cut the line short. While a line from `say()` is being
+  spoken, the resume now waits for its end (`onend` or `onerror`), for
+  `hush()`, or for a fallback a few seconds past the line's length; then
+  the context is resumed and `onCuesRecovered()` fires as before. A chime
+  due while the line speaks stays silent, as it already did while the
+  context stood still. Chimes, sequences and `cancelCues()` never stop a
+  line; only the next `say()` and `hush()` do. `createAudioCues` takes an
+  optional `setTimeout` for the fallback. `tests/audio-cues.test.ts`
+  "a line being spoken" covers it; `timed-screens.md` "Interruptions" says so.
+
+Nothing to change in an app: update the package.
 
 ## 4.155.1 — No double-tap zoom on the editor's keyboard bar
 
