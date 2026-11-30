@@ -38,19 +38,19 @@
   - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 884–895
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 897–943
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 945–959
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 961–1472
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 961–1473
   - [The record view](#the-record-view) · lines 1104–1291
-  - [Forms](#forms) · lines 1293–1376
-  - [Dialogs](#dialogs) · lines 1378–1411
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1413–1472
-- [What not to copy](#what-not-to-copy) · lines 1474–1501
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1503–1520
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1522–1582
-- [Deleting](#deleting) · lines 1584–1614
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1616–1635
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1637–1646
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1649–1691
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1693–1726
+  - [Forms](#forms) · lines 1293–1377
+  - [Dialogs](#dialogs) · lines 1379–1412
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1414–1473
+- [What not to copy](#what-not-to-copy) · lines 1475–1502
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1504–1521
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1523–1583
+- [Deleting](#deleting) · lines 1585–1615
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1617–1636
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1638–1647
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1650–1692
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1694–1727
 
 <!-- /index -->
 

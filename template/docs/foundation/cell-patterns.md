@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–758
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 760–832
-- [18. Editable value](#18-editable-value) · lines 834–1705
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1240–1312
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1314–1350
-  - [A link and its label](#a-link-and-its-label) · lines 1352–1376
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1378–1511
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1513–1622
-  - [In a table's rows](#in-a-tables-rows) · lines 1624–1698
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1700–1705
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1707–1773
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1775–1829
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1831–1913
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1915–1940
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1942–1975
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 1977–2028
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2030–2104
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2050–2104
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2106–2318
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2267–2318
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2320–2354
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2356–2403
+- [18. Editable value](#18-editable-value) · lines 834–1710
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1245–1317
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1319–1355
+  - [A link and its label](#a-link-and-its-label) · lines 1357–1381
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1383–1516
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1518–1627
+  - [In a table's rows](#in-a-tables-rows) · lines 1629–1703
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1705–1710
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1712–1778
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1780–1834
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1836–1918
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1920–1945
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1947–1980
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 1982–2033
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2035–2109
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2055–2109
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2111–2323
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2272–2323
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2325–2359
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2361–2408
 
 <!-- /index -->
 
