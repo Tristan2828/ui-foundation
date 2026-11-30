@@ -25,6 +25,8 @@ test.describe('a11y', () => {
     formRoutes: ['/widgets/new', '/widgets/1/edit'],
     viewRoutes: ['/widgets/1', '/widgets/4'],
     loggedOutRoutes: ['/login', '/register'],
+    // The app's palette (src/main.tsx), checked in the dark theme it forces.
+    palettes: ['graphite-silver'],
   })
 })
 
@@ -41,7 +43,8 @@ declare global {
 }
 
 test.describe('a11y: the rich-text editor while it loads', () => {
-  for (const colorScheme of ['light', 'dark'] as const) {
+  // Dark only: the app's palette (src/main.tsx) forces it.
+  for (const colorScheme of ['dark'] as const) {
     test(colorScheme, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await page.addInitScript(() => {
@@ -90,7 +93,8 @@ test.describe('a11y: editing in place on the view', () => {
     await expect(nameField(page)).toBeFocused()
   }
 
-  for (const colorScheme of ['light', 'dark'] as const) {
+  // Dark only: the app's palette (src/main.tsx) forces it.
+  for (const colorScheme of ['dark'] as const) {
     test.describe(colorScheme, () => {
       test.beforeEach(async ({ page }) => {
         await page.emulateMedia({ colorScheme })
@@ -225,7 +229,8 @@ test.describe('a11y: headings in written text', () => {
   const description =
     '# Setup\n\nUnpack the frame first.\n\n## Parts\n\n- Two legs\n- One top\n\n### Tools\n\nA hex key, in the box.\n\n#### Spares\n\nFour bolts.'
 
-  for (const colorScheme of ['light', 'dark'] as const) {
+  // Dark only: the app's palette (src/main.tsx) forces it.
+  for (const colorScheme of ['dark'] as const) {
     test(colorScheme, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await forceMswOverride(page, {

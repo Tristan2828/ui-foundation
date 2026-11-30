@@ -10,7 +10,7 @@ const HARNESS = 'http://localhost:6180/story.html?id='
 const THEMES = [
   'theme=light',
   'theme=dark',
-  ...['graphite-periwinkle', 'graphite-amber', 'graphite-sky', 'graphite-green'].map((palette) => `theme=dark&palette=${palette}`),
+  ...['graphite-periwinkle', 'graphite-amber', 'graphite-silver', 'graphite-green'].map((palette) => `theme=dark&palette=${palette}`),
   'theme=light&palette=palm-lcd',
 ]
 

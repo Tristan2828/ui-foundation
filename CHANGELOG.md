@@ -7,6 +7,26 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.0.0 — Graphite and Silver replaces Graphite and Sky
+
+npm package and `ui-foundation-backend` 6.0.0. A major: an app that names
+`graphite-sky` must change it (docs/consuming.md "Moving a 5.x app to
+6.0"). Nothing else changes, and the contract and the backend are
+untouched.
+
+- **Graphite and Silver (`graphite-silver`):** the neutral graphite
+  palette, in Sky's place in `PALETTES` and the picker. Accent
+  `#c9c9c9` with near-black text on it (10.8), links and picked words
+  `#f5f5f5` (16.4 on bg), second colour `#959595` (5.31 on cards). It
+  leaves colour to an app's own content, coloured module icons say.
+- **The template starts on it:** `FoundationProviders palette` and
+  `pwa({ palette })` name `graphite-silver`, so a new app is dark
+  graphite and silver until it picks its own colour. An existing app
+  is unchanged.
+- **Known gaps under Silver**, filed: links and states marked by colour
+  alone (a hover-only underline, today's day heading) don't stand out
+  (#466); chart series are all greys (#467).
+
 ## 5.2.0 — A bare shell: no sidebar, no header
 
 npm package and `ui-foundation-backend` 5.2.0. Nothing to change in an

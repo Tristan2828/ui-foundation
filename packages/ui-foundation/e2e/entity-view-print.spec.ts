@@ -149,7 +149,7 @@ test('on paper: tables are ruled with room to write, questions have space under 
   expect(await prepItem.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))).toBe(0)
 })
 
-for (const palette of [undefined, 'graphite-sky', 'graphite-green']) {
+for (const palette of [undefined, 'graphite-silver', 'graphite-green']) {
 test(`a dark screen prints light${palette ? ` (palette ${palette})` : ''}`, async ({ page }) => {
   await open(page, 'dark', palette)
   if (palette) await expect(page.locator('html')).toHaveAttribute('data-palette', palette)

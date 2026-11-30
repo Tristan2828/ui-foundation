@@ -112,9 +112,9 @@ describe('pwaFiles', () => {
   })
 
   it('takes its colours from the app’s palette when it names one', () => {
-    const built = pwaFiles({ name: 'Demo', palette: 'graphite-sky' })
-    expect(manifest(built)).toMatchObject({ theme_color: '#0093d7', background_color: '#171717' })
-    expect(letterSvg('D', '#0093d7', '#000f1b')).toBe(built.files.get('icons/icon.svg')!.source)
+    const built = pwaFiles({ name: 'Demo', palette: 'graphite-silver' })
+    expect(manifest(built)).toMatchObject({ theme_color: '#c9c9c9', background_color: '#171717' })
+    expect(letterSvg('D', '#c9c9c9', '#171717')).toBe(built.files.get('icons/icon.svg')!.source)
     // An app's own colour still wins over its palette's.
     expect(manifest(pwaFiles({ name: 'Demo', palette: 'graphite-green', themeColor: '#123456' })).theme_color).toBe('#123456')
     expect(() => pwaFiles({ name: 'Demo', palette: 'tangerine' as 'graphite-green' })).toThrow(/tangerine/)

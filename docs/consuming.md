@@ -498,6 +498,22 @@ whose backend is still copied in:
    any access proxy.
 5. `npm run verify:backend`.
 
+## Moving a 5.x app to 6.0 (Graphite and Silver)
+
+6.0 replaces Graphite and Sky with Graphite and Silver, a neutral one.
+Nothing else changes, and the contract and the backend are untouched.
+
+1. **Upgrade and sync:** `npm install @tristan2828/ui-foundation@^6.0.0`,
+   set `ui-foundation-backend==6.0.0` in `backend/pyproject.toml`, then
+   `npx ui-foundation sync`.
+2. **Graphite and Sky.** If the app names `graphite-sky` (in
+   `FoundationProviders`' `palette`, `pwa({ palette })`, or an a11y
+   suite's `palettes`), tsc points at it. Pick `graphite-silver` or
+   another of the four. Devices that saved Sky start on the app's
+   default. If the app's own CSS reads `--palette-graphite-sky-*`, it
+   is now `--palette-graphite-silver-*`.
+3. `npm run verify`.
+
 ## Moving a 4.x app to 5.0 (four graphite palettes)
 
 5.0 removes three dark palettes. Nothing else changes, and the contract

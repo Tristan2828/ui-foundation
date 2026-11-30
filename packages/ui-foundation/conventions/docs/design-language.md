@@ -3,52 +3,52 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 61–151
-- [Glow](#glow) · lines 153–172
-- [Semantic tones](#semantic-tones) · lines 174–202
-- [The three badge styles](#the-three-badge-styles) · lines 204–221
-- [Status marks](#status-marks) · lines 223–266
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 268–297
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 299–310
-- [Logos and brand marks](#logos-and-brand-marks) · lines 312–352
-- [Emoji](#emoji) · lines 354–394
-- [Categorical colour](#categorical-colour) · lines 396–461
-- [Heat scale](#heat-scale) · lines 463–515
-- [Depth ramps](#depth-ramps) · lines 517–584
-- [A stored colour](#a-stored-colour) · lines 586–633
-- [Shapes and sizes](#shapes-and-sizes) · lines 635–656
-- [Typography](#typography) · lines 658–828
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 692–724
-  - [Written text (notes)](#written-text-notes) · lines 726–828
-- [Density](#density) · lines 830–959
-  - [Rows on this device](#rows-on-this-device) · lines 903–931
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 933–959
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 961–1078
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1080–1152
-- [Notices](#notices) · lines 1154–1181
-- [A value over time](#a-value-over-time) · lines 1183–1313
-  - [Several values over time](#several-values-over-time) · lines 1232–1270
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1272–1313
-- [A list as a board](#a-list-as-a-board) · lines 1315–1425
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1368–1425
-- [A list as cards](#a-list-as-cards) · lines 1427–1474
-- [Images full screen](#images-full-screen) · lines 1476–1522
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1524–1560
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1562–1598
-- [A few equal things](#a-few-equal-things) · lines 1600–1715
-- [An overview page](#an-overview-page) · lines 1717–1782
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1784–1847
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1849–1936
-- [Picking at random](#picking-at-random) · lines 1938–1969
-- [Filling in what's missing](#filling-in-whats-missing) · lines 1971–2038
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2040–2059
-- [A quick add line](#a-quick-add-line) · lines 2061–2089
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2091–2115
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2117–2143
-- [A month calendar](#a-month-calendar) · lines 2145–2177
-- [A settings page](#a-settings-page) · lines 2179–2236
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2238–2297
-- [A bare shell](#a-bare-shell) · lines 2299–2333
+- [Palettes](#palettes) · lines 61–153
+- [Glow](#glow) · lines 155–174
+- [Semantic tones](#semantic-tones) · lines 176–204
+- [The three badge styles](#the-three-badge-styles) · lines 206–223
+- [Status marks](#status-marks) · lines 225–268
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 270–299
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 301–312
+- [Logos and brand marks](#logos-and-brand-marks) · lines 314–354
+- [Emoji](#emoji) · lines 356–396
+- [Categorical colour](#categorical-colour) · lines 398–463
+- [Heat scale](#heat-scale) · lines 465–517
+- [Depth ramps](#depth-ramps) · lines 519–586
+- [A stored colour](#a-stored-colour) · lines 588–635
+- [Shapes and sizes](#shapes-and-sizes) · lines 637–658
+- [Typography](#typography) · lines 660–830
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 694–726
+  - [Written text (notes)](#written-text-notes) · lines 728–830
+- [Density](#density) · lines 832–961
+  - [Rows on this device](#rows-on-this-device) · lines 905–933
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 935–961
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 963–1080
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1082–1154
+- [Notices](#notices) · lines 1156–1183
+- [A value over time](#a-value-over-time) · lines 1185–1315
+  - [Several values over time](#several-values-over-time) · lines 1234–1272
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1274–1315
+- [A list as a board](#a-list-as-a-board) · lines 1317–1427
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1370–1427
+- [A list as cards](#a-list-as-cards) · lines 1429–1476
+- [Images full screen](#images-full-screen) · lines 1478–1524
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1526–1562
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1564–1600
+- [A few equal things](#a-few-equal-things) · lines 1602–1717
+- [An overview page](#an-overview-page) · lines 1719–1784
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1786–1849
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1851–1938
+- [Picking at random](#picking-at-random) · lines 1940–1971
+- [Filling in what's missing](#filling-in-whats-missing) · lines 1973–2040
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2042–2061
+- [A quick add line](#a-quick-add-line) · lines 2063–2091
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2093–2117
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2119–2145
+- [A month calendar](#a-month-calendar) · lines 2147–2179
+- [A settings page](#a-settings-page) · lines 2181–2238
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2240–2299
+- [A bare shell](#a-bare-shell) · lines 2301–2335
 
 <!-- /index -->
 
@@ -70,11 +70,13 @@ second colour):
 |---|---|---|---|
 | Graphite and Periwinkle | `graphite-periwinkle` | periwinkle | lilac |
 | Graphite and Amber | `graphite-amber` | amber | orange |
-| Graphite and Sky | `graphite-sky` | sky blue | periwinkle blue |
+| Graphite and Silver | `graphite-silver` | silver grey | mid grey |
 | Graphite and Green | `graphite-green` | green | olive |
 
-Amber, Sky and Green have Periwinkle's lightness and strength, at their
-own hue, so each reads as loud as the others.
+Amber and Green have Periwinkle's lightness and strength, at their own
+hue, so each reads as loud as the others. Silver is the neutral one: it
+leaves colour to the app's own content (coloured module icons, say), and
+it is the template's palette, the look every new app starts with.
 
 And one light one, which an app opts into by name (`LIGHT_PALETTES`):
 

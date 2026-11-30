@@ -14,7 +14,7 @@
 
 import { browserStorage, createDeviceChoiceStore, otherTabsSubscriber, type DeviceChoiceStore, type StorageLike } from '@/lib/device-choice'
 
-export const PALETTES = ['graphite-periwinkle', 'graphite-amber', 'graphite-sky', 'graphite-green'] as const
+export const PALETTES = ['graphite-periwinkle', 'graphite-amber', 'graphite-silver', 'graphite-green'] as const
 
 export type PaletteName = (typeof PALETTES)[number]
 
@@ -22,7 +22,7 @@ export type PaletteName = (typeof PALETTES)[number]
 export const PALETTE_LABELS: Record<PaletteName, string> = {
   'graphite-periwinkle': 'Graphite and Periwinkle',
   'graphite-amber': 'Graphite and Amber',
-  'graphite-sky': 'Graphite and Sky',
+  'graphite-silver': 'Graphite and Silver',
   'graphite-green': 'Graphite and Green',
 }
 

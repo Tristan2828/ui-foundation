@@ -37,7 +37,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     buildInfo({ alembic: 'backend/migrations/versions' }),
-    pwa({ name: 'UI Foundation', shortName: 'Foundation' }),
+    pwa({ name: 'UI Foundation', shortName: 'Foundation', palette: 'graphite-silver' }),
   ],
   resolve: {
     alias: {
