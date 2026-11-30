@@ -1228,6 +1228,11 @@ const price = editInPlace({
   in as `![](url)`, a placeholder showing meanwhile (never saved, and
   read out from a live region named "Uploads"), a
   refusal or failure in a toast. No `upload`, no file handling at all.
+  A selected image (clicked, tapped, or reached with the arrow keys) shows
+  an Add Description button on it; it, Enter, or Alt+F10 then Enter opens
+  a small box for the image's description, its alt text, saved as
+  `![description](url)` in one undo step. An empty description stays
+  `![](url)`: the picture only decorates.
 - **The save is the single-field save** (`useRecordUpdate` with
   `optimistic: false, toastOnError: false`, the entity's
   `useEdit<Entity>Field`), `mutateAsync` of one field's PATCH.

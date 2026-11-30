@@ -1319,7 +1319,8 @@ shape:
   Give it the app's `upload` (the one
   `ImageField` takes) for the Image button and for pasted and dropped
   pictures, which go in as `![](url)`; a refused or failed picture says
-  why in a toast. Without `upload` there's no Image button, and a picture
+  why in a toast. A picture's description (its alt text) is set from the
+  button on it once it's selected. Without `upload` there's no Image button, and a picture
   can't go in at all.
 - **Required:** `<FieldLabel required>` (an asterisk, and `aria-required`
   on the control it names). Nothing on an optional field: never

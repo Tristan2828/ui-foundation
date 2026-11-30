@@ -467,7 +467,11 @@ named "Uploads", there and empty from the start, so it is never taken for
 EditableValue's save line ("Save Status") beside it. Milkdown's own
 `plugin/upload` was the obvious choice and wasn't used: it keeps the
 placeholder forever when an upload fails, and takes no part in our
-paste handling. `ImageField` (a photo on a record) is the form's side of
+paste handling. A selected image's description is set from a box
+(`rich-text-image-box.tsx`) as an attribute step, so one undo takes it
+back. ProseMirror leaves a touch's selection to the browser, which puts
+the caret beside an image, so the editor selects a tapped image itself.
+`ImageField` (a photo on a record) is the form's side of
 the same `upload`: the value is the stored file's id.
 
 **Callouts (3.21)** (`src/lib/markdown-callout.ts`) are GitHub's alert

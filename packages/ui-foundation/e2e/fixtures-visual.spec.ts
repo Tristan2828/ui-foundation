@@ -562,6 +562,13 @@ const GLYPH_STORIES: {
   // ImageField's buttons and its empty tile, and the toolbar's Image button.
   { id: 'app-imagefield--all-looks' },
   { id: 'app-richtexteditor--image-uploads' },
+  // A selected image's Description button, on the popover surface.
+  {
+    id: 'app-richtexteditor--image-uploads',
+    name: 'image description button',
+    open: (page) => page.getByRole('textbox', { name: 'described', exact: true }).locator('img[src]').first().click(),
+    shows: '[data-slot=rich-text-image-button]',
+  },
   // The rich-text toolbar's icons (the read-only editor's are disabled:
   // a disabled control is exempt, and its opacity isn't measured here).
   { id: 'app-richtexteditor--features' },
