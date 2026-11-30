@@ -7,6 +7,26 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 5.1.0 — A picture's description in the rich-text editor
+
+npm package and `ui-foundation-backend` 5.1.0. Nothing to change in an
+app: bump the version, and a `RichTextEditor`'s pictures can be described.
+
+- **A selected image gets an Add Description button** (Edit Description
+  once it has one), on the image's corner, or under a small one. A click
+  or a tap selects an image, as do the arrow keys onto it. The button,
+  Enter on the image, or Alt+F10 then Enter opens a box with the
+  image's description, its alt text: Enter or Apply saves it as
+  `![description](url)`, in one undo step, the image still selected; Esc
+  closes it unchanged. An empty description stays `![](url)`, so an
+  undescribed picture is still decorative to a screen reader. A
+  description already in the text is kept as written, and so is the
+  image's title. On a touch screen the button is at least a 40px tap.
+- **Enter on a selected image** opens its box; it no longer replaces the
+  image with a new line.
+- Not in a read-only editor, and only for images in the text (an upload
+  still in progress is a placeholder, not an image yet).
+
 ## 5.0.1 — Find in page opens a folded section
 
 npm package and `ui-foundation-backend` 5.0.1. Nothing for an app to do.

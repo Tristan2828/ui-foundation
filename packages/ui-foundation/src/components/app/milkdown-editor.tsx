@@ -47,13 +47,17 @@
 // - A fixed toolbar above the text (rich-text-toolbar.tsx) and a floating
 //   one over selected words (rich-text-floating-toolbar.tsx), unless
 //   `toolbar={false}`; `toolbar="floating"` leaves out the fixed one.
-//   Alt+F10 reaches the floating one when it shows, else the fixed one.
+//   Alt+F10 reaches a selected image's button, else the floating toolbar
+//   when it shows, else the fixed one.
 //   The slash menu (rich-text-slash.ts) goes with them.
 // - `inline`: the field drawn as the text it edits (no border, no box),
 //   for notes that are always editable where they're read.
 // - Images show at most the field's width. With `upload`, an image pasted,
 //   dropped or picked is uploaded through it and goes in as `![](url)`
 //   (rich-text-image-upload.ts); a refusal or a failed upload is a toast.
+//   A selected image gets its description (its alt text) from a small box
+//   (rich-text-image-box.tsx, rich-text-image-select.ts): its Description
+//   button, or Enter.
 //   What's uploading is read from a live region named "Uploads"
 //   (`role="status"`, empty while nothing uploads).
 // - `foldKey`: the text folds by its toggle headings, as <Markdown> does
@@ -135,6 +139,8 @@ import { taskItemView, toggleTaskItem } from './rich-text-task-item-view'
 import { applyLink, followLink, linkTarget, notePress } from './rich-text-links'
 import { anchorAt } from './rich-text-box-anchor'
 import { LinkForm, type LinkBox } from './rich-text-link-box'
+import { ImageDescriptionForm, RichTextImageButton, type ImageBox } from './rich-text-image-box'
+import { imageAnchor, selectedImage, selectTappedImage, setImageDescription } from './rich-text-image-select'
 import { PageForm, type PageBox } from './rich-text-page-box'
 import { RichTextFloatingToolbar } from './rich-text-floating-toolbar'
 import { formatOn, tableAt, toggleFormat, type FormatId } from './rich-text-formats'
@@ -313,12 +319,14 @@ const SHOWN_FORMATS: FormatId[] = [
 // What the editor's React parts draw from its state, as one string: the
 // formats on, the selection (where only when there is one: a caret's
 // place matters to nothing drawn but the slash menu and a table's grips),
-// the slash menu's query, a table's caret cell and the uploads. A key
+// the slash menu's query, a table's caret cell, a selected image's
+// description and the uploads. A key
 // that doesn't change it re-renders nothing.
 function shownKey(state: EditorState): string {
   const { selection } = state
   const parts: (string | number)[] = [selection.empty ? 'caret' : `${selection.from}-${selection.to}`]
-  if (selection instanceof NodeSelection) parts.push('node')
+  // A selected image's description is its button's label.
+  if (selection instanceof NodeSelection) parts.push(selection.node.type.name === 'image' ? `node:alt=${String(selection.node.attrs.alt)}` : 'node')
   if (selection.$from.parent.type.spec.code) parts.push('code')
   if (!selection.empty && selection.$from.sameParent(selection.$to)) parts.push('one-block')
   parts.push(SHOWN_FORMATS.filter((id) => formatOn(state, id)).join(','))
@@ -396,6 +404,9 @@ export default function MilkdownEditor({
   const rootRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<Editor | null>(null)
   const [linkBox, setLinkBox] = useState<LinkBox | null>(null)
+  // The selected image's description box, and its button's element.
+  const [imageBox, setImageBox] = useState<ImageBox | null>(null)
+  const imageButtonRef = useRef<HTMLDivElement>(null)
   // The new page's title box, and whether the app is making the page.
   const [pageBox, setPageBox] = useState<PageBox | null>(null)
   const [pageBusy, setPageBusy] = useState(false)
@@ -439,6 +450,8 @@ export default function MilkdownEditor({
   const slashMenuRef = useRef<{ key: string; span: SlashQuery; items: SlashItem[]; index: number } | null>(null)
   // Opens the link box: made with the editor, used by the toolbar's Link.
   const openLinkRef = useRef<(view: EditorView) => void>(() => {})
+  // Opens the selected image's description box (Enter, the button).
+  const openImageRef = useRef<(view: EditorView) => boolean>(() => false)
   // The node views' slots (a callout's icon, a table's bars), each
   // rendered into through a portal.
   const [widgets, setWidgets] = useState<Widget[]>([])
@@ -647,6 +660,15 @@ export default function MilkdownEditor({
 
     openLinkRef.current = openLink
 
+    // Opens the description box for the selected image, if one is.
+    const openImage = (view: EditorView) => {
+      const image = view.editable ? selectedImage(view.state) : null
+      if (!image) return false
+      setImageBox({ ...image, anchor: imageAnchor(view, image.pos) })
+      return true
+    }
+    openImageRef.current = openImage
+
     // Folding by headings, with `foldKey` (read once, when it mounts):
     // the fold store is the state, the plugin draws it, and publishes the
     // headings for NotesOutline under the same key.
@@ -774,12 +796,16 @@ export default function MilkdownEditor({
                 if (!inFloating(event.relatedTarget as Node | null)) setFocused(false)
                 return false
               },
-              // A click on a link follows it (followLink).
-              click: (view, event) =>
-                followLink(view, event, {
+              // A click on a link follows it (followLink); a tap on an
+              // image selects it (selectTappedImage).
+              click: (view, event) => {
+                const followed = followLink(view, event, {
                   resolve: latest.current.pageLink,
                   open: (href) => (navigateRef.current ? navigateRef.current(href) : window.location.assign(href)),
-                }),
+                })
+                if (!followed) selectTappedImage(view, event)
+                return followed
+              },
               // The floating toolbar waits for the mouse to be up: a drag
               // is still choosing the words.
               mousedown: (view, event) => {
@@ -798,8 +824,9 @@ export default function MilkdownEditor({
               if (event.key === 'Escape' || (event.key === 'Enter' && (event.metaKey || event.ctrlKey))) emit()
               // Alt+F10: to the floating toolbar when it shows, else the
               // fixed one (the convention editors share).
+              // A selected image's Description button comes first.
               if (event.altKey && event.key === 'F10') {
-                const bar = floatingOpenRef.current ? floatingRef.current : (toolbarRef.current ?? toolsRef.current)
+                const bar = imageButtonRef.current ?? (floatingOpenRef.current ? floatingRef.current : (toolbarRef.current ?? toolsRef.current))
                 const button = bar?.querySelector<HTMLElement>('button[tabindex="0"]')
                 if (!button) return false
                 event.preventDefault()
@@ -824,6 +851,12 @@ export default function MilkdownEditor({
               // though ProseMirror will mark it handled.
               if (event.key === 'Escape') passEscapeThrough(event)
               const mod = event.metaKey || event.ctrlKey
+              // Enter on a selected image opens its description box, where
+              // it would otherwise replace the image with a new line.
+              if (event.key === 'Enter' && !mod && !event.shiftKey && !event.altKey && openImage(view)) {
+                event.preventDefault()
+                return true
+              }
               if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k') {
                 event.preventDefault()
                 openLink(view)
@@ -1260,6 +1293,9 @@ export default function MilkdownEditor({
   useEffect(() => {
     floatingOpenRef.current = floatingOpen
   })
+  // The selected image's Description button: the text editable and
+  // focused, and no box open over it.
+  const imageSelected = editorState && !readOnly && focused && linkBox === null && pageBox === null && imageBox === null ? selectedImage(editorState) : null
   const returnToText = () => editorView?.focus()
   // The tools strip of a field with only the floating toolbar.
   const toolsOpen = Boolean(toolbar === 'floating' && !coarse && editorView && (focused || fullScreen))
@@ -1337,6 +1373,11 @@ export default function MilkdownEditor({
     setPageBox(null)
     view.focus()
     return null
+  }
+
+  const closeImage = () => {
+    setImageBox(null)
+    editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus())
   }
 
   const closeLink = () => {
@@ -1567,6 +1608,21 @@ export default function MilkdownEditor({
             }}
           />
         )}
+        {imageSelected && editorView && editorState && (
+          <RichTextImageButton
+            ref={imageButtonRef}
+            view={editorView}
+            state={editorState}
+            image={imageSelected}
+            field={field}
+            onOpen={() => openImageRef.current(editorView)}
+            onReturn={returnToText}
+            onBlur={(event) => {
+              const next = event.relatedTarget as Node | null
+              if (!editorView.dom.contains(next) && !inFloating(next)) setFocused(false)
+            }}
+          />
+        )}
         {floatingOpen && editorView && editorState && (
           <RichTextFloatingToolbar
             ref={floatingRef}
@@ -1608,6 +1664,17 @@ export default function MilkdownEditor({
       {inRouter && <NavigateBridge targetRef={navigateRef} />}
       <Popover open={pageBox !== null} onOpenChange={(open) => !open && !pageBusy && closePage()}>
         {pageBox && <PageForm box={pageBox} busy={pageBusy} onCreate={createPage} />}
+      </Popover>
+      <Popover open={imageBox !== null} onOpenChange={(open) => !open && closeImage()}>
+        {imageBox && (
+          <ImageDescriptionForm
+            box={imageBox}
+            onApply={(description) => {
+              editorRef.current?.action((ctx) => setImageDescription(ctx.get(editorViewCtx), imageBox.pos, description))
+              closeImage()
+            }}
+          />
+        )}
       </Popover>
       <Popover open={linkBox !== null} onOpenChange={(open) => !open && closeLink()}>
         {linkBox && (

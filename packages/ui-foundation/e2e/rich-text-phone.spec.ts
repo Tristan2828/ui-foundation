@@ -296,6 +296,24 @@ test.describe('on a phone', () => {
       expect(results.violations).toEqual([])
     })
   }
+
+  // A selected image's description (rich-text-image-box.tsx) by touch:
+  // a tap selects the photo, its button is a 40px tap, Apply saves.
+  test('a tapped image gets a 40px Description button; its box saves the description', async ({ page }) => {
+    await page.goto(IMAGE_UPLOADS)
+    const photo = editor(page, 'described').locator('img[src]').nth(1)
+    await photo.tap()
+    const button = fixture(page, 'described').locator('[data-slot=rich-text-image-button]').getByRole('button', { name: 'Add Description' })
+    await expect(button).toBeVisible()
+    await expectTappable(button)
+    await button.tap()
+    const box = page.getByRole('dialog', { name: 'Add Description' })
+    await box.getByRole('textbox', { name: 'Image Description' }).fill('The desk from the door')
+    await box.getByRole('button', { name: 'Apply' }).tap()
+    await expect(box).toHaveCount(0)
+    await expect(photo).toHaveAttribute('alt', 'The desk from the door')
+    await expect(saved(page, 'described')).toContainText('![The desk from the door](/sample-photo.svg)')
+  })
 })
 
 test.describe('on a laptop', () => {

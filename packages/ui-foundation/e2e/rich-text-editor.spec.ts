@@ -1468,6 +1468,132 @@ test.describe('image upload', () => {
   }
 })
 
+// A selected image's description (rich-text-image-box.tsx), on the
+// ImageUploads story's "described" editor: two saved photos, the first
+// described ("A desk by a window"), the second not.
+test.describe('image descriptions', () => {
+  const DESCRIBED = 'A desk by a window'
+  const photos = (page: Page) => editor(page, 'described').locator('img[src]')
+  const button = (page: Page) => page.locator('[data-fixture="described"] [data-slot=rich-text-image-button]').getByRole('button')
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(IMAGE_UPLOADS)
+    await expect(photos(page)).toHaveCount(2)
+  })
+
+  test('an image is read by its description; an undescribed one is decorative', async ({ page }) => {
+    await expect(editor(page, 'described').getByRole('img', { name: DESCRIBED })).toBeVisible()
+    await expect(photos(page).nth(1)).toHaveAttribute('alt', '')
+    await expect(button(page)).toHaveCount(0)
+  })
+
+  test('a click selects the image and shows its button; the box saves the description as ![description](url)', async ({ page }) => {
+    await photos(page).nth(1).click()
+    await expect(button(page)).toHaveText('Add Description')
+    await button(page).click()
+    const box = page.getByRole('dialog', { name: 'Add Description' })
+    const field = box.getByRole('textbox', { name: 'Image Description' })
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('')
+    await expect(field).toHaveAccessibleDescription('Read aloud in place of the picture. Leave it empty if the picture only decorates.')
+    await field.fill('The same desk, from the door')
+    await page.keyboard.press('Enter')
+    await expect(box).toHaveCount(0)
+    await expect(editor(page, 'described')).toBeFocused()
+    await expect(photos(page).nth(1)).toHaveAttribute('alt', 'The same desk, from the door')
+    // The image stays selected, and its button now edits.
+    await expect(button(page)).toHaveText('Edit Description')
+    await expect(saved(page, 'described')).toHaveText(
+      `Two photos:\n\n![${DESCRIBED}](/sample-photo.svg)\n\n![The same desk, from the door](/sample-photo.svg)\n\nAfter the photos.\n`,
+    )
+  })
+
+  test('from the keyboard: the arrows select the image, Enter opens its box with the description kept, Esc closes it unchanged', async ({ page }) => {
+    await afterPause(page)
+    const before = await saved(page, 'described').textContent()
+    // The caret at the start of the first photo's line, then onto the photo.
+    await editor(page, 'described').locator('p').first().click()
+    await page.waitForTimeout(PAST_FOCUS_MS)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Home')
+    await page.keyboard.press('ArrowRight')
+    await expect(button(page)).toHaveText('Edit Description')
+    await page.keyboard.press('Enter')
+    const box = page.getByRole('dialog', { name: 'Edit Description' })
+    await expect(box.getByRole('textbox', { name: 'Image Description' })).toHaveValue(DESCRIBED)
+    await expect(box.getByRole('textbox', { name: 'Image Description' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(box).toHaveCount(0)
+    await expect(editor(page, 'described')).toBeFocused()
+    // Enter opened the box: it didn't replace the image with a new line.
+    await expect(photos(page)).toHaveCount(2)
+    await afterPause(page)
+    expect(await saved(page, 'described').textContent()).toBe(before)
+  })
+
+  test('Alt+F10 on a selected image reaches its button; Esc goes back to the text', async ({ page }) => {
+    await photos(page).first().click()
+    await page.keyboard.press('Alt+F10')
+    await expect(button(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(editor(page, 'described')).toBeFocused()
+    await expect(button(page)).toBeVisible()
+    await page.keyboard.press('Alt+F10')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Edit Description' })).toBeVisible()
+  })
+
+  test('an emptied description saves as ![](url), and one undo takes the change back', async ({ page }) => {
+    await photos(page).first().click()
+    await page.keyboard.press('Enter')
+    const field = page.getByRole('dialog', { name: 'Edit Description' }).getByRole('textbox', { name: 'Image Description' })
+    await field.fill('   ')
+    await page.keyboard.press('Enter')
+    await expect(photos(page).first()).toHaveAttribute('alt', '')
+    await expect(saved(page, 'described')).toHaveText('Two photos:\n\n![](/sample-photo.svg)\n\n![](/sample-photo.svg)\n\nAfter the photos.\n')
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(photos(page).first()).toHaveAttribute('alt', DESCRIBED)
+    await expect(saved(page, 'described')).toHaveText(
+      `Two photos:\n\n![${DESCRIBED}](/sample-photo.svg)\n\n![](/sample-photo.svg)\n\nAfter the photos.\n`,
+    )
+  })
+
+  test("a described image's title and the blocks around it are saved as written", async ({ page }) => {
+    // The round trip's images are at example.com: served as a photo here.
+    await page.context().route('https://example.com/**', (route) =>
+      route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#cfe3f5"/></svg>',
+      }),
+    )
+    await page.goto(ROUND_TRIP)
+    const { markdown } = MARKDOWN_FIXTURES.images
+    await editor(page, 'images').getByRole('img', { name: 'Titled' }).click()
+    await page.keyboard.press('Enter')
+    const field = page.getByRole('dialog', { name: 'Edit Description' }).getByRole('textbox', { name: 'Image Description' })
+    await expect(field).toHaveValue('Titled')
+    await field.fill('Retitled')
+    await page.keyboard.press('Enter')
+    await expect(saved(page, 'images')).toHaveText(markdown.replace('![Titled](', '![Retitled]('))
+    expect(markdown).toContain('![Titled](https://example.com/t.png "A title")')
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`the button and the box have zero axe violations (${theme})`, async ({ page }) => {
+      await page.goto(`${IMAGE_UPLOADS}&theme=${theme}`)
+      if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
+      await photos(page).first().click()
+      await expect(button(page)).toBeVisible()
+      let results = await new AxeBuilder({ page }).disableRules(['landmark-one-main', 'page-has-heading-one', 'region']).analyze()
+      expect(results.violations).toEqual([])
+      await button(page).click()
+      await expect(page.getByRole('dialog', { name: 'Edit Description' })).toBeVisible()
+      results = await new AxeBuilder({ page }).disableRules(['landmark-one-main', 'page-has-heading-one', 'region']).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+})
+
 // Headings sit where the text does in the page's outline (`headingLevel`,
 // prose-look.ts): the HeadingLevels stories put one note under a page's
 // title (`#` an <h2>), under a section's <h2> (the default, from <h3>),

@@ -227,6 +227,17 @@ export const Features: StoryObj<typeof RichTextEditor> = {
 // that takes files up to 1 MB, one with the floating toolbar only (its
 // Image button on the "Editor Tools" strip while it has focus), and one without `upload`, which handles no files.
 // A refusal is a toast (e2e/rich-text-editor.spec.ts "image upload").
+// "described" holds two saved photos, one described and one not, for a
+// selected image's description box ("image descriptions").
+const DESCRIBED_NOTE = `Two photos:
+
+![A desk by a window](${SAVED_PHOTO})
+
+![](${SAVED_PHOTO})
+
+After the photos.
+`
+
 export const ImageUploads: StoryObj<typeof RichTextEditor> = {
   render: () => (
     <div className="flex max-w-xl flex-col gap-6">
@@ -235,6 +246,7 @@ export const ImageUploads: StoryObj<typeof RichTextEditor> = {
       <Labelled label="sizeLimit" markdown={'Images up to 1 MB.\n'} upload={delayedUpload(300)} imageMaxSize={1024 * 1024} />
       <Labelled label="floating" markdown={'No bar above: paste, drop or the Image button upload.\n'} upload={delayedUpload(300)} toolbar="floating" />
       <Labelled label="noUpload" markdown={'No upload: files are ignored.\n'} />
+      <Labelled label="described" markdown={DESCRIBED_NOTE} upload={delayedUpload(300)} />
       <Toaster />
     </div>
   ),
