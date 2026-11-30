@@ -387,6 +387,8 @@ const COMPOSITE_STORIES = [
   // The navigation standard: headings, the current entry's bar, counts and a Tools section at the foot, open and on the rail.
   { id: 'app-appshell--standard', mustShow: 'Page at /finance/accounts/3' },
   { id: 'app-appshell--standard-rail', mustShow: 'Page at /finance/accounts/3' },
+  // A bare shell (frame="bare"): the page alone, with its own Log Out and version.
+  { id: 'app-appshell--bare', mustShow: 'Page at /projects/7' },
   // The sidebar as icon tiles (#6C, navLook), and on the rail.
   { id: 'app-appshell--standard-tiles', mustShow: 'Page at /finance/accounts/3' },
   { id: 'app-appshell--standard-tiles-rail', mustShow: 'Page at /finance/accounts/3' },

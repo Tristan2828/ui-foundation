@@ -24,13 +24,15 @@ import {
   WalletIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { AuthContext, type AuthContextValue } from '@/auth/auth-context'
 import { Button } from '@/components/ui/button'
 import { PaletteProvider } from '@/components/app/palette-provider'
 import { RowsProvider } from '@/components/app/rows-provider'
 import { AppShell, type AppShellSearch, type AppShellVersion, type BottomBarItem, type SearchRecord } from './app-shell'
+import { useLogOut } from './app-shell-log-out'
 import type { NavEntry } from './app-shell-nav'
+import { AppVersion } from './app-version'
 import { EntityView } from './entity-view'
 import { usePageTrail } from './page-trail-context'
 import { clearRecentRecords, rememberRecentRecord } from '@/lib/search-palette'
@@ -308,6 +310,33 @@ function AccountView() {
 
 // A page below a record, naming its own trail: on a phone its back
 // arrow goes to the record, the trail's closest crumb above it.
+// A bare shell's page (`frame="bare"`): its own Log Out (useLogOut) and
+// version (AppVersion), and whether a trail it puts up has a bar to show
+// it (none: usePageTrail says false).
+function BarePage({ path, version }: { path: string; version?: AppShellVersion }) {
+  const logOut = useLogOut()
+  const trailInBar = usePageTrail([{ label: 'Projects', href: '/projects' }, { label: 'Project 7' }])
+  return (
+    <div className="flex flex-col gap-3">
+      <h1 className="type-page-title text-foreground">Page at {path}</h1>
+      <p className="text-sm text-muted-foreground">Trail in a bar: {trailInBar ? 'yes' : 'no'}</p>
+      <div className="flex items-center gap-3">
+        {version && <AppVersion version={version} />}
+        <Button variant="outline" size="sm" onClick={logOut}>
+          Log Out
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+// /login in the bare stories: says whether it was sent a page to go back
+// to, which a deliberate Log Out never sends.
+function LoginPage() {
+  const from = (useLocation().state as { from?: string } | null)?.from
+  return <p>Login page, back to: {from ?? 'nowhere'}</p>
+}
+
 function StatementPage() {
   usePageTrail([
     { label: 'Finance', href: '/finance' },
@@ -375,6 +404,7 @@ function Shell({
   trail = false,
   navLook,
   lookMenu,
+  frame,
 }: {
   nav: NavEntry[]
   path: string
@@ -399,9 +429,16 @@ function Shell({
   navLook?: 'list' | 'tiles'
   /** The header's look menu (AppShell's `lookMenu`). */
   lookMenu?: boolean
+  /** AppShell's `frame`: 'bare' draws no sidebar or header, and its page logs out itself. */
+  frame?: 'full' | 'bare'
 }) {
   // Once, before the palette can read them.
   useState(() => seedRecent(recent))
+  // Signed in until Log Out, which signs out (the shell then leaves for /login).
+  const [signedIn, setSignedIn] = useState(true)
+  const auth: AuthContextValue = signedIn
+    ? { ...SIGNED_IN, logout: async () => setSignedIn(false) }
+    : { ...SIGNED_IN, user: null, status: 'unauthenticated' }
   const router = createMemoryRouter(
     [
       {
@@ -417,9 +454,11 @@ function Shell({
             navLook={navLook}
             lookMenu={lookMenu}
             search={search ? SEARCH[search] : undefined}
+            frame={frame}
           />
         ),
         children: [
+          ...(frame === 'bare' ? [{ path: '*', element: <BarePage path={path} version={version} /> }] : []),
           ...(view ? [{ path: 'projects/:id', element: <ProjectView {...view} /> }] : []),
           ...(trail
             ? [
@@ -430,12 +469,13 @@ function Shell({
           { path: '*', element: <p>Page at {path}</p> },
         ],
       },
+      { path: '/login', element: <LoginPage /> },
     ],
     { initialEntries: [path] },
   )
   const shell = (
     <RowsProvider picker={rows}>
-      <AuthContext.Provider value={SIGNED_IN}>
+      <AuthContext.Provider value={auth}>
         <RouterProvider router={router} />
       </AuthContext.Provider>
     </RowsProvider>
@@ -649,5 +689,17 @@ export const StandardCountsList: Story = {
     nav: STANDARD_TILES_COUNTS,
     path: '/finance/accounts/3',
     bottomBar: STANDARD_TILES_COUNTS_BAR.map((item) => ('group' in item ? { ...item, sheet: 'list' as const } : item)),
+  },
+}
+
+// A bare shell (`frame="bare"`): no sidebar, no header, the page filling
+// the window in <main>, with its own Log Out and version; on a phone too.
+// e2e/app-shell-bare.spec.ts.
+export const Bare: Story = {
+  args: {
+    nav: SECTIONS,
+    path: '/projects/7',
+    frame: 'bare',
+    version: { commit: '3655449abc', pr: 139, repoUrl: 'https://github.com/example/app' },
   },
 }

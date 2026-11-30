@@ -7,6 +7,31 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 5.2.0 — A bare shell: no sidebar, no header
+
+npm package and `ui-foundation-backend` 5.2.0. Nothing to change in an
+app: bump the version. An app whose own page is the way around (a strip
+of tabs, say) can now drop the shell's sidebar and header.
+
+- **`AppShell`'s `frame`:** `'full'` (the default, unchanged) or `'bare'`,
+  no sidebar (not even the icon rail) and no header: the page fills the
+  window inside `<main>`. Still the shell's: the sign-in redirect, the
+  browser tab's title from `nav`, the offline notice and the toasts.
+  Gone: Log Out, the version, the search palette and Ctrl K, the look
+  menu, the light/dark toggle, the page trail (`usePageTrail` returns
+  false) and the phone's back arrow and bottom bar; the props for them
+  are ignored. design-language.md "A bare shell".
+- **`useLogOut()`:** logs out as the shell's own Log Out does, a clean
+  /login and the recent records forgotten, for an app's own button (a
+  bare shell's page, a settings page). Works inside `<AppShell>`, either
+  frame.
+- **`AppVersion`:** the sidebar footer's version ("Version abc1234 ·
+  PR #12", linking to the PR or commit), for an app to place itself.
+- **Tests:** `e2e/app-shell-bare.spec.ts` (no sidebar, header or nav;
+  `<main>` across the shell; the tab title; no trail bar; the version;
+  Log Out to a clean /login; a phone with nothing sideways), and the Bare
+  story in `fixtures-visual.spec.ts`'s axe runs.
+
 ## 5.1.0 — A picture's description in the rich-text editor
 
 npm package and `ui-foundation-backend` 5.1.0. Nothing to change in an
