@@ -74,9 +74,9 @@ describe('createPaletteStore', () => {
     const storage = fakeStorage()
     const store = createPaletteStore(() => storage)
     store.set('graphite-green')
-    storage.items.set(PALETTE_STORAGE_KEY, 'graphite-sky')
+    storage.items.set(PALETTE_STORAGE_KEY, 'graphite-silver')
     store.changedElsewhere()
-    expect(store.get()).toBe('graphite-sky')
+    expect(store.get()).toBe('graphite-silver')
   })
 })
 

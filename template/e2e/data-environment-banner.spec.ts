@@ -6,5 +6,5 @@ import { defineDataEnvironmentBannerSuite, test } from '@tristan2828/ui-foundati
 // (scripts/check-backend-postgres.sh) it follows the backend's DATA_LABEL.
 // The describe is this file's own (see mock-mode-banner.spec.ts).
 test.describe('data-environment banner', () => {
-  defineDataEnvironmentBannerSuite({ routes: ['/widgets', '/login'] })
+  defineDataEnvironmentBannerSuite({ routes: ['/widgets', '/login'], palettes: ['graphite-silver'] })
 })

@@ -123,7 +123,8 @@ test.describe('too many sign-in attempts', () => {
   })
 })
 
-for (const colorScheme of ['light', 'dark'] as const) {
+// Dark only: the app's palette (src/main.tsx) forces it.
+for (const colorScheme of ['dark'] as const) {
   test.describe(`two-step sign-in accessibility (${colorScheme})`, () => {
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme })

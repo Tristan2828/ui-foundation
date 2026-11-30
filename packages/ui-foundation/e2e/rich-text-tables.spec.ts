@@ -190,7 +190,7 @@ test.describe('rich-text tables', () => {
   // Light, dark, and each palette in the theme it forces (design-language.md
   // "Palettes"): a palette remaps the heading band, the grid's borders and
   // the washes' page.
-  const PALETTES = ['graphite-periwinkle', 'graphite-amber', 'graphite-sky', 'graphite-green', 'palm-lcd']
+  const PALETTES = ['graphite-periwinkle', 'graphite-amber', 'graphite-silver', 'graphite-green', 'palm-lcd']
   for (const theme of ['light', 'dark', ...PALETTES] as const) {
     test(`both looks, coloured cells and row headers, a grip's menu open: zero axe violations (${theme})`, async ({ page }) => {
       const query = PALETTES.includes(theme) ? `theme=${theme === 'palm-lcd' ? 'light' : 'dark'}&palette=${theme}` : `theme=${theme}`

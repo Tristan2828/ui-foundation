@@ -59,8 +59,11 @@ enableMocking().then(() => {
       {/* errorReporting: crashes and server failures go to the backend's
           POST /api/client-errors, which forwards them when
           ERROR_REPORTING_DSN is set (docs/deploy.md "Error reporting").
-          VITE_RELEASE names the build, e.g. the commit, set at build time. */}
-      <FoundationProviders mockMode={IS_MOCK_MODE} errorReporting={{ release: import.meta.env.VITE_RELEASE }}>
+          VITE_RELEASE names the build, e.g. the commit, set at build time.
+          palette: every new app starts on Graphite and Silver, the
+          neutral one; change it here and in vite.config.ts's pwa() to
+          give the app its own colour (design-language.md "Palettes"). */}
+      <FoundationProviders palette="graphite-silver" mockMode={IS_MOCK_MODE} errorReporting={{ release: import.meta.env.VITE_RELEASE }}>
         {/* Above the router, so it shows on every route: the backend's
             DATA_LABEL when its data isn't production's (backend/.env). */}
         <DataEnvironmentBanner />

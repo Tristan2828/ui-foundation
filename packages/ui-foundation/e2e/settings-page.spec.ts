@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 // rows, and a framed table under a card. The story is on a hash router, so
 // the address, Back and a reload are the browser's own. Axe and the token
 // check are e2e/fixtures-visual.spec.ts's.
-const story = (id: string, { palette = 'graphite-sky', hash = '', density = '' } = {}) =>
+const story = (id: string, { palette = 'graphite-silver', hash = '', density = '' } = {}) =>
   `http://localhost:6180/story.html?id=app-settingspage--${id}&theme=dark` +
   `${palette && `&palette=${palette}`}${density && `&density=${density}`}${hash && `#${hash}`}`
 
@@ -157,10 +157,10 @@ test.describe('on a laptop', () => {
     await expect(page.locator('[data-slot="palette-tile"]')).toHaveText([
       'Graphite and Periwinkle',
       'Graphite and Amber',
-      'Graphite and Sky',
+      'Graphite and Silver',
       'Graphite and Green',
     ])
-    await expect(radio('Graphite and Sky')).toBeChecked()
+    await expect(radio('Graphite and Silver')).toBeChecked()
 
     // Each preview is its palette's own colours, whichever is on screen.
     const painted = await page.locator('[data-slot="palette-tile"] > span[aria-hidden]').evaluateAll((previews) =>
@@ -171,7 +171,7 @@ test.describe('on a laptop', () => {
     )
     const expected = await page.evaluate(() => {
       const probe = document.body.appendChild(document.createElement('span'))
-      const colours = ['graphite-periwinkle', 'graphite-amber', 'graphite-sky', 'graphite-green'].map((name) =>
+      const colours = ['graphite-periwinkle', 'graphite-amber', 'graphite-silver', 'graphite-green'].map((name) =>
         ['background', 'panel', 'accent', 'dim', 'dim', 'dim', 'second', 'accent'].map((part) => {
           // The greys are every graphite palette's (theme.css --palette-graphite-*).
           probe.style.backgroundColor = ['background', 'panel', 'dim'].includes(part) ? `var(--palette-graphite-${part})` : `var(--palette-${name}-${part})`
@@ -185,10 +185,10 @@ test.describe('on a laptop', () => {
     expect(new Set(painted.map(String)).size).toBe(4)
 
     // The radio itself isn't seen, only its tile.
-    expect((await box(radio('Graphite and Sky'))).width).toBeLessThanOrEqual(1)
+    expect((await box(radio('Graphite and Silver'))).width).toBeLessThanOrEqual(1)
 
     // One tab stop: Shift+Tab and Tab come back to the picked one.
-    await radio('Graphite and Sky').focus()
+    await radio('Graphite and Silver').focus()
     // Every dark palette shares graphite's greys, so the accent is what changes.
     const accent = () =>
       page.evaluate(() => {
@@ -249,7 +249,7 @@ test.describe('on a laptop', () => {
     await rows.getByRole('button', { name: 'Regular' }).click()
     await expect(html(page)).toHaveAttribute('data-rows', 'regular')
     // The palette is untouched.
-    await expect(html(page)).toHaveAttribute('data-palette', 'graphite-sky')
+    await expect(html(page)).toHaveAttribute('data-palette', 'graphite-silver')
 
     await page.reload()
     await expect(html(page)).toHaveAttribute('data-rows', 'regular')
@@ -270,7 +270,7 @@ test.describe('on a laptop', () => {
     await expect(page.locator('[data-slot="settings-row"]')).toHaveCount(3)
     await expect(page.getByRole('radiogroup')).toHaveCount(0)
     await expect(page.getByText('Table Rows')).toHaveCount(0)
-    await expect(html(page)).toHaveAttribute('data-palette', 'graphite-sky')
+    await expect(html(page)).toHaveAttribute('data-palette', 'graphite-silver')
     await expect(html(page)).not.toHaveAttribute('data-rows', /.*/)
   })
 

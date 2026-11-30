@@ -338,7 +338,8 @@ test.describe('widgets table', () => {
       await expect(button).toHaveAttribute('aria-expanded', 'false')
     })
 
-    for (const colorScheme of ['light', 'dark'] as const) {
+    // Dark only: the app's palette (src/main.tsx) forces it.
+    for (const colorScheme of ['dark'] as const) {
       test(`open, with a filter on, zero axe violations (${colorScheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme })
         await page.goto('/widgets?inStock=false')
@@ -596,7 +597,8 @@ test.describe('widgets table', () => {
   // The whole row lights on hover (the list page standard): every
   // cell, both pinned ones included, in one solid tint, the same on every
   // row, with a bar on the first cell only.
-  for (const colorScheme of ['light', 'dark'] as const) {
+  // Dark only: the app's palette (src/main.tsx) forces it.
+  for (const colorScheme of ['dark'] as const) {
     test(`hovering lights every cell of the row, pinned ones included, with a bar at its start (${colorScheme})`, async ({
       page,
       isMobile,
@@ -640,7 +642,8 @@ test.describe('widgets table', () => {
 
   // No zebra stripes on lists: rows are told apart by the line under
   // each, and the pinned columns (opaque) match the row.
-  for (const colorScheme of ['light', 'dark'] as const) {
+  // Dark only: the app's palette (src/main.tsx) forces it.
+  for (const colorScheme of ['dark'] as const) {
     test(`rows carry no stripe, and the pinned columns match them (${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await page.setViewportSize({ width: 800, height: 720 })
