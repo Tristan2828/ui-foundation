@@ -47,6 +47,11 @@ export type MonthCalendarItem = {
   emoji?: string | null
   /** `'HH:MM'`, or none for all day. */
   time?: string | null
+  /**
+   * `'HH:MM'` it ends, the same day: the day's list then shows both
+   * ("6:30–8:00 PM"). Ignored without a `time`.
+   */
+  endTime?: string | null
   /** Its dot and mark (design-language.md "Semantic tones"). Defaults to `info`. */
   tone?: MonthCalendarTone
   /** Where its row in the day's list goes (how, `opens`). */
@@ -128,6 +133,25 @@ function clock(time: string, locale: string | undefined): string {
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(
     Date.UTC(2001, 0, 1, hour, minute),
   )
+}
+
+/**
+ * A start and its end in one phrase: "6:30–8:00 PM", "11:00 AM–1:00 PM". The
+ * start drops its AM or PM when the end says the same one, in a locale
+ * that writes it after the time; elsewhere both keep theirs.
+ */
+function clockSpan(start: string, end: string, locale: string | undefined): string {
+  const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+  const parts = (time: string) => {
+    const [hour, minute] = time.split(':').map(Number)
+    return format.formatToParts(Date.UTC(2001, 0, 1, hour, minute))
+  }
+  const from = parts(start)
+  const to = parts(end)
+  const period = (list: Intl.DateTimeFormatPart[]) => list.find((part) => part.type === 'dayPeriod')?.value
+  const shared = from.at(-1)?.type === 'dayPeriod' && period(from) === period(to)
+  const text = (list: Intl.DateTimeFormatPart[]) => list.map((part) => part.value).join('')
+  return `${shared ? text(from.slice(0, -1)).trimEnd() : text(from)}–${text(to)}`
 }
 
 /** Monday 0 … Sunday 6. */
@@ -388,7 +412,8 @@ export function MonthCalendar({
             ) : (
               <ul className="flex flex-col">
                 {pickedItems.map((item) => {
-                  const when = [item.time ? clock(item.time, locale) : 'All day', item.detail].filter(Boolean).join(' · ')
+                  const time = !item.time ? 'All day' : item.endTime ? clockSpan(item.time, item.endTime, locale) : clock(item.time, locale)
+                  const when = [time, item.detail].filter(Boolean).join(' · ')
                   const body = (
                     <>
                       <span className={cn('size-2 shrink-0 rounded-full', TONE_DOT[item.tone ?? 'info'])} aria-hidden="true" />

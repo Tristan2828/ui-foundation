@@ -27,13 +27,13 @@ test('a laptop shows titles in the days, two then a count, and the picked day un
   await expect(day(page, '2026-11-20')).toHaveAttribute('aria-selected', 'true')
   const list = page.getByRole('group', { name: 'Friday, November 20, today' })
   await expect(list.getByRole('link', { name: /Book club/ })).toHaveAttribute('href', '/events/1')
-  await expect(list).toContainText('7:00 PM · Event')
+  await expect(list).toContainText('7:00–8:30 PM · Event')
 
   // A click picks a day; its list is by time, all day first.
   await busy.click()
   await expect(page.getByTestId('picked')).toHaveText('picked 2026-11-26')
   const items = page.getByRole('group', { name: 'Thursday, November 26' }).getByRole('listitem')
-  await expect(items).toHaveText([/Holiday dinner.*All day · Event/, /Parade.*8:00 AM/, /Call the family.*5:30 PM/])
+  await expect(items).toHaveText([/Holiday dinner.*All day · Event/, /Parade.*11:00 AM–1:00 PM · Event/, /Call the family.*5:30 PM/])
   // The app's action, for the picked day.
   await page.getByRole('button', { name: 'Add Event' }).click()
   await expect(page.getByTestId('picked')).toHaveText('picked 2026-11-26 · add on 2026-11-26')
