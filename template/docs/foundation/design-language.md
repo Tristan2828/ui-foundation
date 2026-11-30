@@ -3,51 +3,52 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 60–150
-- [Glow](#glow) · lines 152–171
-- [Semantic tones](#semantic-tones) · lines 173–201
-- [The three badge styles](#the-three-badge-styles) · lines 203–220
-- [Status marks](#status-marks) · lines 222–265
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 267–296
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 298–309
-- [Logos and brand marks](#logos-and-brand-marks) · lines 311–351
-- [Emoji](#emoji) · lines 353–393
-- [Categorical colour](#categorical-colour) · lines 395–460
-- [Heat scale](#heat-scale) · lines 462–514
-- [Depth ramps](#depth-ramps) · lines 516–583
-- [A stored colour](#a-stored-colour) · lines 585–632
-- [Shapes and sizes](#shapes-and-sizes) · lines 634–655
-- [Typography](#typography) · lines 657–827
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 691–723
-  - [Written text (notes)](#written-text-notes) · lines 725–827
-- [Density](#density) · lines 829–958
-  - [Rows on this device](#rows-on-this-device) · lines 902–930
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 932–958
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 960–1077
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1079–1151
-- [Notices](#notices) · lines 1153–1180
-- [A value over time](#a-value-over-time) · lines 1182–1312
-  - [Several values over time](#several-values-over-time) · lines 1231–1269
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1271–1312
-- [A list as a board](#a-list-as-a-board) · lines 1314–1424
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1367–1424
-- [A list as cards](#a-list-as-cards) · lines 1426–1473
-- [Images full screen](#images-full-screen) · lines 1475–1521
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1523–1559
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1561–1597
-- [A few equal things](#a-few-equal-things) · lines 1599–1714
-- [An overview page](#an-overview-page) · lines 1716–1781
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1783–1846
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1848–1935
-- [Picking at random](#picking-at-random) · lines 1937–1968
-- [Filling in what's missing](#filling-in-whats-missing) · lines 1970–2037
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2039–2058
-- [A quick add line](#a-quick-add-line) · lines 2060–2088
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2090–2114
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2116–2142
-- [A month calendar](#a-month-calendar) · lines 2144–2176
-- [A settings page](#a-settings-page) · lines 2178–2235
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2237–2296
+- [Palettes](#palettes) · lines 61–151
+- [Glow](#glow) · lines 153–172
+- [Semantic tones](#semantic-tones) · lines 174–202
+- [The three badge styles](#the-three-badge-styles) · lines 204–221
+- [Status marks](#status-marks) · lines 223–266
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 268–297
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 299–310
+- [Logos and brand marks](#logos-and-brand-marks) · lines 312–352
+- [Emoji](#emoji) · lines 354–394
+- [Categorical colour](#categorical-colour) · lines 396–461
+- [Heat scale](#heat-scale) · lines 463–515
+- [Depth ramps](#depth-ramps) · lines 517–584
+- [A stored colour](#a-stored-colour) · lines 586–633
+- [Shapes and sizes](#shapes-and-sizes) · lines 635–656
+- [Typography](#typography) · lines 658–828
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 692–724
+  - [Written text (notes)](#written-text-notes) · lines 726–828
+- [Density](#density) · lines 830–959
+  - [Rows on this device](#rows-on-this-device) · lines 903–931
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 933–959
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 961–1078
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1080–1152
+- [Notices](#notices) · lines 1154–1181
+- [A value over time](#a-value-over-time) · lines 1183–1313
+  - [Several values over time](#several-values-over-time) · lines 1232–1270
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1272–1313
+- [A list as a board](#a-list-as-a-board) · lines 1315–1425
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1368–1425
+- [A list as cards](#a-list-as-cards) · lines 1427–1474
+- [Images full screen](#images-full-screen) · lines 1476–1522
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1524–1560
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1562–1598
+- [A few equal things](#a-few-equal-things) · lines 1600–1715
+- [An overview page](#an-overview-page) · lines 1717–1782
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1784–1847
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1849–1936
+- [Picking at random](#picking-at-random) · lines 1938–1969
+- [Filling in what's missing](#filling-in-whats-missing) · lines 1971–2038
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2040–2059
+- [A quick add line](#a-quick-add-line) · lines 2061–2089
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2091–2115
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2117–2143
+- [A month calendar](#a-month-calendar) · lines 2145–2177
+- [A settings page](#a-settings-page) · lines 2179–2236
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2238–2297
+- [A bare shell](#a-bare-shell) · lines 2299–2333
 
 <!-- /index -->
 
@@ -2294,3 +2295,39 @@ const bottomBar: BottomBarItem[] = [
   current item and never counted. It takes the place of the header's
   button on a phone, so there is one Search. Without `search`, or past the
   bar's fifth item, it isn't drawn and the header is as without it.
+
+## A bare shell
+
+For an app whose own page is the way around (a strip of open tabs, say),
+with no sidebar and no header: `<AppShell frame="bare" … />`. The page
+fills the window inside `<main>`, padded as in the full shell.
+
+```tsx
+<AppShell title="Notes" nav={NAV_ITEMS} frame="bare" />
+
+// The app's own Log Out and version, on a page it picks:
+const logOut = useLogOut()
+<Button variant="ghost" size="sm" onClick={logOut}><LogOutIcon />Log Out</Button>
+<AppVersion version={BUILD_VERSION} />
+```
+
+- **Still the shell's:** the sign-in redirect, the browser tab's title
+  (from `nav`, which is still passed and nothing draws), the offline
+  notice and the toasts.
+- **Gone with the sidebar and header:** the nav itself, Log Out, the
+  version, the search palette and Ctrl K, the look menu, the light/dark
+  toggle, the page trail and the phone's back arrow and bottom bar.
+  `sidebarExtra`, `defaultSidebarOpen`, `logo`, `navLook`, `lookMenu`,
+  `search` and `bottomBar` are ignored.
+- **The app gives back what it needs.** `useLogOut()` logs out as the
+  shell's own button does: a clean /login, never sending whoever signs in
+  next back to the last person's page, and the records opened lately
+  forgotten. Calling `useAuth().logout` directly skips both. `AppVersion`
+  is the sidebar footer's "Version abc1234 · PR #12", linking to the PR or
+  commit, and nothing in development. A search goes on a list's own page
+  (`FilterBar`'s search).
+- **Light and dark:** with no header there's no toggle, so an app with
+  no palette follows the system. Pick a palette (`FoundationProviders`'
+  `palette`) for one look, or give a settings page `PaletteSetting`.
+- **A trail has no bar:** `usePageTrail` returns false, so a view that
+  would put its trail there draws it itself, as outside the shell.

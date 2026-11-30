@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/auth/use-auth'
 import { BottomBar, BOTTOM_BAR_PADDING } from '@/components/app/app-shell-bottom-bar'
+import { LogOutContext } from '@/components/app/app-shell-log-out'
 import {
   activeNavTo,
   bottomBarHasSearch,
@@ -182,6 +183,20 @@ export type AppShellProps = {
    * (`useRecentRecord`), `recent` of them. No search, no box.
    */
   search?: AppShellSearch
+  /**
+   * `'full'` (the default): the sidebar and the header around the page.
+   * `'bare'`: neither, for an app that draws its own way around (a strip
+   * of tabs, say): the page fills the window inside `<main>`. Still the
+   * shell's: the sign-in redirect, the browser tab's title (from `nav`,
+   * which nothing draws), the offline notice and the toasts. Gone with the
+   * sidebar and header: Log Out (`useLogOut()` for the app's own), the
+   * version (`AppVersion`), the search palette and Ctrl K, the look menu,
+   * the light/dark toggle, the page trail (`usePageTrail` returns false, so
+   * a view draws its own) and the phone's back arrow; `sidebarExtra`,
+   * `defaultSidebarOpen`, `logo`, `navLook`, `lookMenu`, `search` and
+   * `bottomBar` are ignored. design-language.md "A bare shell".
+   */
+  frame?: 'full' | 'bare'
 }
 
 // Must match SIDEBAR_COOKIE_NAME in ../ui/sidebar.tsx, which writes the
@@ -648,10 +663,11 @@ function PhoneBack({ back }: { back: { label: string; to: string } }) {
   )
 }
 
-function AppShellSkeleton() {
+// While the session is checked. A bare shell's has no sidebar's column.
+function AppShellSkeleton({ bare }: { bare: boolean }) {
   return (
     <div className="flex h-screen w-full gap-4 p-4" data-state="loading">
-      <Skeleton className="h-full w-56 shrink-0" />
+      {!bare && <Skeleton className="h-full w-56 shrink-0" />}
       <div className="flex-1 space-y-4 pt-2">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-40 w-full" />
@@ -671,6 +687,7 @@ export function AppShell({
   navLook = 'list',
   lookMenu = true,
   search,
+  frame = 'full',
 }: AppShellProps) {
   const { user, status, error, retry, logout } = useAuth()
   const location = useLocation()
@@ -691,9 +708,19 @@ export function AppShell({
   // The header's palette, for the bottom bar's Search.
   const paletteRef = useRef<SearchPaletteHandle>(null)
   const trailSlot = useMemo<PageTrailSlot>(() => ({ set, clear }), [set, clear])
+  const logOut = useCallback(() => {
+    setIsLoggingOut(true)
+    // The records opened lately are this person's: the next to sign in on
+    // this device doesn't see them.
+    clearRecentRecords()
+    // A failed request still ends the session on screen (AuthProvider), so
+    // this stays a deliberate logout: a clean /login, never the previous
+    // user's page as `from`.
+    logout().catch(() => {})
+  }, [logout])
 
   if (status === 'loading') {
-    return <AppShellSkeleton />
+    return <AppShellSkeleton bare={frame === 'bare'} />
   }
 
   // The session check itself failed (backend down, network) — not the same
@@ -716,6 +743,25 @@ export function AppShell({
     // in next would be sent back to the previous user's page.
     const from = `${location.pathname}${location.search}${location.hash}`
     return <Navigate to="/login" replace state={isLoggingOut ? undefined : { from }} />
+  }
+
+  if (frame === 'bare') {
+    return (
+      <TooltipProvider>
+        {reporter && <ReportRoutePattern reporter={reporter} />}
+        <LogOutContext.Provider value={logOut}>
+          {/* No PageTrailContext: with no bar to show a trail, usePageTrail
+              says so and a view draws its own. */}
+          <div data-slot="app-shell-column" data-frame="bare" className="flex min-h-svh w-full min-w-0 flex-col bg-background">
+            <OfflineNotice />
+            <main data-slot="app-shell-main" className="min-w-0 flex-1 p-6">
+              <Outlet />
+            </main>
+          </div>
+        </LogOutContext.Provider>
+        <Toaster />
+      </TooltipProvider>
+    )
   }
 
   const activeTo = activeNavTo(nav, location.pathname)
@@ -750,6 +796,7 @@ export function AppShell({
   return (
     <TooltipProvider>
       {reporter && <ReportRoutePattern reporter={reporter} />}
+      <LogOutContext.Provider value={logOut}>
       <SidebarProvider defaultOpen={storedSidebarOpen(defaultSidebarOpen)}>
         <CloseMobileSidebarOnNavigate />
         <nav aria-label="Primary">
@@ -792,18 +839,7 @@ export function AppShell({
                 <span className="truncate type-caption text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
                   {user.name}
                 </span>
-                <Button variant="ghost" size="icon-sm" aria-label="Log Out"
-                  onClick={() => {
-                    setIsLoggingOut(true)
-                    // The records opened lately are this person's: the
-                    // next to sign in on this device doesn't see them.
-                    clearRecentRecords()
-                    // A failed request still ends the session on screen
-                    // (AuthProvider), so this stays a deliberate logout: a
-                    // clean /login, never the previous user's page as `from`.
-                    logout().catch(() => {})
-                  }}
-                >
+                <Button variant="ghost" size="icon-sm" aria-label="Log Out" onClick={logOut}>
                   <LogOutIcon />
                 </Button>
               </div>
@@ -858,6 +894,7 @@ export function AppShell({
           />
         )}
       </SidebarProvider>
+      </LogOutContext.Provider>
       {/* Top centre, and at the bottom on a phone above its bars (ui/sonner.tsx): not sonner's bottom-right default, which sat on
           DataTable's pagination buttons; top-right would collide with
           the theme toggle. */}
