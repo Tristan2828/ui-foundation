@@ -56,7 +56,8 @@
 //   dropped or picked is uploaded through it and goes in as `![](url)`
 //   (rich-text-image-upload.ts); a refusal or a failed upload is a toast.
 //   A selected image gets its description (its alt text) from a small box
-//   (rich-text-image-box.tsx): its Description button, or Enter.
+//   (rich-text-image-box.tsx, rich-text-image-select.ts): its Description
+//   button, or Enter.
 //   What's uploading is read from a live region named "Uploads"
 //   (`role="status"`, empty while nothing uploads).
 // - `foldKey`: the text folds by its toggle headings, as <Markdown> does
@@ -138,7 +139,8 @@ import { taskItemView, toggleTaskItem } from './rich-text-task-item-view'
 import { applyLink, followLink, linkTarget, notePress } from './rich-text-links'
 import { anchorAt } from './rich-text-box-anchor'
 import { LinkForm, type LinkBox } from './rich-text-link-box'
-import { ImageDescriptionForm, imageAnchor, RichTextImageButton, selectedImage, selectTappedImage, setImageDescription, type ImageBox } from './rich-text-image-box'
+import { ImageDescriptionForm, RichTextImageButton, type ImageBox } from './rich-text-image-box'
+import { imageAnchor, selectedImage, selectTappedImage, setImageDescription } from './rich-text-image-select'
 import { PageForm, type PageBox } from './rich-text-page-box'
 import { RichTextFloatingToolbar } from './rich-text-floating-toolbar'
 import { formatOn, tableAt, toggleFormat, type FormatId } from './rich-text-formats'

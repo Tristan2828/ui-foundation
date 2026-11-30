@@ -1,4 +1,4 @@
-// A selected image's description (rich-text-image-box.tsx): which
+// A selected image's description (rich-text-image-select.ts): which
 // selection is an image, and the description set on it as one step that
 // one undo takes back, the image still selected. In node, on a schema with
 // the editor's node names, through a stand-in view. What it saves as
@@ -7,7 +7,7 @@ import { Schema } from '@milkdown/kit/prose/model'
 import { history, undo } from '@milkdown/kit/prose/history'
 import { EditorState, NodeSelection, TextSelection, type Transaction } from '@milkdown/kit/prose/state'
 import { describe, expect, it } from 'vitest'
-import { selectedImage, setImageDescription } from '../src/components/app/rich-text-image-box'
+import { selectedImage, setImageDescription } from '../src/components/app/rich-text-image-select'
 
 const schema = new Schema({
   nodes: {
