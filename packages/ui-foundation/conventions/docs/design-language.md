@@ -45,10 +45,10 @@
 - [A quick add line](#a-quick-add-line) · lines 2063–2091
 - [A date field's quick picks](#a-date-fields-quick-picks) · lines 2093–2117
 - [A few choices, then the month](#a-few-choices-then-the-month) · lines 2119–2145
-- [A month calendar](#a-month-calendar) · lines 2147–2179
-- [A settings page](#a-settings-page) · lines 2181–2238
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2240–2299
-- [A bare shell](#a-bare-shell) · lines 2301–2335
+- [A month calendar](#a-month-calendar) · lines 2147–2180
+- [A settings page](#a-settings-page) · lines 2182–2239
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2241–2300
+- [A bare shell](#a-bare-shell) · lines 2302–2336
 
 <!-- /index -->
 
@@ -2156,7 +2156,8 @@ package's `MonthCalendar`. Not a date picker, which is
 - **An item's `emoji`** is drawn before its title, in the cell and the
   day's list (Noto's picture, `size-3.5`, decorative).
 - **The picked day's list is under the month**, every item with its time
-  ("All day" without one), its `detail` and a link (`to`). The app's own
+  ("All day" without one; with an `endTime`, the span, "6:30–8:00 PM"),
+  its `detail` and a link (`to`). The app's own
   actions for that day sit beside its heading (`dayActions`, an Add
   button); what picking a day does beyond that is the app's (`onSelect`).
 - **How an item opens its record** is `opens`, DataTable's kinds

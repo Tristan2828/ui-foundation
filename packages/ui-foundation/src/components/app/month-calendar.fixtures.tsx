@@ -34,10 +34,10 @@ export default meta
 const TODAY = '2026-11-20'
 
 const ITEMS: MonthCalendarItem[] = [
-  { id: 1, day: '2026-11-20', title: 'Book club', emoji: '📚', time: '19:00', tone: 'info', to: '/events/1', detail: 'Event' },
+  { id: 1, day: '2026-11-20', title: 'Book club', emoji: '📚', time: '19:00', endTime: '20:30', tone: 'info', to: '/events/1', detail: 'Event' },
   { id: 2, day: '2026-11-24', title: 'Checkup', time: '09:15', tone: 'success', to: '/visits/2', detail: 'Visit' },
   { id: 3, day: '2026-11-26', title: 'Holiday dinner', emoji: '🦃', tone: 'info', to: '/events/3', detail: 'Event' },
-  { id: 4, day: '2026-11-26', title: 'Parade', time: '08:00', tone: 'info', to: '/events/4', detail: 'Event' },
+  { id: 4, day: '2026-11-26', title: 'Parade', time: '11:00', endTime: '13:00', tone: 'info', to: '/events/4', detail: 'Event' },
   { id: 5, day: '2026-11-26', title: 'Call the family', time: '17:30', tone: 'warning', to: '/events/5', detail: 'Event' },
   { id: 6, day: '2026-11-11', title: 'Recycling pickup moved to a long title that runs on', tone: 'neutral', detail: 'Event' },
   { id: 7, day: '2026-12-01', title: 'Physio', time: '10:00', tone: 'success', to: '/visits/7', detail: 'Visit' },

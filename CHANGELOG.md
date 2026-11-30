@@ -7,6 +7,16 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.1.0 — A calendar item's end time
+
+npm package and `ui-foundation-backend` 6.1.0. Nothing to change in an
+app: bump the version. Pass `endTime` to show when a thing ends.
+
+- **`MonthCalendarItem`'s `endTime`** (`'HH:MM'`, optional): the picked
+  day's list reads the span, "6:30–8:00 PM · Event" (the start keeps its
+  AM or PM when the two differ). Without it, and in the month's cells,
+  nothing changes.
+
 ## 6.0.0 — Graphite and Silver replaces Graphite and Sky
 
 npm package and `ui-foundation-backend` 6.0.0. A major: an app that names
