@@ -404,6 +404,9 @@ const COMPOSITE_STORIES = [
   // A value over time against a target, every state.
   { id: 'app-linechart--default', mustShow: 'Standing desk' },
   { id: 'app-linechart--all-states', mustShow: 'No points yet' },
+  // Several series on one plot with the legend, and dashed projections against a target.
+  { id: 'app-multilinechart--default', mustShow: 'Owed' },
+  { id: 'app-multilinechart--projections', mustShow: 'Low (4%)' },
   // StackedAreaChart: four bands stacked from zero with the legend; and loading, no points, one snapshot as a column, a shorter one.
   { id: 'app-stackedareachart--default', mustShow: 'US stocks' },
   { id: 'app-stackedareachart--all-states', mustShow: 'No points yet' },
@@ -521,6 +524,9 @@ const GLYPH_STORIES: {
   // A chart's line (info-text) and target (success-text) on a card.
   { id: 'app-linechart--default' },
   { id: 'app-linechart--all-states' },
+  // Every series and legend swatch of MultiLineChart, solid and dashed, in its tone.
+  { id: 'app-multilinechart--default' },
+  { id: 'app-multilinechart--projections' },
   // Every band, segment and legend swatch of StackedAreaChart, in its categorical slot.
   { id: 'app-stackedareachart--default' },
   { id: 'app-stackedareachart--all-states' },

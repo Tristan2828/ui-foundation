@@ -7,6 +7,16 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.1.1 — MultiLineChart's stories are checked
+
+npm package and `ui-foundation-backend` 6.1.1. Nothing to change in an
+app: bump the version. No component, token or export changes.
+
+- **Tests:** `e2e/fixtures-visual.spec.ts` runs MultiLineChart's Default
+  and Projections stories through axe (light, dark, every palette), the
+  token-colour check (light, dark) and the 3:1 glyph check (light, dark,
+  every palette). All pass.
+
 ## 6.1.0 — A calendar item's end time
 
 npm package and `ui-foundation-backend` 6.1.0. Nothing to change in an

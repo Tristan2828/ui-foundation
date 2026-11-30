@@ -7,7 +7,7 @@ import { MultiLineChart, type ChartSeries } from './multi-line-chart'
 // what's owed, and a balance's history running into low, middle and high
 // projections against a target. All states is each of the four. Axe, the
 // token check and the glyph check (every series and legend swatch is an
-// <svg> in currentColor) measure both in both themes
+// <svg> in currentColor) measure Default and Projections in both themes
 // (e2e/fixtures-visual.spec.ts); e2e/line-chart.spec.ts checks the shape
 // and what a screen reader gets.
 const meta: Meta = {
