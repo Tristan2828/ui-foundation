@@ -166,10 +166,18 @@ function hastText(node: HastNode): string {
 
 const HEADING = /^h([1-6])$/
 
+/** The folded headings whose sections hold the top-level block at `index`: what opening it opens. */
+export function foldedAround(plan: FoldPlan, folded: ReadonlySet<string>, index: number): string[] {
+  return plan.headings.filter((heading) => heading.index < index && index < heading.end && folded.has(heading.id)).map((heading) => heading.id)
+}
+
 /**
  * For <Markdown> (react-markdown's rehype plugins): marks each top-level
  * heading with its fold id and state, and hides every top-level block a
- * folded heading covers (`hidden`). Raw HTML at the top level, which
+ * folded heading covers (`hidden="until-found"`, so the browser's find in
+ * page still reaches it), naming the headings that fold it
+ * (`data-fold-in`, a JSON list of ids) for the `beforematch` that opens
+ * them. Raw HTML at the top level, which
  * <Markdown> shows as its characters, is hidden as a paragraph of the same
  * characters. GFM's footnotes, gathered at the end, are never hidden.
  */
@@ -208,7 +216,7 @@ export function rehypeFold(options: { folded: ReadonlySet<string> }) {
         node = { type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: node.value ?? '' }] }
         children[index] = node
       }
-      node.properties = { ...node.properties, hidden: true }
+      node.properties = { ...node.properties, hidden: 'until-found', dataFoldIn: JSON.stringify(foldedAround(plan, options.folded, block)) }
     }
   }
 }

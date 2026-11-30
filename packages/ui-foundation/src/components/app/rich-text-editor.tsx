@@ -188,7 +188,8 @@ export type RichTextEditorProps = {
    * top level has a button that folds what's under it (a plain heading
    * never folds), Ctrl/Cmd+Alt+[ folds the section the caret is in and
    * Ctrl/Cmd+Alt+] opens the heading it's on, and the caret moving into a
-   * folded section opens it. Remembered on this device under this key,
+   * folded section opens it, as find in page reaching its text does
+   * (Chromium, Firefox; Safari's find skips folded text). Remembered on this device under this key,
    * and shared with `<Markdown>` and NotesOutline given the same one.
    * Only the view folds: the Markdown saved never changes. Read once,
    * when it mounts.

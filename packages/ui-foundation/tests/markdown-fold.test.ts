@@ -2,7 +2,7 @@
 // their ids, what a folded one hides, and rehypeFold's marks on what
 // <Markdown> renders. The editor's side is e2e/folding.spec.ts's.
 import { describe, expect, it } from 'vitest'
-import { allFoldable, foldPlan, markdownFoldPlan, openAt, openTo, rehypeFold, toggleFold } from '../src/lib/markdown-fold'
+import { allFoldable, foldedAround, foldPlan, markdownFoldPlan, openAt, openTo, rehypeFold, toggleFold } from '../src/lib/markdown-fold'
 
 const T = ' {toggle="true"}'
 
@@ -151,6 +151,18 @@ describe('rehypeFold', () => {
     expect(blocks.filter((node) => node.properties?.hidden).map((node) => node.children?.[0].value)).toEqual(['Three beds.', 'Soil', 'Compost.'])
   })
 
+  it('hides until found, naming the folded headings that a find there opens', () => {
+    const blocks = folded(sample(), ['1:Plan', '2:Beds', '3:Soil'])
+    // Soil's paragraph: under Plan and Beds, both folded (Soil itself is a toggle heading, folded too).
+    expect(blocks[5].properties).toEqual({ hidden: 'until-found', dataFoldIn: '["1:Plan","2:Beds","3:Soil"]' })
+    // Watering's: under Plan only.
+    expect(blocks[7].properties).toEqual({ hidden: 'until-found', dataFoldIn: '["1:Plan"]' })
+  })
+
+  it('foldedAround names only the folded headings around a block', () => {
+    expect(foldedAround(foldPlan([{ level: 1, text: 'A', toggle: true }, { level: 2, text: 'B', toggle: true }, null]), new Set(['2:B']), 2)).toEqual(['2:B'])
+  })
+
   it('marks a plain heading not a toggle, never foldable, and hides nothing for it', () => {
     const blocks = folded(tree(el('h2', 'A', true), el('p', 'x')), ['2:A'])
     expect(blocks[0].properties).toMatchObject({ dataFoldId: '2:A', dataToggle: 'false', dataFoldable: 'false', dataFolded: 'false' })
@@ -159,7 +171,7 @@ describe('rehypeFold', () => {
 
   it('hides raw HTML at the top level as a paragraph of its characters', () => {
     const blocks = folded(tree(el('h2', 'A'), { type: 'raw', value: '<b>raw</b>' }), ['2:A'])
-    expect(blocks[1]).toEqual({ type: 'element', tagName: 'p', properties: { hidden: true }, children: [{ type: 'text', value: '<b>raw</b>' }] })
+    expect(blocks[1]).toEqual({ type: 'element', tagName: 'p', properties: { hidden: 'until-found', dataFoldIn: '["2:A"]' }, children: [{ type: 'text', value: '<b>raw</b>' }] })
   })
 
   it('never hides the footnotes', () => {

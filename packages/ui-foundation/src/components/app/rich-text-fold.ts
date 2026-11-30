@@ -5,7 +5,10 @@
 // - Each top-level heading's node view has a fold button before it
 //   (headingView, rich-text-heading-view.ts); a node decoration tells it its
 //   fold id and state.
-// - The blocks a folded heading covers get `hidden`.
+// - The blocks a folded heading covers get `hidden="until-found"`: the
+//   browser's find in page still reaches them, and, where the browser has
+//   it, shows the block with a `beforematch`, which opens the headings
+//   folding it (Safari treats it as plain `hidden`: unfound).
 // - The caret put inside a folded section (an undo there, a jump) opens
 //   it: what's being edited always shows. The arrow keys pass over a
 //   folded section, as the browser passes over hidden text.
@@ -47,7 +50,7 @@ function build(doc: ProseNode, folded: ReadonlySet<string>): FoldState {
   doc.forEach((node, offset, index) => {
     const heading = headings.get(index)
     const attrs: Record<string, string> = {}
-    if (plan.hidden.has(index)) attrs.hidden = ''
+    if (plan.hidden.has(index)) attrs.hidden = 'until-found'
     if (heading) {
       const spec: FoldSpec = {
         id: heading.id,
@@ -177,6 +180,18 @@ export function foldPlugin(options: {
       let sent = foldPluginKey.getState(editorView.state)?.plan.headings ?? []
       let frame = 0
       options.onHeadings?.(sent)
+      // Find in page reached folded text: the headings folding its block
+      // open, before the browser shows it, so the two never disagree.
+      const onMatch = (event: Event) => {
+        const fold = foldPluginKey.getState(editorView.state)
+        if (!fold) return
+        let found = -1
+        editorView.state.doc.forEach((_node, offset, index) => {
+          if (editorView.nodeDOM(offset) === event.target) found = index
+        })
+        if (found >= 0 && fold.plan.hidden.has(found)) options.onChange(openAt(fold.plan, fold.folded, found))
+      }
+      editorView.dom.addEventListener('beforematch', onMatch)
       const sendHeadings = (view: EditorView) => {
         frame = 0
         const headings = foldPluginKey.getState(view.state)?.plan.headings
@@ -185,7 +200,10 @@ export function foldPlugin(options: {
         options.onHeadings?.(headings)
       }
       return {
-        destroy: () => cancelAnimationFrame(frame),
+        destroy: () => {
+          cancelAnimationFrame(frame)
+          editorView.dom.removeEventListener('beforematch', onMatch)
+        },
         update: (view: EditorView, previous: EditorState) => {
           const fold = foldPluginKey.getState(view.state)
           if (!fold) return
