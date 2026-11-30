@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { FOLDING_SAMPLE } from '../src/components/app/folding.fixtures'
 
 // RichTextEditor reports an edit a pause after typing stops (300 ms, F6
@@ -15,6 +15,58 @@ const EDITOR = 'http://localhost:6180/story.html?id=app-richtexteditor--folding'
 const outline = (page: Page) => page.getByRole('navigation', { name: 'Outline' })
 // A heading's fold button, in the text (the outline's buttons are its headings' words too).
 const fold = (page: Page, name: string) => page.locator('[data-slot="fold-button"]').and(page.getByRole('button', { name, exact: true, includeHidden: true }))
+
+// Find in page in folded text. Playwright can't drive the browser's Find
+// bar: `window.find()` shows the text is reachable (it never fires
+// `beforematch`), and a text fragment (`#:~:text=`), which the browser
+// reveals the same way as a Find match, shows it opening the section.
+const findable = (page: Page, words: string) =>
+  page.evaluate((words) => {
+    getSelection()?.removeAllRanges()
+    // Not standard, so not in the DOM's types; Chromium and Firefox have it.
+    return (window as unknown as { find: (words: string) => boolean }).find(words)
+  }, words)
+const reveal = (page: Page, url: string, words: string) => page.goto(`${url}#:~:text=${encodeURIComponent(words)}`)
+// From the bottom of one top-level block to the top of the next: a folded block between them takes no room.
+async function spaceBetween(scope: Locator | Page, above: string, below: string) {
+  const top = await scope.locator(above).first().boundingBox()
+  const next = await scope.locator(below).first().boundingBox()
+  return next!.y - (top!.y + top!.height)
+}
+
+function findInFolded(url: string, scope: (page: Page) => Locator | Page) {
+  test('find in page reaches folded text, and revealing it opens its heading, remembered', async ({ page }) => {
+    // Beds folded too: with nothing folded, the story folds Watering again on load.
+    await fold(page, 'Beds').click()
+    await expect(scope(page).getByText('Every other morning in July and August.')).toBeHidden()
+    expect(await findable(page, 'Every other morning')).toBe(true)
+    await reveal(page, url, 'Every other morning')
+    await expect(scope(page).getByText('Every other morning in July and August.')).toBeVisible()
+    await expect(fold(page, 'Watering')).toHaveAttribute('aria-expanded', 'true')
+    await expect(outline(page).getByRole('listitem')).toHaveText(['Garden plan', 'Beds (folded)', 'Watering', 'Harvest', 'Shopping list'])
+    await page.goto(url)
+    await expect(scope(page).getByText('Every other morning in July and August.')).toBeVisible()
+    await expect(scope(page).getByText('Three raised beds along the fence.')).toBeHidden()
+  })
+
+  test('revealing text folded twice over opens both headings, and only those', async ({ page }) => {
+    await outline(page).getByRole('button', { name: 'Fold All' }).click()
+    await expect(scope(page).getByText('Compost in March')).toBeHidden()
+    await reveal(page, url, 'Compost in March')
+    await expect(scope(page).getByText('Compost in March')).toBeVisible()
+    await expect(fold(page, 'Garden plan')).toHaveAttribute('aria-expanded', 'true')
+    await expect(fold(page, 'Beds')).toHaveAttribute('aria-expanded', 'true')
+    await expect(fold(page, 'Watering')).toHaveAttribute('aria-expanded', 'false')
+    await expect(scope(page).getByText('Every other morning in July and August.')).toBeHidden()
+  })
+
+  test('a folded section takes no room: its heading sits on the next as an open one does', async ({ page }) => {
+    const folded = await spaceBetween(scope(page), '[data-fold-id="2:Watering"]', '[data-fold-id="2:Harvest"]')
+    await fold(page, 'Watering').click()
+    await expect(scope(page).getByText('Water the roots, not the leaves.')).toBeVisible()
+    expect(await spaceBetween(scope(page), '[data-callout="tip"]', '[data-fold-id="2:Harvest"]')).toBeCloseTo(folded, 0)
+  })
+}
 
 test.describe('folding <Markdown>', () => {
   test.beforeEach(async ({ page }) => {
@@ -78,6 +130,8 @@ test.describe('folding <Markdown>', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByText('Beans from July')).toBeVisible()
   })
+
+  findInFolded(MARKDOWN, (page) => page)
 })
 
 test.describe('folding in the rich-text editor', () => {
@@ -203,6 +257,15 @@ test.describe('folding in the rich-text editor', () => {
     await page.keyboard.type(' and labels')
     await expect(saved(page)).toContainText('Twine and labels')
     await expect(outline(page).getByRole('listitem')).toHaveText(['Garden plan', 'Beds', 'Watering (folded)', 'Harvest soon', 'Shopping list'])
+  })
+
+  findInFolded(EDITOR, text)
+
+  test('revealing folded text in the editor never changes the Markdown', async ({ page }) => {
+    await reveal(page, EDITOR, 'Every other morning')
+    await expect(fold(page, 'Watering')).toHaveAttribute('aria-expanded', 'true')
+    await afterPause(page)
+    expect(await saved(page).textContent()).toBe(FOLDING_SAMPLE)
   })
 
   test('the outline beside the editor folds it and jumps into it', async ({ page }) => {

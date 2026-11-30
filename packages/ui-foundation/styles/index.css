@@ -359,6 +359,24 @@
     }
 }
 
+/* A folded block in written text (<Markdown>'s `foldKey`, the editor's):
+   `hidden="until-found"`, so find in page still reaches it. Where the
+   browser has it, the block keeps a box (its content unpainted), so it is
+   drawn as nothing: no height, padding, border or fill, and a margin that
+   takes back the gap the text's column puts before it (`gap-3`, the gap
+   of both). Where the browser hasn't, it's `display: none`, as `hidden`.
+   A folded block always follows its heading, so never the first. */
+:is([data-slot="markdown"], .ProseMirror) > [hidden="until-found"] {
+  block-size: 0;
+  min-block-size: 0;
+  margin: calc(var(--spacing) * -3) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+
 /* Tables in written text (<Markdown> and the rich-text editor; each puts
    its table in a `.prose-table` box that scrolls sideways). Columns fit
    their content: the table is only as wide as its words, a cell wraps at

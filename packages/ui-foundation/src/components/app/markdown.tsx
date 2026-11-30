@@ -72,14 +72,14 @@
 // is a real checkbox, named for its item's words, that ticks or unticks the
 // item and hands the whole new text over to save (src/lib/markdown-tasks.ts):
 // only that item's `[ ]` or `[x]` changes.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import type { PluggableList } from 'unified'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { ChevronDownIcon, ExternalLinkIcon, SquareCheckIcon, SquareIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
-import { useFolds } from '@/hooks/fold-store'
+import { foldStore, useFolds } from '@/hooks/fold-store'
 import { CALLOUT_KINDS, remarkCallouts, type CalloutKind } from '@/lib/markdown-callout'
 import { rehypeFold, toggleFold } from '@/lib/markdown-fold'
 import { rehypeInline } from '@/lib/markdown-inline'
@@ -133,7 +133,7 @@ function omitNode<T extends { node?: unknown }>(props: T): Omit<T, 'node'> {
 // A GFM table in its box that scrolls sideways: a tab stop and a named
 // region only while the table overflows it. Watched again after each
 // render, so a header row with new words renames it.
-function NotesTable({ hidden, ...props }: ComponentProps<'table'>) {
+function NotesTable({ hidden, 'data-fold-in': foldIn, ...props }: ComponentProps<'table'> & { 'data-fold-in'?: string }) {
   const boxRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const box = boxRef.current
@@ -144,7 +144,7 @@ function NotesTable({ hidden, ...props }: ComponentProps<'table'>) {
   })
   return (
     // Folded away, the box goes with the table. Its look: styles/index.css.
-    <div ref={boxRef} data-slot="table-container" className={cn('prose-table', TABLE_SCROLL_FOCUS, hidden && 'hidden')}>
+    <div ref={boxRef} data-slot="table-container" hidden={hidden} data-fold-in={foldIn} className={cn('prose-table', TABLE_SCROLL_FOCUS)}>
       <table {...props} />
     </div>
   )
@@ -290,6 +290,7 @@ type HeadingProps = ComponentProps<'h1'> & {
   'data-foldable'?: string
   'data-folded'?: string
   'data-fold-label'?: string
+  'data-fold-in'?: string
   'data-toggle'?: string
 }
 
@@ -310,17 +311,18 @@ function heading(level: number, top: HeadingLevel, textTop: number): Components[
       'data-folded': folded,
       'data-fold-label': label,
       'data-toggle': isToggle,
+      'data-fold-in': foldIn,
       hidden,
       ...rest
     } = omitNode(props) as HeadingProps
     const look = cn('text-foreground', headingClass(level))
     const band = headingBand(level) || undefined
-    if (!toggle || foldId === undefined) return <Tag {...rest} hidden={hidden} data-band={band} className={look} />
+    if (!toggle || foldId === undefined) return <Tag {...rest} hidden={hidden} data-fold-in={foldIn} data-band={band} className={look} />
     // Plain: still found by its fold id (NotesOutline's jump), never folded.
-    if (isToggle !== 'true') return <Tag {...rest} data-fold-id={foldId} hidden={hidden} data-band={band} className={look} />
+    if (isToggle !== 'true') return <Tag {...rest} data-fold-id={foldId} hidden={hidden} data-fold-in={foldIn} data-band={band} className={look} />
     const open = folded !== 'true'
     return (
-      <div data-fold-id={foldId} hidden={hidden} data-band={band} className={cn(FOLD_HEADING, look)}>
+      <div data-fold-id={foldId} hidden={hidden} data-fold-in={foldIn} data-band={band} className={cn(FOLD_HEADING, look)}>
         {foldable === 'true' ? (
           <button
             type="button"
@@ -396,7 +398,7 @@ const COMPONENTS: Components = {
     const look = CALLOUT_LOOK[kind]
     const Icon = look.icon
     return (
-      <div role="note" data-callout={kind} hidden={rest.hidden} className={cn(CALLOUT_BOX, look.box)}>
+      <div role="note" data-callout={kind} hidden={rest.hidden} data-fold-in={(rest as Record<string, unknown>)['data-fold-in'] as string | undefined} className={cn(CALLOUT_BOX, look.box)}>
         <Icon aria-hidden="true" className={cn('mt-0.5 size-4 shrink-0', look.tint)} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="sr-only">{look.label}: </span>
@@ -458,8 +460,10 @@ export type MarkdownProps = {
    * folds what's under it (to the next heading of its level or higher).
    * A plain heading never folds. What's folded is remembered on this device under this key
    * (name it for the app and the record: `"my-app:task:84:notes"`), and
-   * shared with a RichTextEditor or NotesOutline given the same key. The
-   * text is never changed.
+   * shared with a RichTextEditor or NotesOutline given the same key.
+   * Find in page reaching folded text opens its section (Chromium,
+   * Firefox; Safari's find skips folded text). The text is never
+   * changed.
    */
   foldKey?: string
   /**
@@ -552,6 +556,29 @@ function BlockMarkdown({
     [foldKey, folded],
   )
   const toggle = useCallback((id: string) => setFolded(toggleFold(folded, id)), [folded, setFolded])
+  // Find in page reaching folded text (`hidden="until-found"`, where the
+  // browser has it): the browser shows the block, and the headings folding
+  // it open, so what's folded stays what's shown.
+  const rootRef = useRef<HTMLDivElement>(null)
+  // React sets `hidden` as a boolean (`hidden=""`), so the folded blocks
+  // get their value here, before they're painted; React leaves it until the
+  // block opens (and drops the attribute).
+  useLayoutEffect(() => {
+    for (const block of rootRef.current?.querySelectorAll('[data-fold-in][hidden]') ?? []) block.setAttribute('hidden', 'until-found')
+  })
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || foldKey === undefined) return
+    const onMatch = (event: Event) => {
+      const block = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-fold-in]') : null
+      if (!block?.dataset.foldIn) return
+      const ids = JSON.parse(block.dataset.foldIn) as string[]
+      const now = foldStore.get(foldKey)
+      if (ids.some((id) => now.has(id))) foldStore.set(foldKey, new Set([...now].filter((id) => !ids.includes(id))))
+    }
+    root.addEventListener('beforematch', onMatch)
+    return () => root.removeEventListener('beforematch', onMatch)
+  }, [foldKey])
   // Ticks not yet back as `children`: shown, and built on by the next
   // tick, so two quick ticks on a slow save both land. Kept while
   // `children` is the text they started from or one of their own saves
@@ -571,6 +598,7 @@ function BlockMarkdown({
   )
   return (
     <div
+      ref={rootRef}
       data-slot="markdown"
       data-table-look={tableLook}
       data-fold-scope={foldKey}

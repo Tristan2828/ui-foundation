@@ -7,6 +7,29 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 5.0.1 — Find in page opens a folded section
+
+npm package and `ui-foundation-backend` 5.0.1. Nothing for an app to do.
+
+- **Find in page reaches folded text** in `<Markdown>` and
+  `RichTextEditor` (`foldKey`), in Chromium and Firefox (139 on; only
+  Chromium is tested here). A folded section's blocks are
+  `hidden="until-found"` instead of `hidden`. When the browser's find (or
+  a `#:~:text=` link) reaches one, its `beforematch` opens every heading
+  folding it, in the shared fold store, so the fold buttons, NotesOutline
+  and what's remembered on the device follow. In the editor the fold opens
+  before the browser shows the block. Safari doesn't support
+  `until-found` and treats it as `hidden`, so its find still skips folded
+  text.
+- **Layout unchanged:** a folded block keeps a box under `until-found`, so
+  `styles/index.css` draws it as nothing and takes back its gap in the
+  text's column.
+- **Tests:** `e2e/folding.spec.ts` checks, for both renderers, that folded
+  text is reachable by `window.find()`, that a text fragment opens its
+  section (twice-folded text opens both headings, and only those), that a
+  folded section takes no room, and that the editor's Markdown is
+  unchanged.
+
 ## 5.0.0 — Four graphite palettes
 
 npm package and `ui-foundation-backend` 5.0.0. **Breaking:** the dark
