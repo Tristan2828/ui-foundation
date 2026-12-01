@@ -42,10 +42,10 @@
 - [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 1982–2033
 - [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2035–2109
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2055–2109
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2111–2323
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2272–2323
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2325–2359
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2361–2408
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2111–2325
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2274–2325
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2327–2361
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2363–2410
 
 <!-- /index -->
 
@@ -2222,7 +2222,9 @@ const { filters, multiFilters, setFilter, setFilters, setMultiFilter, activeView
   ones too, is in Filters' bottom sheet, so pass
   `primaryActive` (their chips) and an `onClearAll` that clears them all
   in one `setFilters` call.
-- **A date filter** is `FilterDate`: "Any due date" while off,
+- **A date filter** is `FilterDate`: "Any Due Date" while off
+  (the label in its own case, with "Date" added unless it ends in one:
+  "Release Date" reads "Any Release Date"),
   "Due: Before today" on, with the presets Before today, Today and From
   today (`presets` picks which) and Between dates, a From and a To day
   beside it. Its value is one string in the URL (`before-today`,
