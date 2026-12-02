@@ -198,6 +198,21 @@ function WithQuickPicks() {
   )
 }
 
+// Date filters while off, named by their labels: "Any Due Date" for a
+// label without "Date", "Any Start Date" (not "Any Start Date Date") for one
+// that ends in it. Axe and the token check in both themes
+// (e2e/fixtures-visual.spec.ts).
+function FilterLabels() {
+  const [due, setDue] = useState('')
+  const [start, setStart] = useState('')
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <FilterDate label="Due" value={due} onValueChange={setDue} locale="en-US" />
+      <FilterDate label="Start Date" value={start} onValueChange={setStart} locale="en-US" />
+    </div>
+  )
+}
+
 const meta: Meta = {
   title: 'app/DateField',
   parameters: { controls: { disable: true } },
@@ -216,3 +231,5 @@ export const EveryCalendar: StoryObj = { render: () => <EverywhereOnAPage /> }
 export const WeeksFromSunday: StoryObj = { render: () => <EverywhereOnAPage weekStart="SU" /> }
 
 export const QuickPicks: StoryObj = { render: () => <WithQuickPicks /> }
+
+export const FilterDateLabels: StoryObj = { render: () => <FilterLabels /> }

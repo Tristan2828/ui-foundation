@@ -321,6 +321,12 @@ Rules learned the hard way:
   `e2e/<name>.spec.ts` is silently skipped (and `playwright test <path>`
   says "No tests found") until it's added there. Check that the run's test
   count went up.
+- **React's development warnings show only in a dev server.** The harness
+  and the template's Playwright suite run production builds, where React
+  warns about nothing. `e2e/dev-console.spec.ts` starts its own Vite dev
+  server on `e2e/dev-console/` (FoundationProviders around a page) and
+  fails on a warning apps would see in development (#474's "Encountered a
+  script tag"). A check for another dev-only warning goes there.
 - **Short of memory, run with fewer workers.** `PW_WORKERS=1 npm run
   verify` (or `PW_WORKERS=50%`) sets both Playwright configs' worker
   count. A thousand failures at once with "worker process exited

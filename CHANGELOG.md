@@ -7,6 +7,27 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.1.2 — FilterDate's default words, and no script-tag warning
+
+npm package and `ui-foundation-backend` 6.1.2. Nothing to change in an
+app: bump the version. An app that passed its own `anyLabel` to
+`FilterDate` only to fix its words can drop it.
+
+- **`FilterDate`'s default `anyLabel`** (#473) keeps the label's own case
+  and adds "Date" only when the label doesn't end in it: "Due" reads
+  "Any Due Date" (was "Any due date"), "Release Date" reads "Any Release
+  Date" (was "Any release date date"). A test that finds the filter by
+  its old words while off needs the new ones; one that finds it by its
+  label (`{ name: /^Due/ }`) is unchanged.
+- **No "Encountered a script tag" warning** (#474). React 19 logged it in
+  development on every page, from next-themes' inline theme script inside
+  `FoundationProviders`. The package's `ThemeProvider` now gives that
+  script a data-block type (`application/json`) in the browser. Nothing
+  else changes: a script React renders on the client never ran, and the
+  theme is applied as before. A server render keeps the executable
+  script, and an app's own `scriptProps` still win.
+  `e2e/dev-console.spec.ts` checks it in React's development build.
+
 ## 6.1.1 — MultiLineChart's stories are checked
 
 npm package and `ui-foundation-backend` 6.1.1. Nothing to change in an

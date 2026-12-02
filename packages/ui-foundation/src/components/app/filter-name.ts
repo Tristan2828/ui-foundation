@@ -8,3 +8,8 @@ export function filterName(label: string, shown: string): string {
   if (shown.startsWith(`${label}:`)) return shown
   return shown.toLowerCase().includes(label.toLowerCase()) ? label : `${label}: ${shown}`
 }
+
+/** FilterDate's words while off with no `anyLabel`: "Any Due Date", "Any Release Date". */
+export function filterDateAnyLabel(label: string): string {
+  return /\bdate$/i.test(label.trim()) ? `Any ${label}` : `Any ${label} Date`
+}

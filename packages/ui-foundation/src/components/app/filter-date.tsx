@@ -1,5 +1,5 @@
 // A list's date filter, for FilterBar: a select that names itself
-// like FilterSelect ("Any due date" while off, "Due: Before today" on),
+// like FilterSelect ("Any Due Date" while off, "Due: Before today" on),
 // with the relative presets (lib/date-filter.ts) and Between dates, which
 // shows a From and a To day beside it. Its value is one string, so it's a
 // single-value filter in useTableUrlState and a saved view can set it
@@ -18,7 +18,7 @@ import {
 } from '@/lib/date-filter'
 import type { WeekdayCode } from '@/lib/recurrence'
 import { DateField } from './date-field'
-import { filterName } from './filter-name'
+import { filterDateAnyLabel, filterName } from './filter-name'
 
 export type FilterDateProps = {
   /** What it filters ("Due"): the prefix of the value it shows ("Due: Before today"). */
@@ -30,7 +30,11 @@ export type FilterDateProps = {
   presets?: readonly DateFilterPreset[]
   /** Offer Between dates, a From and a To day: true unless set. */
   range?: boolean
-  /** What it says while off: "Any <label in lower case> date" unless set ("Any due date"). */
+  /**
+   * What it says while off: "Any <label> Date" unless set, in the label's
+   * own case ("Due" reads "Any Due Date"), with no second "Date" when the
+   * label ends in one ("Release Date" reads "Any Release Date").
+   */
   anyLabel?: string
   /** How a range's days are shown. Defaults to `{ dateStyle: 'medium' }`. */
   format?: Intl.DateTimeFormatOptions
@@ -45,7 +49,7 @@ const ANY = '__any__'
 const RANGE = '__range__'
 
 /**
- * A date filter that names itself: "Any due date" while off, "Due: Before
+ * A date filter that names itself: "Any Due Date" while off, "Due: Before
  * today" with a preset, "Due: Nov 1 – Nov 30, 2026" with a range, whose
  * From and To days show beside it.
  */
@@ -66,7 +70,7 @@ export function FilterDate({
   const [ranging, setRanging] = useState(false)
   const bounds = filter && 'range' in filter ? filter.range : null
   const showRange = range && (bounds !== null || (ranging && filter === null))
-  const any = anyLabel ?? `Any ${label.toLowerCase()} date`
+  const any = anyLabel ?? filterDateAnyLabel(label)
   const picked = filter && 'preset' in filter ? filter.preset : showRange ? RANGE : ANY
   const shown = filter ? `${label}: ${dateFilterText(value, format, locale)}` : showRange ? `${label}: Between dates` : any
 
