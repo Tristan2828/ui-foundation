@@ -99,7 +99,10 @@ async def get_current_user(
         raise HTTPException(status_code=401, detail="Session expired or invalid")
 
     user = await session.get(User, user_session.user_id)
-    if user is None:
+    # A disabled account's sessions are deleted when it is disabled
+    # (accounts.disable_user); this refuses one that outlived that anyway,
+    # so every route behind it, AI chats' consent included, stops at once.
+    if user is None or user.disabled_at is not None:
         raise HTTPException(status_code=401, detail="Session expired or invalid")
     # For error reporting: a 500 later in this request names the user by id.
     request.state.user_id = user.id
@@ -195,7 +198,11 @@ async def login(
     # A missing user still runs the hash, against a dummy, so the response
     # time doesn't reveal whether the email has an account.
     stored = user.password_hash if user is not None else DUMMY_PASSWORD_HASH
-    if not await run_in_threadpool(verify_password, body.password, stored) or user is None:
+    verified = await run_in_threadpool(verify_password, body.password, stored)
+    # A disabled account answers exactly as a wrong password does, after the
+    # same hash and counted the same, so neither the answer nor its time
+    # says the account exists (#472).
+    if not verified or user is None or user.disabled_at is not None:
         await login_limits.record_failure(session, ip, account)
         # Deliberately generic — never confirm whether the email exists.
         raise HTTPException(status_code=401, detail="Invalid email or password")
@@ -252,7 +259,7 @@ async def login_totp(
 ) -> User:
     pending = await _live_pending_login(pending_login, session)
     user = await session.get(User, pending.user_id)
-    if user is None or user.totp_secret is None:
+    if user is None or user.totp_secret is None or user.disabled_at is not None:
         await session.delete(pending)
         await session.commit()
         raise HTTPException(status_code=410, detail=SIGN_IN_TIMED_OUT)

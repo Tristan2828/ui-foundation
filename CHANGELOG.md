@@ -7,6 +7,92 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.3.0 — Security headers, and retiring an account
+
+npm package and `ui-foundation-backend` 6.3.0. The backend gains security
+headers on everything it serves (#471) and a way to disable or remove an
+account (#472). **One migration** (`users.disabled_at`); the npm package's
+code is unchanged.
+
+- **`foundation_backend.security_headers.SecurityHeadersMiddleware`** adds
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+  strict-origin-when-cross-origin`, a `Content-Security-Policy` with
+  `frame-ancestors 'none'`, `X-Frame-Options: DENY` and, with
+  `APP_ENV=production` only, `Strict-Transport-Security: max-age=31536000`
+  to every response that doesn't already set the header (the OAuth consent
+  page and served pictures keep their own). The default policy is what the
+  template's built app needs: `default-src 'self'; script-src 'self';
+  style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src
+  'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src
+  'none'; base-uri 'self'; frame-ancestors 'none'`. Widen it with
+  `CSP_IMG_SRC`, `CSP_CONNECT_SRC`, `CSP_FONT_SRC`, `CSP_STYLE_SRC`,
+  `CSP_SCRIPT_SRC`, `CSP_MEDIA_SRC`, `CSP_FRAME_SRC`, `CSP_WORKER_SRC`,
+  `CSP_FRAME_ANCESTORS` or `csp_extra=`; turn parts off with
+  `CSP_ENABLED=false` or `HSTS_MAX_AGE=0`. Not on a 500 from an unhandled
+  exception (Starlette answers those outside every middleware).
+- **Retiring an account** (`foundation_backend.accounts`): `users.disabled_at`.
+  A disabled account's sign-in gets the same 401 as a wrong password
+  (counted by the sign-in limits), its sessions, pending TOTP sign-in and
+  AI chats' codes and connections are deleted, `get_current_user` and
+  bearer tokens refuse it, OAuth code exchange and refresh refuse it, the
+  reminders job passes over its reminders (`RemindersRun.disabled`) and
+  `push.send_push` sends it nothing. The production check for the seeded
+  default password skips a disabled account.
+- **Scripts:** `python -m foundation_backend.scripts.disable_user <email>`,
+  `enable_user <email>` and `remove_user <email> [--import MODULE]`, in
+  `set_password`'s style (`.env`'s `DATABASE_URL`, exit 1 when no account
+  has that email). `remove_user` deletes the package's per-account rows,
+  runs the app's `accounts.register_user_removal` handlers in the same
+  transaction, and refuses, changing nothing, while any foreign key without
+  `ON DELETE CASCADE`/`SET NULL` still points at the account, listing the
+  tables. It imports `app.main` first so the app's handlers are found.
+- **The template:** `app/main.py` adds the middleware; migration `0020`
+  adds the column; `src/lib/zod-jitless.ts`, imported first in `main.tsx`,
+  sets `z.config({ jitless: true })`, since zod 4's one-time `Function('')`
+  check is a CSP violation under `script-src 'self'`.
+- **Tests:** the package's `test_security_headers.py` (each header on the
+  SPA, an API response and an error response; a response's own headers
+  kept; HSTS only in production; extra hosts in the policy) and
+  `test_accounts.py` (a disabled login gets the wrong-password 401 and is
+  counted; an open session gets a 401; enabling restores sign-in; AI
+  chats' tokens refused; reminders and push skipped; `remove_user` refuses
+  while a row references the account and succeeds once a handler clears
+  it; the three scripts from the command line). The template's
+  `e2e/csp.spec.ts` loads its screens under the backend's policy and fails
+  on any violation; `backend/tests/test_security_headers.py` pins that
+  policy (`e2e/content-security-policy.txt`) to what the backend sends.
+
+To take it:
+
+1. Update both packages.
+2. **The migration (every app):** add `users.disabled_at` (`timestamptz`,
+   null) with its `COMMENT ON COLUMN`. Copy the backend package's reference
+   `foundation_backend/migrations/0017_user_disabled_at.py` into the app's
+   own chain and renumber it (the template's is `0020`), then `alembic
+   upgrade head`. **Run it before the new version serves**: the `User`
+   model reads the column, so sign-in fails on a database without it.
+3. **Security headers:** add `app.add_middleware(SecurityHeadersMiddleware)`
+   (from `foundation_backend.security_headers`) after
+   `register_error_handlers(app)` in `main.py`. Then what an app may have
+   to allow: pictures, fonts, styles or API calls from **another origin**
+   (an image host, a CDN font, a browser-side call to an outside API) go
+   in `CSP_IMG_SRC`, `CSP_FONT_SRC`, `CSP_STYLE_SRC`, `CSP_CONNECT_SRC`
+   and so on; an **inline `<script>`** in `index.html` or a library that
+   uses `eval`/`new Function` is blocked (move the script to a file); an
+   app **meant to be framed** sets `CSP_FRAME_ANCESTORS`. A blocked load
+   shows in the browser console as a Content Security Policy violation
+   naming the directive. An app on zod 4 copies the template's
+   `src/lib/zod-jitless.ts` and imports it first in `main.tsx`. An app
+   whose proxy already sets a CSP can set `CSP_ENABLED=false`, and one whose
+   proxy sends HSTS `HSTS_MAX_AGE=0`. The template's `e2e/csp.spec.ts` and
+   `e2e/content-security-policy.txt` check an app's screens under its
+   policy; copy them with `backend/tests/test_security_headers.py`.
+4. **Retiring accounts** needs nothing more: `disable_user` works at once.
+   An app whose tables reference `users.id` and that wants `remove_user`
+   registers a handler (`accounts.register_user_removal`) or gives those
+   foreign keys an `ON DELETE` rule in its own migration
+   (docs/deploy.md "Retiring an account").
+=======
 ## 6.2.0 — Change Password
 
 npm package and `ui-foundation-backend` 6.2.0. Nothing to change in an

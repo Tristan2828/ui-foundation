@@ -41,6 +41,11 @@ class User(SQLModel, table=True):
     # The last 30-second step a code was accepted for, so a code is never
     # accepted twice. None until the first one.
     totp_last_step: int | None = Field(default=None)
+    # When the account was disabled (scripts.disable_user), or None while it
+    # can sign in. A disabled account's sign-in answers as a wrong password
+    # does, and its sessions, AI chats' connections and reminders stop
+    # (accounts.py). Its rows stay, so an app can show it on shared ones.
+    disabled_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
 
 
 class Session(SQLModel, table=True):

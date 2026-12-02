@@ -9,7 +9,9 @@ the template's), and `0013_job_runs.py`,
 `0014_push_subscriptions.py` and `0015_reminders.py`, the tables of the
 scheduled jobs, Web Push and reminders, and `0016_push_device_names.py`,
 the name a push device shows on the settings page (the template carries it
-as `0019`, after its own widget revisions).
+as `0019`, after its own widget revisions), and `0017_user_disabled_at.py`,
+`users.disabled_at`, a disabled account (`foundation_backend.accounts`; the
+template's `0020`).
 
 They are copies to take, never run from here: an app's migration chain is
 its own (`backend/migrations/versions/`), so revision ids and

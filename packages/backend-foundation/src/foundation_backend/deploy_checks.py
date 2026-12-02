@@ -66,7 +66,8 @@ async def production_problems(
     for email in sorted({DEFAULT_SEED_EMAIL, SEED_USER_EMAIL}):
         result = await session.exec(select(User).where(User.email == email))
         user = result.first()
-        if user is not None and await run_in_threadpool(
+        # A disabled account accepts no password (accounts.disable_user).
+        if user is not None and user.disabled_at is None and await run_in_threadpool(
             verify_password, DEFAULT_SEED_PASSWORD, user.password_hash
         ):
             problems.append(

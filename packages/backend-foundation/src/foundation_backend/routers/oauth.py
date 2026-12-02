@@ -450,6 +450,7 @@ async def _exchange_code(params: dict[str, str], client_id: str, session: AsyncS
         or not 43 <= len(verifier) <= 128
         or not set(verifier) <= _VERIFIER_CHARS
         or not _pkce_matches(verifier, challenge)
+        or not await _account_active(session, user_id)
     ):
         return _oauth_error("invalid_grant", "The code, redirect_uri or code_verifier doesn't match.")
     grant = OAuthGrant(
@@ -484,7 +485,7 @@ async def _refresh(params: dict[str, str], client_id: str, session: AsyncSession
         return _oauth_error("invalid_grant", "That refresh token is unknown, expired or was already used.")
     if grant.client_id != client_id:
         return _oauth_error("invalid_grant", "That refresh token is unknown, expired or was already used.")
-    if _expired(grant.refresh_expires_at):
+    if _expired(grant.refresh_expires_at) or not await _account_active(session, grant.user_id):
         await session.delete(grant)
         await session.commit()
         return _oauth_error("invalid_grant", "That refresh token is unknown, expired or was already used.")
@@ -524,4 +525,11 @@ async def authenticate_bearer(token_value: str, session: AsyncSession) -> tuple[
     if grant is None or _expired(grant.access_expires_at):
         return None
     user = await session.get(User, grant.user_id)
-    return (user, grant) if user is not None else None
+    return (user, grant) if user is not None and user.disabled_at is None else None
+
+
+async def _account_active(session: AsyncSession, user_id: int) -> bool:
+    """False for a removed or disabled account: its codes and refresh
+    tokens are refused, as accounts.disable_user deletes them."""
+    user = await session.get(User, user_id)
+    return user is not None and user.disabled_at is None

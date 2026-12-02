@@ -49,6 +49,7 @@ from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import config
+from foundation_backend.models import User
 from foundation_backend.push_models import PushSubscription
 
 if TYPE_CHECKING:
@@ -517,8 +518,13 @@ async def send_push(
     Deletes the subscriptions the push service says are gone, and commits
     that. A user with no subscriptions is sent nothing (0 sent).
     `renotify` and `action` are PushMessage's: a re-send that sounds
-    again, and a button that posts to the app."""
+    again, and a button that posts to the app. A disabled account
+    (accounts.disable_user) is sent nothing (0 sent), its devices kept for
+    when it is enabled again."""
     key = _send_ready()
+    user = await session.get(User, user_id)
+    if user is None or user.disabled_at is not None:
+        return PushResult()
     payload = PushMessage(title=title, body=body, url=url, tag=tag, renotify=renotify, action=action).payload()
     result = await session.exec(select(PushSubscription).where(col(PushSubscription.user_id) == user_id))
     outcome = PushResult()

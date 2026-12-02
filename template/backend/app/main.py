@@ -4,7 +4,8 @@ client-route fallback), the foundation's sign-in, environment, client-error
 and OAuth routes (the ui-foundation-backend package), the entity routers,
 and the package's scheduled jobs, Web Push and reminders, and MCP routes
 (foundation_backend.jobs, .push, .reminders, .routers.mcp; #230), with
-this app's MCP entities (app/mcp_entities.py).
+this app's MCP entities (app/mcp_entities.py), behind the package's
+security headers (foundation_backend.security_headers, #471).
 """
 
 import os
@@ -21,6 +22,7 @@ from app.errors import register_error_handlers
 from app.routers import files, widget_categories, widgets
 from app.spa import SPAStaticFiles
 from foundation_backend.deploy_checks import production_problems
+from foundation_backend.security_headers import SecurityHeadersMiddleware
 from foundation_backend import jobs, push, reminders
 from foundation_backend.routers import auth, client_errors, environment, jobs as jobs_router, mcp, oauth, push as push_router
 
@@ -61,6 +63,12 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="UI Foundation Demo API — Widgets", version="1.0.0", lifespan=lifespan)
 register_error_handlers(app)
+# nosniff, Referrer-Policy, a Content-Security-Policy with frame-ancestors
+# 'none', X-Frame-Options, and HSTS with APP_ENV=production, on every
+# response that doesn't set its own (foundation_backend.security_headers).
+# Outside hosts the app uses go in CSP_IMG_SRC, CSP_CONNECT_SRC, ... or
+# csp_extra=: docs/deploy.md "Security headers".
+app.add_middleware(SecurityHeadersMiddleware)
 # The foundation's sign-in routes (foundation_backend.routers.auth). The
 # template lets people make their own account, so it includes
 # register_router too; an app that doesn't leaves it out, with

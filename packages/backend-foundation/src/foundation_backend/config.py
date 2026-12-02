@@ -97,6 +97,36 @@ APP_ENV: str = os.environ.get("APP_ENV", "development")
 # no banner; APP_ENV=production refuses to start with it set.
 DATA_LABEL: str | None = os.environ.get("DATA_LABEL", "").strip() or None
 
+# Security headers (security_headers.py, the app's docs/deploy.md
+# "Security headers"): what SecurityHeadersMiddleware adds to every
+# response. The Content-Security-Policy is on by default; an app whose
+# proxy sets its own may turn the package's off (CSP_ENABLED=false). The
+# CSP_<DIRECTIVE> settings widen the default policy for the outside hosts
+# an app uses, space- or comma-separated: CSP_IMG_SRC=https://images.example.com
+# adds that host to img-src. CSP_FRAME_ANCESTORS replaces 'none' (and drops
+# X-Frame-Options) for an app that is meant to be framed.
+CSP_ENABLED: bool = os.environ.get("CSP_ENABLED", "true").lower() == "true"
+CSP_DIRECTIVE_SETTINGS: dict[str, str] = {
+    "script-src": "CSP_SCRIPT_SRC",
+    "style-src": "CSP_STYLE_SRC",
+    "img-src": "CSP_IMG_SRC",
+    "font-src": "CSP_FONT_SRC",
+    "connect-src": "CSP_CONNECT_SRC",
+    "media-src": "CSP_MEDIA_SRC",
+    "frame-src": "CSP_FRAME_SRC",
+    "worker-src": "CSP_WORKER_SRC",
+    "frame-ancestors": "CSP_FRAME_ANCESTORS",
+}
+CSP_EXTRA: dict[str, tuple[str, ...]] = {
+    directive: tuple(source for source in os.environ.get(setting, "").replace(",", " ").split() if source)
+    for directive, setting in CSP_DIRECTIVE_SETTINGS.items()
+    if os.environ.get(setting, "").strip()
+}
+# Strict-Transport-Security, sent only with APP_ENV=production (never on
+# local http, where a browser would remember it for localhost). Seconds;
+# 0 turns it off for a production behind a proxy that sets its own.
+HSTS_MAX_AGE: int = int(os.environ.get("HSTS_MAX_AGE", str(365 * 24 * 60 * 60)))
+
 # Session cookie. Local dev is plain
 # HTTP, so the Secure flag defaults off; a real deployment sets it.
 COOKIE_SECURE: bool = os.environ.get("COOKIE_SECURE", "false").lower() == "true"

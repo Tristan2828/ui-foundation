@@ -1,3 +1,5 @@
+// First: before any import that may parse with zod (src/lib/zod-jitless.ts).
+import '@/lib/zod-jitless'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { DataEnvironmentBanner, FoundationProviders } from '@tristan2828/ui-foundation'
