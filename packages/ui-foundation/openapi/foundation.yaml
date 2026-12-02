@@ -12,7 +12,8 @@ info:
     may not.
 
     A path marked `x-optional: true` may be left out of an app's spec (an
-    app without self-service sign-up omits /auth/register, an app that
+    app without self-service sign-up omits /auth/register, one whose
+    passwords only the developer sets omits /auth/password, an app that
     doesn't render DataEnvironmentBanner omits /environment, an app without
     reminders omits /push/*), but if present it must match. A component
     marked `x-optional: true` (Recurrence, which no path here calls and an
@@ -119,6 +120,31 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
         "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /auth/password:
+    x-optional: true
+    post:
+      operationId: changePassword
+      summary: Change the signed-in user's own password
+      description: >
+        Checks the current password (a wrong one counts against the sign-in
+        limits, as at /auth/login) and stores the new one. Every other
+        session of the account ends, and any sign-in waiting for its TOTP
+        code; this one stays. A wrong current password is a field error
+        (422 on currentPassword), never a 401, which means signed out.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "204":
+          description: Changed. The other sessions are ended.
+        "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimitedError" }
         "500": { $ref: "#/components/responses/ServerError" }
 
   /environment:
@@ -358,6 +384,13 @@ components:
         email: { $ref: "#/components/schemas/User/properties/email" }
         name: { $ref: "#/components/schemas/User/properties/name" }
         password: { $ref: "#/components/schemas/LoginRequest/properties/password" }
+
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 1024 }
+        newPassword: { $ref: "#/components/schemas/LoginRequest/properties/password" }
 
     ClientErrorReport:
       type: object

@@ -9,6 +9,7 @@ type User = components["schemas"]["User"];
 type LoginRequest = components["schemas"]["LoginRequest"];
 type RegisterRequest = components["schemas"]["RegisterRequest"];
 type TotpLoginRequest = components["schemas"]["TotpLoginRequest"];
+type ChangePasswordRequest = components["schemas"]["ChangePasswordRequest"];
 type HTTPErrorBody = components["schemas"]["HTTPErrorBody"];
 
 /** Signed in (200), or the password was right and a TOTP code is next (202). */
@@ -62,6 +63,19 @@ export async function register(input: RegisterRequest): Promise<User> {
   });
   if (res.status !== 200) throw toAppError(res.status, res.body);
   return res.body as User;
+}
+
+// A wrong current password, or a new one that's too short, is an AppError
+// of kind 'validation' with fieldErrors.currentPassword / .newPassword
+// (never 'auth', which would end the session); too many wrong ones is
+// 'rate_limited', counted with sign-in's.
+export async function changePassword(input: ChangePasswordRequest): Promise<void> {
+  const res = await safeFetch("/auth/password", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (res.status !== 204) throw toAppError(res.status, res.body, res.headers);
 }
 
 export async function logout(): Promise<void> {

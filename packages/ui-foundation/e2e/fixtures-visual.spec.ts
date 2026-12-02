@@ -57,6 +57,7 @@ const COMPOSITE_STORIES = [
   { id: 'ui-input--invalid-with-values', mustShow: "That code didn't match" },
   // A settings page: its groups, rows of controls, the palette's tiles, a
   // list to order, a framed table under the card, and without the pickers.
+  { id: 'app-changepasswordform--default', mustShow: 'Confirm New Password' },
   { id: 'app-settingspage--default', mustShow: 'Text Size' },
   { id: 'app-settingspage--below-rows', mustShow: 'Up to five, in this order.' },
   { id: 'app-settingspage--with-table', mustShow: 'Suggest Labels' },

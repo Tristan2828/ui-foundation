@@ -80,6 +80,14 @@ class RegisterRequest(CamelModel):
     _email_lower = field_validator("email")(_normalize_email)
 
 
+class ChangePasswordRequest(CamelModel):
+    """POST /auth/password. The new password follows RegisterRequest's rule;
+    the current one is only checked, so any length up to the cap is read."""
+
+    current_password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+    new_password: str = Field(min_length=8, max_length=PASSWORD_MAX_LENGTH)
+
+
 class ClientErrorReport(CamelModel):
     """POST /client-errors: a failure the browser saw. Only these fields
     exist, so nothing else from the page can be sent."""

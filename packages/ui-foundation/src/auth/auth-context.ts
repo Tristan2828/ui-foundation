@@ -36,6 +36,14 @@ export type AuthContextValue = {
   submitTotp: (code: string) => Promise<SignInResult>
   logout: () => Promise<void>
   register: (email: string, name: string, password: string) => Promise<void>
+  /**
+   * The signed-in person replaces their own password (`POST /auth/password`).
+   * Their other sessions end; this one stays. A wrong current password
+   * rejects with a `validation` AppError on `currentPassword`. `AuthProvider`
+   * always sets it; it is optional only so an `AuthContextValue` an app
+   * built before it existed (a test's stand-in) still compiles.
+   */
+  changePassword?: (currentPassword: string, newPassword: string) => Promise<void>
 }
 
 // Session-cookie auth against the backend. auth-provider.tsx is the only
@@ -49,4 +57,5 @@ export const AuthContext = createContext<AuthContextValue>({
   submitTotp: async () => ({ status: 'signed-in' }),
   logout: async () => {},
   register: async () => {},
+  changePassword: async () => {},
 })

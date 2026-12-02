@@ -121,7 +121,7 @@ async def register_client(session: AsyncSession) -> AsyncGenerator[AsyncClient, 
     app.dependency_overrides.clear()
 
 
-def test_register_is_a_router_of_its_own() -> None:
+def test_register_and_password_are_routers_of_their_own() -> None:
     # An app with no self-service accounts includes `router` alone and
     # serves no /auth/register.
     def paths(router: APIRouter) -> set[str]:
@@ -129,6 +129,7 @@ def test_register_is_a_router_of_its_own() -> None:
 
     assert paths(auth_router.router) == {"/auth/login", "/auth/login/totp", "/auth/logout", "/auth/me"}
     assert paths(auth_router.register_router) == {"/auth/register"}
+    assert paths(auth_router.password_router) == {"/auth/password"}
 
 
 async def test_register_creates_user_and_logs_in(register_client: AsyncClient) -> None:

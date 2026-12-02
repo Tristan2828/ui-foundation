@@ -10,7 +10,10 @@ TOTP step, logout, me), which every app with accounts includes, and
 `register_router` (POST /auth/register), which only an app that lets
 people make their own account includes. An app that leaves it out also
 leaves `/auth/register` out of its contract (`x-optional`), and its login
-screen offers no link to it (`LoginRoute registerPath={null}`).
+screen offers no link to it (`LoginRoute registerPath={null}`). The same
+goes for `password_router` (POST /auth/password, a signed-in person
+changing their own password): an app that keeps passwords the
+developer's to set leaves it and `/auth/password` out.
 `get_current_user` is exported for reuse as a router-level
 `dependencies=[Depends(get_current_user)]` on an app's own routers.
 """
@@ -22,7 +25,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlmodel import select
+from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import login_limits, totp
@@ -36,7 +39,14 @@ from foundation_backend.db import get_session
 from foundation_backend.models import PendingLogin, RecoveryCode, User
 from foundation_backend.models import Session as UserSession
 from foundation_backend.openapi_responses import RATE_LIMITED, SERVER_ERROR, SIGN_IN_EXPIRED, UNAUTHORIZED, VALIDATION
-from foundation_backend.schemas import LoginNextStep, LoginRequest, RegisterRequest, TotpLoginRequest, UserOut
+from foundation_backend.schemas import (
+    ChangePasswordRequest,
+    LoginNextStep,
+    LoginRequest,
+    RegisterRequest,
+    TotpLoginRequest,
+    UserOut,
+)
 from foundation_backend.security import (
     DUMMY_PASSWORD_HASH,
     generate_session_token,
@@ -48,6 +58,7 @@ from foundation_backend.security import (
 
 router = APIRouter(tags=["auth"])
 register_router = APIRouter(tags=["auth"])
+password_router = APIRouter(tags=["auth"])
 
 COOKIE_NAME = "session_id"
 # The sign-in waiting for its TOTP code. Sent only to the auth routes.
@@ -64,6 +75,8 @@ LOGIN_TOTP_RESPONSES = {**UNAUTHORIZED, **SIGN_IN_EXPIRED, **VALIDATION, **RATE_
 SIGN_IN_TIMED_OUT = "Your sign-in timed out. Enter your email and password again."
 TOO_MANY_CODES = "Too many wrong codes. Enter your email and password again."
 REGISTER_RESPONSES = {**VALIDATION, **SERVER_ERROR}
+CHANGE_PASSWORD_RESPONSES = {**UNAUTHORIZED, **VALIDATION, **RATE_LIMITED, **SERVER_ERROR}
+WRONG_CURRENT_PASSWORD = "That isn't your current password."
 
 
 async def get_current_user(
@@ -331,3 +344,43 @@ async def logout(
 @router.get("/auth/me", response_model=UserOut, responses={**UNAUTHORIZED, **SERVER_ERROR})
 async def me(user: User = Depends(get_current_user)) -> User:
     return user
+
+
+@password_router.post("/auth/password", status_code=204, responses=CHANGE_PASSWORD_RESPONSES)
+async def change_password(
+    body: ChangePasswordRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    session_id: str | None = Cookie(default=None),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """A signed-in person replaces their own password. A wrong current
+    password counts against the sign-in limits, as a wrong one at
+    /auth/login does, so a session left open can't be used to guess it. It
+    is a field error (422), not a 401: a 401 means signed out, and the
+    client ends its session on one.
+
+    On success every other session of the account ends, and any sign-in
+    waiting for its TOTP code: a password someone else knew stops working
+    everywhere but here. TOTP, when on, stays on: it is the account's, not
+    the password's."""
+    assert user.id is not None and session_id is not None
+    ip = login_limits.client_ip(request)
+    account = login_limits.account_key(user.email)
+    await login_limits.refuse_if_limited(session, ip, account)
+
+    if not await run_in_threadpool(verify_password, body.current_password, user.password_hash):
+        await login_limits.record_failure(session, ip, account)
+        raise RequestValidationError(
+            [{"loc": ("body", "currentPassword"), "msg": WRONG_CURRENT_PASSWORD, "type": "value_error.wrong_password"}]
+        )
+
+    user.password_hash = await run_in_threadpool(hash_password, body.new_password)
+    session.add(user)
+    await session.exec(
+        delete(UserSession).where(
+            col(UserSession.user_id) == user.id, col(UserSession.token_hash) != hash_token(session_id)
+        )
+    )
+    await session.exec(delete(PendingLogin).where(col(PendingLogin.user_id) == user.id))
+    await session.commit()

@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { AppError } from '@/api/contracts'
 import {
+  changePassword as changePasswordRequest,
   getCurrentUser,
   login as loginRequest,
   loginTotp as loginTotpRequest,
@@ -136,6 +137,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     startSession(queryClient, await registerRequest({ email, name, password }))
   }
 
+  // The session is the same one afterwards (the server keeps it), so
+  // nothing in the cache changes.
+  async function changePassword(currentPassword: string, newPassword: string) {
+    await changePasswordRequest({ currentPassword, newPassword })
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -147,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         submitTotp,
         logout,
         register,
+        changePassword,
       }}
     >
       {children}
