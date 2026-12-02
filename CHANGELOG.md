@@ -7,6 +7,50 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.2.0 — Change Password
+
+npm package and `ui-foundation-backend` 6.2.0. Nothing to change in an
+app that doesn't want it: bump the version. An app that does follows
+docs/consuming.md "Adding Change Password to an app" (six steps: the
+contract's path and schema, `password_router`, the route, the menu
+entry).
+
+- **Contract** (`openapi/foundation.yaml`): new optional path
+  `POST /auth/password` (`changePassword`) with `ChangePasswordRequest`
+  (`currentPassword`, `newPassword`, the register rule on the new one):
+  204, 401, 422, 429, 500. An app that leaves the path out leaves the
+  schema out with it and still passes `check-contract`.
+- **Backend** (`foundation_backend.routers.auth.password_router`, a
+  router of its own like `register_router`): checks the current
+  password; a wrong one is a 422 field error on `currentPassword`, never
+  a 401 (the client signs out on any 401), and counts against the
+  sign-in limits for the IP and the account, so it can't be used to
+  guess and gets the same 429. On success it stores the new hash, ends
+  every other session of the account and any sign-in waiting for its
+  TOTP code, and keeps the session that asked. TOTP stays on.
+- **Package:**
+  - `useAuth().changePassword(current, next)`, through the gateway's
+    `changePassword`. Optional in the `AuthContextValue` type only, so a
+    stand-in an app's test builds still compiles; `AuthProvider` always
+    sets it.
+  - `ChangePasswordForm` (the card: Current Password, New Password,
+    Confirm New Password, each a `PasswordInput`; the new two compared
+    before any request; the server's field errors on their fields;
+    anything else under them; the button held while it saves; a toast and
+    cleared fields on success; `onChanged`) and `ChangePasswordRoute`
+    (the page around it).
+  - The mocks' `authHandlers` answer `/auth/password` as the backend
+    does, and a mock sign-in takes the changed password.
+- **Template:** `/account/password` inside `AppShell`, an Account section
+  at the sidebar's foot with Change Password (`src/nav.ts` is
+  `NavEntry[]` now), `password_router` in `main.py`, the path in
+  `openapi.yaml`, and `e2e/change-password.spec.ts`.
+- **Tests:** the backend's `tests/test_change_password.py` (other sessions
+  end and this one stays, wrong current password, too-short new one,
+  signed out, the limits, a pending TOTP sign-in ended with TOTP kept
+  on); the package's `tests/change-password.test.tsx`; the form's
+  fixture in the axe checks (both themes, every palette).
+
 ## 6.1.1 — MultiLineChart's stories are checked
 
 npm package and `ui-foundation-backend` 6.1.1. Nothing to change in an

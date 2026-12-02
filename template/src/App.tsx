@@ -1,5 +1,11 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
-import { AppShell, LoginRoute, RegisterRoute, RouteErrorBoundary } from '@tristan2828/ui-foundation'
+import {
+  AppShell,
+  ChangePasswordRoute,
+  LoginRoute,
+  RegisterRoute,
+  RouteErrorBoundary,
+} from '@tristan2828/ui-foundation'
 import { NAV_ITEMS } from '@/nav'
 import { HomeRoute } from '@/routes/home'
 import { WidgetFormRoute } from '@/routes/widgets/widget-form'
@@ -45,6 +51,12 @@ const router = createBrowserRouter([
       {
         path: 'widgets/:id/edit',
         element: <WidgetFormRoute />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      // Signed in, so inside AppShell. Its nav entry is src/nav.ts's Account.
+      {
+        path: 'account/password',
+        element: <ChangePasswordRoute />,
         errorElement: <RouteErrorBoundary />,
       },
     ],

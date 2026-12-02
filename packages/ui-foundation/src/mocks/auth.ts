@@ -9,6 +9,7 @@ type User = components['schemas']['User']
 type LoginRequest = components['schemas']['LoginRequest']
 type TotpLoginRequest = components['schemas']['TotpLoginRequest']
 type RegisterRequest = components['schemas']['RegisterRequest']
+type ChangePasswordRequest = components['schemas']['ChangePasswordRequest']
 type ValidationIssue = components['schemas']['ValidationErrorBody']['detail'][number]
 
 // Same demo credentials as the reference backend's seeded dev user
@@ -38,6 +39,16 @@ let nextUserId = 2
 // or null when none is waiting.
 let pendingTries: number | null = null
 let recoveryCodeUsed = false
+// Each account's password, so a mock password change is what the next
+// sign-in checks: MOCK_PASSWORD for both seeded accounts until then.
+let passwords = new Map<string, string>()
+function seedPasswords() {
+  passwords = new Map([
+    [MOCK_USER.email, MOCK_PASSWORD],
+    [MOCK_TOTP_USER.email, MOCK_PASSWORD],
+  ])
+}
+seedPasswords()
 
 export function isMockAuthenticated(): boolean {
   return authenticated
@@ -64,6 +75,7 @@ export function resetMockAuth(): void {
   nextUserId = 2
   pendingTries = null
   recoveryCodeUsed = false
+  seedPasswords()
 }
 
 export const authHandlers = [
@@ -90,6 +102,7 @@ export const authHandlers = [
 
     const user: User = { id: nextUserId++, email: body.email!, name: body.name! }
     registeredUsers.set(user.email, user)
+    passwords.set(user.email, body.password!)
     currentUser = user
     authenticated = true
     return HttpResponse.json(user)
@@ -97,11 +110,11 @@ export const authHandlers = [
 
   http.post('*/api/auth/login', async ({ request }) => {
     const body = (await request.json()) as LoginRequest
-    if (body.email === MOCK_TOTP_USER.email && body.password === MOCK_PASSWORD) {
+    if (body.email === MOCK_TOTP_USER.email && body.password === passwords.get(MOCK_TOTP_USER.email)) {
       pendingTries = 0
       return HttpResponse.json({ next: 'totp' }, { status: 202 })
     }
-    if (body.email !== MOCK_USER.email || body.password !== MOCK_PASSWORD) {
+    if (body.email !== MOCK_USER.email || body.password !== passwords.get(MOCK_USER.email)) {
       return HttpResponse.json({ detail: 'Invalid email or password' }, { status: 401 })
     }
     currentUser = MOCK_USER
@@ -134,6 +147,34 @@ export const authHandlers = [
       )
     }
     return HttpResponse.json({ detail: "That code isn't right. Check it and try again." }, { status: 401 })
+  }),
+
+  // Mirrors the backend's change_password(): a field error on a wrong current
+  // password or a too-short new one (422, never a 401, which signs out).
+  // There is one mock session, so "the other sessions end" has nothing to do.
+  http.post('*/api/auth/password', async ({ request }) => {
+    if (!authenticated) {
+      return HttpResponse.json({ detail: 'Not authenticated' }, { status: 401 })
+    }
+    const body = (await request.json()) as Partial<ChangePasswordRequest>
+    if (!body.newPassword || body.newPassword.length < 8) {
+      const issue: ValidationIssue = {
+        loc: ['body', 'newPassword'],
+        msg: 'String should have at least 8 characters',
+        type: 'string_too_short',
+      }
+      return HttpResponse.json({ detail: [issue] }, { status: 422 })
+    }
+    if (body.currentPassword !== passwords.get(currentUser.email)) {
+      const issue: ValidationIssue = {
+        loc: ['body', 'currentPassword'],
+        msg: "That isn't your current password.",
+        type: 'value_error.wrong_password',
+      }
+      return HttpResponse.json({ detail: [issue] }, { status: 422 })
+    }
+    passwords.set(currentUser.email, body.newPassword)
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.post('*/api/auth/logout', () => {

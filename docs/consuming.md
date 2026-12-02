@@ -202,6 +202,38 @@ table as `pageHeader={<ListHeader … />}`. The header then ends on the
 card's right edge above a short table, and where the page ends above a
 wide one. A phone is unchanged, as is `width="full"`.
 
+## Adding Change Password to an app (6.2)
+
+A signed-in person changes their own password at `/account/password`:
+`POST /auth/password` on the foundation's contract, the backend
+package's `password_router`, and the package's `ChangePasswordRoute`
+(or `ChangePasswordForm`, the card alone, for a settings page). Optional:
+an app that keeps passwords the developer's to set (`set_password`)
+skips all of this and still passes `check-contract`.
+
+1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
+   version), then `npx ui-foundation sync`.
+2. **Contract:** copy `/auth/password` (under `paths`) and
+   `ChangePasswordRequest` (under `components.schemas`) from
+   `node_modules/@tristan2828/ui-foundation/openapi/foundation.yaml` into
+   the app's `openapi.yaml`, then `npm run gen:api`. `check-contract`
+   checks both once the path is there.
+3. **Backend:** in `main.py`,
+   `app.include_router(auth.password_router, prefix="/api")`. The spec
+   conformance check then finds the route.
+4. **Route:** inside the `AppShell` route's children,
+   `{ path: 'account/password', element: <ChangePasswordRoute />, errorElement: <RouteErrorBoundary /> }`.
+5. **Menu entry:** a section at the sidebar's foot in `src/nav.ts`,
+   `{ label: 'Account', placement: 'bottom', items: [{ to: '/account/password', label: 'Change Password', icon: KeyRoundIcon }] }`
+   (the nav's type becomes `NavEntry[]`), or a group on the app's
+   settings page holding `<ChangePasswordForm />`.
+6. **Tests:** the mocks' `authHandlers` already answer `/auth/password`
+   (a wrong current password is 422 on `currentPassword`; the next mock
+   sign-in takes the new password). The template's
+   `e2e/change-password.spec.ts` is the spec to copy. A test that adds the
+   nav entry also updates any list of nav pages it keeps (the template's
+   `e2e/shell.spec.ts`).
+
 ## Adding picture uploads to an app (4.149)
 
 4.149 gives the template a reference for uploaded pictures (`/files`),
