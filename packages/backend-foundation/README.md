@@ -10,13 +10,15 @@ under the same version number, from the same commit.
 
 | Module | What it is |
 |---|---|
-| `config` | The settings it reads from the environment (database, cookies and sessions, sign-in limits, TOTP, error reporting, AI chats' OAuth, scheduled jobs, Web Push, the seeded account), `database_connect_args()` and `normalize_database_url()` (a Postgres URL made asyncpg's; any other, such as SQLite's, as given) |
+| `config` | The settings it reads from the environment (database, cookies and sessions, security headers, sign-in limits, TOTP, error reporting, AI chats' OAuth, scheduled jobs, Web Push, the seeded account), `database_connect_args()` and `normalize_database_url()` (a Postgres URL made asyncpg's; any other, such as SQLite's, as given) |
 | `db` | The async engine and the `get_session` dependency |
 | `models` | `User`, `Session`, `LoginFailure`, `RecoveryCode`, `PendingLogin`, `OAuthClient`, `OAuthCode`, `OAuthGrant`, `McpAuditEntry`, `JobRunRecord` (table names `users`, `sessions`, …). `PushSubscription` and `Reminder` import from here too, but live in `push_models` and `reminders_models`, on `SQLModel.metadata` only once used |
 | `schemas` | `CamelModel`, `Page`, the sign-in and error-envelope schemas, `JobOut`/`JobRunOut` and the push schemas |
 | `security`, `totp`, `login_limits`, `rate_window` | Password and token hashing, the TOTP step, failed sign-in limits, an in-memory rate window |
 | `errors`, `error_reporting`, `openapi_responses` | Error bodies pinned to the contract, `report_error`, the shared `responses=` fragments |
 | `deploy_checks`, `spa` | What `APP_ENV=production` refuses to start with; the SPA mount with its client-route fallback |
+| `security_headers` | `SecurityHeadersMiddleware`: `nosniff`, `Referrer-Policy`, a `Content-Security-Policy` with `frame-ancestors 'none'`, `X-Frame-Options`, and HSTS with `APP_ENV=production`, on every response that doesn't set its own. Widened by `CSP_<DIRECTIVE>` settings or `csp_extra=`; `content_security_policy()` is the policy |
+| `accounts` | Retiring an account: `disable_user`/`enable_user` (`users.disabled_at`, respected by sign-in, sessions, AI chats' tokens and reminders), `remove_user` with the app's `register_user_removal` handlers, refusing (`StillReferenced`) while a foreign key still points at the account |
 | `routers.auth` | `router` (login, the TOTP step, logout, me) and `register_router` (`POST /auth/register`), with `get_current_user` |
 | `routers.environment`, `routers.client_errors`, `routers.oauth` | `GET /environment`, `POST /client-errors`, AI chats' OAuth sign-in (off unless `MCP_ENABLED`) |
 | `mcp`, `mcp_tools`, `routers.mcp` | AI chats' tools: `McpEntity` and `ListArgs` for an app's entities, `register_entities` (checked by `check_entities`), the tools generated from them, and `/mcp` itself (off unless `MCP_ENABLED`). Also `register_instructions` (the app's server instructions, after the built-in ones written from the entities) and `register_answer_note` (text appended to answers), and `McpEntity.description` and `text_edits` (the `edit_text` tool). Every write is a row in `mcp_audit_log` |
@@ -25,7 +27,7 @@ under the same version number, from the same commit.
 | `recurrence`, `recurrence_models` | Repeating schedules: `Recurrence` (the contract's schema), `next_after`, `occurrences`, `next_after_completion`, `from_weekdays`/`as_weekdays`, a reminder's `step` and `done`; WKST, the day weeks start on, and `week_start_matters`; `RecurringReminderFields`, the columns a repeating reminder adds to the app's table. On python-dateutil's rrule |
 | `uploads` | Uploaded pictures, standard library only: `image_type(data)` (JPEG, PNG or WebP from the first bytes, else None), `read_upload(request, max_bytes)` (the raw body, a 413 `UploadTooLarge` past the limit), `image_response(data, content_type, file_id)` (served with `nosniff`, an inline `Content-Disposition` named from the id, `default-src 'none'; sandbox`, `same-origin`, a private immutable cache); `IMAGE_MAX_BYTES` is 10 MB. The template's `routers/files.py` uses them |
 | `versions` | Saves that don't overwrite: a record's `updated_at` as its version. `check_version` refuses an update built on an older one with a 409 (`VersionConflict`), `touch()` gives a write its new version, `pop_base_version` takes the sent one out of an update |
-| `scripts.set_password`, `scripts.enable_totp`, `scripts.disable_totp` | Run as `python -m foundation_backend.scripts.<name> <email>` from the app's `backend/` |
+| `scripts.set_password`, `scripts.enable_totp`, `scripts.disable_totp`, `scripts.disable_user`, `scripts.enable_user`, `scripts.remove_user` | Run as `python -m foundation_backend.scripts.<name> <email>` from the app's `backend/` |
 | `scripts.generate_vapid_keys`, `scripts.send_test_push`, `scripts.check_jobs_live` | A VAPID key pair; one test notification to a user's devices; the jobs runner against a live Postgres (`check-backend-postgres.sh` runs it) |
 | `scripts.check_deps` | `python -m foundation_backend.scripts.check_deps` from `backend/`: every requirement in `pyproject.toml` is in `../deps-allowlist.json`'s `python` list and pinned with `==`. The app's `scripts/verify.sh` runs it |
 | `testing.signed_in` | `session_cookie`, to sign a test client in for real |
@@ -43,7 +45,7 @@ version as its `@tristan2828/ui-foundation`:
 
 ```toml
 dependencies = [
-  "ui-foundation-backend==6.1.1",
+  "ui-foundation-backend==6.2.0",
   ...
 ]
 ```
@@ -55,7 +57,9 @@ do this), and its `main.py` includes the routers it offers:
 
 ```python
 from foundation_backend.routers import auth, client_errors, environment, oauth
+from foundation_backend.security_headers import SecurityHeadersMiddleware
 
+app.add_middleware(SecurityHeadersMiddleware)  # docs/deploy.md "Security headers"
 app.include_router(auth.router, prefix="/api")
 app.include_router(auth.register_router, prefix="/api")  # only if people make their own accounts
 app.include_router(client_errors.router, prefix="/api")

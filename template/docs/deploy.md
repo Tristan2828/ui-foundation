@@ -171,6 +171,57 @@ on `/` means the edge is caching the page. A device that kept an old
 `index.html` from before 4.118 (no header, so a guessed lifetime) catches
 up once that guess runs out; clearing the site's data fixes it at once.
 
+## Security headers
+
+Every response the backend sends (the SPA, `/api/*`, the OAuth and MCP
+routes) gets these from `foundation_backend.security_headers.SecurityHeadersMiddleware`
+(`app.add_middleware` in `app/main.py`), unless the response sets the
+header itself (the OAuth consent page and served pictures keep their
+stricter ones):
+
+| Header | Value |
+|---|---|
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'` |
+| `X-Frame-Options` | `DENY` |
+| `Strict-Transport-Security` | `max-age=31536000`, only with `APP_ENV=production` |
+
+So no other site can frame a signed-in page, and an injected script can't
+load code or send data anywhere but the app itself.
+
+**When the app uses an outside host** (pictures from another service, an
+API called from the browser, a web font), widen the policy rather than
+replace it. One setting per directive, space- or comma-separated, each
+adding to the defaults:
+
+| Setting | Adds to |
+|---|---|
+| `CSP_IMG_SRC` | `img-src`: `CSP_IMG_SRC=https://images.example.com` |
+| `CSP_CONNECT_SRC` | `connect-src`, for `fetch` to another origin |
+| `CSP_FONT_SRC`, `CSP_STYLE_SRC`, `CSP_SCRIPT_SRC`, `CSP_MEDIA_SRC`, `CSP_FRAME_SRC`, `CSP_WORKER_SRC` | those directives |
+| `CSP_FRAME_ANCESTORS` | replaces `'none'`, for an app meant to be framed by a named site; `X-Frame-Options` is then left off |
+
+Or in code, where the hosts belong to the app rather than the deployment:
+`app.add_middleware(SecurityHeadersMiddleware, csp_extra={"img-src": ["https://images.example.com"]})`.
+Change `e2e/content-security-policy.txt` to the new policy too:
+`e2e/csp.spec.ts` loads the screens under it and fails on any violation,
+and `backend/tests/test_security_headers.py` checks the file against what
+the backend sends.
+
+**A violation shows in the browser's console** as "Refused to load …
+because it violates the following Content Security Policy directive". The
+directive it names is the setting to widen.
+
+**Turning parts off:** `CSP_ENABLED=false` for a proxy that sets its own
+policy (or keep both: a browser applies each); `HSTS_MAX_AGE=0` for a proxy
+that sends HSTS. `nosniff`, `Referrer-Policy` and `X-Frame-Options` are
+always sent.
+
+Zod 4 checks once whether it may compile code with `Function`, which the
+policy forbids; `src/lib/zod-jitless.ts` (imported first in `main.tsx`)
+turns that off so the console stays clean.
+
 ## Behind a sign-in proxy
 
 An identity-aware proxy with its own sign-in in front of the whole app
@@ -246,6 +297,50 @@ before they leave the server (restic, as in
 [`home-lab-postgres.md`](home-lab-postgres.md)). Encrypting the column
 itself with a key from the environment would need a crypto dependency; it's
 in `DEFERRED.md` as a decision, not a default.
+
+## Retiring an account
+
+When someone leaves or an account is compromised, **disable it**:
+
+```bash
+cd backend && .venv/Scripts/python -m foundation_backend.scripts.disable_user <email>
+```
+
+It stamps `users.disabled_at` and ends the account's sessions, a sign-in
+waiting for its code, and AI chats' connections. From then on its sign-in
+gets the same 401 as a wrong password (and counts toward the sign-in
+limits), a session or token of it is refused, and reminders aren't sent
+to it. Its rows stay, so shared records still show who made them; read
+`disabled_at` to show a disabled account differently. `enable_user
+<email>` lets it sign in again. Both exit 1 when no account has that email.
+
+**Removing** deletes the account, for when its rows should go too:
+
+```bash
+cd backend && .venv/Scripts/python -m foundation_backend.scripts.remove_user <email>
+```
+
+The package deletes its own rows of the account (sessions, recovery codes,
+OAuth connections, push devices). The app's own rows are the app's
+choice: register a handler that reassigns, anonymises or deletes them, run
+in the same transaction just before the account goes:
+
+```python
+from foundation_backend.accounts import register_user_removal
+
+@register_user_removal
+async def remove_widgets(session: AsyncSession, user: User) -> None:
+    await session.exec(delete(Widget).where(col(Widget.owner_id) == user.id))
+```
+
+`remove_user` imports `app.main` first, so a handler in any module
+`main.py` imports is found (`--import <module>` names another). While any
+row still references the account through a foreign key, it refuses,
+changes nothing and lists the tables. A foreign key with `ON DELETE
+CASCADE` or `SET NULL` takes care of itself; give each of the app's own
+foreign keys to `users.id` the `ON DELETE` it means. The template has none
+for `widgets.owner_id`, so its accounts with widgets are disabled, not
+removed, until it registers a handler.
 
 ## AI chats (MCP)
 

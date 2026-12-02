@@ -49,6 +49,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import jobs, push, recurrence
 from foundation_backend.error_reporting import ErrorContext, report_error
+from foundation_backend.models import User
 
 logger = logging.getLogger("app.reminders")
 
@@ -166,6 +167,9 @@ class RemindersRun:
     unreadable: int = 0
     # Occurrences of repeating reminders passed over unsent (missed past the grace).
     skipped: int = 0
+    # Reminders of disabled accounts (accounts.disable_user), passed over
+    # untouched on every channel: not sent, not stamped, nothing moved on.
+    disabled: int = 0
     push_result: push.PushResult = field(default_factory=push.PushResult)
 
     def summary(self) -> str | None:
@@ -293,11 +297,15 @@ async def run_due_reminders(
     now = now or datetime.now(timezone.utc)
     table: Any = model or _default_model()
     result = await session.exec(select(table).where(col(table.enabled).is_(True)))
+    disabled_users = set((await session.exec(select(User.id).where(col(User.disabled_at).is_not(None)))).all())
     run = RemindersRun()
     due: list[tuple[Any, date]] = []
     repeating: dict[int, recurrence.Step] = {}
     moved = False
     for reminder in result.all():
+        if reminder.user_id in disabled_users:
+            run.disabled += 1
+            continue
         if getattr(reminder, "recurrence", None) is not None:
             try:
                 rule = recurrence.Recurrence.model_validate(reminder.recurrence)
