@@ -252,6 +252,8 @@ const COMPOSITE_STORIES = [
   { id: 'app-datefield--weeks-from-sunday', mustShow: 'File the return' },
   // Quick picks over the calendar (open: e2e/date-field.spec.ts).
   { id: 'app-datefield--quick-picks', mustShow: 'No start date' },
+  // Date filters while off: "Any Due Date", and no doubled "Date" for a label ending in it.
+  { id: 'app-datefield--filter-date-labels', mustShow: 'Any Start Date' },
   // The form standard's controls: choice buttons, typed dates, a
   // reference with Create, a long multi-pick, and a record's rows edited in place.
   { id: 'app-datefield--typed', mustShow: '2026-09-02' },
