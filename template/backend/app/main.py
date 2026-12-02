@@ -65,8 +65,12 @@ register_error_handlers(app)
 # template lets people make their own account, so it includes
 # register_router too; an app that doesn't leaves it out, with
 # /auth/register out of its openapi.yaml and LoginRoute registerPath={null}.
+# password_router is a signed-in person changing their own password
+# (ChangePasswordRoute); an app whose passwords only the developer sets
+# leaves it out, with /auth/password out of its openapi.yaml.
 app.include_router(auth.router, prefix="/api")
 app.include_router(auth.register_router, prefix="/api")
+app.include_router(auth.password_router, prefix="/api")
 app.include_router(client_errors.router, prefix="/api")
 app.include_router(environment.router, prefix="/api")
 app.include_router(jobs_router.router, prefix="/api")

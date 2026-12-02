@@ -92,6 +92,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the signed-in user's own password
+         * @description Checks the current password (a wrong one counts against the sign-in limits, as at /auth/login) and stores the new one. Every other session of the account ends, and any sign-in waiting for its TOTP code; this one stays. A wrong current password is a field error (422 on currentPassword), never a 401, which means signed out.
+         */
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/environment": {
         parameters: {
             query?: never;
@@ -251,6 +271,10 @@ export interface components {
             email: components["schemas"]["User"]["email"];
             name: components["schemas"]["User"]["name"];
             password: components["schemas"]["LoginRequest"]["password"];
+        };
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: components["schemas"]["LoginRequest"]["password"];
         };
         ClientErrorReport: {
             /**
@@ -543,6 +567,32 @@ export interface operations {
                 };
             };
             401: components["responses"]["UnauthorizedError"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. The other sessions are ended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["UnauthorizedError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
             500: components["responses"]["ServerError"];
         };
     };

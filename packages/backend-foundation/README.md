@@ -17,7 +17,7 @@ under the same version number, from the same commit.
 | `security`, `totp`, `login_limits`, `rate_window` | Password and token hashing, the TOTP step, failed sign-in limits, an in-memory rate window |
 | `errors`, `error_reporting`, `openapi_responses` | Error bodies pinned to the contract, `report_error`, the shared `responses=` fragments |
 | `deploy_checks`, `spa` | What `APP_ENV=production` refuses to start with; the SPA mount with its client-route fallback |
-| `routers.auth` | `router` (login, the TOTP step, logout, me) and `register_router` (`POST /auth/register`), with `get_current_user` |
+| `routers.auth` | `router` (login, the TOTP step, logout, me), `register_router` (`POST /auth/register`) and `password_router` (`POST /auth/password`), with `get_current_user` |
 | `routers.environment`, `routers.client_errors`, `routers.oauth` | `GET /environment`, `POST /client-errors`, AI chats' OAuth sign-in (off unless `MCP_ENABLED`) |
 | `mcp`, `mcp_tools`, `routers.mcp` | AI chats' tools: `McpEntity` and `ListArgs` for an app's entities, `register_entities` (checked by `check_entities`), the tools generated from them, and `/mcp` itself (off unless `MCP_ENABLED`). Also `register_instructions` (the app's server instructions, after the built-in ones written from the entities) and `register_answer_note` (text appended to answers), and `McpEntity.description` and `text_edits` (the `edit_text` tool). Every write is a row in `mcp_audit_log` |
 | `jobs`, `routers.jobs` | Scheduled jobs: `register_job`, `start_jobs`/`stop_jobs` for the app's lifespan, one run at a time across processes, `GET /jobs` and `POST /jobs/{name}/run` |
@@ -43,7 +43,7 @@ version as its `@tristan2828/ui-foundation`:
 
 ```toml
 dependencies = [
-  "ui-foundation-backend==6.1.2",
+  "ui-foundation-backend==6.2.0",
   ...
 ]
 ```
@@ -58,6 +58,7 @@ from foundation_backend.routers import auth, client_errors, environment, oauth
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(auth.register_router, prefix="/api")  # only if people make their own accounts
+app.include_router(auth.password_router, prefix="/api")  # only if people change their own password
 app.include_router(client_errors.router, prefix="/api")
 app.include_router(environment.router, prefix="/api")
 app.include_router(oauth.router)  # only with AI chats (MCP)
@@ -68,6 +69,14 @@ made by whoever runs it leaves it out, with `/auth/register` out of its
 `openapi.yaml` (the path is `x-optional`) and `LoginRoute
 registerPath={null}`. Including `router` alone serves sign-in with no way
 to make an account through the API.
+
+**So is `password_router`** (`POST /auth/password`, a signed-in person
+changing their own password). It checks the current password (a wrong one
+is a 422 on `currentPassword` and counts against the sign-in limits, so
+429s apply), applies the register rule to the new one, then ends every
+other session of the account and any sign-in waiting for its TOTP code;
+the session that asked stays. TOTP stays on. An app whose passwords only
+the developer sets (`set_password`) leaves it and `/auth/password` out.
 
 `DATABASE_URL` can be a connection string as a provider or a compose
 file gives it: `postgres://` and `postgresql://` become

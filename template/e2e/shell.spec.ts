@@ -4,6 +4,12 @@ import { expect, test } from '@tristan2828/ui-foundation/testing'
 const NAV_ENTRIES = [
   { path: '/', label: 'Home', title: 'UI Foundation', content: { role: 'button', name: 'Get Started' } },
   { path: '/widgets', label: 'Widgets', title: 'Widgets · UI Foundation', content: { role: 'heading', name: 'Widgets' } },
+  {
+    path: '/account/password',
+    label: 'Change Password',
+    title: 'Change Password · UI Foundation',
+    content: { role: 'heading', name: 'Change Password' },
+  },
 ] as const
 
 // This spec is MSW-independent by design —

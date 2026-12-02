@@ -99,7 +99,7 @@ src/routes/<entity>/*-fields          one control per field, shared by form and 
 src/routes/<entity>/*-table            thin consumer of DataTable                 ← package
 src/routes/<entity>/*-view             thin consumer of EntityView (+ Markdown)   ← package
 src/routes/<entity>/*-form             thin consumer of EntityForm                ← package
-src/App.tsx, src/nav.ts                routes; AppShell, LoginRoute, RegisterRoute ← package
+src/App.tsx, src/nav.ts                routes; AppShell, LoginRoute, RegisterRoute, ChangePasswordRoute ← package
 src/main.tsx                           FoundationProviders (theme, query client, auth), DataEnvironmentBanner ← package
 ```
 
