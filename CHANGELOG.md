@@ -8,9 +8,9 @@ are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
 <<<<<<< HEAD
-## 6.2.0 — Security headers, and retiring an account
+## 6.3.0 — Security headers, and retiring an account
 
-npm package and `ui-foundation-backend` 6.2.0. The backend gains security
+npm package and `ui-foundation-backend` 6.3.0. The backend gains security
 headers on everything it serves (#471) and a way to disable or remove an
 account (#472). **One migration** (`users.disabled_at`); the npm package's
 code is unchanged.
