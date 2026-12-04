@@ -1533,6 +1533,11 @@ test.describe('image descriptions', () => {
 
   test('Alt+F10 on a selected image reaches its button; Esc goes back to the text', async ({ page }) => {
     await photos(page).first().click()
+    // The key once the button shows, as a person presses it. On a phone a
+    // tap selects the image at its click and the button is drawn just after:
+    // a key 10ms after the tap found no button yet, and with no toolbar to
+    // fall back to, focus stayed in the text.
+    await expect(button(page)).toBeVisible()
     await page.keyboard.press('Alt+F10')
     await expect(button(page)).toBeFocused()
     await page.keyboard.press('Escape')
