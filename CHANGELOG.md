@@ -47,6 +47,11 @@ buttons, and prints a note under its name.
   printed, the copy gone after the dialog, the phone's early `afterprint`,
   Graphite and Green printing light, labelled sections), and the new
   ButtonsLeftOff, PrintNotes Note and Sections stories in the axe runs.
+- **`ui-foundation-backend` holds `opentelemetry-api` under 1.46.** It's
+  fastapi's own dependency, and its 1.46.0 broke fastapi 0.163: every
+  request failed in fastapi's telemetry (`get_logger()` given arguments it
+  no longer takes). An app that installed in between gets 1.45.x back with
+  this version; nothing else to change.
 
 ## 6.3.0 — Security headers, and retiring an account
 
