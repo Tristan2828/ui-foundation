@@ -436,7 +436,12 @@ its characters and the editor refuses to write any. *Full screen* is the
 field itself made `fixed inset-0`, not a dialog or the Fullscreen API:
 the editor stays mounted so nothing is lost, and popovers and toasts,
 which portal to the body, stay above it (the Fullscreen API's top layer
-would hide them).
+would hide them). An app may leave the Full Screen button off
+(`fullScreenButton={false}`, 6.4), and the Image button too
+(`imageButton={false}`; paste, drop and "/image" still upload): Quick
+Jot's note is already the page. The floating-only field's "Editor Tools"
+strip is then drawn only while it has a button, Outdent and Indent on a
+narrow screen (`rich-text-tools-bar.tsx` says why).
 
 **On a touch screen** the bars give way to one pinned to the keyboard
 (`rich-text-keyboard-bar.tsx`). The harness runs the editor specs on a

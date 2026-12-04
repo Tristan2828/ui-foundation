@@ -35,7 +35,8 @@ This is the only place a question for the developer goes, never a PR
   `print()` returns in under a second, was worked out from the reported
   behaviour and the code. No real device has run it. If it still prints the
   whole page there, the next step is the `focus`/`visibilitychange` signals
-  the fix left out.
+  the fix left out. Since 6.4.0 the same code is `PrintNotes`, which Quick
+  Jot's Print uses too, so a try of either covers both.
 
 - **Ctrl/Cmd+S saves now in every autosaving value** (4.152, found by
   Quick Jot). Went ahead with it for every app: in an

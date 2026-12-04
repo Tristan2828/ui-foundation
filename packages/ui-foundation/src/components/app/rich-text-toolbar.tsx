@@ -2,7 +2,9 @@
 // buttons above the text, each a format and its keyboard shortcut, a
 // Table button that inserts one (a table's own grips edit it:
 // rich-text-table-grips.tsx), and, when the editor uploads images, an
-// Image button (a plain button: it opens the file picker).
+// Image button (a plain button: it opens the file picker), then Full
+// screen. The editor's `imageButton={false}` and `fullScreenButton={false}`
+// leave those two off.
 //
 // - One tab stop (ARIA's toolbar pattern): Tab reaches the last button
 //   used, the arrow keys, Home and End move along the row.
@@ -14,7 +16,7 @@
 // - Read-only (while a save is in flight), every button is disabled.
 // - Alt+F10 in the text reaches it (the floating toolbar first, when it's
 //   showing: rich-text-floating-toolbar.tsx).
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
+import { Fragment, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import type { EditorState } from '@milkdown/kit/prose/state'
 import { FileTextIcon, ImageIcon, Maximize2Icon, Minimize2Icon } from 'lucide-react'
 import { cn } from 'cn'
@@ -24,6 +26,7 @@ import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { FORMAT_GROUPS, FORMAT_ITEMS, type FormatItem } from './rich-text-format-items'
 import { formatOn, type FormatId } from './rich-text-formats'
+import { useCompact } from './rich-text-compact'
 import { ariaKeys, isApple, shownKeys } from './rich-text-shortcuts'
 import { RichTextHighlightMenu } from './rich-text-highlight-menu'
 
@@ -42,22 +45,6 @@ const SETS = {
   keyboardWords: [SELECTION.map((id) => FORMAT_ITEMS.get(id)!), (['tasks', 'bullets'] as FormatId[]).map((id) => FORMAT_ITEMS.get(id)!)],
 } satisfies Record<string, FormatItem[][]>
 
-// A touch screen or a narrow one: where the keyboard has no Tab, so the
-// toolbar carries Indent and Outdent for list items.
-const COMPACT = '(pointer: coarse), (max-width: 767px)'
-
-function useCompact(): boolean {
-  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia(COMPACT).matches)
-  useEffect(() => {
-    const query = window.matchMedia(COMPACT)
-    const update = () => setCompact(query.matches)
-    update()
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
-  return compact
-}
-
 export type FormatButtonsProps = {
   /** Every format, or the ones for selected words. */
   formats: keyof typeof SETS
@@ -68,9 +55,9 @@ export type FormatButtonsProps = {
   onFormat: (id: FormatId) => void
   /** The Page button pressed: the selected words become a new page's link. No button without it. */
   onPage?: () => void
-  /** The Image button pressed: pick images to upload. No button without it. */
+  /** The Image button pressed: pick images to upload. No button without it (no `upload`, or `imageButton={false}`). */
   onImage?: () => void
-  /** The Full screen button pressed. No button without it. */
+  /** The Full screen button pressed. No button without it (`fullScreenButton={false}`). */
   onFullScreen?: () => void
   /** Whether the editor is full screen now (the button's state). */
   fullScreen?: boolean
@@ -268,7 +255,8 @@ export function FormatButtons({ formats, state, readOnly, onFormat, onPage, onIm
       )}
       {onFullScreen && (
         <>
-          <Separator orientation="vertical" className="mx-1 h-5 self-center" />
+          {/* No divider when it's first (the tools strip on a laptop, with no Image button). */}
+          {(items.length > 0 || onPage || onImage) && <Separator orientation="vertical" className="mx-1 h-5 self-center" />}
           <Tooltip>
             <TooltipTrigger
               render={

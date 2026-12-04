@@ -2872,3 +2872,89 @@ test.describe('focus again', () => {
     expect(pageFocus.offset).not.toBe('First line here.'.length)
   })
 })
+
+// The Image and Full Screen buttons left off (`imageButton={false}`,
+// `fullScreenButton={false}`), on the ButtonsLeftOff story: no button for
+// either on any toolbar, while `upload` still takes a paste, a drop and
+// "/image". "note" is a notes app's page (inline, floating toolbar only).
+const BUTTONS_LEFT_OFF = 'http://localhost:6180/story.html?id=app-richtexteditor--buttons-left-off'
+
+test.describe('buttons left off', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(BUTTONS_LEFT_OFF)
+    await expect(editor(page, 'note')).toBeVisible()
+  })
+  const note = (page: Page) => page.locator('[data-fixture="note"]')
+
+  test('a paste and a drop still upload', async ({ page }) => {
+    await caretAtEnd(page, 'note')
+    await pasteFiles(page, 'note', [photo('pasted.png')])
+    await expect(editor(page, 'note').locator('img[src^="blob:"]')).toHaveCount(1)
+    await dropFiles(page, 'note', [photo('dropped.png')])
+    await expect(editor(page, 'note').locator('img[src^="blob:"]')).toHaveCount(2)
+    await afterPause(page)
+    expect((await saved(page, 'note').textContent())!.match(/!\[\]\(blob:/g)).toHaveLength(2)
+  })
+
+  test('"/image" still picks pictures, which go in where the "/" was', async ({ page }) => {
+    await editor(page, 'note').getByText('A note: paste, drop or /image.').click()
+    await expect(editor(page, 'note')).toBeFocused()
+    await page.waitForTimeout(PAST_FOCUS_MS)
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('/image')
+    await expect(page.getByRole('option', { name: 'Image' })).toBeVisible()
+    const chooser = page.waitForEvent('filechooser')
+    await page.keyboard.press('Enter')
+    const picker = await chooser
+    await picker.setFiles([{ name: 'slash.png', mimeType: 'image/png', buffer: Buffer.from(pngBytes()) }])
+    await expect(editor(page, 'note').locator('img[src^="blob:"]')).toHaveCount(1)
+    await afterPause(page)
+    await expect(saved(page, 'note')).toHaveText(/^A note: paste, drop or \/image\.\n\n!\[\]\(blob:[^)]+\)\n\n- An item\n- Another\n$/)
+  })
+
+  test.describe('on a laptop', () => {
+    test.skip(({ isMobile }) => isMobile, "a laptop's toolbars: a phone's row is rich-text-phone.spec.ts")
+
+    test('the note has no "Editor Tools" strip at all, and Alt+F10 leaves the caret in the text', async ({ page }) => {
+      await caretAtEnd(page, 'note')
+      await page.waitForTimeout(PAST_FOCUS_MS)
+      await expect(note(page).getByRole('toolbar')).toHaveCount(0)
+      await expect(note(page).getByRole('button', { name: 'Image', exact: true })).toHaveCount(0)
+      await expect(note(page).getByRole('button', { name: 'Full Screen', exact: true })).toHaveCount(0)
+      await page.keyboard.press('Alt+F10')
+      await expect(editor(page, 'note')).toBeFocused()
+      await page.keyboard.type(' typed')
+      await expect(saved(page, 'note')).toContainText('- Another typed')
+    })
+
+    test('on a narrow screen the strip keeps Outdent and Indent, and they work', async ({ page }) => {
+      await page.setViewportSize({ width: 700, height: 800 })
+      await page.goto(BUTTONS_LEFT_OFF)
+      await editor(page, 'note').getByText('Another').click()
+      const tools = note(page).getByRole('toolbar', { name: 'Editor Tools' })
+      await expect(tools).toBeVisible()
+      await expect(tools.getByRole('button')).toHaveCount(2)
+      await tools.getByRole('button', { name: 'Indent', exact: true }).click()
+      await expect(saved(page, 'note')).toContainText('- An item\n  - Another')
+      await tools.getByRole('button', { name: 'Outdent', exact: true }).click()
+      await expect(saved(page, 'note')).toContainText('- An item\n- Another')
+      await expect(editor(page, 'note')).toBeFocused()
+    })
+
+    test('the fixed toolbar has neither button', async ({ page }) => {
+      const toolbar = page.locator('[data-fixture="fixed"] [data-slot=rich-text-toolbar]')
+      await expect(toolbar.getByRole('button', { name: 'Bold', exact: true })).toBeVisible()
+      await expect(toolbar.getByRole('button', { name: 'Image', exact: true })).toHaveCount(0)
+      await expect(toolbar.getByRole('button', { name: 'Full Screen', exact: true })).toHaveCount(0)
+    })
+
+    test('Full Screen alone on the strip, with no divider before it', async ({ page }) => {
+      await caretAtEnd(page, 'noImage')
+      const tools = page.locator('[data-fixture="noImage"]').getByRole('toolbar', { name: 'Editor Tools' })
+      await expect(tools.getByRole('button')).toHaveCount(1)
+      await expect(tools.getByRole('button', { name: 'Full Screen', exact: true })).toBeVisible()
+      await expect(tools.locator('[data-slot=separator]')).toHaveCount(0)
+    })
+  })
+})

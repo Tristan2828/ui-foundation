@@ -389,6 +389,8 @@ export default function MilkdownEditor({
   upload,
   imageAccept,
   imageMaxSize,
+  imageButton = true,
+  fullScreenButton = true,
   headingLevel = DEFAULT_HEADING_LEVEL,
   headingFrom = 'hash',
   foldKey,
@@ -1303,6 +1305,10 @@ export default function MilkdownEditor({
     setFullScreen((on) => !on)
     editorView?.focus()
   }
+  // The Image and Full screen buttons, on every toolbar that has them; an
+  // app may leave either off (a paste, a drop and "/image" still upload).
+  const onImageButton = upload && imageButton ? pickImages : undefined
+  const onFullScreenButton = fullScreenButton ? toggleFullScreen : undefined
   // Esc on the toolbar leaves full screen too (a menu's own Esc, in its
   // portal, isn't ours).
   const leaveFullScreen = (event: ReactKeyboardEvent) => {
@@ -1418,8 +1424,8 @@ export default function MilkdownEditor({
             // and its id, aren't in the page (axe: aria-valid-attr-value).
             controls={editorState ? editableId : undefined}
             onFormat={runFormat}
-            onImage={upload ? pickImages : undefined}
-            onFullScreen={toggleFullScreen}
+            onImage={onImageButton}
+            onFullScreen={onFullScreenButton}
             fullScreen={fullScreen}
             text={textElement}
           />
@@ -1581,8 +1587,8 @@ export default function MilkdownEditor({
             readOnly={readOnly}
             controls={editableId}
             onFormat={runFormat}
-            onImage={upload ? pickImages : undefined}
-            onFullScreen={toggleFullScreen}
+            onImage={onImageButton}
+            onFullScreen={onFullScreenButton}
             fullScreen={fullScreen}
             text={textElement}
             onBlur={(event) => {
@@ -1599,8 +1605,8 @@ export default function MilkdownEditor({
             fullScreen={fullScreen}
             controls={editableId}
             onFormat={runFormat}
-            onImage={upload ? pickImages : undefined}
-            onFullScreen={toggleFullScreen}
+            onImage={onImageButton}
+            onFullScreen={onFullScreenButton}
             onReturn={returnToText}
             onBlur={(event) => {
               const next = event.relatedTarget as Node | null

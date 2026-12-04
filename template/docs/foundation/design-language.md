@@ -3,52 +3,53 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 61–153
-- [Glow](#glow) · lines 155–174
-- [Semantic tones](#semantic-tones) · lines 176–204
-- [The three badge styles](#the-three-badge-styles) · lines 206–223
-- [Status marks](#status-marks) · lines 225–268
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 270–299
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 301–312
-- [Logos and brand marks](#logos-and-brand-marks) · lines 314–354
-- [Emoji](#emoji) · lines 356–396
-- [Categorical colour](#categorical-colour) · lines 398–463
-- [Heat scale](#heat-scale) · lines 465–517
-- [Depth ramps](#depth-ramps) · lines 519–586
-- [A stored colour](#a-stored-colour) · lines 588–635
-- [Shapes and sizes](#shapes-and-sizes) · lines 637–658
-- [Typography](#typography) · lines 660–830
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 694–726
-  - [Written text (notes)](#written-text-notes) · lines 728–830
-- [Density](#density) · lines 832–961
-  - [Rows on this device](#rows-on-this-device) · lines 905–933
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 935–961
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 963–1080
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1082–1154
-- [Notices](#notices) · lines 1156–1183
-- [A value over time](#a-value-over-time) · lines 1185–1315
-  - [Several values over time](#several-values-over-time) · lines 1234–1272
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1274–1315
-- [A list as a board](#a-list-as-a-board) · lines 1317–1427
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1370–1427
-- [A list as cards](#a-list-as-cards) · lines 1429–1476
-- [Images full screen](#images-full-screen) · lines 1478–1524
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1526–1562
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1564–1600
-- [A few equal things](#a-few-equal-things) · lines 1602–1717
-- [An overview page](#an-overview-page) · lines 1719–1784
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1786–1849
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1851–1938
-- [Picking at random](#picking-at-random) · lines 1940–1971
-- [Filling in what's missing](#filling-in-whats-missing) · lines 1973–2040
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2042–2061
-- [A quick add line](#a-quick-add-line) · lines 2063–2091
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2093–2117
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2119–2145
-- [A month calendar](#a-month-calendar) · lines 2147–2180
-- [A settings page](#a-settings-page) · lines 2182–2239
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2241–2300
-- [A bare shell](#a-bare-shell) · lines 2302–2336
+- [Palettes](#palettes) · lines 62–154
+- [Glow](#glow) · lines 156–175
+- [Semantic tones](#semantic-tones) · lines 177–205
+- [The three badge styles](#the-three-badge-styles) · lines 207–224
+- [Status marks](#status-marks) · lines 226–269
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 271–300
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 302–313
+- [Logos and brand marks](#logos-and-brand-marks) · lines 315–355
+- [Emoji](#emoji) · lines 357–397
+- [Categorical colour](#categorical-colour) · lines 399–464
+- [Heat scale](#heat-scale) · lines 466–518
+- [Depth ramps](#depth-ramps) · lines 520–587
+- [A stored colour](#a-stored-colour) · lines 589–636
+- [Shapes and sizes](#shapes-and-sizes) · lines 638–659
+- [Typography](#typography) · lines 661–831
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 695–727
+  - [Written text (notes)](#written-text-notes) · lines 729–831
+- [Density](#density) · lines 833–962
+  - [Rows on this device](#rows-on-this-device) · lines 906–934
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 936–962
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 964–1081
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1083–1155
+- [Notices](#notices) · lines 1157–1184
+- [A value over time](#a-value-over-time) · lines 1186–1316
+  - [Several values over time](#several-values-over-time) · lines 1235–1273
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1275–1316
+- [A list as a board](#a-list-as-a-board) · lines 1318–1428
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1371–1428
+- [A list as cards](#a-list-as-cards) · lines 1430–1477
+- [Images full screen](#images-full-screen) · lines 1479–1525
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1527–1563
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1565–1601
+- [A few equal things](#a-few-equal-things) · lines 1603–1718
+- [An overview page](#an-overview-page) · lines 1720–1785
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1787–1851
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1853–1940
+- [Picking at random](#picking-at-random) · lines 1942–1973
+- [Filling in what's missing](#filling-in-whats-missing) · lines 1975–2042
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2044–2063
+- [A quick add line](#a-quick-add-line) · lines 2065–2093
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2095–2119
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2121–2147
+- [A month calendar](#a-month-calendar) · lines 2149–2182
+- [A settings page](#a-settings-page) · lines 2184–2241
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2243–2302
+- [A bare shell](#a-bare-shell) · lines 2304–2338
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2340–2370
 
 <!-- /index -->
 
@@ -1812,7 +1813,8 @@ each its own.
   buttons line up by their tops, so it stays level with the rest.
 - **Actions**: the record's own commands in words (New Visit, Mark
   Done), then the universal ones as `IconAction`s: Print Notes
-  (`printer`, EntityView's own) and Delete (`trash-2`, the destructive
+  (`printer`, EntityView's own; `PrintNotes` on a page of the app's own,
+  "Printing a page of the app's own") and Delete (`trash-2`, the destructive
   tone). Each is a square outline button at the header's 36px with its
   words as both its tooltip and its accessible name. An `IconAction`
   that goes somewhere (Open Site, Print to a page) takes the link as
@@ -2334,3 +2336,35 @@ const logOut = useLogOut()
   `palette`) for one look, or give a settings page `PaletteSetting`.
 - **A trail has no bar:** `usePageTrail` returns false, so a view that
   would put its trail there draws it itself, as outside the shell.
+
+## Printing a page of the app's own
+
+A record's notes print from EntityView's Print Notes (its sections marked
+`print`). A page that isn't an EntityView, a notes app's note always
+being edited, say, prints the same way with `PrintNotes`: the same button,
+the same printed copy, the same handling of a phone's print.
+
+```tsx
+<PrintNotes
+  label="Print"
+  title={noteName}
+  sections={[{ content: <Markdown headingLevel={2} headingFrom="text" foldKey={foldKey}>{markdown}</Markdown> }]}
+/>
+```
+
+- **The button:** an `IconAction` (`printer`) named by `label` (default
+  "Print Notes"), or `look="words"` for a button with its words. It goes
+  where the page's other actions are: a note's top line, a header.
+- **On paper:** `title` as the page's <h1>, `subtitle` under it, then each
+  section; nothing else of the app (shell, tabs, editor, buttons). A
+  section with a `title` gets a small ruled label; one without (a single
+  note's text) follows the name straight on, so give its `<Markdown>`
+  `headingLevel={2}`. Light paper and black text in either theme, under
+  any palette (Graphite and Green included); every fold open, task boxes
+  as pictures, tables ruled with room to write; `answerSpace` leaves room
+  under each numbered item. Give it the text as `<Markdown>` draws it,
+  never the editor.
+- **What prints is what's typed:** the press reports any typing an editor
+  still holds before the copy is made, so the last words are on paper.
+- **The browser's own print** (Ctrl+P) still prints the page as it is;
+  only the button prints the copy alone.

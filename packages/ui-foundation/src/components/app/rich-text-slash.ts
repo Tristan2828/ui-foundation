@@ -131,7 +131,8 @@ export type SlashItem = Omit<FormatItem, 'id'> & { id: FormatId | 'image' | 'pag
 
 // An image: the file picker, the image going where the "/" was.
 // The Image button's job for an editor with no fixed toolbar
-// (`toolbar="floating"`), and a quicker way with one.
+// (`toolbar="floating"`) or with the button left off (`imageButton={false}`),
+// and a quicker way with one.
 const IMAGE_ITEM: SlashItem = { id: 'image', label: 'Image', icon: ImageIcon }
 const IMAGE_KEYWORDS = ['image', 'picture', 'photo', 'img', 'upload']
 

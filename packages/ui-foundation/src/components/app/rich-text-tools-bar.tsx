@@ -11,12 +11,20 @@
 // (rich-text-toolbar.tsx). Alt+F10 reaches it when nothing else is showing;
 // Esc gives focus back to the text (or leaves full screen).
 //
+// An app may leave Image and Full screen off (`imageButton`,
+// `fullScreenButton`). The strip is drawn only while it has a button: on a
+// narrow screen Outdent and Indent keep it, the one way there to move a
+// list item in or out; on a wider one, with neither of the others, it isn't
+// drawn at all, since Tab and Shift+Tab do that and an empty strip over the
+// text's corner would be nothing but in the way.
+//
 // Placed against the field's element like the floating toolbar, not in a
 // portal (rich-text-floating-toolbar.tsx says why).
 import type { FocusEvent, KeyboardEvent, Ref } from 'react'
 import type { EditorState } from '@milkdown/kit/prose/state'
 import { cn } from 'cn'
 import type { FormatId } from './rich-text-formats'
+import { useCompact } from './rich-text-compact'
 import { FormatButtons } from './rich-text-toolbar'
 
 export interface RichTextToolsBarProps {
@@ -26,9 +34,10 @@ export interface RichTextToolsBarProps {
   /** The editable element's id, for `aria-controls`. */
   controls: string
   onFormat: (id: FormatId) => void
-  /** The Image button pressed: pick images to upload. No button without it (the editor has no `upload`). */
+  /** The Image button pressed: pick images to upload. No button without it (no `upload`, or `imageButton={false}`). */
   onImage?: () => void
-  onFullScreen: () => void
+  /** The Full screen button pressed. No button without it (`fullScreenButton={false}`). */
+  onFullScreen?: () => void
   /** Esc: focus back to the text. */
   onReturn: () => void
   /** Focus leaving one of its buttons, for the editor to tell whether it left the field. */
@@ -37,6 +46,8 @@ export interface RichTextToolsBarProps {
 }
 
 export function RichTextToolsBar({ state, readOnly, fullScreen, controls, onFormat, onImage, onFullScreen, onReturn, onBlur, ref }: RichTextToolsBarProps) {
+  // Outdent and Indent are there on a narrow screen only (FormatButtons).
+  const compact = useCompact()
   const onKeyDown = (event: KeyboardEvent) => {
     // Full screen's Esc is the field's (milkdown-editor.tsx); otherwise it
     // gives focus back to the text.
@@ -46,6 +57,7 @@ export function RichTextToolsBar({ state, readOnly, fullScreen, controls, onForm
       onReturn()
     }
   }
+  if (!compact && !onImage && !onFullScreen) return null
   return (
     <div
       ref={ref}
