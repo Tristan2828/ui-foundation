@@ -26,14 +26,14 @@ const NOTE = `Things for the weekend.
 - Tent and pegs
 - Head torch
 
-## Later {toggle="true"}
-
-Book the campsite for next month.
-
 | Day | Where |
 |---|---|
 | Saturday | |
 | Sunday | |
+
+## Later {toggle="true"}
+
+Book the campsite for next month.
 `
 const FOLD_KEY = 'story:print-notes:note'
 const NAME = 'Weekend trip'
