@@ -9,11 +9,12 @@
 //   on the keyboard and follows it as it opens, closes and resizes.
 // - The row: Aa, then the list buttons used while typing (Task, Bulleted,
 //   Outdent, Indent), Insert (opens the slash menu on a new line), Image
-//   when the editor uploads images (the fixed toolbar's file picker), and
-//   Undo; with words selected, their formats first (Bold to Link), in
+//   when the editor uploads images (the fixed toolbar's file picker; not
+//   with `imageButton={false}`), and Undo; with words selected, their formats first (Bold to Link), in
 //   place of the floating bar, which would land under the system's Copy
 //   bar. Hide keyboard last.
-// - Aa swaps the keyboard for a panel of every format, by kind and named;
+// - Aa swaps the keyboard for a panel of every format, by kind and named,
+//   then Image and Full Screen, unless the editor leaves them off;
 //   the keyboard button in its place brings the keyboard back. Focus stays
 //   in the text the whole time (`inputmode="none"` hides the keyboard), so
 //   the selection and the caret are kept.
@@ -138,8 +139,9 @@ export interface RichTextKeyboardBarProps {
   /** The editable element's id, for `aria-controls`. */
   controls: string
   onFormat: (id: FormatId) => void
-  /** The Image button pressed (only when the editor uploads images). */
+  /** The Image button pressed (only when the editor uploads images and `imageButton` isn't `false`). */
   onImage?: () => void
+  /** The panel's Full Screen pressed. No tile without it (`fullScreenButton={false}`). */
   onFullScreen?: () => void
   fullScreen?: boolean
   text: () => HTMLElement | null

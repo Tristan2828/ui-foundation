@@ -7,6 +7,47 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.4.0 — Fewer editor buttons, and printing a page of the app's own
+
+npm package and `ui-foundation-backend` 6.4.0. Nothing to change in an
+app: bump the version. Built for Quick Jot, whose note is an always-editable
+editor in a bare shell: it drops the editor's Image and Full Screen
+buttons, and prints a note under its name.
+
+- **`RichTextEditor`'s `imageButton` and `fullScreenButton`** (both default
+  `true`): `false` leaves that button off every toolbar, the fixed one, the
+  "Editor Tools" strip (`toolbar="floating"`), and a phone's row and Aa
+  panel. With `imageButton={false}`, `upload` still takes a pasted or
+  dropped picture and the slash menu's "/image". The strip is drawn only
+  while it has a button: on a narrow screen Outdent and Indent keep it
+  (the one way there to move a list item in or out); on a wider one, with
+  neither Image nor Full Screen, it isn't drawn and Alt+F10 leaves the
+  caret in the text. cell-patterns.md 18, add-an-entity.md "Notes".
+- **A fix on the way:** Full Screen alone on the strip (an editor with no
+  `upload`) no longer has a divider before it.
+- **`PrintNotes`** (with `PrintNotesProps`, `PrintNotesSection`), exported:
+  EntityView's Print Notes, for a page that isn't an EntityView. A Print
+  button (`label`, default "Print Notes"; `look="words"`) that prints
+  `title`, `subtitle` and `sections` alone, light on paper under any
+  palette, folds open, with the same phone handling (the early
+  `afterprint` ignored, the copy kept until the next touch). A section's
+  `title` is now optional: one without prints its content straight under
+  the name (a note's text). The press reports any typing an editor still
+  holds first (`flushPendingEdits`), so the last words are printed.
+  EntityView's own button is the same component, unchanged.
+  design-language.md "Printing a page of the app's own".
+- **Tests:** unit (`tests/rich-text-toolbar.test.tsx`: the buttons on and
+  off, the strip not drawn with nothing to show, no stray divider;
+  `tests/print-notes.test.tsx`: the export, its label and look), e2e
+  (`rich-text-editor.spec.ts` "buttons left off": paste, drop and "/image"
+  still upload, no strip on a laptop, Outdent and Indent on a narrow
+  screen, the fixed toolbar without the two; `rich-text-phone.spec.ts`:
+  neither in the row nor the Aa panel; `print-notes.spec.ts`: the note
+  alone under its name, folds open, no buttons on paper, the last typing
+  printed, the copy gone after the dialog, the phone's early `afterprint`,
+  Graphite and Green printing light, labelled sections), and the new
+  ButtonsLeftOff, PrintNotes Note and Sections stories in the axe runs.
+
 ## 6.3.0 — Security headers, and retiring an account
 
 npm package and `ui-foundation-backend` 6.3.0. The backend gains security

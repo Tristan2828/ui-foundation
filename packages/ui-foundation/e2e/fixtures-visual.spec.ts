@@ -197,6 +197,9 @@ const COMPOSITE_STORIES = [
   { id: 'app-editinplacescope--two-notes', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--note-tabs', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-entityview--print-notes', mustShow: 'Climbing the stairs' },
+  // A note's page with its Print icon, and PrintNotes in words.
+  { id: 'app-printnotes--note', mustShow: 'Things for the weekend.' },
+  { id: 'app-printnotes--sections', mustShow: 'Print Notes' },
   // A notice across the page and a source credit under both columns.
   { id: 'app-entityview--notice-and-footer', mustShow: 'Data from' },
   // Tabs over the main column, in both layouts: the line list, its
@@ -289,6 +292,8 @@ const COMPOSITE_STORIES = [
   // Images in written text, and the editor that uploads them (its Image button).
   { id: 'app-markdown--images', mustShow: 'A view of the yard:' },
   { id: 'app-richtexteditor--image-uploads', mustShow: 'Paste or drop a photo here.' },
+  // The editor with its Image and Full Screen buttons left off.
+  { id: 'app-richtexteditor--buttons-left-off', mustShow: 'Full Screen alone on the strip.' },
   // Written text under a page's h1 and a section's h2 (headingLevel), and
   // a wide table's box, a named tab stop while it scrolls.
   { id: 'app-markdown--heading-levels', mustShow: 'A page of notes' },

@@ -25,9 +25,11 @@
 // from the slash menu or made with the toolbar's Toggle heading.
 //
 // Images in the text (`![alt](url)`) show, at most the field's width. With
-// `upload`, an image pasted, dropped or picked with an Image button is
-// uploaded through the app's own storage and goes in as `![](url)`; while
-// it uploads, a placeholder shows where it will go.
+// `upload`, an image pasted, dropped or picked with an Image button (or
+// "/image") is uploaded through the app's own storage and goes in as
+// `![](url)`; while it uploads, a placeholder shows where it will go.
+// `imageButton={false}` and `fullScreenButton={false}` leave those two
+// buttons off the toolbars.
 //
 // With `onCreatePage`, "/page" (or Turn into page on selected words) asks
 // for a title, has the app make the page, and puts in `[title](href)`.
@@ -153,7 +155,8 @@ export type RichTextEditorProps = {
    * Images uploaded into the text: pasted, dropped, or picked with an
    * Image button (on the fixed toolbar; with `toolbar="floating"`, on the
    * "Editor Tools" strip shown while the field has focus; on a phone, in
-   * the row pinned to the keyboard) or the slash menu's Image ("/image"). Each file goes
+   * the row pinned to the keyboard; none with `imageButton={false}`) or
+   * the slash menu's Image ("/image"). Each file goes
    * through this (the app's own storage: the package knows no endpoint) and goes in as
    * `![](url)`, from the result's `url`, else its `thumbUrl`. A
    * placeholder shows where it will go while it uploads (it isn't saved);
@@ -166,6 +169,21 @@ export type RichTextEditorProps = {
   imageAccept?: readonly string[]
   /** The largest image `upload` takes, in bytes: a bigger one is refused before it's sent, with its size and the limit. */
   imageMaxSize?: number
+  /**
+   * `false` leaves the Image button off every toolbar (the fixed one, the
+   * "Editor Tools" strip, a phone's row and its Aa panel), for an app
+   * whose pictures come in by paste, drop and the slash menu's "/image",
+   * which all still upload through `upload`. Default `true`: a button
+   * wherever there's `upload`.
+   */
+  imageButton?: boolean
+  /**
+   * `false` leaves the Full Screen button off (the fixed toolbar, the
+   * "Editor Tools" strip and a phone's Aa panel), for an editor that is
+   * already the page, or an app with its own ways to view it. Default
+   * `true`.
+   */
+  fullScreenButton?: boolean
   /**
    * The HTML level the text's `#` renders as, where the field sits in the
    * page's outline: 2 straight under the page's <h1> (a form), 3 (the

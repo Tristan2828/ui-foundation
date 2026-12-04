@@ -101,6 +101,8 @@ function Labelled({
   tabStaysInText,
   inline,
   focusKey,
+  imageButton,
+  fullScreenButton,
 }: {
   label: string
   markdown: string
@@ -120,6 +122,8 @@ function Labelled({
   tabStaysInText?: boolean
   inline?: boolean
   focusKey?: number
+  imageButton?: boolean
+  fullScreenButton?: boolean
 }) {
   const labelId = useId()
   const [saved, setSaved] = useState(markdown)
@@ -153,6 +157,8 @@ function Labelled({
         tabStaysInText={tabStaysInText}
         inline={inline}
         focusKey={focusKey}
+        imageButton={imageButton}
+        fullScreenButton={fullScreenButton}
       />
       {/* What would be saved, for the round-trip spec. */}
       <pre data-testid={`saved-${label}`} className="sr-only">
@@ -247,6 +253,32 @@ export const ImageUploads: StoryObj<typeof RichTextEditor> = {
       <Labelled label="floating" markdown={'No bar above: paste, drop or the Image button upload.\n'} upload={delayedUpload(300)} toolbar="floating" />
       <Labelled label="noUpload" markdown={'No upload: files are ignored.\n'} />
       <Labelled label="described" markdown={DESCRIBED_NOTE} upload={delayedUpload(300)} />
+      <Toaster />
+    </div>
+  ),
+}
+
+// The Image and Full Screen buttons left off (`imageButton={false}`,
+// `fullScreenButton={false}`), each editor with `upload`: pictures still go
+// in by paste, drop and "/image" (e2e/rich-text-editor.spec.ts "buttons
+// left off"). "note" is a notes app's page (inline, the floating toolbar
+// only): on a laptop it has no "Editor Tools" strip at all, on a narrow
+// screen the strip keeps Outdent and Indent. "fixed" has the bar above the
+// text without the two; "noImage" keeps Full Screen alone on its strip.
+export const ButtonsLeftOff: StoryObj<typeof RichTextEditor> = {
+  render: () => (
+    <div className="flex max-w-xl flex-col gap-6">
+      <Labelled
+        label="note"
+        markdown={'A note: paste, drop or /image.\n\n- An item\n- Another\n'}
+        upload={delayedUpload(300)}
+        inline
+        toolbar="floating"
+        imageButton={false}
+        fullScreenButton={false}
+      />
+      <Labelled label="fixed" markdown={'The bar above, without Image or Full Screen.\n'} upload={delayedUpload(300)} imageButton={false} fullScreenButton={false} />
+      <Labelled label="noImage" markdown={'Full Screen alone on the strip.\n'} upload={delayedUpload(300)} toolbar="floating" imageButton={false} />
       <Toaster />
     </div>
   ),

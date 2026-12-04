@@ -1218,7 +1218,8 @@
  *   --rule is the strong border (2.89; .dark's was 2.54).
  *
  * Printed notes still print light: index.css's print override is more
- * specific than this block (tests: entity-view-print.spec.ts).
+ * specific than this block (tests: entity-view-print.spec.ts,
+ * print-notes.spec.ts).
  */
 
 .dark[data-palette^="graphite-"] {

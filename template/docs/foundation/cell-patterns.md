@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–758
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 760–832
-- [18. Editable value](#18-editable-value) · lines 834–1710
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1245–1317
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1319–1355
-  - [A link and its label](#a-link-and-its-label) · lines 1357–1381
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1383–1516
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1518–1627
-  - [In a table's rows](#in-a-tables-rows) · lines 1629–1703
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1705–1710
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1712–1778
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1780–1834
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1836–1918
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1920–1945
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1947–1980
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 1982–2033
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2035–2109
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2055–2109
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2111–2325
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2274–2325
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2327–2361
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2363–2410
+- [18. Editable value](#18-editable-value) · lines 834–1718
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1253–1325
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1327–1363
+  - [A link and its label](#a-link-and-its-label) · lines 1365–1389
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1391–1524
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1526–1635
+  - [In a table's rows](#in-a-tables-rows) · lines 1637–1711
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1713–1718
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1720–1786
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1788–1842
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1844–1926
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1928–1953
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1955–1988
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 1990–2041
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2043–2117
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2063–2117
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2119–2333
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2282–2333
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2335–2369
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2371–2418
 
 <!-- /index -->
 
@@ -1205,7 +1205,15 @@ const price = editInPlace({
   and Outdent for list items, where there is no Tab. A field with only the
   floating toolbar (`inline` notes, and notes on a form) gets the same
   two in a small "Editor Tools" strip over its corner while it has focus,
-  with the Image button too when the editor has `upload`. On a touch screen the
+  with the Image button too when the editor has `upload`. An app whose
+  note is already the page leaves buttons off: `imageButton={false}`
+  (pictures still come in by paste, drop and "/image") and
+  `fullScreenButton={false}`, off every toolbar, the phone's row and its
+  Aa panel too. The strip is drawn only while it has a button: on a
+  narrow screen Outdent and Indent keep it, the one way there to move a
+  list item in or out; on a wider one, with neither Image nor Full
+  Screen, it isn't drawn at all, since Tab and Shift+Tab indent there
+  and an empty strip over the text's corner would only be in the way. On a touch screen the
   toolbar is instead one row pinned to the top of the keyboard while the
   field has focus (Aa for every format, in the keyboard's place; the list
   buttons, Insert, Image (with `upload`) and Undo; with words selected, their formats first, and
@@ -1223,8 +1231,8 @@ const price = editInPlace({
   the floating one and the slash menu without the bar above (an `inline`
   field's look). Images in the text (`![alt](url)`) show; give it the
   app's `upload` (the same one `ImageField` takes) and an image pasted,
-  dropped or picked with an Image button (the fixed toolbar's, the tools
-  strip's, the phone's row) is uploaded and goes
+  dropped, picked with an Image button (the fixed toolbar's, the tools
+  strip's, the phone's row) or picked from "/image" is uploaded and goes
   in as `![](url)`, a placeholder showing meanwhile (never saved, and
   read out from a live region named "Uploads"), a
   refusal or failure in a toast. No `upload`, no file handling at all.

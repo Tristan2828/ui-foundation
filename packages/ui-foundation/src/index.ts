@@ -124,6 +124,7 @@ export {
 } from '@/components/app/entity-view-facts'
 export { entityViewTabSlug } from '@/lib/entity-view-tab'
 export { usePrinting } from '@/components/app/print-context'
+export { PrintNotes, type PrintNotesProps, type PrintNotesSection } from '@/components/app/print-notes'
 export {
   RecordDialogRoute,
   RecordLink,

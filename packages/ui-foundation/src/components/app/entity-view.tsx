@@ -39,7 +39,7 @@
 // to the dialog's bar (Open full page, Close), and not found's way out
 // closes the dialog.
 //
-// Printing the notes (entity-view-print.tsx): sections marked `print`
+// Printing the notes (print-notes.tsx): sections marked `print`
 // (the long text: details, prep, questions) give the header a Print notes
 // button, which prints those sections alone under the title and
 // subtitle, with no rail, shell or buttons, on light paper.
@@ -108,7 +108,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDocumentTitle } from '@/hooks/use-document-title'
-import { PrintNotes, type EntityViewPrintSection } from './entity-view-print'
+import { PrintNotes, type PrintNotesSection } from './print-notes'
 import { EditInPlaceContext, type EditInPlace, type EditInPlaceList } from './edit-in-place'
 import { EditInPlaceStore } from './edit-in-place-store'
 import { EditableList } from './editable-list'
@@ -1085,7 +1085,7 @@ export function EntityView({
 
   if (isLoading) return <EntityViewSkeleton layout={layout} mobileOrder={mobileOrder} />
 
-  const printSections: EntityViewPrintSection[] = sections
+  const printSections: PrintNotesSection[] = sections
     .filter((section) => section.print)
     .map((section) => ({
       title: section.title,

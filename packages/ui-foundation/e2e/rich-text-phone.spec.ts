@@ -11,6 +11,7 @@ const FEATURES = 'http://localhost:6180/story.html?id=app-richtexteditor--featur
 const TABLES = 'http://localhost:6180/story.html?id=app-richtexteditor--tables'
 const FOLDING = 'http://localhost:6180/story.html?id=app-richtexteditor--folding'
 const IMAGE_UPLOADS = 'http://localhost:6180/story.html?id=app-richtexteditor--image-uploads'
+const BUTTONS_LEFT_OFF = 'http://localhost:6180/story.html?id=app-richtexteditor--buttons-left-off'
 
 const editor = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
 const saved = (page: Page, name: string) => page.getByTestId(`saved-${name}`)
@@ -281,6 +282,22 @@ test.describe('on a phone', () => {
     await bar(page).getByRole('button', { name: 'All Formats' }).click()
     await page.getByRole('group', { name: 'All Formats' }).getByRole('button', { name: 'Leave Full Screen', exact: true }).click()
     await expect(field).not.toHaveAttribute('data-full-screen', 'true')
+  })
+
+  // `imageButton={false}` and `fullScreenButton={false}`: neither in the row
+  // nor in the Aa panel, while the editor still uploads (rich-text-editor.spec.ts
+  // "buttons left off": paste, drop and "/image").
+  test('with the Image and Full Screen buttons left off, neither is in the row or the Aa panel', async ({ page }) => {
+    await page.goto(BUTTONS_LEFT_OFF)
+    await tapText(page, 'note')
+    await expect(bar(page)).toBeVisible()
+    await expect(bar(page).getByRole('button', { name: 'Insert Block', exact: true })).toBeVisible()
+    await expect(bar(page).getByRole('button', { name: 'Image', exact: true })).toHaveCount(0)
+    await bar(page).getByRole('button', { name: 'All Formats' }).click()
+    const panel = page.getByRole('group', { name: 'All Formats' })
+    await expect(panel.getByRole('button', { name: 'Heading 2', exact: true })).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Image', exact: true })).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: /Full Screen/ })).toHaveCount(0)
   })
 
   for (const theme of ['light', 'dark'] as const) {
