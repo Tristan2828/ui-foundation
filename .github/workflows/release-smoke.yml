@@ -30,7 +30,7 @@ permissions: {}
 jobs:
   create-app:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -45,17 +45,18 @@ jobs:
           # Right after publishing, the registry can take a moment to serve
           # it, and the version's listing comes before its tarball: `npm view`
           # can answer while the install's tarball GET is still a 404. So
-          # wait for the tarball.
-          for attempt in $(seq 1 20); do
+          # wait for the tarball: up to 30 minutes (60 tries, 30s apart).
+          # npm has taken over 15 minutes to serve a new version.
+          for attempt in $(seq 1 60); do
             url=$(npm view "@tristan2828/ui-foundation@${TAG#v}" dist.tarball 2>/dev/null || true)
             if [ -n "$url" ] && curl -fsSL -o /dev/null "$url"; then
               echo "${TAG#v} is live: $url"
               exit 0
             fi
-            echo "Not downloadable from npm yet (attempt $attempt); retrying in 30s."
+            echo "Not downloadable from npm yet (attempt $attempt of 60); retrying in 30s."
             sleep 30
           done
-          echo "${TAG#v} isn't live on npm."
+          echo "${TAG#v} isn't live on npm after 30 minutes of trying."
           exit 1
       - name: Create an app from the release and verify it
         env:

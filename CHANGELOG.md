@@ -167,7 +167,7 @@ To take it:
    registers a handler (`accounts.register_user_removal`) or gives those
    foreign keys an `ON DELETE` rule in its own migration
    (docs/deploy.md "Retiring an account").
-=======
+
 ## 6.2.0 — Change Password
 
 npm package and `ui-foundation-backend` 6.2.0. Nothing to change in an
