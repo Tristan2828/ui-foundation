@@ -39,7 +39,7 @@ describe('RichTextEditor: aria-controls', () => {
 // input stays for "/image"; paste and drop are e2e/rich-text-editor.spec.ts
 // "buttons left off").
 describe('RichTextEditor: the Image and Full Screen buttons', () => {
-  const upload = async () => ({ id: 'f1', url: '/files/f1' })
+  const upload = async () => ({ id: 'f1', thumbUrl: '/files/f1/thumb', url: '/files/f1' })
 
   it('are on the fixed toolbar by default, Image with `upload`', () => {
     const html = renderToString(<MilkdownEditor {...props} upload={upload} />)
