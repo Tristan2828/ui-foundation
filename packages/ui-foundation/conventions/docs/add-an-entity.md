@@ -16,7 +16,7 @@
   - Step 8: Add Playwright specs for all three screens · lines 255–335
   - Step 9: Register the nav entry and route names · lines 336–349
   - Step 10: `npm run verify`. · lines 350–351
-- [Step 6 in detail](#step-6-in-detail) · lines 353–963
+- [Step 6 in detail](#step-6-in-detail) · lines 353–966
   - [A `reference`](#a-reference) · lines 358–360
   - [A `single choice`](#a-single-choice) · lines 362–368
   - [A `date-time`](#a-date-time) · lines 370–373
@@ -33,24 +33,24 @@
   - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 621–636
   - [Keep column definitions stable](#keep-column-definitions-stable) · lines 638–646
   - [The view](#the-view) · lines 648–766
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 768–826
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 828–886
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 888–899
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 901–947
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 949–963
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 965–1479
-  - [The record view](#the-record-view) · lines 1108–1295
-  - [Forms](#forms) · lines 1297–1383
-  - [Dialogs](#dialogs) · lines 1385–1418
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1420–1479
-- [What not to copy](#what-not-to-copy) · lines 1481–1508
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1510–1527
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1529–1589
-- [Deleting](#deleting) · lines 1591–1621
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1623–1642
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1644–1653
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1656–1698
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1700–1733
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 768–829
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 831–889
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 891–902
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 904–950
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 952–966
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 968–1482
+  - [The record view](#the-record-view) · lines 1111–1298
+  - [Forms](#forms) · lines 1300–1386
+  - [Dialogs](#dialogs) · lines 1388–1421
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1423–1482
+- [What not to copy](#what-not-to-copy) · lines 1484–1511
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1513–1530
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1532–1592
+- [Deleting](#deleting) · lines 1594–1624
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1626–1645
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1647–1656
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1659–1701
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1703–1736
 
 <!-- /index -->
 
@@ -822,7 +822,10 @@ plan's "View screen" section lists:
   (Ctrl+P) still prints the whole page. A page of the app's own that
   isn't an EntityView (a note always being edited) prints the same way
   with `PrintNotes`: `title` and `sections`, a section with no `title`
-  printing its content straight under the name
+  printing its content straight under the name. From a menu item
+  instead of a button (a tab's right-click menu, a row's ⋯ in
+  `rowActions`), `usePrintNotes()`: its `print(notes)` in the item's
+  select handler, its `copy` rendered once on the page
   ([design-language.md "Printing a page of the app's own"](design-language.md#printing-a-page-of-the-apps-own)).
 
 ### The view: quick actions and editing in place

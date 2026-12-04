@@ -7,6 +7,35 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.5.0 — Printing from a menu item
+
+npm package and `ui-foundation-backend` 6.5.0. Nothing to change in an
+app: bump the version. Built for Quick Jot, which prints a note from its
+tab's right-click menu and from All Notes' row ⋯, not only from a button.
+
+- **`usePrintNotes()`** (with `PrintNotesInput`; `PrintNotesContent` is
+  the `{ title, subtitle, sections }` both take): `print(notes)` from a
+  menu item's select handler (a `ContextMenuItem`, a DataTable
+  `rowActions` item's `onSelect`), and `copy`, the printed copy while
+  printing, which the page renders once. Given a function, `print` calls
+  it after held typing is reported, so it reads the text as typed. A menu
+  closing as it prints is left off paper, and its focus goes back to its
+  trigger. design-language.md "From a menu item: `usePrintNotes`",
+  add-an-entity.md.
+- **One copy at a time, across the app:** printing from one place takes
+  down a copy another still holds (a phone's, kept until the next touch,
+  or a browser's that never said its dialog closed), so paper never shows
+  two.
+- **`PrintNotes` is that hook behind a button**, unchanged to use: the
+  same paper, phone handling and folds. EntityView's Print Notes is
+  unchanged.
+- **Tests:** unit (`tests/print-notes.test.tsx`: the export, no copy until
+  printing, one shape for both), e2e (`print-notes.spec.ts` "from a
+  menu": a row's ⋯ prints that note alone, the menu on its way out left
+  off paper and focus back on its trigger; the note's own menu prints the
+  text as typed; the phone's early `afterprint`; one copy at a time), and
+  the new PrintNotes From A Menu story in the axe runs.
+
 ## 6.4.0 — Fewer editor buttons, and printing a page of the app's own
 
 npm package and `ui-foundation-backend` 6.4.0. Nothing to change in an

@@ -494,7 +494,7 @@
   background: var(--table-highlight);
 }
 
-/* Printed notes (PrintNotes, EntityView's Print Notes among them: src/components/app/print-notes.tsx).
+/* Printed notes (PrintNotes, usePrintNotes, EntityView's Print Notes: src/components/app/print-notes-copy.tsx).
    While its copy is in <body>, paper shows that copy alone: the app beside
    it (shell, header, rail, dialogs) is left off, and the copy is in the
    light theme's colours even when the screen is dark. Its buttons (edit

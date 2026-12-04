@@ -197,9 +197,11 @@ const COMPOSITE_STORIES = [
   { id: 'app-editinplacescope--two-notes', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--note-tabs', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-entityview--print-notes', mustShow: 'Climbing the stairs' },
-  // A note's page with its Print icon, and PrintNotes in words.
+  // A note's page with its Print icon, PrintNotes in words, and printing
+  // from a menu item (usePrintNotes).
   { id: 'app-printnotes--note', mustShow: 'Things for the weekend.' },
   { id: 'app-printnotes--sections', mustShow: 'Print Notes' },
+  { id: 'app-printnotes--from-a-menu', mustShow: 'Oat milk' },
   // A notice across the page and a source credit under both columns.
   { id: 'app-entityview--notice-and-footer', mustShow: 'Data from' },
   // Tabs over the main column, in both layouts: the line list, its
