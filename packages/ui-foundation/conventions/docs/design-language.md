@@ -3,53 +3,54 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 62–154
-- [Glow](#glow) · lines 156–175
-- [Semantic tones](#semantic-tones) · lines 177–205
-- [The three badge styles](#the-three-badge-styles) · lines 207–224
-- [Status marks](#status-marks) · lines 226–269
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 271–300
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 302–313
-- [Logos and brand marks](#logos-and-brand-marks) · lines 315–355
-- [Emoji](#emoji) · lines 357–397
-- [Categorical colour](#categorical-colour) · lines 399–464
-- [Heat scale](#heat-scale) · lines 466–518
-- [Depth ramps](#depth-ramps) · lines 520–587
-- [A stored colour](#a-stored-colour) · lines 589–636
-- [Shapes and sizes](#shapes-and-sizes) · lines 638–659
-- [Typography](#typography) · lines 661–831
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 695–727
-  - [Written text (notes)](#written-text-notes) · lines 729–831
-- [Density](#density) · lines 833–962
-  - [Rows on this device](#rows-on-this-device) · lines 906–934
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 936–962
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 964–1081
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1083–1155
-- [Notices](#notices) · lines 1157–1184
-- [A value over time](#a-value-over-time) · lines 1186–1316
-  - [Several values over time](#several-values-over-time) · lines 1235–1273
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1275–1316
-- [A list as a board](#a-list-as-a-board) · lines 1318–1428
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1371–1428
-- [A list as cards](#a-list-as-cards) · lines 1430–1477
-- [Images full screen](#images-full-screen) · lines 1479–1525
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1527–1563
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1565–1601
-- [A few equal things](#a-few-equal-things) · lines 1603–1718
-- [An overview page](#an-overview-page) · lines 1720–1785
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1787–1851
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1853–1940
-- [Picking at random](#picking-at-random) · lines 1942–1973
-- [Filling in what's missing](#filling-in-whats-missing) · lines 1975–2042
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2044–2063
-- [A quick add line](#a-quick-add-line) · lines 2065–2093
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2095–2119
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2121–2147
-- [A month calendar](#a-month-calendar) · lines 2149–2182
-- [A settings page](#a-settings-page) · lines 2184–2241
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2243–2302
-- [A bare shell](#a-bare-shell) · lines 2304–2338
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2340–2370
+- [Palettes](#palettes) · lines 63–155
+- [Glow](#glow) · lines 157–176
+- [Semantic tones](#semantic-tones) · lines 178–206
+- [The three badge styles](#the-three-badge-styles) · lines 208–225
+- [Status marks](#status-marks) · lines 227–270
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 272–301
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 303–314
+- [Logos and brand marks](#logos-and-brand-marks) · lines 316–356
+- [Emoji](#emoji) · lines 358–398
+- [Categorical colour](#categorical-colour) · lines 400–465
+- [Heat scale](#heat-scale) · lines 467–519
+- [Depth ramps](#depth-ramps) · lines 521–588
+- [A stored colour](#a-stored-colour) · lines 590–637
+- [Shapes and sizes](#shapes-and-sizes) · lines 639–660
+- [Typography](#typography) · lines 662–832
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 696–728
+  - [Written text (notes)](#written-text-notes) · lines 730–832
+- [Density](#density) · lines 834–963
+  - [Rows on this device](#rows-on-this-device) · lines 907–935
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 937–963
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 965–1082
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1084–1156
+- [Notices](#notices) · lines 1158–1185
+- [A value over time](#a-value-over-time) · lines 1187–1317
+  - [Several values over time](#several-values-over-time) · lines 1236–1274
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1276–1317
+- [A list as a board](#a-list-as-a-board) · lines 1319–1429
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1372–1429
+- [A list as cards](#a-list-as-cards) · lines 1431–1478
+- [Images full screen](#images-full-screen) · lines 1480–1526
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1528–1564
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1566–1602
+- [A few equal things](#a-few-equal-things) · lines 1604–1719
+- [An overview page](#an-overview-page) · lines 1721–1786
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1788–1852
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1854–1941
+- [Picking at random](#picking-at-random) · lines 1943–1974
+- [Filling in what's missing](#filling-in-whats-missing) · lines 1976–2043
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2045–2064
+- [A quick add line](#a-quick-add-line) · lines 2066–2094
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2096–2120
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2122–2148
+- [A month calendar](#a-month-calendar) · lines 2150–2183
+- [A settings page](#a-settings-page) · lines 2185–2242
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2244–2303
+- [A bare shell](#a-bare-shell) · lines 2305–2339
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2341–2407
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2373–2407
 
 <!-- /index -->
 
@@ -2367,4 +2368,40 @@ the same printed copy, the same handling of a phone's print.
 - **What prints is what's typed:** the press reports any typing an editor
   still holds before the copy is made, so the last words are on paper.
 - **The browser's own print** (Ctrl+P) still prints the page as it is;
-  only the button prints the copy alone.
+  only the button (or a menu item, below) prints the copy alone.
+
+### From a menu item: `usePrintNotes`
+
+Print as one item of a menu, a tab's right-click menu or a table row's
+⋯ (`rowActions`), rather than a button of its own: `usePrintNotes()`
+gives `print` and `copy`. The item's select handler calls
+`print(notes)` with what `PrintNotes` takes (`title`, `subtitle`,
+`sections`); the page renders `copy` once, anywhere (it portals into
+<body>), and it's null except while printing.
+
+```tsx
+const { print, copy } = usePrintNotes()
+const printNote = (note: Note) =>
+  print(() => ({
+    title: noteTitle(note),
+    sections: [{ content: <Markdown headingLevel={2} headingFrom="text">{latestText(note.id)}</Markdown> }],
+  }))
+
+<ContextMenuItem onClick={() => printNote(note)}>Print</ContextMenuItem>
+rowActions={(note) => [{ label: 'Print', icon: PrinterIcon, onSelect: () => printNote(note) }, …]}
+{copy}
+```
+
+- **The words:** "Print", with the `printer` icon where the menu's items
+  have icons.
+- **The text as typed:** given a function, `print` calls it after held
+  typing is reported, so reading the note's text there (the query cache,
+  the edit-in-place store) gets the last words. Given the notes
+  themselves, what was passed is printed.
+- **From a closing menu:** nothing waits for the menu to go. Its popup,
+  still in its portal, is left off paper with the rest of the page, and
+  focus goes back to the menu's trigger, never into the copy.
+- **One copy at a time:** printing from one place takes down a copy
+  another still holds (a phone's, kept until the next touch), so paper
+  never shows two. The same paper, phone handling and folds as the
+  button: `PrintNotes` is this hook behind a button.
