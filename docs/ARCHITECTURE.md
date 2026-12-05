@@ -414,6 +414,19 @@ other than what's on screen (the draft stays, with a message). Tested in
 node over the editor's real output (`tests/markdown-merge.test.ts`) and
 in a browser on the real editor (`e2e/rich-text-editor.spec.ts`).
 
+**On a long note** the save runs a pause after typing stops, and costs
+what the edit changed, not what the note holds. The editor serializes
+the document by its runs of blocks, cut only where the Markdown on
+either side can't depend on the other, and keeps each run's Markdown
+until one of its blocks changes (`rich-text-serialize.ts`; each editor
+checks the joined runs against a whole serialization once before using
+them). The merge parses only the stretch of text an edit changed, the
+blocks around it checked, and matches blocks with the shared ones at
+either end paired at once (`markdown-merge.ts`; both give exactly what
+the whole parse and the whole table give, `tests/markdown-merge.test.ts`
+"stretches" and "match"). On a 157,000-character note the pause is about
+10 ms, no long task (`e2e/rich-text-perf.spec.ts`).
+
 **What's left of the gap:** inside a block the person edited, the
 editor's style applies ([`DEFERRED.md`](DEFERRED.md)). Meaning is never
 lost.

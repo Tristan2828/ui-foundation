@@ -13,9 +13,10 @@ import { RichTextEditor, type RichTextEditorProps } from './rich-text-editor'
 import { holdKeysForNextEditor } from './rich-text-hold-keys'
 import { MARKDOWN_FIXTURES } from './rich-text-editor.fixtures'
 import { delayedUpload, failingUpload, SAVED_PHOTO } from './image-upload.fixtures'
-import { longNote } from './rich-text-long-note.fixtures'
+import { longNote, sectionsNote } from './rich-text-long-note.fixtures'
 
 const LONG_NOTE = longNote()
+const SECTIONS_NOTE = sectionsNote()
 
 // Every element the editor styles, on screen at once, so axe checks each
 // one's contrast and the token check each colour, in both themes.
@@ -186,6 +187,29 @@ export const LongNote: StoryObj<typeof RichTextEditor> = {
   render: () => (
     <div className="max-w-3xl">
       <Labelled label="long note" markdown={LONG_NOTE} />
+    </div>
+  ),
+}
+
+// A notes app's long note: about 157,000 characters of short sections
+// (3,600 blocks), set up as the Quick Jot app sets up a note (inline, the
+// floating toolbar, headings from the text under a fold key), for the
+// long-note autosave budget (e2e/rich-text-perf.spec.ts).
+export const LongNoteSections: StoryObj<typeof RichTextEditor> = {
+  render: () => (
+    <div className="max-w-3xl">
+      <Labelled
+        label="sections note"
+        markdown={SECTIONS_NOTE}
+        inline
+        toolbar="floating"
+        headingLevel={2}
+        headingFrom="text"
+        foldKey="story:long-note-sections"
+        tabStaysInText
+        imageButton={false}
+        fullScreenButton={false}
+      />
     </div>
   ),
 }

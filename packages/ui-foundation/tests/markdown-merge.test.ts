@@ -8,7 +8,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { describe, expect, it } from 'vitest'
 import { MARKDOWN_FIXTURES } from '../src/components/app/rich-text-editor.fixtures'
-import { MarkdownMergeError, markdownStyle, mergeMarkdown, mergeParts } from '../src/lib/markdown-merge'
+import { MarkdownMergeError, markdownStyle, mergeMarkdown, mergeParts, mergeStats } from '../src/lib/markdown-merge'
 
 const processor = unified().use(remarkParse).use(remarkGfm)
 
@@ -297,5 +297,131 @@ describe('markdownStyle', () => {
     expect(markdownStyle('* a\n\n***\n')).toEqual({ bullet: '*', rule: '*' })
     expect(markdownStyle('- a\n\n___\n')).toEqual({ bullet: '-', rule: '_' })
     expect(markdownStyle('Just text.\n')).toEqual({ bullet: '-', rule: '-' })
+  })
+})
+
+// A seeded random number, so a failure replays.
+function seeded(seed: number) {
+  let state = seed >>> 0
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0
+    return state / 2 ** 32
+  }
+}
+
+describe('match: the trimmed table pairs what the whole table pairs', () => {
+  const { match } = mergeParts
+  type Keyed = Parameters<typeof match>[0]
+  // The whole table, as match was before it trimmed the shared ends.
+  function wholeTable(from: Keyed, to: Keyed) {
+    const table = Array.from({ length: from.length + 1 }, () => new Array<number>(to.length + 1).fill(0))
+    for (let i = from.length - 1; i >= 0; i--) {
+      for (let j = to.length - 1; j >= 0; j--) {
+        table[i][j] = from[i].key === to[j].key ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1])
+      }
+    }
+    const pairs = new Map<number, number>()
+    let i = 0
+    let j = 0
+    while (i < from.length && j < to.length) {
+      if (from[i].key === to[j].key) {
+        pairs.set(j, i)
+        i++
+        j++
+      } else if (table[i + 1][j] >= table[i][j + 1]) i++
+      else j++
+    }
+    return pairs
+  }
+  const keyed = (keys: string[]) => keys.map((key) => ({ key })) as unknown as Keyed
+
+  it('on random lists with few keys, so ties are everywhere', () => {
+    const random = seeded(7)
+    for (let round = 0; round < 3000; round++) {
+      const alphabet = 1 + Math.floor(random() * 4)
+      const pick = () => String.fromCharCode(97 + Math.floor(random() * alphabet))
+      const from = Array.from({ length: Math.floor(random() * 14) }, pick)
+      // An edit: `to` is `from` with a few blocks changed, added or taken out.
+      const to = [...from]
+      for (let edit = Math.floor(random() * 4); edit > 0; edit--) {
+        const at = Math.floor(random() * (to.length + 1))
+        const kind = random()
+        if (kind < 0.4) to.splice(at, 0, pick())
+        else if (kind < 0.7) to.splice(at, 1)
+        else to[at] = pick()
+      }
+      const a = keyed(from)
+      const b = keyed(to.filter((key) => key !== undefined))
+      expect([...match(a, b)].sort((x, y) => x[0] - y[0]), `${from.join('')} → ${to.join('')}`).toEqual(
+        [...wholeTable(a, b)].sort((x, y) => x[0] - y[0]),
+      )
+    }
+  })
+
+  it('on unrelated lists', () => {
+    const random = seeded(11)
+    for (let round = 0; round < 500; round++) {
+      const pick = () => String.fromCharCode(97 + Math.floor(random() * 3))
+      const a = keyed(Array.from({ length: Math.floor(random() * 10) }, pick))
+      const b = keyed(Array.from({ length: Math.floor(random() * 10) }, pick))
+      expect([...match(a, b)].sort((x, y) => x[0] - y[0])).toEqual([...wholeTable(a, b)].sort((x, y) => x[0] - y[0]))
+    }
+  })
+})
+
+describe('stretches: an edit parsed alone gives the blocks the whole parse gives', () => {
+  const { parseBlocks, blocks } = mergeParts
+  // A long text of everything an edit can change the reading of: setext
+  // headings, fences, lists, quotes, HTML, tables with their widths, hard
+  // breaks, task lists, indented code.
+  function mixed(sections: number) {
+    const parts: string[] = []
+    for (let s = 0; s < sections; s++) {
+      parts.push(
+        `## Part ${s}`,
+        `A paragraph ${s} with **bold** and a [link](https://example.com/${s}).\nIts second line.`,
+        `Setext ${s}\n===`,
+        `- one ${s}\n- two\n  - nested\n\n  still the item`,
+        `1. first\n2. second`,
+        `> quoted ${s}\n> more`,
+        '```ts\nconst a = 1\n```',
+        `| A | B |\n| --- | --- |\n| ${s} | x |`,
+        '<!-- widths: 40,60 -->',
+        `<div>\nhtml ${s}\n</div>`,
+        `- [ ] task ${s}\n- [x] done`,
+        `Hard break  \nafter it ${s}`,
+        `    indented code ${s}`,
+        '***',
+      )
+    }
+    return parts.join('\n\n') + '\n'
+  }
+  const SNIPPETS = ['```', '\n\n', '\n', '===', '---', '- ', '> ', '| ', '<!-- ', ' -->', '<div>', '    ', 'words', '**', '1. ', '\\', '  \n', '#']
+
+  it('on random edits to a long mixed text', () => {
+    const random = seeded(3)
+    const base = mixed(90)
+    expect(base.length).toBeGreaterThan(20_000)
+    for (let round = 0; round < 120; round++) {
+      // Parsed lately: the text before the edit.
+      blocks(base)
+      const at = Math.floor(random() * base.length)
+      const kind = random()
+      const snippet = SNIPPETS[Math.floor(random() * SNIPPETS.length)]
+      const cut = Math.floor(random() * 6)
+      const edited =
+        kind < 0.5 ? base.slice(0, at) + snippet + base.slice(at) : kind < 0.8 ? base.slice(0, at) + base.slice(at + cut) : base.slice(0, at) + snippet + base.slice(at + cut)
+      expect(blocks(edited), `round ${round}: at ${at}, ${JSON.stringify(snippet)}`).toEqual(parseBlocks(edited))
+    }
+    // Each round parses the whole text too, to compare: a long test.
+  }, 120_000)
+
+  it('control: a text with a link definition is parsed whole', () => {
+    const base = mixed(90) + '\n[ref]: https://example.com/ref\n'
+    blocks(base)
+    const before = mergeStats.stretches
+    const edited = base.replace('A paragraph 3 ', 'A paragraph 3 typed ')
+    expect(blocks(edited)).toEqual(parseBlocks(edited))
+    expect(mergeStats.stretches).toBe(before)
   })
 })

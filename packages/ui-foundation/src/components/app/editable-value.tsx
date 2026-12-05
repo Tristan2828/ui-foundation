@@ -18,6 +18,10 @@
 //   longer than the screen the line under it is pinned to the screen's
 //   bottom edge, so a refusal or a failed save is never off screen, and
 //   the first one also toasts.
+// - `saveStatusPlace`: an autosaving field's routine "Saving…" and "Saved"
+//   go to the app's own place (<SaveStatus>, a note's top line) instead of
+//   under it, and aren't pinned. A refusal, a failed save and a conflict
+//   stay under it, pinned, since each needs the person to act.
 // - `long-text` without `autosave`: Esc on a changed draft asks
 //   ("Discard your changes?") rather than dropping it.
 // - Opening by a click puts the caret where the click was, not at the
@@ -62,6 +66,7 @@ import type { EditInPlaceStore } from './edit-in-place-store'
 import { SAVED_FOR_MS } from './edit-row'
 import { escapePassedThrough } from './escape-passthrough'
 import { KeepPencilRoomContext } from './keep-pencil-room'
+import type { SaveStatusPlace } from './save-status-place'
 
 // The save line's accessible name, on every live region it uses.
 const SAVE_STATUS = 'Save Status'
@@ -116,6 +121,15 @@ export type EditableValueProps = {
    * sets it for them: a wrapping row moved the values after it along).
    */
   keepPencilRoom?: boolean
+  /**
+   * An autosaving field's routine "Saving…" and "Saved" shown where the
+   * app puts `<SaveStatus place={place} />` (a note's top line) instead of
+   * under the field, and never pinned to the screen's bottom: the place
+   * from `useSaveStatusPlace()`. A refusal, a failed save and a conflict
+   * still show under the field (pinned in view while it runs past the
+   * screen), since each needs the person to act.
+   */
+  saveStatusPlace?: SaveStatusPlace
   className?: string
 }
 
@@ -244,6 +258,7 @@ export function EditableField({
   trigger,
   reopenAfterKeyboardSave = false,
   keepPencilRoom: keepPencilRoomProp,
+  saveStatusPlace,
 }: EditableFieldProps) {
   const store = useStore()
   const keepRoomHere = useContext(KeepPencilRoomContext)
@@ -330,6 +345,18 @@ export function EditableField({
     const timer = window.setTimeout(() => setSavedGone(true), SAVED_FOR_MS)
     return () => window.clearTimeout(timer)
   }, [beside, autosaved])
+
+  // The routine save status, published to the app's place when it has one
+  // (and then not drawn under the field).
+  const placed = autosave && saveStatusPlace !== undefined
+  const routine = !placed || state.status === 'closed' ? null : state.autosave === 'saving' ? 'saving' : state.autosave === 'saved' && !state.error ? 'saved' : null
+  useEffect(() => {
+    if (!placed) return
+    saveStatusPlace.set(key, routine)
+  }, [placed, saveStatusPlace, key, routine])
+  useEffect(() => {
+    if (saveStatusPlace) return () => saveStatusPlace.set(key, null)
+  }, [saveStatusPlace, key])
 
   const isOpen = state.status !== 'closed'
   const pinned = usePinnedStatus(container, autosave && (isOpen || always))
@@ -591,8 +618,12 @@ export function EditableField({
   // A refusal about one of the value's own fields shows on that field when
   // the control says it shows them; anything else shows under the control.
   const lineError = edit.errorsOnFields && fieldErrors ? null : open.error
-  // Something to say: a save in flight, saved, or why it can't save.
-  const hasStatus = autosaving || open.autosave === 'saved' || lineError !== null
+  // Something to say: a save in flight, saved, or why it can't save. With
+  // the app's own place for the first two, only what needs the person:
+  // a refusal or a conflict.
+  const hasStatus = placed
+    ? lineError !== null || ('conflict' in open && Boolean(open.conflict))
+    : autosaving || open.autosave === 'saved' || lineError !== null
   const pin = hasStatus ? pinned : null
   // The saved value changed elsewhere under unsaved typing: the person picks.
   const conflictActions = 'conflict' in open && open.conflict && (
@@ -658,6 +689,8 @@ export function EditableField({
             <>
               {lineError && <FieldError className="type-caption">{lineError}</FieldError>}
               {conflictActions}
+              {/* In the app's own place instead (<SaveStatus>). */}
+              {!placed && (
               <span role="status" aria-label={SAVE_STATUS} className="inline-flex items-center gap-1.5 type-caption text-muted-foreground">
                 {/* Beside a value on one line, the icon alone shows (the
                     words are a screen reader's), so it fits a rail's row. */}
@@ -677,6 +710,7 @@ export function EditableField({
                   )
                 )}
               </span>
+              )}
             </>
           ) : saving ? (
             <span role="status" aria-label={SAVE_STATUS} className="inline-flex items-center gap-1.5 type-caption text-muted-foreground">

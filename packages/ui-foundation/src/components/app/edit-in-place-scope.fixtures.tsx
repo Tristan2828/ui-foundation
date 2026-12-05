@@ -8,6 +8,8 @@ import { editInPlace } from './edit-in-place'
 import { EditInPlaceScope, type LostEdit } from './edit-in-place-scope'
 import { EditableValue } from './editable-value'
 import { RichTextEditor } from './rich-text-editor'
+import { SaveStatus } from './save-status'
+import { useSaveStatusPlace } from './save-status-place'
 
 // A page of the app's own that is nothing but its text: no EntityView, no
 // DataTable, just <EditableValue>s inside an <EditInPlaceScope>. Each save
@@ -18,7 +20,9 @@ import { RichTextEditor } from './rich-text-editor'
 // leave to: the scope's leave guard needs a data router. "Note tabs" is
 // the two notes with the tab in front as the URL (/notes/shopping,
 // /notes/packing): `staysOnPage` says a move between them isn't leaving,
-// and `onLostEdit`'s calls are listed under the notes.
+// and `onLostEdit`'s calls are listed under the notes. "Placed status" is
+// a note taller than the screen whose routine "Saving…" and "Saved" show on
+// its top line (`saveStatusPlace` and <SaveStatus>), not pinned under it.
 
 type NoteSeed = { id: string; title: string; body: string }
 
@@ -122,6 +126,42 @@ function OneNotePage() {
         onChangeElsewhere={note.changeElsewhere}
         onClose={() => setOpen(false)}
       />
+      <Toaster />
+    </div>
+  )
+}
+
+// A note taller than the screen, as a notes app shows one: its name and
+// "Updated" on the top line, with the save status beside them
+// (<SaveStatus>), and the field told to publish its "Saving…" and "Saved"
+// there. A refusal (type "refuse") and a conflict ("Change Long Note
+// Elsewhere" under unsaved typing) still show under the field, pinned to
+// the screen's bottom while the note runs past it.
+const LONG_NOTE: NoteSeed = {
+  id: 'long',
+  title: 'Long Note',
+  body: Array.from({ length: 60 }, (_, index) => `Line ${index + 1} of a note longer than the screen.`).join('\n\n'),
+}
+
+function PlacedStatusPage() {
+  const note = useSavedNote(LONG_NOTE)
+  const place = useSaveStatusPlace()
+  return (
+    <div className="flex max-w-3xl flex-col gap-6 p-6">
+      <nav>
+        <Link to="/notes" className="text-link underline">
+          All Notes
+        </Link>
+      </nav>
+      <NoteFacts note={LONG_NOTE} saved={note.saved} saves={note.saves} open onChangeElsewhere={note.changeElsewhere} onClose={() => {}} />
+      <header aria-label="Top line" className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 className="type-heading-2">{LONG_NOTE.title}</h1>
+        <span className="type-caption text-muted-foreground">Updated just now</span>
+        <SaveStatus place={place} />
+      </header>
+      <EditInPlaceScope>
+        <EditableValue label="Long Note" edit={note.edit} saveStatusPlace={place} />
+      </EditInPlaceScope>
       <Toaster />
     </div>
   )
@@ -278,6 +318,8 @@ export default meta
 export const Note: StoryObj = { render: () => <InRouter page={OneNotePage} /> }
 
 export const TwoNotes: StoryObj = { render: () => <InRouter page={TwoNotesPage} /> }
+
+export const PlacedStatus: StoryObj = { render: () => <InRouter page={PlacedStatusPage} /> }
 
 function NoteTabsRouter() {
   const [router] = useState(() =>

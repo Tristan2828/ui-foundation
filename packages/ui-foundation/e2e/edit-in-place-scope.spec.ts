@@ -251,3 +251,80 @@ test.describe('EditInPlaceScope, each tab its own URL (staysOnPage)', () => {
     )
   })
 })
+
+// The note's routine save status on its top line (PlacedStatus:
+// `saveStatusPlace` and <SaveStatus>), on a note taller than the screen.
+// "Saving…" and "Saved" show there and nowhere under the field; a refusal
+// and a conflict still show under it, pinned to the screen's bottom.
+test.describe('EditInPlaceScope, the save status on the note’s top line', () => {
+  const editor = (page: Page) => page.getByRole('textbox', { name: 'Long Note' })
+  const topLine = (page: Page) => page.getByRole('banner', { name: 'Top line' }).or(page.locator('header[aria-label="Top line"]'))
+  const underField = (page: Page) => page.locator('[data-slot="editable-value-status"]')
+
+  async function typeAtTop(page: Page, text: string) {
+    await editor(page).locator('p').first().click()
+    await expect(editor(page)).toBeFocused()
+    await page.waitForTimeout(100)
+    await page.keyboard.press('End')
+    await page.keyboard.type(text)
+  }
+
+  test('"Saving…" then "Saved" on the top line, gone after a moment; nothing under the field or pinned', async ({ page }) => {
+    await open(page, 'placed-status')
+    // Taller than the screen: the line under it would be pinned.
+    const box = (await editor(page).boundingBox())!
+    expect(box.y + box.height).toBeGreaterThan(900)
+    const status = page.getByRole('status', { name: 'Save Status' })
+    // One status by that name, and it's the top line's.
+    await expect(status).toHaveCount(1)
+    await expect(topLine(page).getByRole('status', { name: 'Save Status' })).toHaveCount(1)
+
+    await typeAtTop(page, ' typed')
+    await page.waitForFunction(
+      () => document.querySelector('header [role=status][aria-label="Save Status"]')?.textContent === 'Saving…',
+      undefined,
+      { polling: 'raf', timeout: 5000 },
+    )
+    await expect(status.locator('[data-slot="spinner"], svg').first()).toBeVisible()
+    await expect(status).toHaveText('Saved', { timeout: 5000 })
+    await expect(page.getByTestId('long-saved')).toContainText('Line 1 of a note longer than the screen. typed')
+    // Under the field: nothing said, nothing pinned.
+    await expect(underField(page)).toBeEmpty()
+    await expect(underField(page)).not.toHaveAttribute('data-pinned', '')
+    // "Saved" goes after SAVED_FOR_MS (2 s); the region stays for the next one.
+    await expect(status).toHaveText('', { timeout: 4000 })
+    await expect(status).toHaveCount(1)
+    // The next save shows it again.
+    await page.keyboard.type(' again')
+    await expect(status).toHaveText('Saved', { timeout: 5000 })
+  })
+
+  test('a refusal shows under the field, pinned in view, not on the top line', async ({ page }) => {
+    await open(page, 'placed-status')
+    await typeAtTop(page, ' refuse')
+    await expect(underField(page).getByText('The server refused it, as a server would.')).toBeVisible({ timeout: 5000 })
+    await expect(underField(page)).toHaveAttribute('data-pinned', '')
+    const line = (await underField(page).boundingBox())!
+    expect(line.y + line.height).toBeLessThanOrEqual(900)
+    await expect(page.getByText("Couldn't save Long Note")).toBeVisible()
+    await expect(page.getByRole('status', { name: 'Save Status' })).not.toHaveText('Saved')
+  })
+
+  test('a conflict shows Keep Mine and Show Saved under the field, pinned in view', async ({ page }) => {
+    await open(page, 'placed-status')
+    await typeAtTop(page, ' mine')
+    // Saved elsewhere while the typing waits for its pause.
+    await press(page, 'Change Long Note Elsewhere')
+    await expect(underField(page).getByRole('button', { name: 'Keep Mine' })).toBeVisible({ timeout: 5000 })
+    await expect(underField(page).getByRole('button', { name: 'Show Saved' })).toBeVisible()
+    await expect(underField(page)).toHaveAttribute('data-pinned', '')
+  })
+
+  test('control: without a place, the same note pins "Saved" under itself', async ({ page }) => {
+    await open(page, 'note')
+    // The Note story's field has no place: its routine status is under it.
+    const field = page.locator('[data-slot="editable-value-status"]')
+    await typeAtEnd(page, page.getByRole('textbox', { name: 'Shopping' }), ' And tea.')
+    await expect(field.getByRole('status', { name: 'Save Status' })).toHaveText('Saved', { timeout: 5000 })
+  })
+})

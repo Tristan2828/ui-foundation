@@ -62,3 +62,21 @@ export function longNote(sections = 13): string {
 export function wordCount(markdown: string): number {
   return markdown.split(/\s+/).filter((word) => /[a-z]/i.test(word)).length
 }
+
+/**
+ * A notes app's long note of short sections (a heading, a line, a two-item
+ * list), `target` characters or a little over: about 3,600 blocks at the
+ * default 157,000, the size the Quick Jot app measures its autosave on. For
+ * the long-note autosave budget (e2e/rich-text-perf.spec.ts) and the
+ * LongNoteSections story.
+ */
+export function sectionsNote(target = 157_000): string {
+  const sections: string[] = []
+  let length = 0
+  for (let i = 1; length < target; i++) {
+    const section = `## Section ${i}\n\nA line of words under section ${i}, long enough to read like a note someone typed.\n\n- one point\n- another point`
+    sections.push(section)
+    length += section.length + 2
+  }
+  return sections.join('\n\n') + '\n'
+}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { sectionsNote } from '../src/components/app/rich-text-long-note.fixtures'
 
 // Typing in a long note (F6 of the 2026-11-17 review): about 5,000 words
 // with 13 tables, typed into under 4× CPU throttling (Chrome's DevTools
@@ -104,5 +105,72 @@ test.describe('rich text: typing in a long note', () => {
       )
     })
     expect(reported).toEqual({ before: false, after: true })
+  })
+})
+
+// The pause after typing in a notes app's long note (LongNoteSections):
+// about 157,000 characters of short sections, 3,600 blocks, the size the
+// Quick Jot app measures its autosave on. Once typing stops, the editor
+// writes the note back to Markdown and merges it with what was saved.
+// Before, that was one long task of about 0.5 s, 0.2 s after the last key:
+// a key typed then waited for it. Now the document is serialized by its
+// runs of blocks (rich-text-serialize.ts) and the merge reads only the
+// changed stretch (markdown-merge.ts), about 10 ms in all on a laptop, so
+// nothing in the pause is a long task (over 50 ms) and the save is the
+// note as typed, byte for byte. The control shows the measure catches
+// work in the pause.
+test.describe('rich text: the pause after typing in a 157,000-character note', () => {
+  test.describe.configure({ mode: 'serial' })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Long tasks are Chromium’s')
+  const SECTIONS = 'http://localhost:6180/story.html?id=app-richtexteditor--long-note-sections'
+  const notes = (page: Page) => page.getByRole('textbox', { name: 'sections note', exact: true })
+  const saved = (page: Page) => page.getByTestId('saved-sections note')
+
+  // Types at the note's end, waits out the pause and the save, and returns
+  // the long tasks seen from the first key until well after the save.
+  async function pauseAfterTyping(page: Page) {
+    test.setTimeout(120_000)
+    await page.goto(SECTIONS)
+    await expect(notes(page)).toBeVisible({ timeout: 60_000 })
+    await notes(page).getByRole('heading', { name: 'Section 1', exact: true }).click()
+    await expect(notes(page)).toBeFocused()
+    await page.waitForTimeout(400)
+    await page.keyboard.press('ControlOrMeta+End')
+    // A first edit and its save aren't measured: each path compiles once.
+    await page.keyboard.type(' x', { delay: 80 })
+    await expect(saved(page)).toContainText('another point x')
+    await page.waitForTimeout(2000)
+    await watchLongTasks(page)
+    await page.keyboard.type(' abc', { delay: 80 })
+    await expect(saved(page)).toContainText('another point x abc')
+    await page.waitForTimeout(1000)
+    return longTasks(page)
+  }
+
+  test(`nothing in the pause is a long task over ${BUDGET_MS} ms, and the save is the note as typed`, async ({ page }) => {
+    const tasks = await pauseAfterTyping(page)
+    expect(tasks.filter((duration) => duration > BUDGET_MS), `long tasks: ${tasks.map(Math.round).join(', ')} ms`).toEqual([])
+    // The note as it opened, with the typing at its end: every other byte kept.
+    const opened = sectionsNote()
+    expect(await saved(page).textContent()).toBe(opened.replace(/another point\n$/, 'another point x abc\n'))
+  })
+
+  test('control: 120 ms of work in the pause fails the budget', async ({ page }) => {
+    await page.addInitScript(() => {
+      // 120 ms busy, 400 ms after each key (in the pause, past the merge).
+      window.addEventListener(
+        'keydown',
+        () =>
+          setTimeout(() => {
+            const until = performance.now() + 120
+            while (performance.now() < until) {
+              // busy
+            }
+          }, 400),
+        true,
+      )
+    })
+    const tasks = await pauseAfterTyping(page)
+    expect(tasks.filter((duration) => duration > BUDGET_MS).length).toBeGreaterThanOrEqual(1)
   })
 })

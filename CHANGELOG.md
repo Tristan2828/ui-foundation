@@ -7,6 +7,55 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.6.0 — A long note's autosave no longer pauses typing, and its save status where the app wants it
+
+npm package and `ui-foundation-backend` 6.6.0. Nothing to change in an
+app: bump the version. What's saved is unchanged, byte for byte. Built
+for Quick Jot.
+
+- **`saveStatusPlace` on `EditableValue`, with `useSaveStatusPlace()` and
+  `<SaveStatus>`** (types `SaveStatusPlace`, `SaveStatusProps`,
+  `SaveStatusState`): an autosaving field's routine "Saving…" and "Saved"
+  show where the app renders `<SaveStatus place={place} />` (a note's
+  top line) instead of in a pill pinned under a long note on every
+  pause. The same live region (`role="status"`, "Save Status"): the
+  spinner and "Saving…", then "✓ Saved", gone after `SAVED_FOR_MS`. A
+  refusal, a failed save (and its toast) and a conflict's Keep Mine and
+  Show Saved still show under the field, pinned in view, as before.
+  Without a place nothing changes. cell-patterns.md 18; the
+  EditInPlaceScope PlacedStatus story; `e2e/edit-in-place-scope.spec.ts`
+  "the save status on the note's top line" (the routine states only on
+  the top line, nothing under the field or pinned, the fade; a refusal
+  and a conflict still pinned under it; the Note story, with no place,
+  as a control); `tests/save-status.test.tsx`.
+
+- **The pause after typing costs what the edit changed, not what the
+  note holds.** On a note of about 157,000 characters (3,600 blocks, the
+  size the Quick Jot app measures) the save was one long task of about
+  0.5 s, 0.2 s after the last key, so a key typed then waited for it. It
+  is now about 10 ms, with no long task:
+  - The editor serializes the document by its runs of blocks and keeps
+    each run's Markdown until one of its blocks changes
+    (`rich-text-serialize.ts`). Runs are cut only between two paragraphs
+    or headings, where the Markdown on either side can't depend on the
+    other, and each editor checks the joined runs against a whole
+    serialization once, in idle time after it opens, before using them.
+  - `mergeMarkdown` parses only the stretch of text an edit changed, the
+    blocks on either side parsed again as a check; a text with a link
+    definition, or a stretch whose neighbours read differently, is parsed
+    whole. It matches blocks with the shared ones at either end paired
+    at once and a table only for the changed middle, the same pairs the
+    whole table gives.
+- **Tests:** the new `LongNoteSections` story and a long-note budget in
+  `e2e/rich-text-perf.spec.ts` (nothing in the pause over 50 ms, and the
+  save is the note as typed; its control adds 120 ms of work in the
+  pause and fails; main's code before this fails it with a 456 ms task),
+  `tests/markdown-merge.test.ts` "match" (the trimmed table against the
+  whole one on 3,500 random lists) and "stretches" (a stretch against a
+  whole parse on random edits that open fences, underline headings, add
+  list marks, quotes, table pipes, comments and blank lines), and
+  `tests/markdown-merge-budget.test.ts` on the 157,000-character note.
+
 ## 6.5.0 — Printing from a menu item
 
 npm package and `ui-foundation-backend` 6.5.0. Nothing to change in an

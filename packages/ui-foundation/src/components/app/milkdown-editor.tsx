@@ -174,6 +174,7 @@ import { useCoarsePointer } from './rich-text-touch'
 import { autolinkPlugin, linkWordBefore } from './rich-text-autolink'
 import { useHoldFocus } from './rich-text-full-screen'
 import { cleanPasted, NO_IMAGES_HERE, pasteHtml, pasteLinesIntoCell, pastePlainText, type PasteImages } from './rich-text-paste'
+import { createRunSerializer, type RunSerializer } from './rich-text-serialize'
 import { CalloutKindMenu, TableBar } from './rich-text-widgets'
 
 // The commonmark preset, minus the plugin that writes `<br />`. A $remark
@@ -559,6 +560,11 @@ export default function MilkdownEditor({
     let baseline: string | null = null
     let cancelled = false
     let shown = ''
+    // The document's Markdown by its runs of blocks, so a pause on a long
+    // note serializes only what changed (rich-text-serialize.ts); whole
+    // until checked against the baseline.
+    let runs: RunSerializer | null = null
+    let warming: (() => void) | null = null
 
     // The merge runs a pause after typing stops (MERGE_PAUSE_MS), not on
     // every key: its cost grows with the note. Anything about to read
@@ -581,7 +587,7 @@ export default function MilkdownEditor({
       release = null
       const editor = editorRef.current
       if (!editor || baseline === null) return
-      const current = editor.action(getMarkdown())
+      const current = runs ? runs.markdown(editor.action((ctx) => ctx.get(editorViewCtx)).state.doc) : editor.action(getMarkdown())
       try {
         const merged = mergeMarkdown(original, baseline, current)
         setRefused(null)
@@ -1013,6 +1019,8 @@ export default function MilkdownEditor({
       editorRef.current = editor
       baseline = editor.action(getMarkdown())
       const view = editor.action((ctx) => ctx.get(editorViewCtx))
+      runs = createRunSerializer(editor.action((ctx) => ctx.get(serializerCtx)))
+      warming = warmRuns(view, view.state.doc, baseline)
       setEditorView(view)
       shown = shownKey(view.state)
       setEditorState(view.state)
@@ -1029,6 +1037,34 @@ export default function MilkdownEditor({
         view.focus()
       }
     })
+
+    // The runs' Markdown, a little at a time when the page is idle, then
+    // checked against the baseline (if nothing was typed meanwhile; else
+    // at the next pause, at no cost). Returns its stop.
+    const warmRuns = (view: EditorView, loaded: ProseNode, whole: string) => {
+      let stopped = false
+      let handle: number | undefined
+      const idle = (step: (budget: number) => void) => {
+        if (typeof requestIdleCallback === 'function') {
+          handle = requestIdleCallback((deadline) => step(Math.max(4, deadline.timeRemaining() - 1)), { timeout: 2000 })
+        } else handle = window.setTimeout(() => step(8), 50)
+      }
+      const step = (budget: number) => {
+        if (stopped || cancelled || view.isDestroyed || !runs) return
+        if (!runs.warm(view.state.doc, budget)) {
+          idle(step)
+          return
+        }
+        if (view.state.doc === loaded) runs.check(loaded, whole)
+      }
+      idle(step)
+      return () => {
+        stopped = true
+        if (handle === undefined) return
+        if (typeof cancelIdleCallback === 'function') cancelIdleCallback(handle)
+        else clearTimeout(handle)
+      }
+    }
 
     // autoFocus: the caret placed (at the start, or after the last words
     // shown), focus, and the held keys typed in. Focus goes from the
@@ -1106,6 +1142,7 @@ export default function MilkdownEditor({
       // Unmounting reports what was typed since the last pause.
       emit()
       cancelled = true
+      warming?.()
       stopFolds()
       if (foldKey !== undefined) headingStore.withdraw(foldKey, headingsOwner)
       setEditorState(null)
