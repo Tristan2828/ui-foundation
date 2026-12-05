@@ -140,6 +140,18 @@ declare module '@tanstack/table-core' {
      */
     wrap?: boolean
     /**
+     * With `width="full"`: the column takes the table's spare width, and
+     * the others only what they need, so a long name (the title column's,
+     * most often) isn't cut beside empty space and short values (dates)
+     * don't spread across the page. Its text is one line, cut at the
+     * column's edge with the whole of it in a tooltip, as `clip`'s is,
+     * and the column is never narrower than 12rem (wider than the area,
+     * the table scrolls sideways). One column per table; `maxWidth`,
+     * `wrap` and `clip` are ignored on it. Nothing changes with
+     * `width="content"`.
+     */
+    fill?: boolean
+    /**
      * The column's name in DataTable's Columns menu (`columnsMenu`), for a
      * column whose `header` isn't a string.
      */
@@ -798,7 +810,8 @@ function ClippedText({
   slot = 'data-table-clip',
   children,
 }: {
-  maxWidth: string
+  /** null: cut at the cell's own edge (`meta.fill`), with no cap. */
+  maxWidth: string | null
   slot?: string
   children: ReactNode
 }) {
@@ -830,7 +843,7 @@ function ClippedText({
             className={slot === 'data-table-title' ? TITLE_CLIP_CLASS : CLIP_CLASS}
             // Never more than 60% of the table's area, so on a phone the
             // cut column leaves the name and the rest room.
-            style={{ maxWidth: `min(${maxWidth}, 60cqw)` }}
+            style={maxWidth === null ? undefined : { maxWidth: `min(${maxWidth}, 60cqw)` }}
             tabIndex={fullText === null || hasControl ? undefined : 0}
           />
         }
@@ -932,6 +945,12 @@ const CLIP_CLASS =
 // The title's: padding, taken back by the margin, keeps its link's focus
 // ring clear of the cut.
 const TITLE_CLIP_CLASS = cn(CLIP_CLASS, '-m-1 p-1')
+
+// `meta.fill` in a full-width table, on its header and cells: `w-full`
+// takes the spare width from the auto layout, and `max-w-0` keeps the
+// cut text from asking for more (a nowrap line's min-content is all of
+// it); the min-width, which wins over the max, keeps it readable.
+const FILL_COLUMN_CLASS = 'w-full max-w-0 min-w-48'
 
 // A pinned first column's content, capped below md at 45% of the table's
 // scroll area (`cqw`: the container is an inline-size query container)
@@ -1558,7 +1577,12 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
           index === 0 &&
           cell.column.id !== ROW_ACTIONS_COLUMN_ID &&
           (meta?.wrap || (!meta?.clip && meta?.maxWidth === undefined))
-        const shown = isTitle && meta?.wrap ? (
+        const fills = width === 'full' && Boolean(meta?.fill)
+        const shown = fills ? (
+          <ClippedText maxWidth={null} slot={index === 0 ? 'data-table-title' : undefined}>
+            {value}
+          </ClippedText>
+        ) : isTitle && meta?.wrap ? (
           <div
             data-slot="data-table-title"
             className="whitespace-normal break-words"
@@ -1590,6 +1614,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
               (isPinnedFirst || isPinnedLast) && striped && PINNED_STRIPED_CELL_CLASS,
               alignClass(meta?.align),
               cell.column.id === ROW_ACTIONS_COLUMN_ID && ROW_ACTIONS_CELL_CLASS,
+              fills && FILL_COLUMN_CLASS,
             )}
           >
             {isPinnedFirst ? <div className={PINNED_FIRST_CONTENT_CLASS}>{shown}</div> : shown}
@@ -1905,6 +1930,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                             stickyGroups && showHeader && STICKY_HEAD_CELL_CLASS,
                             showHeader && HEAD_CELL_CLASS,
                             alignClass(header.column.columnDef.meta?.align),
+                            width === 'full' && header.column.columnDef.meta?.fill && FILL_COLUMN_CLASS,
                           )}
                           aria-sort={
                             !canSort

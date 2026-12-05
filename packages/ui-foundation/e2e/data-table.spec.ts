@@ -647,6 +647,41 @@ test.describe('DataTable title column (4.103)', () => {
     await expect(tooltip).toHaveCount(0)
   })
 
+  test('meta.fill in a full-width table: the title takes the spare width, the rest only what they need', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await page.goto(story('title-column-fill'))
+    const cut = title(page, LONG)
+    await expect(cut).toBeVisible()
+    const table = (await page.locator('table').first().boundingBox())!
+    const topic = (await page.getByRole('columnheader', { name: 'Topic' }).boundingBox())!
+    // Past 24rem: cut only at the column's edge, the column most of the table.
+    expect(topic.width).toBeGreaterThan(24 * 16 + 100)
+    expect(topic.width).toBeGreaterThan(table.width * 0.6)
+    // The short columns as wide as their content (and padding), no wider.
+    for (const name of ['Started', 'Replies', 'Status']) {
+      const head = (await page.getByRole('columnheader', { name }).boundingBox())!
+      expect(head.width).toBeLessThan(120)
+    }
+    // Still one line, cut with the whole title on hover; a short one isn't.
+    expect((await cut.boundingBox())!.height).toBeLessThan(32)
+    expect(await cut.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+    await cut.hover()
+    await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText(LONG)
+    await page.mouse.move(0, 0)
+    // Wider still, the column grows with the window and the long title is whole.
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await expect.poll(() => cut.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false)
+  })
+
+  test('meta.fill on a phone: the column keeps 12rem, and the table scrolls inside its area', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto(story('title-column-fill'))
+    await expect(title(page, LONG)).toBeVisible()
+    const topic = (await page.getByRole('columnheader', { name: 'Topic' }).boundingBox())!
+    expect(topic.width).toBeGreaterThanOrEqual(12 * 16 - 1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  })
+
   test('meta.wrap wraps the title at 24rem instead, with no tooltip', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(story('title-column-wrap'))

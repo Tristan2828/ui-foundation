@@ -7,6 +7,25 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.7.0 — A full-width table's title can take the spare width
+
+npm package and `ui-foundation-backend` 6.7.0. Nothing to change in an
+app: bump the version. An app opts in per table.
+
+- **`meta.fill` on a column**, with `width="full"`: the column takes the
+  table's spare width and the others only what they need. Its text is one
+  line cut at the column's edge, the whole of it in a tooltip (as
+  `clip`'s), and the column is never under 12rem. For a list whose name
+  is its one long value (the Quick Jot app's notes): before, a full-width
+  table spread two short date columns across the page while the name was
+  still cut at 24rem. Nothing changes with `width="content"` or without
+  the meta. `docs/foundation/cell-patterns.md` pattern 16.
+- **Tests:** `e2e/data-table.spec.ts` "meta.fill in a full-width table"
+  (the title column over 60% of the table, the short ones under 120 px,
+  cut with its tooltip at 1024 px and whole at 1920) and "meta.fill on a
+  phone" (12rem, nothing past the page); the `TitleColumnFill` story in
+  `fixtures-visual` (axe and tokens in both themes).
+
 ## 6.6.1 — A long note written in this sitting saves as quickly as one opened
 
 npm package and `ui-foundation-backend` 6.6.1. Nothing to change in an
