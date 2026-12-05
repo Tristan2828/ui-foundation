@@ -29,6 +29,30 @@ async function watchLongTasks(page: Page) {
 
 const longTasks = (page: Page) => page.evaluate(() => (window as unknown as { longTasks: number[] }).longTasks)
 
+// The long notes' pauses: long tasks with when they started, so a pause's
+// are told from the keys' own (the keys have their own budget above).
+async function watchTimedLongTasks(page: Page) {
+  await page.evaluate(() => {
+    const seen: { start: number; duration: number }[] = []
+    ;(window as unknown as { timedTasks: typeof seen }).timedTasks = seen
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) seen.push({ start: entry.startTime, duration: entry.duration })
+    }).observe({ type: 'longtask' })
+  })
+}
+
+// Types `text`, then waits out the pause and the save: the long tasks that
+// started after the last key.
+async function typeThenPause(page: Page, text: string): Promise<number[]> {
+  await page.keyboard.type(text, { delay: 80 })
+  const lastKey = await page.evaluate(() => performance.now())
+  await page.waitForTimeout(1000)
+  return page.evaluate(
+    (after) => (window as unknown as { timedTasks: { start: number; duration: number }[] }).timedTasks.filter((task) => task.start >= after).map((task) => task.duration),
+    lastKey,
+  )
+}
+
 // Types into the middle of the note, one key every 60 ms (a fast typist),
 // throttled; the long tasks seen while typing, before the pause after it.
 async function typeThrottled(page: Page) {
@@ -127,7 +151,8 @@ test.describe('rich text: the pause after typing in a 157,000-character note', (
   const saved = (page: Page) => page.getByTestId('saved-sections note')
 
   // Types at the note's end, waits out the pause and the save, and returns
-  // the long tasks seen from the first key until well after the save.
+  // the long tasks seen in the pause, from the last key until well after
+  // the save.
   async function pauseAfterTyping(page: Page) {
     test.setTimeout(120_000)
     await page.goto(SECTIONS)
@@ -140,11 +165,10 @@ test.describe('rich text: the pause after typing in a 157,000-character note', (
     await page.keyboard.type(' x', { delay: 80 })
     await expect(saved(page)).toContainText('another point x')
     await page.waitForTimeout(2000)
-    await watchLongTasks(page)
-    await page.keyboard.type(' abc', { delay: 80 })
+    await watchTimedLongTasks(page)
+    const tasks = await typeThenPause(page, ' abc')
     await expect(saved(page)).toContainText('another point x abc')
-    await page.waitForTimeout(1000)
-    return longTasks(page)
+    return tasks
   }
 
   test(`nothing in the pause is a long task over ${BUDGET_MS} ms, and the save is the note as typed`, async ({ page }) => {
@@ -172,5 +196,49 @@ test.describe('rich text: the pause after typing in a 157,000-character note', (
     })
     const tasks = await pauseAfterTyping(page)
     expect(tasks.filter((duration) => duration > BUDGET_MS).length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+// Typed at length in one editor (LongNotePasted): the same 157,000
+// characters pasted into an empty note, then typed in, all in the editor
+// that opened empty. Everything is new since it opened, so every block is
+// one the editor wrote. Before, each pause here was one long task of about
+// 0.25 s that didn't shrink as the sitting went on: the merge placed each
+// written block with a search over all the others, and the run serializer
+// was never checked (an empty note has one run), so the note was
+// serialized whole each time. Now, from the second pause after the paste,
+// nothing in a pause is a long task, and the save is the note as typed.
+test.describe('rich text: typed at length in one editor, a 157,000-character note', () => {
+  test.describe.configure({ mode: 'serial' })
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Long tasks are Chromium’s')
+  const PASTED = 'http://localhost:6180/story.html?id=app-richtexteditor--long-note-pasted'
+  const notes = (page: Page) => page.getByRole('textbox', { name: 'pasted note', exact: true })
+  const saved = (page: Page) => page.getByTestId('saved-pasted note')
+
+  test(`after the paste, nothing in a pause is a long task over ${BUDGET_MS} ms, and the save is the note as typed`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.goto(PASTED)
+    await expect(notes(page)).toBeVisible({ timeout: 60_000 })
+    await notes(page).click()
+    await expect(notes(page)).toBeFocused()
+    const markdown = sectionsNote()
+    await page.evaluate((text) => {
+      const data = new DataTransfer()
+      data.setData('text/plain', text)
+      document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    }, markdown)
+    await expect(saved(page)).toContainText('another point', { timeout: 60_000 })
+    await page.waitForTimeout(1500)
+    // The pause after the paste's save (each path compiles once, and the
+    // runs are checked).
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.type(' x', { delay: 80 })
+    await expect(saved(page)).toContainText('another point x')
+    await page.waitForTimeout(2000)
+    await watchTimedLongTasks(page)
+    const tasks: number[] = []
+    for (const word of [' abc', ' def', ' ghi']) tasks.push(...(await typeThenPause(page, word)))
+    expect(tasks.filter((duration) => duration > BUDGET_MS), `long tasks: ${tasks.map(Math.round).join(', ')} ms`).toEqual([])
+    expect(await saved(page).textContent()).toBe(markdown.replace(/another point\n$/, 'another point x abc def ghi\n'))
   })
 })

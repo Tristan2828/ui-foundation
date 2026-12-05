@@ -425,7 +425,12 @@ blocks around it checked, and matches blocks with the shared ones at
 either end paired at once (`markdown-merge.ts`; both give exactly what
 the whole parse and the whole table give, `tests/markdown-merge.test.ts`
 "stretches" and "match"). On a 157,000-character note the pause is about
-10 ms, no long task (`e2e/rich-text-perf.spec.ts`).
+10 ms, no long task (`e2e/rich-text-perf.spec.ts`), whether the note was
+opened from its saved text or written in this sitting (pasted into a new
+note): the merge places the blocks the editor wrote in one pass each way,
+and a pause checks the runs once all but a few are known. The merge
+always works from the text the editor opened with; a long sitting costs
+no more than a fresh open without its result changing.
 
 **What's left of the gap:** inside a block the person edited, the
 editor's style applies ([`DEFERRED.md`](DEFERRED.md)). Meaning is never

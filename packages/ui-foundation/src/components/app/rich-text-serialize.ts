@@ -19,10 +19,18 @@
 //
 // That isn't taken on trust: each editor checks it once against the whole
 // document's Markdown (`check`), and serializes whole until it has, and
-// for good if they ever differ.
+// for good if they ever differ. The check needs the runs' Markdown, which
+// the editor works out a little at a time when the page is idle (`warm`);
+// a pause that finds all but a few runs known checks there and then, the
+// few serialized on the spot. So a note that changed a lot since it
+// opened (a new note pasted into) is checked by the pause after the warm.
 import { Fragment, type Node as ProseNode } from '@milkdown/kit/prose/model'
 
 const CUTTABLE = new Set(['paragraph', 'heading'])
+
+// Runs a pause may serialize on the spot to check: typing between the warm
+// and the pause changes a few.
+const FEW = 16
 
 // A block a cut may go after or before.
 function cuttable(node: ProseNode): boolean {
@@ -101,8 +109,9 @@ export function createRunSerializer(serialize: (doc: ProseNode) => string): RunS
         if (out !== null) return out
       }
       const whole = serialize(doc)
-      // Checked here once every run is known (warm), at no cost but the joining.
-      if (state === 'unchecked' && runs.length >= 2 && runs.every((run) => cached(run) !== undefined)) check(doc, whole)
+      // Checked here once all but a few runs are known (warm): the few
+      // serialized now, then the joining.
+      if (state === 'unchecked' && runs.length >= 2 && runs.filter((run) => cached(run) === undefined).length <= FEW) check(doc, whole)
       return whole
     },
     warm(doc, budget) {

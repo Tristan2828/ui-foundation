@@ -214,6 +214,28 @@ export const LongNoteSections: StoryObj<typeof RichTextEditor> = {
   ),
 }
 
+// The same, written in this sitting: an empty note the long text is pasted
+// into, then typed in (e2e/rich-text-perf.spec.ts "typed at length in one
+// editor"). Everything in it is new since the editor opened.
+export const LongNotePasted: StoryObj<typeof RichTextEditor> = {
+  render: () => (
+    <div className="max-w-3xl">
+      <Labelled
+        label="pasted note"
+        markdown=""
+        inline
+        toolbar="floating"
+        headingLevel={2}
+        headingFrom="text"
+        foldKey="story:long-note-pasted"
+        tabStaysInText
+        imageButton={false}
+        fullScreenButton={false}
+      />
+    </div>
+  ),
+}
+
 // One editor per fixture, each showing the Markdown it would save
 // (e2e/fixtures-visual.spec.ts "rich-text round trip").
 export const RoundTrip: StoryObj<typeof RichTextEditor> = {
