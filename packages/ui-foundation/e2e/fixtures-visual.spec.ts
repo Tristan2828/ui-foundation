@@ -196,6 +196,7 @@ const COMPOSITE_STORIES = [
   { id: 'app-editinplacescope--note', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--two-notes', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--note-tabs', mustShow: 'Milk, eggs and bread.' },
+  { id: 'app-editinplacescope--placed-status', mustShow: 'Updated just now' },
   { id: 'app-entityview--print-notes', mustShow: 'Climbing the stairs' },
   // A note's page with its Print icon, PrintNotes in words, and printing
   // from a menu item (usePrintNotes).

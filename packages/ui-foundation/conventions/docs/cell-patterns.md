@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–758
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 760–832
-- [18. Editable value](#18-editable-value) · lines 834–1718
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1253–1325
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1327–1363
-  - [A link and its label](#a-link-and-its-label) · lines 1365–1389
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1391–1524
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1526–1635
-  - [In a table's rows](#in-a-tables-rows) · lines 1637–1711
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1713–1718
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1720–1786
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1788–1842
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1844–1926
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1928–1953
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1955–1988
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 1990–2041
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2043–2117
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2063–2117
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2119–2333
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2282–2333
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2335–2369
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2371–2418
+- [18. Editable value](#18-editable-value) · lines 834–1741
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1276–1348
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1350–1386
+  - [A link and its label](#a-link-and-its-label) · lines 1388–1412
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1414–1547
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1549–1658
+  - [In a table's rows](#in-a-tables-rows) · lines 1660–1734
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1736–1741
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1743–1809
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1811–1865
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1867–1949
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1951–1976
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1978–2011
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2013–2064
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2066–2140
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2086–2140
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2142–2356
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2305–2356
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2358–2392
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2394–2441
 
 <!-- /index -->
 
@@ -1035,6 +1035,29 @@ nobody has to click away to save notes. Opt in per field:
   than the screen the line is pinned to the screen's bottom edge** while
   the note runs past it, so the save's state and a refusal are never off
   screen.
+- **The routine "Saving…" and "Saved" in a place of the app's own** (a
+  notes app's top line, beside "Updated …"), so a pill isn't pinned under
+  a long note on every pause: `useSaveStatusPlace()` makes the place, the
+  field publishes to it, and `<SaveStatus>` shows it.
+
+  ```tsx
+  const place = useSaveStatusPlace()
+  <header>
+    <h1>{name}</h1> <span>Updated {when}</span> <SaveStatus place={place} />
+  </header>
+  <EditableValue label="Note" edit={edit} saveStatusPlace={place} />
+  ```
+
+  `<SaveStatus>` is the same live region (`role="status"`, "Save Status"):
+  "Saving…" with the spinner, then "✓ Saved", which goes after
+  `SAVED_FOR_MS` and shows again on the next save. With a place, nothing
+  is drawn or pinned under the field for those two. **A refusal, a failed
+  save (and its toast) and a conflict's Keep Mine and Show Saved still
+  show under the field**, pinned to the screen's bottom while it runs
+  past it: each needs the person to act, so it stays where they're
+  typing. Only an autosaving field (`autosave`, always editable) uses a
+  place. One field per place is the usual; several in one show "Saving…"
+  while any is.
 - **Refused:** exactly what was typed stays, with the reason under it, as
   above, and the first refusal of a run toasts. Typing again retries
   after the pause; a refused draft is never re-sent on its own.

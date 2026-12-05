@@ -7,10 +7,27 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
-## 6.6.0 — A long note's autosave no longer pauses typing
+## 6.6.0 — A long note's autosave no longer pauses typing, and its save status where the app wants it
 
 npm package and `ui-foundation-backend` 6.6.0. Nothing to change in an
-app: bump the version. What's saved is unchanged, byte for byte.
+app: bump the version. What's saved is unchanged, byte for byte. Built
+for Quick Jot.
+
+- **`saveStatusPlace` on `EditableValue`, with `useSaveStatusPlace()` and
+  `<SaveStatus>`** (types `SaveStatusPlace`, `SaveStatusProps`,
+  `SaveStatusState`): an autosaving field's routine "Saving…" and "Saved"
+  show where the app renders `<SaveStatus place={place} />` (a note's
+  top line) instead of in a pill pinned under a long note on every
+  pause. The same live region (`role="status"`, "Save Status"): the
+  spinner and "Saving…", then "✓ Saved", gone after `SAVED_FOR_MS`. A
+  refusal, a failed save (and its toast) and a conflict's Keep Mine and
+  Show Saved still show under the field, pinned in view, as before.
+  Without a place nothing changes. cell-patterns.md 18; the
+  EditInPlaceScope PlacedStatus story; `e2e/edit-in-place-scope.spec.ts`
+  "the save status on the note's top line" (the routine states only on
+  the top line, nothing under the field or pinned, the fade; a refusal
+  and a conflict still pinned under it; the Note story, with no place,
+  as a control); `tests/save-status.test.tsx`.
 
 - **The pause after typing costs what the edit changed, not what the
   note holds.** On a note of about 157,000 characters (3,600 blocks, the
