@@ -194,8 +194,10 @@ function content(node: MdNode, definitions: Map<string, MdNode>): string {
 }
 
 // For tests/markdown-merge.test.ts: every field `meaning` compares must be
-// one `content` counts. Not part of the package's exports.
-export const mergeParts = { parse, meaning, content }
+// one `content` counts; the trimmed match pairs what the whole table pairs;
+// a stretch parsed alone gives the blocks the whole parse gives. Not part
+// of the package's exports.
+export const mergeParts = { parse, meaning, content, match, parseBlocks, blocks }
 
 // References and addresses a block uses (see `Block`).
 function uses(node: MdNode, references: Set<string> = new Set(), urls: Set<string> = new Set()) {
@@ -220,18 +222,81 @@ function blocks(markdown: string): Block[] {
     parsed.set(markdown, known)
     return known
   }
-  const out = parseBlocks(markdown)
+  const out = reparsed(markdown) ?? parseBlocks(markdown)
   parsed.set(markdown, out)
   if (parsed.size > PARSED) parsed.delete(parsed.keys().next().value as string)
   return out
 }
 
-/** How many texts mergeMarkdown has parsed, for tests/markdown-merge-budget.test.ts. */
-export const mergeStats = { parses: 0 }
+/**
+ * How many texts mergeMarkdown has parsed whole (`parses`) and how many
+ * it parsed only the changed stretch of (`stretches`), for
+ * tests/markdown-merge-budget.test.ts.
+ */
+export const mergeStats = { parses: 0, stretches: 0 }
 
-function parseBlocks(markdown: string): Block[] {
+// Below this, a text is parsed whole: it's quick, and the simplest.
+const STRETCH_FROM = 20_000
+
+// A text that differs from one parsed lately in one stretch (an edit): the
+// blocks before and after that stretch are the earlier text's, moved by
+// the length the edit added, and only the stretch is parsed. Null when
+// that can't be trusted, and the text is parsed whole:
+// - The stretch runs from the last block wholly before the edit to the
+//   first wholly after it, and those two must parse back as they were (a
+//   fence opened by the edit that swallows what follows, or a line that
+//   turns the paragraph above into a heading, changes them).
+// - A text with a link definition: it changes what every reference in the
+//   text means, wherever the edit is.
+// The blocks are the ones the whole parse gives (tests/markdown-merge.test.ts
+// "stretches").
+function reparsed(markdown: string): Block[] | null {
+  if (markdown.length < STRETCH_FROM) return null
+  // The text parsed lately that shares the most with this one, at its
+  // start and end.
+  let base: { text: string; list: Block[]; prefix: number; suffix: number } | null = null
+  for (const [text, list] of parsed) {
+    if (list.some((block) => block.type === 'definition')) continue
+    const limit = Math.min(text.length, markdown.length)
+    let prefix = 0
+    while (prefix < limit && text.charCodeAt(prefix) === markdown.charCodeAt(prefix)) prefix++
+    let suffix = 0
+    while (suffix < limit - prefix && text.charCodeAt(text.length - 1 - suffix) === markdown.charCodeAt(markdown.length - 1 - suffix)) suffix++
+    if (!base || prefix + suffix > base.prefix + base.suffix) base = { text, list, prefix, suffix }
+  }
+  if (!base) return null
+  const { text, list, prefix, suffix } = base
+  const moved = markdown.length - text.length
+  const editEnd = text.length - suffix
+  // The last block that ends before the edit (with a character between),
+  // and the first that starts after it.
+  let left = -1
+  while (left + 1 < list.length && list[left + 1].end < prefix) left++
+  let right = left + 1
+  while (right < list.length && list[right].start <= editEnd) right++
+  if (right >= list.length) right = -1
+  const from = left >= 0 ? list[left].start : 0
+  const to = right >= 0 ? list[right].end + moved : markdown.length
+  if (to < from) return null
+  const stretch = parseBlocks(markdown, from, to)
+  // Counted as a stretch, not a whole parse, once it's used.
+  mergeStats.parses -= 1
+  const same = (block: Block | undefined, was: Block, by: number) =>
+    block !== undefined && block.type === was.type && block.start === was.start + by && block.end === was.end + by && block.key === was.key
+  if (left >= 0 && !same(stretch[0], list[left], 0)) return null
+  if (right >= 0 && !same(stretch.at(-1), list[right], moved)) return null
+  if (stretch.some((block) => block.type === 'definition')) return null
+  mergeStats.stretches += 1
+  const after = right >= 0 ? list.slice(right + 1).map((block) => ({ ...block, start: block.start + moved, end: block.end + moved })) : []
+  return [...list.slice(0, Math.max(left, 0)), ...stretch, ...after]
+}
+
+// The blocks of `markdown`, or of its stretch from `from` to `to` (parsed
+// alone, its offsets counted in the whole text).
+function parseBlocks(markdown: string, from = 0, to = markdown.length): Block[] {
   mergeStats.parses += 1
-  const tree = parse(markdown)
+  const text = from === 0 && to === markdown.length ? markdown : markdown.slice(from, to)
+  const tree = parse(text)
   const children = tree.children ?? []
   const definitions = new Map<string, MdNode>()
   for (const child of children) if (child.type === 'definition') definitions.set(String(child.identifier), child)
@@ -241,8 +306,8 @@ function parseBlocks(markdown: string): Block[] {
     // A table's widths are part of it: the comment is taken with the table.
     const widths = child.type === 'table' ? widthsAfterTable(child, children[index + 1]) : null
     const last = widths ? children[++index] : child
-    const start = child.position?.start.offset ?? 0
-    const end = last.position?.end.offset ?? 0
+    const start = from + (child.position?.start.offset ?? 0)
+    const end = from + (last.position?.end.offset ?? 0)
     const key = meaning(child, definitions)
     out.push({
       type: child.type,
@@ -260,22 +325,53 @@ function parseBlocks(markdown: string): Block[] {
 
 // Longest common subsequence by meaning: which `to` block is which `from`
 // block, as a map from `to` index to `from` index.
+//
+// The walk below picks the pairs: equal keys pair, else it steps past the
+// `from` block when that loses no length (`lcs(i + 1, j) >= lcs(i, j + 1)`).
+// A long note's edit leaves nearly every block where it was, so the table
+// of lengths isn't built whole (3,600 blocks a side would be 13 million
+// cells): the leading blocks both share pair at once, as the walk pairs
+// them anyway, and for the shared trailing blocks S every length the walk
+// asks for follows from S's size, since a shared tail adds exactly |S| to
+// the longest common subsequence. Only the changed middle gets a table.
+// The pairs are the ones the whole table gives, ties included
+// (tests/markdown-merge.test.ts "match").
 function match(from: Block[], to: Block[]): Map<number, number> {
-  const table = Array.from({ length: from.length + 1 }, () => new Array<number>(to.length + 1).fill(0))
-  for (let i = from.length - 1; i >= 0; i--) {
-    for (let j = to.length - 1; j >= 0; j--) {
-      table[i][j] = from[i].key === to[j].key ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1])
+  const pairs = new Map<number, number>()
+  // Shared leading blocks.
+  let start = 0
+  while (start < from.length && start < to.length && from[start].key === to[start].key) {
+    pairs.set(start, start)
+    start++
+  }
+  // Shared trailing blocks (S), not overlapping the leading ones.
+  let tail = 0
+  while (tail < from.length - start && tail < to.length - start && from[from.length - 1 - tail].key === to[to.length - 1 - tail].key) tail++
+  // The changed middles, and the table of their lengths.
+  const a = from.length - start - tail
+  const b = to.length - start - tail
+  const width = b + 1
+  const middle = new Int32Array((a + 1) * width)
+  for (let i = a - 1; i >= 0; i--) {
+    for (let j = b - 1; j >= 0; j--) {
+      middle[i * width + j] =
+        from[start + i].key === to[start + j].key ? middle[(i + 1) * width + j + 1] + 1 : Math.max(middle[(i + 1) * width + j], middle[i * width + j + 1])
     }
   }
-  const pairs = new Map<number, number>()
+  // lcs(from[start + i..], to[start + j..]): in the middles, the table plus
+  // S; past one middle, the rest of S, all of it common.
+  const lcs = (i: number, j: number) => {
+    if (i < a && j < b) return middle[i * width + j] + tail
+    return tail - Math.max(i - a, j - b, 0)
+  }
   let i = 0
   let j = 0
-  while (i < from.length && j < to.length) {
-    if (from[i].key === to[j].key) {
-      pairs.set(j, i)
+  while (i < a + tail && j < b + tail) {
+    if (from[start + i].key === to[start + j].key) {
+      pairs.set(start + j, start + i)
       i++
       j++
-    } else if (table[i + 1][j] >= table[i][j + 1]) i++
+    } else if (lcs(i + 1, j) >= lcs(i, j + 1)) i++
     else j++
   }
   return pairs
