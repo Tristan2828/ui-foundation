@@ -110,3 +110,27 @@ describe('mergeMarkdown on a 157,000-character note', () => {
     expect(median(times)).toBeLessThan(200)
   })
 })
+
+// The same note written in this sitting (pasted into an empty note): every
+// block is one the editor wrote, with no original source.
+describe('mergeMarkdown on a 157,000-character note written since the editor opened', () => {
+  const SECTIONS = sectionsNote()
+
+  it('reads only the changed stretch, and keeps the text as written', () => {
+    mergeMarkdown('', '', SECTIONS)
+    const times: number[] = []
+    let current = SECTIONS
+    for (let i = 0; i < 7; i++) {
+      current = current.replace(/\n$/, ` w${i}\n`)
+      const start = performance.now()
+      expect(mergeMarkdown('', '', current)).toBe(current)
+      times.push(performance.now() - start)
+    }
+    // About 10 ms on a laptop (2026-12-04); a whole parse of the note is
+    // over 500 ms. Placing each written block by a search over the others
+    // costs about 25 ms here, too close to tell apart on a CI runner: the
+    // browser's budget catches that (e2e/rich-text-perf.spec.ts "typed at
+    // length in one editor", 88 ms pauses with it).
+    expect(median(times)).toBeLessThan(100)
+  })
+})

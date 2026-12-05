@@ -7,6 +7,39 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.6.1 — A long note written in this sitting saves as quickly as one opened
+
+npm package and `ui-foundation-backend` 6.6.1. Nothing to change in an
+app: bump the version. What's saved is unchanged, byte for byte.
+
+6.6.0 made the pause after typing about 10 ms on a long note opened from
+its saved text. On a note written since the editor opened (the Quick Jot
+app's 157,000 characters pasted into a new note) each pause was still one
+long task of 0.2 to 0.4 s, and stayed so:
+
+- **The merge placed each block the editor wrote with a search over all
+  the others**, thousands of them when the whole note is new: now one pass
+  each way finds the nearest kept block on either side. Working out which
+  original blocks the editor shows (once per open) built every block's
+  index for each gap between matches; now only the gap's.
+- **The run serializer was never checked**, so the note was serialized
+  whole each pause: a note that opens empty has one run, so the check
+  after opening was skipped, and a pause checked only once every run was
+  known. Now a pause checks once all but a few are, and the runs are
+  warmed again at idle after a pause that finds them unchecked.
+- The merge still works from the text the editor opened with, not from
+  each save: with these, a long sitting costs no more than a fresh open,
+  and its result is the same as before.
+- **Tests:** `e2e/rich-text-perf.spec.ts` "typed at length in one editor"
+  (the `LongNotePasted` story: 157,000 characters pasted, then three
+  pauses with no long task, and the save the note as typed; 6.6.0's code
+  fails it with 374 to 426 ms pauses, and with only the placement
+  reverted, 88 ms ones). Both long-note budgets now count the long tasks
+  of the pause itself, after the last key (the keys have their own budget,
+  throttled). `tests/rich-text-serialize.test.ts` (the cuts, the check,
+  a pasted note checked by a pause, never used when it differs) and
+  `tests/markdown-merge-budget.test.ts` on the note written in this sitting.
+
 ## 6.6.0 — A long note's autosave no longer pauses typing, and its save status where the app wants it
 
 npm package and `ui-foundation-backend` 6.6.0. Nothing to change in an

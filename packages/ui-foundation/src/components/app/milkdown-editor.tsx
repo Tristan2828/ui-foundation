@@ -587,7 +587,14 @@ export default function MilkdownEditor({
       release = null
       const editor = editorRef.current
       if (!editor || baseline === null) return
-      const current = runs ? runs.markdown(editor.action((ctx) => ctx.get(editorViewCtx)).state.doc) : editor.action(getMarkdown())
+      const view = editor.action((ctx) => ctx.get(editorViewCtx))
+      const current = runs ? runs.markdown(view.state.doc) : editor.action(getMarkdown())
+      // Not checked yet (the note changed a lot since it opened): its runs
+      // warmed again, and checked against this when nothing's typed meanwhile.
+      if (runs?.state() === 'unchecked') {
+        warming?.()
+        warming = warmRuns(view, view.state.doc, current)
+      }
       try {
         const merged = mergeMarkdown(original, baseline, current)
         setRefused(null)
@@ -1039,8 +1046,8 @@ export default function MilkdownEditor({
     })
 
     // The runs' Markdown, a little at a time when the page is idle, then
-    // checked against the baseline (if nothing was typed meanwhile; else
-    // at the next pause, at no cost). Returns its stop.
+    // checked against `whole` (the baseline, or a pause's Markdown) if
+    // nothing was typed meanwhile; else at the next pause. Returns its stop.
     const warmRuns = (view: EditorView, loaded: ProseNode, whole: string) => {
       let stopped = false
       let handle: number | undefined

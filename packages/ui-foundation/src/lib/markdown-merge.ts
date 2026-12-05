@@ -387,10 +387,10 @@ function shownOwnWay(originals: Block[], loaded: Block[], loadedToOriginal: Map<
   for (let k = 1; k < anchors.length; k++) {
     const [fromStart, toStart] = anchors[k - 1]
     const [fromEnd, toEnd] = anchors[k]
-    const unmatched = originals
-      .map((_block, index) => index)
-      .slice(fromStart + 1, fromEnd)
-      .filter((index) => originals[index].type !== 'definition')
+    // The original blocks between the two matches (not every block's
+    // index each time: a long note has thousands of matches).
+    const unmatched: number[] = []
+    for (let index = fromStart + 1; index < fromEnd; index++) if (originals[index].type !== 'definition') unmatched.push(index)
     if (unmatched.length === 0) continue
     const before = unmatched.map((index) => originals[index].content).join('')
     const after = loaded
@@ -457,13 +457,23 @@ export function mergeMarkdown(original: string, baseline: string, current: strin
     const loadedIndex = editedToLoaded.get(index)
     return loadedIndex === undefined ? undefined : loadedToOriginal.get(loadedIndex)
   })
-  // A written block sits between the originals around it.
+  // A written block sits between the originals around it: the nearest
+  // source before it and after it, found in one pass each way (text
+  // written in this sitting can be thousands of blocks with no source).
+  const before = new Array<number>(edited.length)
+  for (let index = 0, last = -1; index < edited.length; index++) {
+    before[index] = last
+    last = sources[index] ?? last
+  }
+  const after = new Array<number>(edited.length)
+  for (let index = edited.length - 1, next = originals.length; index >= 0; index--) {
+    after[index] = next
+    next = sources[index] ?? next
+  }
   const items: Item[] = edited.map((block, index) => {
     const source = sources[index]
     if (source !== undefined) return { original: source, at: source }
-    const before = sources.slice(0, index).reverse().find((value) => value !== undefined) ?? -1
-    const after = sources.slice(index + 1).find((value) => value !== undefined) ?? originals.length
-    return { written: block, at: (before + after) / 2 }
+    return { written: block, at: (before[index] + after[index]) / 2 }
   })
 
   // Blocks the editor never showed (definitions, and any block it dropped
