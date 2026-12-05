@@ -802,12 +802,14 @@ const TITLE_LINK_CLASS =
   'rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline ' +
   'focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring/50'
 
-function discussionColumns(wrap: boolean): LegacyColumnDef<Discussion, unknown>[] {
+type DiscussionsLook = 'cut' | 'wrap' | 'fill'
+
+function discussionColumns(look: DiscussionsLook): LegacyColumnDef<Discussion, unknown>[] {
   return [
     {
       id: 'topic',
       header: 'Topic',
-      ...(wrap ? { meta: { wrap: true } } : {}),
+      ...(look === 'wrap' ? { meta: { wrap: true } } : look === 'fill' ? { meta: { fill: true } } : {}),
       cell: ({ row }) => (
         <Link to={`/discussions/${row.original.id}`} className={TITLE_LINK_CLASS}>
           {row.original.topic}
@@ -820,8 +822,8 @@ function discussionColumns(wrap: boolean): LegacyColumnDef<Discussion, unknown>[
   ]
 }
 
-function DiscussionsTable({ wrap }: { wrap: boolean }) {
-  const columns = useMemo(() => discussionColumns(wrap), [wrap])
+function DiscussionsTable({ look }: { look: DiscussionsLook }) {
+  const columns = useMemo(() => discussionColumns(look), [look])
   return (
     <div className="flex flex-col gap-4 p-6">
       <h1 className="type-page-title text-foreground">Discussions</h1>
@@ -838,15 +840,16 @@ function DiscussionsTable({ wrap }: { wrap: boolean }) {
         emptyTitle="No discussions yet"
         getRowId={(row) => String(row.id)}
         opens={{ kind: 'page', to: (row) => `/discussions/${row.id}` }}
+        {...(look === 'fill' ? { width: 'full' as const } : {})}
       />
     </div>
   )
 }
 
-function DiscussionsInRouter({ wrap }: { wrap: boolean }) {
+function DiscussionsInRouter({ look }: { look: DiscussionsLook }) {
   const [router] = useState(() =>
     createMemoryRouter([
-      { path: '/', element: <DiscussionsTable wrap={wrap} /> },
+      { path: '/', element: <DiscussionsTable look={look} /> },
       { path: '/discussions/:id', element: <p className="p-6 type-body text-foreground">A discussion's page.</p> },
     ]),
   )
@@ -890,6 +893,8 @@ export const ListLookInRows: StoryObj = { render: () => <RecipesInRouter variant
 
 export const ListLookStriped: StoryObj = { render: () => <RecipesInRouter variant="striped" /> }
 
-export const TitleColumn: StoryObj = { render: () => <DiscussionsInRouter wrap={false} /> }
+export const TitleColumn: StoryObj = { render: () => <DiscussionsInRouter look="cut" /> }
 
-export const TitleColumnWrap: StoryObj = { render: () => <DiscussionsInRouter wrap /> }
+export const TitleColumnWrap: StoryObj = { render: () => <DiscussionsInRouter look="wrap" /> }
+
+export const TitleColumnFill: StoryObj = { render: () => <DiscussionsInRouter look="fill" /> }
