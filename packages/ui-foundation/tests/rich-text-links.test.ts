@@ -1,9 +1,8 @@
 // Following a link from the rich-text editor (src/components/app/rich-text-links.ts):
-// the key held to open one (Ctrl, Cmd on a Mac), what a hover says, and
-// that only an address a link may have is opened, in a new tab with no
-// way back to this page.
+// the key a click may hold (Ctrl, Cmd on a Mac), and that only an address
+// a link may have is opened, in a new tab with no way back to this page.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { followHint, followKeyHeld, openLinkInNewTab } from '../src/components/app/rich-text-links'
+import { followKeyHeld, openLinkInNewTab } from '../src/components/app/rich-text-links'
 
 const click = (keys: { ctrlKey?: boolean; metaKey?: boolean }) => ({ ctrlKey: false, metaKey: false, ...keys }) as MouseEvent
 
@@ -16,12 +15,10 @@ describe('following a link', () => {
     vi.stubGlobal('navigator', { platform: 'Win32', userAgent: '' })
     expect(followKeyHeld(click({ ctrlKey: true }))).toBe(true)
     expect(followKeyHeld(click({ metaKey: true }))).toBe(false)
-    expect(followHint('https://example.com/a')).toBe('https://example.com/a\nCtrl+click to open')
     vi.stubGlobal('navigator', { platform: 'MacIntel', userAgent: '' })
     expect(followKeyHeld(click({ metaKey: true }))).toBe(true)
     // Ctrl+click on a Mac is the context menu's.
     expect(followKeyHeld(click({ ctrlKey: true }))).toBe(false)
-    expect(followHint('https://example.com/a')).toBe('https://example.com/a\n⌘+click to open')
   })
 
   it('opens a web or email address in a new tab, with noopener and noreferrer', () => {

@@ -72,24 +72,21 @@ test.describe('rich text edited inline', () => {
     await expect(notes(page)).toBeFocused()
   })
 
-  test('a typed address is a link: a click puts the caret in it, Ctrl/Cmd+click opens it in a new tab', async ({ page, context }) => {
+  test('a typed address is a link: a click and a Ctrl/Cmd+click each open it in a new tab', async ({ page, context }) => {
     await context.route('https://example.com/**', (route) => route.fulfill({ body: 'opened' }))
     await openInline(page)
     await caretAtEnd(page)
     await page.keyboard.type(' See https://example.com/plan here.')
     const link = notes(page).getByRole('link', { name: 'https://example.com/plan' })
     await expect(link).toHaveAttribute('href', 'https://example.com/plan')
-    let popups = 0
-    page.on('popup', () => popups++)
-    await link.click()
-    await page.waitForTimeout(300)
-    expect(popups).toBe(0)
-    await expect(notes(page)).toBeFocused()
-    const opened = context.waitForEvent('page')
-    await link.click({ modifiers: ['ControlOrMeta'] })
-    const tab = await opened
-    await tab.waitForLoadState()
-    expect(tab.url()).toBe('https://example.com/plan')
+    for (const modifiers of [[], ['ControlOrMeta']] as const) {
+      const opened = context.waitForEvent('page')
+      await link.click({ modifiers: [...modifiers] })
+      const tab = await opened
+      await tab.waitForLoadState()
+      expect(tab.url()).toBe('https://example.com/plan')
+      await tab.close()
+    }
     expect(page.url()).toBe(INLINE)
     await expect(page.getByTestId('saved-notes')).toContainText('Then the desks. See <https://example.com/plan> here.', { timeout: 5000 })
   })

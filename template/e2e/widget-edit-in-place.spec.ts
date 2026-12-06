@@ -564,13 +564,12 @@ test.describe('widget view: editing in place', () => {
     ])
   })
 
-  test('a link in the notes opens with Ctrl/Cmd+click, in a new tab, and changes nothing', async ({ page, context }) => {
+  test('a link in the notes still opens, in a new tab, and changes nothing', async ({ page, context }) => {
     const bodies = patchBodies(page)
     await openWidget(page)
     const description = page.getByRole('region', { name: 'Description' })
     const opened = context.waitForEvent('page')
-    // A plain click puts the caret in the link's words: the notes are editable.
-    await description.getByRole('link', { name: /setup guide/ }).click({ modifiers: ['ControlOrMeta'] })
+    await description.getByRole('link', { name: /setup guide/ }).click()
     await (await opened).close()
     await expect(page).toHaveURL('/widgets/1')
     await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible()

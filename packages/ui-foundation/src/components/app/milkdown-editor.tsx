@@ -39,10 +39,9 @@
 //   place's line).
 // - Full screen holds focus: the page behind it is inert until it ends
 //   (rich-text-full-screen.ts).
-// - A click on a link puts the caret in it, as anywhere in the text;
-//   Ctrl+click (Cmd+click on a Mac) opens it in a new tab, and a hover
-//   says so (followLink, rich-text-links.ts). Read-only, a click opens
-//   it. Ctrl/Cmd+K adds or edits a link, and opens one
+// - A click (or Ctrl/Cmd+click) on a link opens it in a new tab, as the
+//   read view's links do (followLink, rich-text-links.ts). Ctrl/Cmd+K
+//   adds or edits a link, and its box opens one (Open Link)
 //   (rich-text-link-box.tsx: web and email addresses only).
 //   Ctrl/Cmd+Enter stays the field's save, in a table too. The editing
 //   keys are in rich-text-shortcuts.ts.
@@ -138,7 +137,7 @@ import { replayKeys, type HeldKeys } from './rich-text-held-keys'
 import type { RichTextEditorProps } from './rich-text-editor'
 import { headingView } from './rich-text-heading-view'
 import { taskItemView, toggleTaskItem } from './rich-text-task-item-view'
-import { applyLink, followLink, holdFollowPress, linkHintAt, linkTarget, notePress } from './rich-text-links'
+import { applyLink, followLink, holdFollowPress, linkTarget, notePress } from './rich-text-links'
 import { anchorAt } from './rich-text-box-anchor'
 import { LinkForm, type LinkBox } from './rich-text-link-box'
 import { ImageDescriptionForm, RichTextImageButton, type ImageBox } from './rich-text-image-box'
@@ -813,9 +812,8 @@ export default function MilkdownEditor({
                 if (!inFloating(event.relatedTarget as Node | null)) setFocused(false)
                 return false
               },
-              // A Ctrl/Cmd+click on a link follows it (followLink), as
-              // does a click in read-only text; a tap on an image selects
-              // it (selectTappedImage).
+              // A click on a link follows it (followLink); a tap on an
+              // image selects it (selectTappedImage).
               click: (view, event) => {
                 const followed = followLink(view, event, {
                   resolve: latest.current.pageLink,
@@ -829,27 +827,12 @@ export default function MilkdownEditor({
               mousedown: (view, event) => {
                 notePress(view, event)
                 // Ctrl/Cmd on a link: the click opens it, and the editor
-                // leaves the caret where it was.
+                // doesn't select the block (the caret stays where it was).
                 if (holdFollowPress(view, event)) return true
                 if (event.button !== 0) return false
                 setDismissed(null)
                 setSelecting(true)
                 window.addEventListener('mouseup', () => setSelecting(false), { once: true })
-                return false
-              },
-              // A link in editable text says, on hover, where it goes and
-              // how to open it: the field's title, so the link's own
-              // element (and the Markdown) is left alone.
-              mouseover: (view, event) => {
-                const root = rootRef.current
-                const hint = linkHintAt(view, event, latest.current.pageLink)
-                if (root && hint) root.title = hint
-                else root?.removeAttribute('title')
-                return false
-              },
-              mouseout: (view, event) => {
-                const next = event.relatedTarget
-                if (!(next instanceof Node && view.dom.contains(next))) rootRef.current?.removeAttribute('title')
                 return false
               },
             },
@@ -1537,10 +1520,7 @@ export default function MilkdownEditor({
             '[&_mark]:rounded-sm [&_mark]:text-foreground [&_mark[data-color=amber]]:bg-highlight-amber [&_mark[data-color=yellow]]:bg-highlight-yellow [&_mark[data-color=green]]:bg-highlight-green [&_mark[data-color=red]]:bg-highlight-red',
             // Headings, callouts and tables are drawn by their node views;
             // these are the elements Milkdown draws itself.
-            // A link in editable text is words to click into (Ctrl/Cmd+click
-            // opens it); read-only, a click opens it.
-            readOnly ? '[&_a]:cursor-pointer' : '[&_a]:cursor-text',
-            '[&_a]:text-link [&_a]:underline [&_a]:decoration-link/40 [&_a]:underline-offset-4',
+            '[&_a]:cursor-pointer [&_a]:text-link [&_a]:underline [&_a]:decoration-link/40 [&_a]:underline-offset-4',
             '[&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground',
             '[&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:font-mono',
             '[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:font-mono',

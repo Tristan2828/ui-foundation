@@ -12,8 +12,7 @@ export type LinkBox = LinkTarget & { anchor: BoxAnchor }
 
 // The link box: the address, Apply, and for an existing link Open Link (the
 // address in the box, in a new tab: the way to follow a link from the
-// keyboard, or on a phone, where there's no Ctrl/Cmd+click) and Remove
-// link. Open takes only what Apply would save (web and email addresses),
+// keyboard, or one just edited) and Remove link. Open takes only what Apply would save (web and email addresses),
 // and leaves the box as it was.
 // Enter (Ctrl/Cmd+Enter too) applies the link and stays its own: editing
 // in place listens for Ctrl/Cmd+Enter through the portal, and would save

@@ -13,36 +13,31 @@ npm package and `ui-foundation-backend` 6.8.0. Nothing to change in an
 app: bump the version. What's saved is unchanged.
 
 In an editable `RichTextEditor` (the Quick Jot app's always-editable
-note, `inline` or boxed, a form's field), a link couldn't be opened the
-way an editor's links are: Ctrl/Cmd+click did nothing, and the link box
-had no way to follow it.
+note, `inline` or boxed, a form's field), a plain click on a link opened
+it, but Ctrl/Cmd+click, the way editors' links are usually opened, did
+nothing, and the link box had no way to follow a link.
 
 - **Ctrl+click (Cmd+click on a Mac) opens a link in a new tab**
   (`noopener,noreferrer`), the caret and the text left as they were.
   The cause: the editor's own handling of a Ctrl/Cmd+press selects the
   block clicked, so the click arrived with a selection and was never
   followed. That press is now kept from the editor when it's on a link.
-- **A plain click (or a tap) puts the caret in a link's words**, as
-  anywhere in the text: it no longer opens the link while the text can
-  be edited, and the link's cursor is the text one. Read-only, a click
-  still opens it. A page link (`pageLink`) is drawn as a page and still
-  opens on a click.
-- **A hover says how to open it:** the link's address and "Ctrl+click to
-  open" ("⌘+click" on a Mac), as the field's tooltip, so the link's own
-  element and its Markdown are untouched.
+- **A plain click (or a tap) still opens a link in a new tab**, as
+  before, read-only or not; a page link (`pageLink`) still opens its
+  page in this tab.
 - **The link box (Ctrl/Cmd+K, the toolbar's Link) has Open Link** on an
   existing link: the address in the box, in a new tab, the box left as it
-  was. The way to open one from the keyboard or on a phone. It opens
-  only what Apply would save (web and email addresses); `javascript:` is
-  refused with the box's message.
+  was. The way to open one from the keyboard, or one just edited. It
+  opens only what Apply would save (web and email addresses);
+  `javascript:` is refused with the box's message.
 - `docs/foundation/cell-patterns.md` pattern 18 says the same.
-- **Tests:** `e2e/rich-text-editor.spec.ts` (a click puts the caret in
-  the link and opens nothing; Ctrl/Cmd+click opens it, noopener, the
-  caret kept; Shift+click and a Ctrl/Cmd+drag open nothing; the hover's
-  words; Open Link, and `javascript:` refused; no Open Link on a new
-  link), `e2e/rich-text-inline.spec.ts` (a typed address in an inline
-  note, Ctrl/Cmd+clicked), `tests/rich-text-links.test.ts` (the key per
-  platform, only a web or email address opened).
+- **Tests:** `e2e/rich-text-editor.spec.ts` (Ctrl/Cmd+click opens it,
+  noopener, the caret kept; a plain click still opens it; Shift+click
+  and a drag, with or without Ctrl/Cmd, open nothing; Open Link, and
+  `javascript:` refused; no Open Link on a new link),
+  `e2e/rich-text-inline.spec.ts` (a typed address in an inline note,
+  clicked and Ctrl/Cmd+clicked), `tests/rich-text-links.test.ts` (the
+  key per platform, only a web or email address opened).
 
 ## 6.7.0 — A full-width table's title can take the spare width
 

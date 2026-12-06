@@ -596,9 +596,7 @@
    src/lib/page-link.ts). The page icon, then the title in the text's own
    colour, medium weight, still underlined (so it's told from the words
    around it without colour: axe's link-in-text-block). A paragraph that
-   holds only one is a page line, a row that tints on hover; a click opens
-   the page, in the editor too (a pointer there, where other links are
-   words to click into). A removed
+   holds only one is a page line, a row that tints on hover. A removed
    page is muted and struck through, "Page removed" beside it. <Markdown>
    draws `.page-link` itself; in the editor the link is Milkdown's <a>,
    its words wrapped in a `.page-link-text` decoration. Unlayered, so the
@@ -606,7 +604,6 @@
 .page-link,
 .ProseMirror a:has(> .page-link-text) {
   color: var(--foreground);
-  cursor: pointer;
   font-weight: 500;
   text-decoration-line: underline;
   text-decoration-color: var(--muted-foreground);
