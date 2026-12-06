@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1747
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1281–1353
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1355–1391
-  - [A link and its label](#a-link-and-its-label) · lines 1393–1417
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1419–1552
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1554–1663
-  - [In a table's rows](#in-a-tables-rows) · lines 1665–1739
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1741–1747
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1749–1815
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1817–1871
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1873–1955
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1957–1982
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1984–2017
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2019–2070
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2072–2146
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2092–2146
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2148–2362
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2311–2362
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2364–2398
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2400–2447
+- [18. Editable value](#18-editable-value) · lines 839–1753
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1287–1359
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1361–1397
+  - [A link and its label](#a-link-and-its-label) · lines 1399–1423
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1425–1558
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1560–1669
+  - [In a table's rows](#in-a-tables-rows) · lines 1671–1745
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1747–1753
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1755–1821
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1823–1877
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1879–1961
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1963–1988
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1990–2023
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2025–2076
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2078–2152
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2098–2152
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2154–2368
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2317–2368
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2370–2404
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2406–2453
 
 <!-- /index -->
 
@@ -1112,10 +1112,14 @@ being it: opening another value leaves it alone. Don't give its control
 `autoFocus`. The cost: at rest the page shows the editor, not the read
 view, and the editor loads on every visit (an app whose first screen is
 an editor starts that load as it starts: `preloadRichTextEditor()`, "On a
-page of the app's own" below). A click on a link in the
-notes still opens it in a new tab; its words are edited from the
-keyboard or by dragging over them, and Ctrl/Cmd+K edits its address. Use it where the notes are what the page is
-for; elsewhere `autosave` alone keeps the read view at rest.
+page of the app's own" below). A link in the notes is words like any
+other: a click (or a tap) puts the caret in it. Ctrl+click (Cmd+click on
+a Mac) opens it in a new tab, and a hover says so with its address; the
+link box (Ctrl/Cmd+K, or the toolbar's Link) edits its address and has
+Open Link, the way from the keyboard or a phone. Only a web or email
+address opens, never `javascript:`. A page link (`pageLink`) is drawn as
+a page and still opens on a click. Use it where the notes are what the
+page is for; elsewhere `autosave` alone keeps the read view at rest.
 
 **Edited where it's read (`inline: true`, implies `alwaysEditable`)**,
 Notion-style, for rich text: the editor from the start, drawn as the read
@@ -1189,7 +1193,9 @@ const price = editInPlace({
   control. Give it a `placeholder` and the schema's limit as `maxLength`
   (a count shows from 80% of it, in the destructive text tone once over).
   Its keys: Ctrl/Cmd+K adds or edits a link (web and email addresses
-  only), Ctrl/Cmd+Shift+Enter ticks the task item the caret is in, and
+  only; Open Link in its box opens one), Ctrl/Cmd+click opens a link in
+  a new tab (a plain click is the caret's, while the text can be
+  edited), Ctrl/Cmd+Shift+Enter ticks the task item the caret is in, and
   Markdown pasted as plain text arrives formatted. A web or email address
   typed (on a space or Enter) or pasted becomes a link, and one pasted
   over selected words links them; pasted lines stay lines, Word's and

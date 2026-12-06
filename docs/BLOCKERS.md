@@ -61,3 +61,11 @@ This is the only place a question for the developer goes, never a PR
   RichTextEditor's lazy load. A handle (`ref.current.focus()`) instead
   would mean a `ref` prop on RichTextEditor and the editor's view reached
   through it.
+- **A plain click on a link in editable text no longer opens it** (6.8.0,
+  found by Quick Jot). Went ahead with it for every app: while the text
+  can be edited, a click or a tap on a web link puts the caret in its
+  words; Ctrl/Cmd+click, or Open Link in the link box, opens it. A page
+  link and read-only text still open on a click. Keeping a plain click
+  opening (with Ctrl/Cmd+click added) instead would mean a link's words
+  can be clicked into only from the keyboard or with a drag, and a tap
+  meant to place the caret in a note opens a tab.

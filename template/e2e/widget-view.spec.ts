@@ -163,14 +163,14 @@ test.describe('widget view', () => {
     ])
 
     // Long text, as formatted text (the notes are edited where they're
-    // read): emphasis, a list, a link that opens in a new tab.
+    // read): emphasis, a list, a link that Ctrl/Cmd+click opens in a new tab.
     const description = page.getByRole('region', { name: 'Description' })
     await expect(description.locator('strong')).toHaveText('2.4GHz')
     await expect(description.getByRole('listitem')).toHaveCount(2)
     const link = description.getByRole('link', { name: /setup guide/ })
     await expect(link).toHaveAttribute('href', 'https://example.com/mouse-setup')
     const opened = page.context().waitForEvent('page')
-    await link.click()
+    await link.click({ modifiers: ['ControlOrMeta'] })
     const tab = await opened
     expect(tab.url()).toContain('example.com/mouse-setup')
     await tab.close()

@@ -229,12 +229,8 @@ test.describe('editing features', () => {
   })
 
   test('on a link, Ctrl/Cmd+K edits it, and Remove link takes it off', async ({ page }) => {
-    // A click on the link would open it, so the caret goes in from the
-    // keyboard: the start of "See the setup guide", then into "setup".
-    await editor(page, 'links').locator('p').first().click({ position: { x: 2, y: 8 } })
-    await page.waitForTimeout(100)
-    await page.keyboard.press('Home')
-    for (let i = 0; i < 'See the se'.length; i++) await page.keyboard.press('ArrowRight')
+    // A click on the link puts the caret in it, as anywhere in the text.
+    await editor(page, 'links').getByRole('link', { name: 'setup guide' }).click()
     await page.waitForTimeout(100)
     await page.keyboard.press('ControlOrMeta+k')
     const box = page.getByRole('dialog', { name: 'Edit Link' })
@@ -244,36 +240,110 @@ test.describe('editing features', () => {
     await expect(saved(page, 'links')).toContainText('See the setup guide for details.')
   })
 
-  test('a click on a link opens it in a new tab; the text is left as it was', async ({ page }) => {
-    await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'opened' }))
-    await afterPause(page)
-    const before = await saved(page, 'links').textContent()
-    const opened = page.waitForEvent('popup')
-    await editor(page, 'links').getByRole('link', { name: 'setup guide' }).click()
-    const tab = await opened
-    expect(tab.url()).toBe('https://example.com/setup')
-    // This page stays where it was, and nothing was typed or saved.
+  test('a click on a link puts the caret in its words and opens nothing; typing goes in the link', async ({ page }) => {
+    let popups = 0
+    page.on('popup', () => popups++)
+    const link = editor(page, 'links').getByRole('link', { name: 'setup guide' })
+    // Words to click into, not a pointer.
+    await expect(link).toHaveCSS('cursor', 'text')
+    await link.click()
+    await expect(editor(page, 'links')).toBeFocused()
+    await page.waitForTimeout(100)
+    await page.keyboard.type('X')
+    await expect(saved(page, 'links')).toContainText(/See the \[[^\]]*X[^\]]*\]\(https:\/\/example\.com\/setup\) for details\./)
+    await page.waitForTimeout(PAST_FOCUS_MS)
+    expect(popups).toBe(0)
     expect(page.url()).toBe(FEATURES)
-    await page.waitForTimeout(400)
-    await afterPause(page)
-    expect(await saved(page, 'links').textContent()).toBe(before)
   })
 
-  test('a link opens only on a plain click: not on Shift+click or a drag over its words', async ({ page }) => {
+  test('Ctrl/Cmd+click opens a link in a new tab; the caret and the text stay as they were', async ({ page }) => {
+    await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'opened' }))
+    await caretAtEnd(page, 'links')
+    await afterPause(page)
+    const before = await saved(page, 'links').textContent()
+    const opened = page.context().waitForEvent('page')
+    await editor(page, 'links').getByRole('link', { name: 'setup guide' }).click({ modifiers: ['ControlOrMeta'] })
+    const tab = await opened
+    await tab.waitForLoadState()
+    expect(tab.url()).toBe('https://example.com/setup')
+    // Opened with noopener: the new tab can't reach this page.
+    expect(await tab.evaluate(() => window.opener)).toBeNull()
+    // This page stays where it was, the caret where it was (the block
+    // wasn't selected), and nothing was typed or saved.
+    expect(page.url()).toBe(FEATURES)
+    await page.bringToFront()
+    await page.keyboard.type('!')
+    await expect(saved(page, 'links')).toContainText('Plain words here.!')
+    expect((await saved(page, 'links').textContent())!.replace('Plain words here.!', 'Plain words here.')).toBe(before)
+  })
+
+  test('a link opens only on Ctrl/Cmd+click: not on Shift+click or a drag over its words', async ({ page }) => {
     let popups = 0
     page.on('popup', () => popups++)
     const link = editor(page, 'links').getByRole('link', { name: 'setup guide' })
     await editor(page, 'links').locator('p').first().click({ position: { x: 2, y: 8 } })
     await page.waitForTimeout(100)
     await link.click({ modifiers: ['Shift'] })
+    await link.click({ modifiers: ['ControlOrMeta', 'Shift'] })
     const box = (await link.boundingBox())!
+    await page.keyboard.down('ControlOrMeta')
     await page.mouse.move(box.x + 2, box.y + box.height / 2)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 5 })
     await page.mouse.up()
+    await page.keyboard.up('ControlOrMeta')
     await page.waitForTimeout(PAST_FOCUS_MS)
     expect(popups).toBe(0)
-    await expect(link).toHaveCSS('cursor', 'pointer')
+  })
+
+  test('a link says on hover where it goes and how to open it', async ({ page }) => {
+    const link = editor(page, 'links').getByRole('link', { name: 'setup guide' })
+    // The title is the field's, the nearest one above the link: the
+    // link's own element (and so its Markdown) is left alone.
+    const hint = () => link.evaluate((element) => element.closest('[title]')?.getAttribute('title') ?? null)
+    await link.hover()
+    const key = process.platform === 'darwin' ? '⌘' : 'Ctrl'
+    await expect.poll(hint).toBe(`https://example.com/setup\n${key}+click to open`)
+    await expect(link).not.toHaveAttribute('title', /.*/)
+    await editor(page, 'links').getByText('Plain words here.').hover()
+    await expect.poll(hint).toBeNull()
+  })
+
+  test("the link box's Open Link opens the address in a new tab, and only a web or email address", async ({ page }) => {
+    await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'opened' }))
+    await editor(page, 'links').getByRole('link', { name: 'setup guide' }).click()
+    await page.waitForTimeout(100)
+    await page.keyboard.press('ControlOrMeta+k')
+    const box = page.getByRole('dialog', { name: 'Edit Link' })
+    const open = box.getByRole('button', { name: 'Open Link (opens in a new tab)' })
+    const opened = page.context().waitForEvent('page')
+    await open.click()
+    const tab = await opened
+    await tab.waitForLoadState()
+    expect(tab.url()).toBe('https://example.com/setup')
+    expect(await tab.evaluate(() => window.opener)).toBeNull()
+    await tab.close()
+    // The box stays as it was, and an address that could run code opens nothing.
+    await expect(box).toBeVisible()
+    let popups = 0
+    page.on('popup', () => popups++)
+    await box.getByRole('textbox', { name: 'Link Address' }).fill('javascript:alert(1)')
+    await open.click()
+    await expect(box.getByRole('alert')).toHaveText('Enter a web or email address, like https://example.com.')
+    await box.getByRole('textbox', { name: 'Link Address' }).fill('')
+    await expect(open).toBeDisabled()
+    await page.waitForTimeout(PAST_FOCUS_MS)
+    expect(popups).toBe(0)
+    await page.keyboard.press('Escape')
+    await expect(saved(page, 'links')).toContainText('See the [setup guide](https://example.com/setup) for details.')
+  })
+
+  test('a new link has no Open Link: there is nothing to open yet', async ({ page }) => {
+    await selectFirstWord(page, 'links')
+    await page.keyboard.press('ControlOrMeta+k')
+    const box = page.getByRole('dialog', { name: 'Add Link' })
+    await expect(box.getByRole('textbox', { name: 'Link Address' })).toBeFocused()
+    await expect(box.getByRole('button', { name: /Open Link/ })).toHaveCount(0)
   })
 
   test('an address that could run code is refused; Esc closes the box', async ({ page }) => {
