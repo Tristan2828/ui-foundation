@@ -31,6 +31,11 @@ nothing, and the link box had no way to follow a link.
   opens only what Apply would save (web and email addresses);
   `javascript:` is refused with the box's message.
 - `docs/foundation/cell-patterns.md` pattern 18 says the same.
+- **Milkdown is held at 7.23.x** (`@milkdown/kit` `~7.23.0`, was
+  `^7.23.0`). 7.24.0 came out during this release, and a fresh install
+  took it: with it, an edit the editor used to refuse to save (a `1)`
+  list right before a `10.` one) went through, and the template's
+  "refused" spec failed. Upgrading is its own change (`docs/DEFERRED.md`).
 - **Tests:** `e2e/rich-text-editor.spec.ts` (Ctrl/Cmd+click opens it,
   noopener, the caret kept; a plain click still opens it; Shift+click
   and a drag, with or without Ctrl/Cmd, open nothing; Open Link, and
