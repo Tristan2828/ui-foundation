@@ -39,8 +39,9 @@
 //   place's line).
 // - Full screen holds focus: the page behind it is inert until it ends
 //   (rich-text-full-screen.ts).
-// - A click on a link opens it in a new tab, as the read view's links do
-//   (followLink, rich-text-links.ts). Ctrl/Cmd+K adds or edits a link
+// - A click (or Ctrl/Cmd+click) on a link opens it in a new tab, as the
+//   read view's links do (followLink, rich-text-links.ts). Ctrl/Cmd+K
+//   adds or edits a link, and its box opens one (Open Link)
 //   (rich-text-link-box.tsx: web and email addresses only).
 //   Ctrl/Cmd+Enter stays the field's save, in a table too. The editing
 //   keys are in rich-text-shortcuts.ts.
@@ -136,7 +137,7 @@ import { replayKeys, type HeldKeys } from './rich-text-held-keys'
 import type { RichTextEditorProps } from './rich-text-editor'
 import { headingView } from './rich-text-heading-view'
 import { taskItemView, toggleTaskItem } from './rich-text-task-item-view'
-import { applyLink, followLink, linkTarget, notePress } from './rich-text-links'
+import { applyLink, followLink, holdFollowPress, linkTarget, notePress } from './rich-text-links'
 import { anchorAt } from './rich-text-box-anchor'
 import { LinkForm, type LinkBox } from './rich-text-link-box'
 import { ImageDescriptionForm, RichTextImageButton, type ImageBox } from './rich-text-image-box'
@@ -825,6 +826,9 @@ export default function MilkdownEditor({
               // is still choosing the words.
               mousedown: (view, event) => {
                 notePress(view, event)
+                // Ctrl/Cmd on a link: the click opens it, and the editor
+                // doesn't select the block (the caret stays where it was).
+                if (holdFollowPress(view, event)) return true
                 if (event.button !== 0) return false
                 setDismissed(null)
                 setSelecting(true)

@@ -7,6 +7,43 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.8.0 — A link in editable notes opens with Ctrl/Cmd+click, or Open Link
+
+npm package and `ui-foundation-backend` 6.8.0. Nothing to change in an
+app: bump the version. What's saved is unchanged.
+
+In an editable `RichTextEditor` (the Quick Jot app's always-editable
+note, `inline` or boxed, a form's field), a plain click on a link opened
+it, but Ctrl/Cmd+click, the way editors' links are usually opened, did
+nothing, and the link box had no way to follow a link.
+
+- **Ctrl+click (Cmd+click on a Mac) opens a link in a new tab**
+  (`noopener,noreferrer`), the caret and the text left as they were.
+  The cause: the editor's own handling of a Ctrl/Cmd+press selects the
+  block clicked, so the click arrived with a selection and was never
+  followed. That press is now kept from the editor when it's on a link.
+- **A plain click (or a tap) still opens a link in a new tab**, as
+  before, read-only or not; a page link (`pageLink`) still opens its
+  page in this tab.
+- **The link box (Ctrl/Cmd+K, the toolbar's Link) has Open Link** on an
+  existing link: the address in the box, in a new tab, the box left as it
+  was. The way to open one from the keyboard, or one just edited. It
+  opens only what Apply would save (web and email addresses);
+  `javascript:` is refused with the box's message.
+- `docs/foundation/cell-patterns.md` pattern 18 says the same.
+- **Milkdown is held at 7.23.x** (`@milkdown/kit` `~7.23.0`, was
+  `^7.23.0`). 7.24.0 came out during this release, and a fresh install
+  took it: with it, an edit the editor used to refuse to save (a `1)`
+  list right before a `10.` one) went through, and the template's
+  "refused" spec failed. Upgrading is its own change (`docs/DEFERRED.md`).
+- **Tests:** `e2e/rich-text-editor.spec.ts` (Ctrl/Cmd+click opens it,
+  noopener, the caret kept; a plain click still opens it; Shift+click
+  and a drag, with or without Ctrl/Cmd, open nothing; Open Link, and
+  `javascript:` refused; no Open Link on a new link),
+  `e2e/rich-text-inline.spec.ts` (a typed address in an inline note,
+  clicked and Ctrl/Cmd+clicked), `tests/rich-text-links.test.ts` (the
+  key per platform, only a web or email address opened).
+
 ## 6.7.0 — A full-width table's title can take the spare width
 
 npm package and `ui-foundation-backend` 6.7.0. Nothing to change in an

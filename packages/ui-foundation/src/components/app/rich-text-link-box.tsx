@@ -6,11 +6,14 @@ import { Input } from '@/components/ui/input'
 import { PopoverContent } from '@/components/ui/popover'
 import { linkHref, linkRefusal } from '@/lib/link-href'
 import type { BoxAnchor } from './rich-text-box-anchor'
-import type { LinkTarget } from './rich-text-links'
+import { openLinkInNewTab, type LinkTarget } from './rich-text-links'
 
 export type LinkBox = LinkTarget & { anchor: BoxAnchor }
 
-// The link box: the address, Apply, and Remove link for an existing one.
+// The link box: the address, Apply, and for an existing link Open Link (the
+// address in the box, in a new tab: the way to follow a link from the
+// keyboard, or one just edited) and Remove link. Open takes only what Apply would save (web and email addresses),
+// and leaves the box as it was.
 // Enter (Ctrl/Cmd+Enter too) applies the link and stays its own: editing
 // in place listens for Ctrl/Cmd+Enter through the portal, and would save
 // the field without it. Esc is the popover's: it closes the box only.
@@ -21,17 +24,26 @@ export function LinkForm({ box, onApply }: { box: LinkBox; onApply: (href: strin
   const inputId = useId()
   const errorId = `${inputId}-error`
 
-  const apply = () => {
+  // The address to save or open, or null with why it can't be shown.
+  const checked = () => {
     const href = linkHref(typed)
-    if (href === null) {
+    if (href === null)
       setError(
         linkRefusal(typed) === 'whitespace'
           ? 'An address has no spaces. Remove them, or write each as %20.'
           : 'Enter a web or email address, like https://example.com.',
       )
-      return
-    }
-    onApply(href)
+    return href
+  }
+
+  const apply = () => {
+    const href = checked()
+    if (href !== null) onApply(href)
+  }
+
+  const open = () => {
+    const href = checked()
+    if (href) openLinkInNewTab(href)
   }
 
   const onKeyDown = (event: ReactKeyboardEvent) => {
@@ -69,14 +81,19 @@ export function LinkForm({ box, onApply }: { box: LinkBox; onApply: (href: strin
         />
         {error && <FieldError id={errorId}>{error}</FieldError>}
       </Field>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={apply}>
           Apply
         </Button>
         {box.href && (
-          <Button size="sm" variant="outline" onClick={() => onApply('')}>
-            Remove Link
-          </Button>
+          <>
+            <Button size="sm" variant="outline" disabled={typed.trim() === ''} onClick={open}>
+              Open Link<span className="sr-only"> (opens in a new tab)</span>
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => onApply('')}>
+              Remove Link
+            </Button>
+          </>
         )}
       </div>
     </PopoverContent>
