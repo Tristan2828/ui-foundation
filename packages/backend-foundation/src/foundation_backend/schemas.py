@@ -9,7 +9,7 @@ stays snake_case internally while matching openapi.yaml on the wire.
 """
 
 from datetime import datetime
-from typing import Generic, Literal, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -117,7 +117,7 @@ class ValidationErrorBody(CamelModel):
 
 
 class JobRunOut(CamelModel):
-    """A run of a scheduled job (openapi.yaml JobRun)."""
+    """A run of a job (openapi.yaml JobRun)."""
 
     trigger: Literal["schedule", "manual"]
     started_at: datetime
@@ -125,16 +125,44 @@ class JobRunOut(CamelModel):
     outcome: Literal["ok", "failed", "skipped"]
     error: str | None
     summary: str | None
+    # The lines it logged (jobs.log), oldest first; [] for none.
+    log: list[str]
+
+    @field_validator("log", mode="before")
+    @classmethod
+    def _lines(cls, value: object) -> object:
+        # job_runs.log is the lines joined by newlines, or null.
+        if value is None:
+            return []
+        return value.split("\n") if isinstance(value, str) else value
+
+
+class JobProgressOut(CamelModel):
+    """How far a running job has got (openapi.yaml JobProgress)."""
+
+    done: int
+    total: int | None
+    note: str | None
 
 
 class JobOut(CamelModel):
-    """A scheduled job and its last run (openapi.yaml Job)."""
+    """A job and its last run (openapi.yaml Job)."""
 
     name: str
-    every_seconds: int
+    # None: run only by hand.
+    every_seconds: int | None
     timeout_seconds: int
     running: bool
+    # The run's last jobs.report while it runs in this process; null otherwise.
+    progress: JobProgressOut | None
     last_run: JobRunOut | None
+
+
+class RunJobIn(CamelModel):
+    """POST /jobs/{name}/run's optional body (openapi.yaml RunJob)."""
+
+    # Checked against the job's params model; absent is its defaults.
+    params: dict[str, Any] | None = None
 
 
 class PushPublicKeyOut(CamelModel):

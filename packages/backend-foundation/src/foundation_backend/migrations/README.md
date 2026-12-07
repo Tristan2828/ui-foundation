@@ -13,7 +13,9 @@ as `0019`, after its own widget revisions), and `0017_user_disabled_at.py`,
 `users.disabled_at`, a disabled account (`foundation_backend.accounts`; the
 template's `0020`), and `0018_audit_log.py`, which renames `mcp_audit_log`
 to `audit_log`, the log an app's own writes go in too, with `client_id`
-nullable (`foundation_backend.audit`; the template's `0021`).
+nullable (`foundation_backend.audit`; the template's `0021`), and
+`0019_job_run_log.py`, `job_runs.log`, the lines a job's run logged
+(`foundation_backend.jobs.log`; the template's `0022`).
 
 They are copies to take, never run from here: an app's migration chain is
 its own (`backend/migrations/versions/`), so revision ids and

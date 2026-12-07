@@ -301,6 +301,35 @@ then the app's choice, route by route.
 6. `npm run verify` and `npm run verify:backend`, and
    `scripts/check-backend-postgres.sh` where Docker is.
 
+## Jobs run by hand, with progress and a log (6.13)
+
+6.13 adds a column to `job_runs`, so **every app with the table** runs a
+migration, whether or not it uses the new calls. Nothing else changes for
+a scheduled job.
+
+1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
+   version), then `npx ui-foundation sync`.
+2. **The migration, every app with `job_runs`:** copy
+   `foundation_backend/migrations/0019_job_run_log.py` into
+   `backend/migrations/versions/`, renumbered after the app's last
+   revision. It runs before the new version serves: the model reads
+   `job_runs.log`. It adds a nullable column with its `COMMENT ON`.
+   An app taking `job_runs` for the first time copies `0013_job_runs.py`
+   and then this one.
+3. **The contract, an app whose `openapi.yaml` has the jobs paths:** take
+   the template's `Job` (`everySeconds` nullable, `progress`), `JobRun`
+   (`log`), `JobProgress`, `RunJob`, `GET /jobs/{name}` and `runJob`'s
+   optional body and 422, then `npm run gen:api`. A test that compares a
+   whole `GET /jobs` answer gains `"progress": null` and `"log": []`.
+4. **A job run only by hand** is `deploy.md` "A job run only by hand" in
+   the template's docs: `register_job(..., every=None, params=<model>)`,
+   and `jobs.params()`, `jobs.report()` and `jobs.log()` inside the run.
+   An app that wants a deploy mid-run recorded calls
+   `await jobs.stop_jobs(schedules)` in its lifespan's shutdown (with `[]`
+   when it schedules nothing).
+5. `npm run verify` and `npm run verify:backend`, and
+   `scripts/check-backend-postgres.sh` where Docker is.
+
 ## End-to-end tests on the mocks
 
 An app's Playwright suite runs on MSW: every `/api/` request is answered

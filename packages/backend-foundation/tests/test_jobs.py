@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from pydantic import BaseModel, Field
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel import SQLModel, col, select
@@ -460,14 +461,22 @@ async def api(engine: AsyncEngine) -> AsyncGenerator[AsyncClient, None]:
 async def test_get_jobs_lists_each_schedule_and_its_last_run(api: AsyncClient, engine: AsyncEngine) -> None:
     job = jobs.register_job("sync-feeds", every=timedelta(minutes=15), run=_says("12 new"))
     assert (await api.get("/api/jobs")).json() == [
-        {"name": "sync-feeds", "everySeconds": 900, "timeoutSeconds": 300, "running": False, "lastRun": None}
+        {
+            "name": "sync-feeds",
+            "everySeconds": 900,
+            "timeoutSeconds": 300,
+            "running": False,
+            "progress": None,
+            "lastRun": None,
+        }
     ]
     await jobs.run_scheduled(engine, job)
     await jobs.run_scheduled(engine, job)  # skipped: it just ran; not the last run
     listed = (await api.get("/api/jobs")).json()
     assert listed[0]["lastRun"]["outcome"] == "ok"
     assert listed[0]["lastRun"]["summary"] == "12 new"
-    assert set(listed[0]["lastRun"]) == {"trigger", "startedAt", "finishedAt", "outcome", "error", "summary"}
+    assert set(listed[0]["lastRun"]) == {"trigger", "startedAt", "finishedAt", "outcome", "error", "summary", "log"}
+    assert listed[0]["lastRun"]["log"] == []
 
 
 async def test_post_runs_a_job_now_and_refuses_a_second_while_it_runs(api: AsyncClient, engine: AsyncEngine) -> None:
@@ -509,3 +518,195 @@ async def test_jobs_need_a_session(engine: AsyncEngine) -> None:
     finally:
         app.dependency_overrides.clear()
     assert await _runs(engine, "private") == []
+
+
+# ---------------------------------------------------------------- by hand, params, progress, log
+
+
+class _Scope(BaseModel):
+    scope: str = Field(default="new", pattern="^(new|all)$")
+
+
+class _Needs(BaseModel):
+    limit: int
+
+
+def test_a_job_run_only_by_hand_is_never_scheduled() -> None:
+    jobs.register_job("by-hand", every=None, run=_says("x"))
+    jobs.register_job("timed", every=timedelta(hours=1), run=_says("x"))
+    with pytest.raises(ValueError, match="needs a schedule"):
+        jobs.register_job("eager", every=None, run=_says("x"), run_at_start=True)
+    # A scheduled run takes the defaults, so its params must have them all.
+    with pytest.raises(ValueError, match="every field needs one"):
+        jobs.register_job("timed-needs", every=timedelta(hours=1), run=_says("x"), params=_Needs)
+    jobs.register_job("by-hand-needs", every=None, run=_says("x"), params=_Needs)
+
+
+async def test_start_jobs_skips_a_job_run_only_by_hand(engine: AsyncEngine) -> None:
+    ran: list[str] = []
+
+    async def run(_: AsyncSession) -> None:
+        ran.append("by-hand")
+
+    jobs.register_job("by-hand", every=None, run=run)
+    timed = jobs.register_job("timed", every=timedelta(hours=1), run=_says("x"))
+    schedules = jobs.start_jobs(engine)
+    try:
+        assert [task.get_name() for task in schedules] == ["job:timed"]
+    finally:
+        await jobs.stop_jobs(schedules)
+    with pytest.raises(ValueError, match="only by hand"):
+        await jobs.run_scheduled(engine, jobs.JOBS["by-hand"])
+    assert ran == [] and timed.every is not None
+
+
+async def test_params_reach_the_run_checked(engine: AsyncEngine) -> None:
+    seen: list[BaseModel | None] = []
+
+    async def run(_: AsyncSession) -> None:
+        seen.append(jobs.params())
+
+    job = jobs.register_job("scoped", every=None, run=run, params=_Scope)
+    await jobs.start_job(engine, job, params={"scope": "all"})
+    await asyncio.gather(*jobs._manual)
+    await jobs.start_job(engine, job)
+    await asyncio.gather(*jobs._manual)
+    assert seen == [_Scope(scope="all"), _Scope(scope="new")]
+    with pytest.raises(ValueError):
+        await jobs.start_job(engine, job, params={"scope": "some"})
+    plain = jobs.register_job("plain", every=None, run=run)
+    with pytest.raises(ValueError, match="takes no parameters"):
+        await jobs.start_job(engine, plain, params={"scope": "all"})
+    # Nothing started for the refused ones; outside a run there are none.
+    assert len(await _runs(engine, "scoped")) == 2 and await _runs(engine, "plain") == []
+    assert jobs.params() is None
+
+
+async def test_report_and_log_are_no_ops_outside_a_run() -> None:
+    jobs.report(1, 2, "x")
+    jobs.log("nobody hears this")
+    assert jobs._progress == {}
+
+
+async def test_the_log_is_kept_to_its_cap_and_says_how_many_were_dropped(engine: AsyncEngine) -> None:
+    async def run(_: AsyncSession) -> str:
+        for n in range(jobs.MAX_LOG_LINES + 3):
+            jobs.log(f"line {n}")
+        return "lots"
+
+    job = jobs.register_job("chatty", every=None, run=run)
+    await jobs.start_job(engine, job)
+    (row,) = await asyncio.gather(*jobs._manual)
+    assert row.log is not None
+    lines = row.log.split("\n")
+    assert len(lines) == jobs.MAX_LOG_LINES + 1
+    assert (lines[0], lines[-2]) == ("line 0", f"line {jobs.MAX_LOG_LINES - 1}")
+    assert lines[-1] == f"... 3 more lines not kept (at most {jobs.MAX_LOG_LINES})."
+    assert row.summary == "lots"
+
+
+async def test_a_run_stopped_by_shutdown_leaves_a_failed_row_with_its_log(engine: AsyncEngine) -> None:
+    started = asyncio.Event()
+
+    async def run(_: AsyncSession) -> None:
+        jobs.log("FAILED feed one")
+        jobs.report(1, 3, "feed two")
+        started.set()
+        await asyncio.Event().wait()
+
+    job = jobs.register_job("long", every=None, run=run)
+    await jobs.start_job(engine, job)
+    await started.wait()
+    await jobs.stop_jobs([])
+    (row,) = await _runs(engine, "long")
+    assert (row.outcome, row.trigger, row.error, row.log) == ("failed", "manual", jobs.STOPPED, "FAILED feed one")
+    assert jobs.progress("long") is None
+    assert not await jobs.is_running(engine, "long")
+
+
+async def test_get_one_job_shows_progress_and_log_while_running_and_kept_after(
+    api: AsyncClient, engine: AsyncEngine
+) -> None:
+    step = asyncio.Event()
+    release = asyncio.Event()
+
+    async def run(_: AsyncSession) -> str:
+        scope = jobs.params()
+        assert isinstance(scope, _Scope)
+        jobs.report(0, 2)
+        jobs.log(f"CHANGED feed one ({scope.scope})")
+        jobs.report(1, 2, "feed two")
+        step.set()
+        await release.wait()
+        jobs.log("FAILED feed two")
+        jobs.report(2, 2)
+        return "2 feeds"
+
+    jobs.register_job("fill", every=None, run=run, params=_Scope, timeout=timedelta(hours=1))
+    idle = (await api.get("/api/jobs/fill")).json()
+    assert idle == {
+        "name": "fill",
+        "everySeconds": None,
+        "timeoutSeconds": 3600,
+        "running": False,
+        "progress": None,
+        "lastRun": None,
+    }
+
+    started = await api.post("/api/jobs/fill/run", json={"params": {"scope": "all"}})
+    assert started.status_code == 202
+    await step.wait()
+    running = (await api.get("/api/jobs/fill")).json()
+    assert running["running"] is True
+    assert running["progress"] == {"done": 1, "total": 2, "note": "feed two"}
+
+    release.set()
+    await asyncio.gather(*jobs._manual)
+    done = (await api.get("/api/jobs/fill")).json()
+    assert (done["running"], done["progress"]) == (False, None)
+    assert done["lastRun"]["summary"] == "2 feeds"
+    assert done["lastRun"]["log"] == ["CHANGED feed one (all)", "FAILED feed two"]
+
+
+async def test_post_checks_params_against_the_job(api: AsyncClient, engine: AsyncEngine) -> None:
+    seen: list[BaseModel | None] = []
+
+    async def run(_: AsyncSession) -> None:
+        seen.append(jobs.params())
+
+    jobs.register_job("scoped", every=None, run=run, params=_Scope)
+    jobs.register_job("needs", every=None, run=run, params=_Needs)
+    jobs.register_job("plain", every=None, run=run)
+
+    # No body, or one without params: the model's defaults.
+    assert (await api.post("/api/jobs/scoped/run")).status_code == 202
+    await asyncio.gather(*jobs._manual)
+    assert (await api.post("/api/jobs/scoped/run", json={})).status_code == 202
+    await asyncio.gather(*jobs._manual)
+    assert seen == [_Scope(), _Scope()]
+
+    bad = await api.post("/api/jobs/scoped/run", json={"params": {"scope": "some"}})
+    assert bad.status_code == 422
+    (error,) = bad.json()["detail"]
+    assert error["loc"] == ["body", "params", "scope"]
+    assert set(error) == {"loc", "msg", "type"}
+
+    missing = await api.post("/api/jobs/needs/run")
+    assert missing.status_code == 422
+    assert missing.json()["detail"][0]["loc"] == ["body", "params", "limit"]
+
+    unexpected = await api.post("/api/jobs/plain/run", json={"params": {"scope": "all"}})
+    assert unexpected.status_code == 422
+    assert unexpected.json()["detail"] == [
+        {"loc": ["body", "params"], "msg": "Job 'plain' takes no parameters.", "type": "value_error"}
+    ]
+    assert (await api.post("/api/jobs/plain/run")).status_code == 202
+    await asyncio.gather(*jobs._manual)
+    assert len(seen) == 3
+    assert await _runs(engine, "needs") == []
+
+
+async def test_get_an_unknown_job_is_a_404(api: AsyncClient) -> None:
+    response = await api.get("/api/jobs/nothing")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No job named 'nothing'."}

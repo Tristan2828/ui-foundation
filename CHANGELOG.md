@@ -7,6 +7,60 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.13.0 — Jobs run by hand, with parameters, progress and a log
+
+npm package and `ui-foundation-backend` 6.13.0. `foundation_backend.jobs`
+runs a job that has no schedule, takes checked parameters, says how far
+it has got and keeps a log with its run: what a page needs to start a
+long job ("import everything", "rebuild the index") and show it going.
+**One migration**, every app with `job_runs`; the npm package's code is
+unchanged.
+
+- **A job run only by hand:** `register_job(name, every=None, run=...)`.
+  `start_jobs` never schedules it, so `JOBS_ENABLED` doesn't run it on
+  its own; `run_at_start` with it is a `ValueError`. `Job.everySeconds`
+  is null for one.
+- **Parameters:** `register_job(..., params=<pydantic model>)`.
+  `POST /jobs/{name}/run` takes an optional body `{"params": {...}}`,
+  checked before anything starts: a 422 in the validation envelope (each
+  error under `body.params`) when it doesn't fit, or when the job takes
+  none; no body, or no `params`, is the model's defaults. Inside the run
+  `jobs.params()` is the checked model. `start_job(engine, job,
+  params=...)` and `check_params(job, given)` take them too. A scheduled
+  job's model must have a default for every field (a `ValueError` at
+  `register_job`).
+- **Progress:** `jobs.report(done, total=None, note=None)` inside a run,
+  kept in this process's memory while it goes. `Job.progress` is
+  `{done, total, note}` while it runs here, null otherwise.
+- **A log:** `jobs.log(line)` inside a run, written with the run to the
+  new `job_runs.log` and answered as `JobRun.log`, a list of lines
+  (empty for none). At most 2,000 lines (`MAX_LOG_LINES`), and one more
+  saying how many were dropped. `params()`, `report()` and `log()` are
+  no-ops outside a run, so code a job shares with a script can call them.
+- **One job's state:** `GET /jobs/{name}` (`getJob`), one `Job`, 404 for
+  no such job: what a page polls.
+- **A run stopped by a shutdown** (`stop_jobs` cancelling it) now writes a
+  `failed` row, error "Stopped when the app shut down." (`jobs.STOPPED`),
+  with its log so far: shielded, and given 5 seconds. Before, it left no
+  row, and a deploy mid-run left an older run showing as the last.
+- **The migration**, the reference
+  `foundation_backend/migrations/0019_job_run_log.py` (the template's
+  `0022`): adds `job_runs.log` (text, nullable) with its `COMMENT ON`.
+  The model reads the column, so it runs before the new version serves.
+- **The contract** (the template's `openapi.yaml`): `GET /jobs/{name}`;
+  `runJob`'s optional body (`RunJob`) and its 422; `Job.everySeconds`
+  nullable and `Job.progress` (`JobProgress`); `JobRun.log`. A test that
+  compares a whole `GET /jobs` answer gains `"progress": null` and
+  `"log": []`.
+- **Docs:** the template's `docs/deploy.md` "A job run only by hand", with
+  its example; `docs/consuming.md` "Jobs run by hand, with progress and a
+  log (6.13)" has the upgrade steps.
+- **Tests:** the package's `test_jobs.py` (a by-hand job isn't scheduled
+  and can't run at start; params checked in `start_job` and over HTTP:
+  good, defaults, bad, missing, none expected; `report` and `log` seen in
+  `GET /jobs/{name}` while running and the log kept after; no-ops outside
+  a run; the cap and its line; the row a cancelled run leaves).
+
 ## 6.12.2 — A code block typed with any language word
 
 `ui-foundation-backend` and the npm package 6.12.2. Nothing to change in

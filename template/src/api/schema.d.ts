@@ -390,10 +390,30 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The scheduled jobs, each with its schedule and last run
+         * The jobs, each with its schedule and last run
          * @description The jobs registered in the backend (foundation_backend.jobs), in registration order. lastRun is the latest run that ran (ok or failed); runs a process skipped are left out.
          */
         get: operations["listJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One job, with its progress while it runs and its last run
+         * @description What a page polls while a run goes: running, its progress (the run's last report), then lastRun with its log once it ends.
+         */
+        get: operations["getJob"];
         put?: never;
         post?: never;
         delete?: never;
@@ -412,8 +432,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Run a scheduled job now
-         * @description Starts a run in the background and answers at once, with the job running. GET /jobs shows the run once it ends. 409 while the job is already running, in this process or another.
+         * Run a job now
+         * @description Starts a run in the background and answers at once, with the job running. GET /jobs/{name} shows its progress, then the run once it ends. 409 while the job is already running, in this process or another. The body's params are checked against the job's own model (422 when they don't fit, or for a job that takes none); no body, or no params, is the model's defaults.
          */
         post: operations["runJob"];
         delete?: never;
@@ -664,12 +684,14 @@ export interface components {
         Job: {
             /** @description The name the job was registered under, e.g. sync-feeds. */
             name: string;
-            /** @description How long after a run the next one starts (before jitter). */
-            everySeconds: number;
+            /** @description How long after a run the next one starts (before jitter). null for a job run only by hand. */
+            everySeconds: number | null;
             /** @description A run still going after this fails. */
             timeoutSeconds: number;
             /** @description Whether a run is in progress, in any process. */
             running: boolean;
+            /** @description How far the run has got, as it last reported, while it runs in the process answering. null otherwise, and for a run in another process (running is still true). */
+            progress: components["schemas"]["JobProgress"] | null;
             /** @description The latest run that ran (ok or failed); null before the first. */
             lastRun: components["schemas"]["JobRun"] | null;
         };
@@ -686,6 +708,22 @@ export interface components {
             error: string | null;
             /** @description What the job said it did ("12 new"), or why a run was skipped. */
             summary: string | null;
+            /** @description The lines the run logged, oldest first: at most 2,000, and one more saying how many were dropped. Empty when it logged none. */
+            log: string[];
+        };
+        JobProgress: {
+            /** @description How many it has done. */
+            done: number;
+            /** @description How many in all; null when the job didn't say. */
+            total: number | null;
+            /** @description What it has in hand, such as the name of the item it is on; null for nothing. */
+            note: string | null;
+        };
+        RunJob: {
+            /** @description The run's parameters, checked against the job's own model. Absent or null is its defaults. */
+            params?: {
+                [key: string]: unknown;
+            } | null;
         };
     };
     responses: {
@@ -1439,7 +1477,7 @@ export interface operations {
             500: components["responses"]["ServerError"];
         };
     };
-    runJob: {
+    getJob: {
         parameters: {
             query?: never;
             header?: never;
@@ -1449,6 +1487,35 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            401: components["responses"]["UnauthorizedError"];
+            404: components["responses"]["NotFoundError"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    runJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunJob"];
+            };
+        };
         responses: {
             /** @description Started. */
             202: {
@@ -1462,6 +1529,7 @@ export interface operations {
             401: components["responses"]["UnauthorizedError"];
             404: components["responses"]["NotFoundError"];
             409: components["responses"]["ConflictError"];
+            422: components["responses"]["ValidationError"];
             500: components["responses"]["ServerError"];
         };
     };

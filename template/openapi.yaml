@@ -643,7 +643,7 @@ paths:
   /jobs:
     get:
       operationId: listJobs
-      summary: The scheduled jobs, each with its schedule and last run
+      summary: The jobs, each with its schedule and last run
       description: >
         The jobs registered in the backend (foundation_backend.jobs), in registration
         order. lastRun is the latest run that ran (ok or failed); runs a
@@ -660,20 +660,51 @@ paths:
         "401": { $ref: "#/components/responses/UnauthorizedError" }
         "500": { $ref: "#/components/responses/ServerError" }
 
-  /jobs/{name}/run:
-    post:
-      operationId: runJob
-      summary: Run a scheduled job now
+  /jobs/{name}:
+    get:
+      operationId: getJob
+      summary: One job, with its progress while it runs and its last run
       description: >
-        Starts a run in the background and answers at once, with the job
-        running. GET /jobs shows the run once it ends. 409 while the job is
-        already running, in this process or another.
+        What a page polls while a run goes: running, its progress (the
+        run's last report), then lastRun with its log once it ends.
       tags: [jobs]
       parameters:
         - name: name
           in: path
           required: true
           schema: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }
+      responses:
+        "200":
+          description: The job.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /jobs/{name}/run:
+    post:
+      operationId: runJob
+      summary: Run a job now
+      description: >
+        Starts a run in the background and answers at once, with the job
+        running. GET /jobs/{name} shows its progress, then the run once it
+        ends. 409 while the job is already running, in this process or
+        another. The body's params are checked against the job's own
+        model (422 when they don't fit, or for a job that takes none); no
+        body, or no params, is the model's defaults.
+      tags: [jobs]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RunJob" }
       responses:
         "202":
           description: Started.
@@ -683,6 +714,7 @@ paths:
         "401": { $ref: "#/components/responses/UnauthorizedError" }
         "404": { $ref: "#/components/responses/NotFoundError" }
         "409": { $ref: "#/components/responses/ConflictError" }
+        "422": { $ref: "#/components/responses/ValidationError" }
         "500": { $ref: "#/components/responses/ServerError" }
 
 components:
@@ -1140,12 +1172,23 @@ components:
 
     Job:
       type: object
-      required: [name, everySeconds, timeoutSeconds, running, lastRun]
+      required: [name, everySeconds, timeoutSeconds, running, progress, lastRun]
       properties:
         name: { type: string, description: "The name the job was registered under, e.g. sync-feeds." }
-        everySeconds: { type: integer, minimum: 0, description: "How long after a run the next one starts (before jitter)." }
+        everySeconds:
+          type: ["integer", "null"]
+          minimum: 0
+          description: How long after a run the next one starts (before jitter). null for a job run only by hand.
         timeoutSeconds: { type: integer, minimum: 0, description: "A run still going after this fails." }
         running: { type: boolean, description: "Whether a run is in progress, in any process." }
+        progress:
+          oneOf:
+            - $ref: "#/components/schemas/JobProgress"
+            - type: "null"
+          description: >
+            How far the run has got, as it last reported, while it runs in
+            the process answering. null otherwise, and for a run in another
+            process (running is still true).
         lastRun:
           oneOf:
             - $ref: "#/components/schemas/JobRun"
@@ -1154,7 +1197,7 @@ components:
 
     JobRun:
       type: object
-      required: [trigger, startedAt, finishedAt, outcome, error, summary]
+      required: [trigger, startedAt, finishedAt, outcome, error, summary, log]
       properties:
         trigger: { type: string, enum: [schedule, manual] }
         startedAt: { type: string, format: date-time }
@@ -1167,6 +1210,29 @@ components:
           type: ["string", "null"]
           maxLength: 500
           description: What the job said it did ("12 new"), or why a run was skipped.
+        log:
+          type: array
+          maxItems: 2001
+          items: { type: string }
+          description: >
+            The lines the run logged, oldest first: at most 2,000, and one
+            more saying how many were dropped. Empty when it logged none.
+
+    JobProgress:
+      type: object
+      required: [done, total, note]
+      properties:
+        done: { type: integer, description: "How many it has done." }
+        total: { type: ["integer", "null"], description: "How many in all; null when the job didn't say." }
+        note: { type: ["string", "null"], description: "What it has in hand, such as the name of the item it is on; null for nothing." }
+
+    RunJob:
+      type: object
+      properties:
+        params:
+          type: ["object", "null"]
+          additionalProperties: true
+          description: The run's parameters, checked against the job's own model. Absent or null is its defaults.
 
   responses:
     ValidationError:
