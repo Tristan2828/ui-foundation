@@ -81,6 +81,26 @@ test.describe('code blocks coloured by their language', () => {
     await expect(saved(page, 'Empty')).toHaveText('```ts\nconst a = 1\n```\n')
   })
 
+  test('a language typed with capitals or symbols (```C#, ```Python) starts the block, saved as typed', async ({ page }) => {
+    await editor(page, 'Empty').click()
+    await page.keyboard.type('```C# ')
+    await page.keyboard.type('var a = 1;')
+    const sharp = block(page, 'Empty', 'var a')
+    await expect(shown(sharp)).toHaveText('C#')
+    await expect.poll(() => colours(sharp)).toEqual([
+      ['var', 'text-syntax-keyword'],
+      ['1', 'text-syntax-number'],
+    ])
+    // Out of the block, a second one by Enter.
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.type('```Python')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('pass')
+    await expect(shown(block(page, 'Empty', 'pass'))).toHaveText('Python')
+    await afterPause(page)
+    await expect(saved(page, 'Empty')).toHaveText('```C#\nvar a = 1;\n```\n\n```Python\npass\n```\n')
+  })
+
   test('the picker sets the language: the block colours, the fence says it, focus back in the text', async ({ page }) => {
     const frame = block(page, 'Code', 'width = 120')
     await expect(shown(frame)).toHaveText('Plain text')

@@ -9,7 +9,7 @@ import { history } from '@milkdown/kit/prose/history'
 import { EditorState, TextSelection, type Transaction } from '@milkdown/kit/prose/state'
 import { describe, expect, it } from 'vitest'
 import { toggleFormat } from '../src/components/app/rich-text-formats'
-import { DIVIDER, EMPHASIS_STAR, HIGHLIGHT, STRONG } from '../src/components/app/rich-text-input-rules'
+import { CODE_FENCE, DIVIDER, EMPHASIS_STAR, HIGHLIGHT, STRONG } from '../src/components/app/rich-text-input-rules'
 import { withoutLineSpaces } from '../src/components/app/rich-text-empty-paragraph'
 import { handleEditingKey } from '../src/components/app/rich-text-shortcuts'
 import { slashItems } from '../src/components/app/rich-text-slash'
@@ -93,6 +93,20 @@ describe('typed marks (F16, F22)', () => {
     expect(DIVIDER.test('---')).toBe(true)
     expect(DIVIDER.test('*** ')).toBe(true)
     expect(DIVIDER.test('a---')).toBe(false)
+  })
+
+  it('a fence takes its language as written: capitals and symbols too, never a space or a backtick', () => {
+    const language = (typed: string) => CODE_FENCE.exec(typed)?.[1]
+    expect(language('``` ')).toBe('')
+    expect(language('```python ')).toBe('python')
+    expect(language('```Python ')).toBe('Python')
+    expect(language('```C# ')).toBe('C#')
+    expect(language('```c++\n')).toBe('c++')
+    expect(language('```obj-c ')).toBe('obj-c')
+    // Not a fence: words before it, a backtick in the language, no space yet.
+    expect(language('a```py ')).toBeUndefined()
+    expect(language('```py`x ')).toBeUndefined()
+    expect(language('```py')).toBeUndefined()
   })
 })
 

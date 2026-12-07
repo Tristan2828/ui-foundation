@@ -1,5 +1,10 @@
-// The rich-text editor's typed Markdown: Milkdown's input rules, three of
+// The rich-text editor's typed Markdown: Milkdown's input rules, four of
 // them swapped for the editor's own:
+// - ```, a language and a space (or Enter) starts a code block in that
+//   language whatever it's written as: ```Python, ```C#, ```c++, ```obj-c.
+//   Milkdown's took lower-case letters only, so those stayed as typed. The
+//   language is kept as typed (the fence says ```Python); its colours
+//   don't mind the case (src/lib/code-languages.ts).
 // - `---` (or `***`, `___` and a space) on an empty line puts in a divider
 //   the way the Divider button does: a line under it, the caret there.
 //   Milkdown's left the rule selected, and the next key replaced it.
@@ -9,11 +14,19 @@
 // - `==words==` highlights as typed (`=={green}words==` in that colour),
 //   as the other marks do; before, it became a highlight only on a reload.
 // Every other rule is Milkdown's own, in its order.
-import { emphasisStarInputRule, inputRules, insertHrInputRule, markInputRules, strongInputRule } from '@milkdown/kit/preset/commonmark'
+import {
+  codeBlockSchema,
+  createCodeBlockInputRule,
+  emphasisStarInputRule,
+  inputRules,
+  insertHrInputRule,
+  markInputRules,
+  strongInputRule,
+} from '@milkdown/kit/preset/commonmark'
 import type { MilkdownPlugin } from '@milkdown/kit/ctx'
 import { schemaCtx } from '@milkdown/kit/core'
 import { markRule } from '@milkdown/kit/prose'
-import { InputRule } from '@milkdown/kit/prose/inputrules'
+import { InputRule, textblockTypeInputRule } from '@milkdown/kit/prose/inputrules'
 import type { Transaction } from '@milkdown/kit/prose/state'
 import { $inputRule } from '@milkdown/kit/utils'
 import { DEFAULT_HIGHLIGHT, isHighlightColor } from '@/lib/markdown-highlight'
@@ -32,6 +45,15 @@ export const STRONG = /(?<![\w:/])(?:\*\*|__)([^\s*_](?:[^*_]*?[^\s*_])?)(?:\*\*
 // it: the opening marks follow anything but `=`, the words start and end
 // with a non-space (and don't start with a brace, which is a colour's).
 export const HIGHLIGHT = /(?:^|[^=])==(?:\{([a-z]+)\})?([^\s={](?:[^=]*[^\s=])?)==$/
+
+// A fence and its language, on a line of its own: three backticks, then
+// any run of characters but a space or a backtick (a backtick fence's
+// language can't hold one), then the space or Enter that ends it.
+export const CODE_FENCE = /^```([^\s`]*)\s$/
+
+const codeFence = $inputRule((ctx) =>
+  textblockTypeInputRule(CODE_FENCE, codeBlockSchema.type(ctx), (match) => ({ language: match[1] ?? '' })),
+)
 
 // Milkdown's divider rule's text: `---`, or `***` / `___` and a space.
 export const DIVIDER = /^(?:---|___\s|\*\*\*\s)$/
@@ -84,11 +106,12 @@ const divider = $inputRule(
     }),
 )
 
-const REPLACED: readonly MilkdownPlugin[] = [insertHrInputRule, emphasisStarInputRule, strongInputRule]
+const REPLACED: readonly MilkdownPlugin[] = [createCodeBlockInputRule, insertHrInputRule, emphasisStarInputRule, strongInputRule]
 
-/** The editor's input rules: Milkdown's blocks' and marks', with the divider, emphasis and strong rules its own, and the highlight's. */
+/** The editor's input rules: Milkdown's blocks' and marks', with the code fence, divider, emphasis and strong rules its own, and the highlight's. */
 export const typedInputRules: MilkdownPlugin[] = [
   ...inputRules.filter((rule) => !REPLACED.includes(rule)),
+  codeFence,
   divider,
   ...markInputRules.filter((rule) => !REPLACED.includes(rule)),
   emphasisStar,
