@@ -7,6 +7,19 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.12.2 — A code block typed with any language word
+
+`ui-foundation-backend` and the npm package 6.12.2. Nothing to change in
+an app: bump the version.
+
+- **```` ```Python ````, ```` ```C# ```` and ```` ```c++ ```` start a code
+  block as they're typed.** The rule that turns a typed fence into a code
+  block was Milkdown's, which took lower-case letters only, so a fence
+  with a capital or a symbol stayed as typed text (the picker could still
+  set those languages). The editor has its own rule now: any word without
+  a space or a backtick, then a space or Enter. The fence keeps the word
+  as typed, and its colours don't mind the case.
+
 ## 6.12.1 — The facts rail and Details no longer swap back and forth near the line
 
 npm package and `ui-foundation-backend` 6.12.1. Nothing to change in an
