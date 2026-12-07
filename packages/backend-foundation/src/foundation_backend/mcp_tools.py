@@ -10,8 +10,11 @@ field errors in words, so the chat can fix its call and try again.
 
 Writes go through the entity's own router function, so validation, the
 per-user scoping and the 404 for another user's record are the API's. Each
-write is then logged in `mcp_audit_log`: who, when, which chat, and the
-changed fields before and after (the whole record, for a delete or restore).
+write is then logged in `audit_log` (foundation_backend.audit): who, when,
+which chat, and the changed fields before and after (the whole record, for a
+delete or restore). The entity's function runs inside `audit.chat_write`, so
+the row it logs for the same record is dropped (this one is the whole
+change) and any other row it logs carries the chat's id.
 A field the entity marks `script_only` (set by an importer, never a chat) is
 read like any other, but refused by create and update and left out of their
 descriptions.
@@ -26,7 +29,6 @@ import json
 import re
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
 
@@ -35,9 +37,10 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from foundation_backend import audit
 from foundation_backend.error_reporting import ErrorContext, report_error
 from foundation_backend.mcp import ANSWER_NOTES, ENTITIES, ListArgs, McpEntity
-from foundation_backend.models import McpAuditEntry, User
+from foundation_backend.models import User
 from foundation_backend.schemas import CamelModel
 from foundation_backend.versions import VersionConflict
 
@@ -149,7 +152,7 @@ def _has_version(entity: McpEntity) -> bool:
 
 
 def _dump(entity: McpEntity, record: Any) -> dict[str, Any]:
-    return entity.out.model_validate(record).model_dump(mode="json", by_alias=True)
+    return audit.snapshot(entity.out, record)
 
 
 async def _record(session: AsyncSession, user: User, entity: McpEntity, record_id: int) -> Any:
@@ -253,15 +256,14 @@ async def _audit(
     after: dict[str, Any],
 ) -> None:
     session.add(
-        McpAuditEntry(
+        audit._row(
             user_id=caller.user_id,
             client_id=caller.client_id,
             action=action,
             entity=entity.name,
             record_id=record_id,
-            at=datetime.now(timezone.utc),
-            before=None if before is None else json.dumps(before, ensure_ascii=False),
-            after=json.dumps(after, ensure_ascii=False),
+            before=before,
+            after=after,
         )
     )
     await session.commit()
@@ -385,7 +387,8 @@ async def tool_create(session: AsyncSession, caller: Caller, args: dict[str, Any
         raise ToolError(f"{entity.name} can't be created through MCP.")
     payload = _validate(entity.create_schema, _as_dict(args.get("fields"), "fields"), entity.script_only)
     try:
-        created = await entity.create(session, caller.user, payload)
+        with audit.chat_write(caller.client_id, entity.name, None, "create"):
+            created = await entity.create(session, caller.user, payload)
     except RequestValidationError as exc:
         raise await _refused(session, caller, exc) from exc
     # The router committed, which expired the user the later reads scope by.
@@ -421,7 +424,8 @@ async def _save_update(
     assert entity.update is not None and entity.update_schema is not None
     payload = _validate(entity.update_schema, fields, entity.script_only)
     try:
-        updated = await entity.update(session, caller.user, record_id, payload)
+        with audit.chat_write(caller.client_id, entity.name, record_id, "update"):
+            updated = await entity.update(session, caller.user, record_id, payload)
     except RequestValidationError as exc:
         raise await _refused(session, caller, exc) from exc
     except VersionConflict as exc:
@@ -502,7 +506,8 @@ async def tool_delete(session: AsyncSession, caller: Caller, args: dict[str, Any
     record = await _record(session, caller.user, entity, record_id)
     whole = _dump(entity, record)
     _shown(entity)
-    await entity.delete(session, caller.user, record_id)
+    with audit.chat_write(caller.client_id, entity.name, record_id, "delete"):
+        await entity.delete(session, caller.user, record_id)
     await session.refresh(caller.user)
     await _audit(session, caller, "delete", entity, record_id, whole, whole)
     return (
@@ -517,7 +522,8 @@ async def tool_restore(session: AsyncSession, caller: Caller, args: dict[str, An
     if entity.restore is None:
         raise ToolError(f"{entity.name} can't be restored: it isn't deleted through MCP.")
     try:
-        restored = await entity.restore(session, caller.user, record_id)
+        with audit.chat_write(caller.client_id, entity.name, record_id, "restore"):
+            restored = await entity.restore(session, caller.user, record_id)
     except HTTPException as exc:
         if exc.status_code != 404:
             raise

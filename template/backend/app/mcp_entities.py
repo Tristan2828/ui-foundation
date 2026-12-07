@@ -6,7 +6,9 @@ means.
 
 Each entry points at the entity's own router functions, so a chat's create
 and update go through exactly the validation the API applies, and every
-read is scoped to the signed-in user the same way. An entity with no
+read is scoped to the signed-in user the same way. A write function is
+handed `Audit(session, user)`, the log its route would get from
+`get_audit`; the chat tools keep a chat's write to one row per record. An entity with no
 `create` or `update` is read-only to chats. A chat can delete only an entity
 that deletes softly (`delete` and `restore` below, issue #137): the record is
 marked, not removed, and `restore` brings it back. An entity that deletes for
@@ -21,6 +23,7 @@ from typing import Any
 from pydantic import ConfigDict
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from foundation_backend.audit import Audit
 from foundation_backend.mcp import ListArgs, McpEntity, register_entities
 
 from app.models import User, Widget, WidgetCategory, WidgetChecklistState, WidgetStatus, WidgetTag
@@ -72,19 +75,19 @@ async def _list_widgets(session: AsyncSession, user: User, args: ListArgs) -> tu
 
 
 async def _create_widget(session: AsyncSession, user: User, payload: WidgetCreate) -> Widget:
-    return await widgets_router.create_widget(payload, user, session)
+    return await widgets_router.create_widget(payload, user, session, Audit(session, user))
 
 
 async def _update_widget(session: AsyncSession, user: User, record_id: int, payload: WidgetUpdate) -> Widget:
-    return await widgets_router.update_widget(record_id, payload, user, session)
+    return await widgets_router.update_widget(record_id, payload, user, session, Audit(session, user))
 
 
 async def _delete_widget(session: AsyncSession, user: User, record_id: int) -> None:
-    await widgets_router.delete_widget(record_id, user, session)
+    await widgets_router.delete_widget(record_id, user, session, Audit(session, user))
 
 
 async def _restore_widget(session: AsyncSession, user: User, record_id: int) -> Widget:
-    return await widgets_router.restore_widget(record_id, user, session)
+    return await widgets_router.restore_widget(record_id, user, session, Audit(session, user))
 
 
 async def _get_category(session: AsyncSession, _: User, record_id: int) -> WidgetCategory | None:

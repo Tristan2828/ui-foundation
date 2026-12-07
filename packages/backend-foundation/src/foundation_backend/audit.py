@@ -1,0 +1,230 @@
+"""The audit log (`audit_log`): every record a person or an AI chat created,
+changed, deleted or restored, who did it, when, which chat if one, and the
+fields before and after.
+
+An app's write route asks for an `Audit` (`audit: Audit = Depends(get_audit)`)
+and tells it what it wrote. Each call only adds a row to the route's own
+session: the route's commit saves it with the write, and a rollback drops
+both. Nothing here commits.
+
+A chat's write tool (foundation_backend.mcp_tools) calls the same route
+function, inside `chat_write`. While it is set, the route's row for the
+record the tool acts on is dropped, because the tool writes that record's
+own row (the whole change across every function it called), and every
+other row the route adds carries the chat's `client_id`. So a chat's write
+is one row for its record, never two. A null `client_id` means the write
+was made in the app itself.
+
+`read_history` reads a record's rows back, newest first. Who may read them
+is the app's rule: it is a function, never a route.
+"""
+
+import json
+from collections.abc import Collection, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any
+
+from fastapi import Depends
+from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from foundation_backend.db import get_session
+from foundation_backend.models import AuditEntry, OAuthClient, User
+from foundation_backend.routers.auth import get_current_user
+from foundation_backend.schemas import CamelModel
+
+# A record as the API shows it: a response model's instance, or a mapping
+# already in API names and JSON values (which may hold only the keys that
+# matter, for a change a route made to another record).
+Record = CamelModel | Mapping[str, Any]
+
+# A record's version moves with every write: bookkeeping, not a change.
+_ALWAYS_IGNORED = frozenset({"updatedAt"})
+
+
+def snapshot(out: type[CamelModel], record: Any) -> dict[str, Any]:
+    """`record` (a table row, or anything `out` validates) as the API shows
+    it: `out`'s fields by their API names, JSON values."""
+    return out.model_validate(record).model_dump(mode="json", by_alias=True)
+
+
+def _as_dict(record: Record) -> dict[str, Any]:
+    if isinstance(record, CamelModel):
+        return record.model_dump(mode="json", by_alias=True)
+    return dict(record)
+
+
+def _row(
+    *,
+    user_id: int,
+    client_id: str | None,
+    action: str,
+    entity: str,
+    record_id: int,
+    before: Mapping[str, Any] | None,
+    after: Mapping[str, Any],
+) -> AuditEntry:
+    """The one place an `audit_log` row is built (`Audit` and the chat tools)."""
+    return AuditEntry(
+        user_id=user_id,
+        client_id=client_id,
+        action=action,
+        entity=entity,
+        record_id=record_id,
+        at=datetime.now(timezone.utc),
+        before=None if before is None else json.dumps(before, ensure_ascii=False),
+        after=json.dumps(after, ensure_ascii=False),
+    )
+
+
+@dataclass(frozen=True)
+class _ChatWrite:
+    client_id: str
+    entity: str
+    # None for a create: the record has no id yet.
+    record_id: int | None
+    action: str
+
+
+_CHAT_WRITE: ContextVar[_ChatWrite | None] = ContextVar("audit_chat_write", default=None)
+
+
+@contextmanager
+def chat_write(client_id: str, entity: str, record_id: int | None, action: str) -> Iterator[None]:
+    """Around a chat tool's call to an entity's write function: the route's
+    row for this record is dropped (the tool writes it), and every row it
+    keeps carries `client_id`."""
+    token = _CHAT_WRITE.set(_ChatWrite(client_id, entity, record_id, action))
+    try:
+        yield
+    finally:
+        _CHAT_WRITE.reset(token)
+
+
+class Audit:
+    """The write log for one request (or one chat tool call): who, in which
+    session. Rows are added to `session` and saved by its next commit."""
+
+    def __init__(self, session: AsyncSession, user: User) -> None:
+        # Read now: a commit expires the user, and reading an expired
+        # attribute under asyncio is MissingGreenlet.
+        assert user.id is not None
+        self._session = session
+        self._user_id = user.id
+
+    def _add(
+        self, action: str, entity: str, record_id: int, before: Mapping[str, Any] | None, after: Mapping[str, Any]
+    ) -> bool:
+        chat = _CHAT_WRITE.get()
+        if chat is not None and entity == chat.entity:
+            if chat.record_id is None and action == "create" and chat.action == "create":
+                return False
+            if chat.record_id is not None and record_id == chat.record_id:
+                return False
+        self._session.add(
+            _row(
+                user_id=self._user_id,
+                client_id=None if chat is None else chat.client_id,
+                action=action,
+                entity=entity,
+                record_id=record_id,
+                before=before,
+                after=after,
+            )
+        )
+        return True
+
+    def created(self, entity: str, record_id: int, after: Record) -> None:
+        """A new record: `after` is the whole of it."""
+        self._add("create", entity, record_id, None, _as_dict(after))
+
+    def updated(
+        self, entity: str, record_id: int, before: Record, after: Record, *, ignore: Collection[str] = ()
+    ) -> bool:
+        """A changed record: only the top-level keys whose values differ are
+        kept, `updatedAt` and `ignore` left out. No row when nothing is left;
+        returns whether one was added."""
+        old, new = _as_dict(before), _as_dict(after)
+        skip = _ALWAYS_IGNORED | set(ignore)
+        changed = [key for key in dict.fromkeys([*old, *new]) if key not in skip and old.get(key) != new.get(key)]
+        if not changed:
+            return False
+        return self._add(
+            "update",
+            entity,
+            record_id,
+            {key: old.get(key) for key in changed},
+            {key: new.get(key) for key in changed},
+        )
+
+    def deleted(self, entity: str, record_id: int, record: Record) -> None:
+        """A deleted record: the whole of it, in both, so the log alone can
+        rebuild it."""
+        whole = _as_dict(record)
+        self._add("delete", entity, record_id, whole, whole)
+
+    def restored(self, entity: str, record_id: int, record: Record) -> None:
+        """A restored record: the whole of it, in both."""
+        whole = _as_dict(record)
+        self._add("restore", entity, record_id, whole, whole)
+
+
+async def get_audit(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> Audit:
+    """The route's `Audit`: the signed-in person, the request's session."""
+    return Audit(session, user)
+
+
+@dataclass(frozen=True)
+class Change:
+    """One `audit_log` row, read back."""
+
+    id: int
+    at: datetime
+    action: str
+    user_id: int
+    # None once the account is removed.
+    user_name: str | None
+    # None for a write made in the app itself.
+    client_id: str | None
+    # None for a write made in the app, or a chat that is gone.
+    chat_name: str | None
+    before: dict[str, Any] | None
+    after: dict[str, Any]
+
+
+async def read_history(
+    session: AsyncSession, entity: str, record_id: int, *, limit: int = 50, before_id: int | None = None
+) -> list[Change]:
+    """A record's rows, newest first, at most `limit`. For the next page,
+    pass the last one's `id` as `before_id`."""
+    stmt = (
+        select(AuditEntry, User.name, OAuthClient.client_name)
+        .outerjoin(User, col(User.id) == col(AuditEntry.user_id))
+        .outerjoin(OAuthClient, col(OAuthClient.client_id) == col(AuditEntry.client_id))
+        .where(AuditEntry.entity == entity, AuditEntry.record_id == record_id)
+    )
+    if before_id is not None:
+        stmt = stmt.where(col(AuditEntry.id) < before_id)
+    stmt = stmt.order_by(col(AuditEntry.id).desc()).limit(limit)
+    rows = (await session.exec(stmt)).all()
+    return [
+        Change(
+            id=entry.id,
+            at=entry.at,
+            action=entry.action,
+            user_id=entry.user_id,
+            user_name=user_name,
+            client_id=entry.client_id,
+            chat_name=chat_name,
+            before=None if entry.before is None else json.loads(entry.before),
+            after=json.loads(entry.after),
+        )
+        for entry, user_name, chat_name in rows
+        if entry.id is not None
+    ]

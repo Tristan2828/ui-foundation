@@ -5,13 +5,15 @@ carries them: `0002_auth.py` (users, sessions, the seeded account),
 `0010_login_limits_totp.py` (sign-in limits, TOTP, recovery codes,
 pending sign-ins), `0011_oauth.py` (the template's `0011_mcp.py`
 without `mcp_audit_log`, which that revision also creates: take it from
-the template's), and `0013_job_runs.py`,
+the template's, then `0018`), and `0013_job_runs.py`,
 `0014_push_subscriptions.py` and `0015_reminders.py`, the tables of the
 scheduled jobs, Web Push and reminders, and `0016_push_device_names.py`,
 the name a push device shows on the settings page (the template carries it
 as `0019`, after its own widget revisions), and `0017_user_disabled_at.py`,
 `users.disabled_at`, a disabled account (`foundation_backend.accounts`; the
-template's `0020`).
+template's `0020`), and `0018_audit_log.py`, which renames `mcp_audit_log`
+to `audit_log`, the log an app's own writes go in too, with `client_id`
+nullable (`foundation_backend.audit`; the template's `0021`).
 
 They are copies to take, never run from here: an app's migration chain is
 its own (`backend/migrations/versions/`), so revision ids and

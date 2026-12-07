@@ -396,13 +396,20 @@ address below answers 404.
   module gives the entity an `api_path` (`api_path="/api/media/channels"`
   reads `/api/media/channels/3`). Two entities can't share a path or an
   API path; the backend refuses to start if they do.
-- **The log:** every create, update (an `edit_text` included), delete and restore is a row in `mcp_audit_log`: the
-  user, the chat, the time, the entity and record, and the changed fields
-  before and after (JSON, as the API names them; the whole record for a
-  delete or restore). Nothing prunes it.
-  `SELECT at, action, entity, record_id, before, after FROM mcp_audit_log
-  ORDER BY at DESC;` It is written right after the change is saved, so a
-  database failing between the two would leave a change unlogged.
+- **The log:** every create, update (an `edit_text` included), delete and
+  restore is a row in `audit_log`, whether a chat made it or a person in
+  the app (`foundation_backend.audit`): the user, the chat (`client_id`;
+  null for a write made in the app), the time, the entity and record, and
+  the changed fields before and after (JSON, as the API names them; the
+  whole record for a delete or restore). Nothing prunes it.
+  `SELECT at, action, entity, record_id, client_id, before, after FROM audit_log
+  ORDER BY id DESC LIMIT 20;` One record's history:
+  `SELECT at, action, user_id, client_id, before, after FROM audit_log
+  WHERE entity = 'widgets' AND record_id = <id> ORDER BY id;` Chats only:
+  `WHERE client_id IS NOT NULL`. A write made in the app is logged in its
+  own transaction; a chat's row for the record it acted on is written
+  right after the change is saved, so a database failing between the two
+  would leave that change unlogged.
 - **Ending a connection:** `DELETE FROM oauth_grants WHERE user_id = …`
   (or one `client_id`) ends it at once; the chat has to be approved again.
   A chat can also call `POST /oauth/revoke`. Access tokens last

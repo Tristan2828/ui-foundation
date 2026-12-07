@@ -1,5 +1,5 @@
 """The foundation's table models: accounts, sessions, sign-in limits, the
-TOTP step, AI chats' OAuth and their audit log, and scheduled jobs' runs.
+TOTP step, AI chats' OAuth, the audit log of every write, and scheduled jobs' runs.
 DB shape only. Column names stay
 snake_case; JSON casing lives in schemas.py, never here. Table models are
 never returned directly from a router.
@@ -19,7 +19,7 @@ here, loaded on first use.
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Column, DateTime, Text
+from sqlalchemy import Column, DateTime, Index, Text
 from sqlmodel import Field, SQLModel
 
 if TYPE_CHECKING:
@@ -149,15 +149,22 @@ class OAuthGrant(SQLModel, table=True):
     created_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
 
 
-class McpAuditEntry(SQLModel, table=True):
-    """Every record an AI chat created, changed, deleted or restored through MCP."""
+class AuditEntry(SQLModel, table=True):
+    """Every record a person or an AI chat created, changed, deleted or
+    restored: an app's own routes and the MCP tools write here
+    (foundation_backend.audit)."""
 
-    __tablename__ = "mcp_audit_log"
+    __tablename__ = "audit_log"
+    # One record's history, newest first (audit.read_history).
+    __table_args__ = (Index("ix_audit_log_entity_record", "entity", "record_id", "id"),)
 
     id: int | None = Field(default=None, primary_key=True)
-    # Not a foreign key: the log outlives the account and the connection.
+    # Who made the change. Not a foreign key: the log outlives the account
+    # and the connection.
     user_id: int = Field(index=True)
-    client_id: str = Field(max_length=64)
+    # The chat that made the change, or None for a write made in the app
+    # itself by the person signed in.
+    client_id: str | None = Field(default=None, max_length=64)
     # "create", "update", "delete" or "restore".
     action: str = Field(max_length=16)
     entity: str = Field(max_length=64)
@@ -168,6 +175,10 @@ class McpAuditEntry(SQLModel, table=True):
     # both, so the log alone can rebuild it.
     before: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     after: str = Field(sa_column=Column(Text, nullable=False))
+
+
+# The name it had while only AI chats wrote to it; imports of it keep working.
+McpAuditEntry = AuditEntry
 
 
 class JobRunRecord(SQLModel, table=True):

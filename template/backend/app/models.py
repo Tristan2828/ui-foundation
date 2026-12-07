@@ -3,7 +3,7 @@ JSON casing lives in app/schemas.py, never here. Table models are never
 returned directly from a router.
 
 The foundation's tables (users, sessions, sign-in limits, TOTP, AI chats'
-OAuth and audit log, scheduled jobs' runs, push subscriptions, reminders)
+OAuth, the audit log of every write, scheduled jobs' runs, push subscriptions, reminders)
 are `foundation_backend.models`, re-exported here so
 `from app.models import User` works and every table is on
 `SQLModel.metadata` once this module is imported (migrations/env.py).
@@ -27,6 +27,7 @@ from foundation_backend.models import (
     OAuthClient as OAuthClient,
     OAuthCode as OAuthCode,
     OAuthGrant as OAuthGrant,
+    AuditEntry as AuditEntry,
     McpAuditEntry as McpAuditEntry,
     JobRunRecord as JobRunRecord,
     PushSubscription as PushSubscription,

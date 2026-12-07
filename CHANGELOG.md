@@ -7,6 +7,92 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.11.0 — One audit log, for an app's own writes too
+
+npm package and `ui-foundation-backend` 6.11.0 (#490). AI chats' log,
+`mcp_audit_log`, becomes `audit_log`, the log of every write: an app's
+own routes write to it too, in the write's own transaction. **One
+migration**, every app with the table; the npm package's code is
+unchanged. Logging the app's own writes is then the app's choice.
+
+- **`foundation_backend.audit`**: `Audit`, which a write route asks for
+  with `audit: Audit = Depends(get_audit)`. `created`, `updated`,
+  `deleted` and `restored` each only add a row to the route's session:
+  the route's commit saves it with the write, and a rollback drops both.
+  `updated` keeps only the top-level keys that changed, never `updatedAt`
+  (`ignore=` names more), and adds no row when nothing did. A record is a
+  response model or a mapping in API names (a mapping may hold only the
+  keys that matter: how a route logs a change it made to another record).
+  `snapshot(out, record)` is a record as the API shows it.
+- **A null `client_id` means the write was made in the app**, by the
+  person signed in; a chat's rows carry its id. No other column says
+  where a write came from.
+- **A chat's write is still one row per record.** The MCP tools call the
+  same route function, now inside `audit.chat_write`: the route's row for
+  the record the tool acts on is dropped (the tool's own row is the whole
+  change, across every function it called), and every other row the route
+  adds (a record a removal moved) is kept, with the chat's id. The tool's
+  row is written right after the route's commit, as before.
+- **`read_history(session, entity, record_id, limit=, before_id=)`**: a
+  record's rows, newest first, as `Change` (the person's name, null once
+  the account is removed; the chat's name; `before` and `after` parsed). A
+  function, not a route: who may read a record's history is the app's
+  rule. The package's part of `openapi.yaml` is unchanged.
+- **`foundation_backend.testing.audit.unlogged_write_routes(app)`**: every
+  POST, PUT, PATCH and DELETE route of the app's own (the package's left
+  out) that doesn't ask for `get_audit`, as `"PATCH /api/widgets/{widget_id}"`.
+  An app's test asserts it equals the routes it leaves out on purpose, so
+  a new write route fails until it logs or is named.
+- **The model** is `AuditEntry` (`audit_log`), `client_id` nullable, with
+  an index on `(entity, record_id, id)` for one record's history.
+  `McpAuditEntry` is the same class, so no import breaks.
+- **The migration**, the reference `foundation_backend/migrations/0018_audit_log.py`
+  (the template's `0021`): renames the table, its indexes, and on Postgres
+  its primary key and id sequence; makes `client_id` nullable; adds the
+  index; restates every `COMMENT ON` for both sources. Every row is kept.
+  Its downgrade keeps the app's rows too, with `''` for `client_id`.
+- **The template is the reference:** the four widget writes log
+  (`app/routers/widgets.py`), `app/mcp_entities.py` passes
+  `Audit(session, user)`, `app/models.py` re-exports `AuditEntry`, and
+  `docs/deploy.md` "The log" has the queries (one record's history; chats
+  only). `docs/foundation/add-an-entity.md` "Log the entity's writes" is
+  the pattern; `docs/consuming.md` "Logging an app's own writes (6.11)" the
+  steps.
+- **Tests:** the package's `test_audit.py` (each kind of write is one
+  row with a null `client_id`, saved by the write's commit; a rollback
+  leaves none; an update of nothing adds none; `ignore`; a mapping record;
+  inside a chat's write the target's row dropped and the rest carry the
+  chat; a chat's create, update, delete and restore through the tools one
+  row each, a side effect's row kept with the chat's id; a route logging
+  as the signed-in person; `read_history`'s order, names and paging;
+  `unlogged_write_routes`). The template's `backend/tests/test_write_log.py`
+  (each widget route's row, its `after` equal to the response; a refused
+  update and a no-op none; a chat's update one row with its id; the
+  unlogged routes are `POST /api/files`), and
+  `scripts/check-backend-postgres.sh` (a chat's row written before the
+  rename survives it, the downgrade keeps a null `client_id` row, and the
+  live run's app writes are rows with no chat).
+
+To take it:
+
+1. Update both packages.
+2. **The migration (every app with the table):** copy the backend
+   package's reference `foundation_backend/migrations/0018_audit_log.py`
+   into the app's own chain and renumber it (the template's is `0021`),
+   then `alembic upgrade head`. **Run it before the new version serves**:
+   the model reads `audit_log`, so a chat's write fails on a database that
+   still has the old name.
+3. **Names:** tests, scripts and docs that name `mcp_audit_log` name
+   `audit_log` (a table comment of the app's own that names it too).
+   `McpAuditEntry` keeps working; `AuditEntry` is its new name.
+4. **To log the app's own writes** (optional): `get_audit` in each write
+   route and the `audit` call before its commit, `Audit(session, user)`
+   where `mcp_entities.py` calls a route's function, the
+   `unlogged_write_routes` test, and `client_id IS NOT NULL` on any query
+   of the app's own that means chats only (Homebase's briefing selects
+   the log by user and time). `docs/consuming.md` "Logging an app's own
+   writes (6.11)".
+
 ## 6.10.0 — A More Views menu past a set number of view pills
 
 npm package and `ui-foundation-backend` 6.10.0. Nothing to change in an

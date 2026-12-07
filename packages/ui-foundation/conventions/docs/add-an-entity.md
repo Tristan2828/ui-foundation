@@ -3,54 +3,55 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 65–87
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 89–129
-- [The steps](#the-steps) · lines 131–351
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 133–139
-  - Step 2: `npm run gen:api` · lines 140–141
-  - Step 3: Add gateway tests in `tests/gateway/<entity>.test.ts`, derived from the spec · lines 142–150
-  - Step 4: Add MSW handlers in `src/mocks/<entity>.ts` · lines 151–156
-  - Step 5: Add a gateway module in `src/api/gateway/<entity>.ts` · lines 157–163
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 164–238
-  - Step 7: Register routes · lines 239–254
-  - Step 8: Add Playwright specs for all three screens · lines 255–335
-  - Step 9: Register the nav entry and route names · lines 336–349
-  - Step 10: `npm run verify`. · lines 350–351
-- [Step 6 in detail](#step-6-in-detail) · lines 353–966
-  - [A `reference`](#a-reference) · lines 358–360
-  - [A `single choice`](#a-single-choice) · lines 362–368
-  - [A `date-time`](#a-date-time) · lines 370–373
-  - [A `yes/no`](#a-yesno) · lines 375–382
-  - [A `multi choice`](#a-multi-choice) · lines 384–391
-  - [A `multi reference`](#a-multi-reference) · lines 393–405
-  - [Sub-records](#sub-records) · lines 407–423
-  - [A `computed` field](#a-computed-field) · lines 425–434
-  - [A `date`](#a-date) · lines 436–459
-  - [A `month-day`](#a-month-day) · lines 461–481
-  - [A `recurrence`](#a-recurrence) · lines 483–504
-  - [An image on a record](#an-image-on-a-record) · lines 506–558
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 560–619
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 621–636
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 638–646
-  - [The view](#the-view) · lines 648–766
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 768–829
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 831–889
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 891–902
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 904–950
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 952–966
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 968–1482
-  - [The record view](#the-record-view) · lines 1111–1298
-  - [Forms](#forms) · lines 1300–1386
-  - [Dialogs](#dialogs) · lines 1388–1421
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1423–1482
-- [What not to copy](#what-not-to-copy) · lines 1484–1511
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1513–1530
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1532–1592
-- [Deleting](#deleting) · lines 1594–1624
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1626–1645
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1647–1656
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1659–1701
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1703–1736
+- [The reference files](#the-reference-files) · lines 66–88
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 90–130
+- [The steps](#the-steps) · lines 132–352
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 134–140
+  - Step 2: `npm run gen:api` · lines 141–142
+  - Step 3: Add gateway tests in `tests/gateway/<entity>.test.ts`, derived from the spec · lines 143–151
+  - Step 4: Add MSW handlers in `src/mocks/<entity>.ts` · lines 152–157
+  - Step 5: Add a gateway module in `src/api/gateway/<entity>.ts` · lines 158–164
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 165–239
+  - Step 7: Register routes · lines 240–255
+  - Step 8: Add Playwright specs for all three screens · lines 256–336
+  - Step 9: Register the nav entry and route names · lines 337–350
+  - Step 10: `npm run verify`. · lines 351–352
+- [Step 6 in detail](#step-6-in-detail) · lines 354–967
+  - [A `reference`](#a-reference) · lines 359–361
+  - [A `single choice`](#a-single-choice) · lines 363–369
+  - [A `date-time`](#a-date-time) · lines 371–374
+  - [A `yes/no`](#a-yesno) · lines 376–383
+  - [A `multi choice`](#a-multi-choice) · lines 385–392
+  - [A `multi reference`](#a-multi-reference) · lines 394–406
+  - [Sub-records](#sub-records) · lines 408–424
+  - [A `computed` field](#a-computed-field) · lines 426–435
+  - [A `date`](#a-date) · lines 437–460
+  - [A `month-day`](#a-month-day) · lines 462–482
+  - [A `recurrence`](#a-recurrence) · lines 484–505
+  - [An image on a record](#an-image-on-a-record) · lines 507–559
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 561–620
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 622–637
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 639–647
+  - [The view](#the-view) · lines 649–767
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 769–830
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 832–890
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 892–903
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 905–951
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 953–967
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 969–1483
+  - [The record view](#the-record-view) · lines 1112–1299
+  - [Forms](#forms) · lines 1301–1387
+  - [Dialogs](#dialogs) · lines 1389–1422
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1424–1483
+- [What not to copy](#what-not-to-copy) · lines 1485–1512
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1514–1531
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1533–1593
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1595–1633
+- [Deleting](#deleting) · lines 1635–1665
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1667–1686
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1688–1697
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1700–1742
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1744–1777
 
 <!-- /index -->
 
@@ -1590,6 +1591,46 @@ through MCP) needs a version, or the last save wins. The fix is optimistic concu
   `src/mocks/handlers.ts`, `withVersion` in `use-widgets.ts`,
   `useFormVersion` in `widget-form.tsx`, and the "two writers" specs in
   `e2e/widget-edit-in-place.spec.ts` and `e2e/widget-form.spec.ts`.
+
+## Log the entity's writes
+
+Every write is a row in `audit_log` (`foundation_backend.audit`): who, when,
+which chat if one, and the fields before and after as the API names them.
+A null `client_id` means the write was made in the app itself. Each route
+adds its row to its own session before its commit, so the row is saved
+with the write or not at all, and a refused write (a 409, a 422) has none.
+
+- **Each write route asks for the log:** `audit: Audit = Depends(get_audit)`,
+  its last parameter. A record as the API shows it is
+  `snapshot(<Entity>Out, record)`.
+- **Update:** `before = snapshot(...)` straight after the row is loaded,
+  before anything changes; then the route's changes; then
+  `await session.flush()`, `await session.refresh(record)`,
+  `audit.updated("<entity>", record_id, before, snapshot(...))`, then the
+  commit. Only the keys that changed are stored, never `updatedAt`
+  (`ignore=` names more bookkeeping keys); nothing changed adds no row.
+- **Create:** add the row, flush and refresh it (for its id and its values
+  as stored), `audit.created(...)`, commit.
+- **Delete and restore:** `audit.deleted(...)` with the record as it was,
+  `audit.restored(...)` with it as it is, before the commit. Both hold the
+  whole record.
+- **A change to another record** (a removed option taken off records that
+  had it) is that record's own `audit.updated`, with only the keys that
+  matter: `audit.updated("<other>", other_id, {"genre": old}, {"genre": new})`.
+  A bulk `UPDATE` or `DELETE` reads which records it touches first.
+- **`mcp_entities.py`** calls a route's function directly, so it passes
+  `Audit(session, user)` as the `audit` argument. The chat tools then keep
+  a chat's write to one row per record, with the chat's id.
+- **The check:** `tests/test_write_log.py` asserts
+  `unlogged_write_routes(app)` (`foundation_backend.testing.audit`) equals
+  the write routes left out on purpose, each with its reason. A new write
+  route fails it until it logs or is named there. Each logged route's
+  test checks its row: the action, a null `client_id`, and `after` equal
+  to the response for the changed keys.
+- **Reading it back** is `read_history(session, "<entity>", record_id)`, a
+  function, not a route: who may see a record's history is the app's rule.
+- **Copy:** `backend/app/routers/widgets.py` (every write),
+  `backend/app/mcp_entities.py`, `backend/tests/test_write_log.py`.
 
 ## Deleting
 
