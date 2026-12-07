@@ -373,6 +373,23 @@ export function factsRailMinWidth(node: Element) {
   return FACTS_RAIL_COLUMN + rail + step * 6
 }
 
+// The least margin, past any classic scrollbar's width (15px to 17px).
+const WIDE_PARENT_MARGIN = 20
+
+/**
+ * The margin `useWideParent` keeps either side of its line: a classic
+ * scrollbar's width where the browser draws one, measured each time (it
+ * grows in CSS px when the page is zoomed out), and never under 20px.
+ */
+function wideParentMargin() {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;top:-200px;width:100px;height:100px;overflow:scroll;visibility:hidden'
+  document.body.appendChild(probe)
+  const scrollbar = probe.offsetWidth - probe.clientWidth
+  probe.remove()
+  return Math.max(WIDE_PARENT_MARGIN, scrollbar + 3)
+}
+
 /**
  * Whether the element's parent (the room the view has: the page's content
  * area, or a dialog's body) is wide enough for the facts rail: `min` px,
@@ -381,6 +398,14 @@ export function factsRailMinWidth(node: Element) {
  * comes after layout and before paint, and then on every resize, so the
  * rail and the Details tab never flash. A change of Text Size
  * (`data-density` on <html>) measures again.
+ *
+ * The first measure is at `min`; after it, the switch has a margin
+ * (`wideParentMargin`): narrow goes wide only at `min` plus the margin,
+ * wide goes narrow only under `min`. One layout can be taller than the
+ * window where the other isn't, so a scrollbar comes with one and goes
+ * with the other, moving the room by its own width; without the margin,
+ * near the line, each layout's scrollbar would bring back the other,
+ * many times a second.
  */
 export function useWideParent<T extends HTMLElement>(enabled: boolean, min?: number) {
   const [node, setNode] = useState<T | null>(null)
@@ -392,7 +417,14 @@ export function useWideParent<T extends HTMLElement>(enabled: boolean, min?: num
     // opens reads ~5% narrow on screen, and the observer doesn't report
     // again when the scale ends, which left a rail that only just fits
     // (Extra Large's ~1,090px in a 70rem dialog) folded for good.
-    const measure = () => setWide(parent.offsetWidth >= (min ?? factsRailMinWidth(node)))
+    let last: boolean | null = null
+    const measure = () => {
+      const line = min ?? factsRailMinWidth(node)
+      const room = parent.offsetWidth
+      const next = last === false ? room >= line + wideParentMargin() : room >= line
+      last = next
+      setWide(next)
+    }
     const observer = new ResizeObserver(measure)
     observer.observe(parent)
     const density = typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure)
