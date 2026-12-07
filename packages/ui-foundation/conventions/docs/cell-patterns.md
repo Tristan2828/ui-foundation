@@ -42,10 +42,10 @@
 - [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2022–2073
 - [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2075–2149
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2095–2149
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2151–2365
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2314–2365
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2367–2401
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2403–2450
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2151–2379
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2328–2379
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2381–2415
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2417–2464
 
 <!-- /index -->
 
@@ -2209,6 +2209,20 @@ const { filters, multiFilters, setFilter, setFilters, setMultiFilter, activeView
   ```tsx
   const { data: needsLook } = useNewsSourcesQuery({ ...VIEWS.look.filters, pageSize: 1 })
   <DataTable views={{ ...VIEWS, look: { ...VIEWS.look, count: needsLook?.total } }} … />
+  ```
+- **More views than the row holds go in a menu**: `viewsShown` is how
+  many pills there are; the views after them go in a More Views button
+  at the row's end, in the views' order, each with its count by the
+  pills' rules (none at 0, "99+" past 99). A view with `inMenu: true` is
+  always in the menu, for one opened now and then that would crowd the
+  row (a rating queue). While a view in the menu is on, the button reads
+  its label and count and is pressed like a pill; on a phone it's the
+  last item of the scrolling line. No button shows when nothing is left
+  over. Keep the row to six pills or fewer: two rows of pills on a
+  laptop, or a long sideways scroll on a phone, is the sign it needs one.
+
+  ```tsx
+  <DataTable views={{ ...VIEWS, rate: { ...VIEWS.rate, inMenu: true } }} viewsShown={6} … />
   ```
 - **Views fill the filters**, so the bar always says why rows are
   hidden:

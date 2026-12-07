@@ -374,6 +374,7 @@ const COMPOSITE_STORIES = [
   // A date filter a view fills: the Due filter behind Filters, and its chip.
   { id: 'app-datatable-tools--date-views', mustShow: 'Repot the fig' },
   { id: 'app-datatable-tools--date-views-overdue', mustShow: 'Due: Before today' },
+  { id: 'app-datatable-tools--more-views', mustShow: 'More Views' },
   // A list's header as wide as its framed table (C3).
   { id: 'app-datatable-tools--header-at-table-edge', mustShow: 'New Plant' },
   { id: 'app-datatable-grouping--chores', mustShow: 'Descale the kettle' },
