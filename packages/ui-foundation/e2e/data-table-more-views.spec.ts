@@ -40,6 +40,10 @@ for (const width of [1280, 390]) {
       await page.goto(`${HARNESS}&theme=light`)
       await more(page).click()
       await page.getByRole('menuitemradio', { name: 'Herbs, 2' }).click()
+      // A pick closes the menu, and nothing is left over the page: a pill
+      // takes a click straight after.
+      await expect(items(page)).toHaveCount(0)
+      await pills(page).nth(1).click({ trial: true, timeout: 2000 })
       await expect(more(page)).toHaveText('Herbs · 2')
       await expect(more(page)).toHaveAttribute('aria-pressed', 'true')
       await expect(page.getByText('Basil')).toBeVisible()
@@ -74,11 +78,14 @@ for (const theme of ['light', 'dark'] as const) {
       await more(page).click()
       await page.getByRole('menuitemradio', { name: 'Low Light, 1' }).click()
       await expect(more(page)).toHaveAttribute('aria-pressed', 'true')
+      // The pick closed the menu; open it again to measure it pressed. Base
+      // UI's focus guards are its own hidden tab stops, as other specs say.
       await more(page).click()
       await expect(items(page)).toHaveCount(4)
       const open = await new AxeBuilder({ page })
         .include('[data-slot=data-table-views]')
         .include('[data-slot=dropdown-menu-content]')
+        .exclude('[data-base-ui-focus-guard]')
         .analyze()
       expect(open.violations).toEqual([])
     })

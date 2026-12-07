@@ -34,6 +34,41 @@ came back: about 60 swaps a second, until the window was resized.
   it: the rail neither comes nor goes for a second. Before the fix, 0px
   to 12px over the line swapped 60 times a second.
 
+## 6.12.0 — A burst of chat registrations can't hold the cap
+
+`ui-foundation-backend` and the npm package 6.12.0. Nothing to change in
+an app: bump the version. Only an app with `MCP_ENABLED` is affected.
+
+`POST /oauth/register` needs no sign-in, and at most `MCP_MAX_CLIENTS`
+(50) chats can be registered. A chat no one approved was dropped only a
+day after registering, so three addresses at the 20-an-hour limit could
+fill the cap and keep a real chat from being added for a day (#491).
+
+- **At the cap, unapproved registrations go after 15 minutes**
+  (`UNUSED_CLIENT_AT_CAP_MINUTES` in `routers/oauth.py`) instead of a
+  day. A real chat sends its person to approve within moments of
+  registering, so it isn't dropped while they do; an approved chat never
+  is. Below the cap a day still applies.
+- The template's `docs/deploy.md` "AI chats (MCP)" limits say so.
+- **Tests:** `template/backend/tests/test_mcp.py` (a burst from three
+  addresses fills the cap of 50, and half an hour later a real chat
+  registers; at the cap, approved chats and ones inside the 15 minutes
+  are kept and the request is refused).
+
+## 6.11.1 — A view picked from More Views closes the menu
+
+npm package and `ui-foundation-backend` 6.11.1. Nothing to change in an
+app: bump the version.
+
+- **Picking a view from DataTable's More Views menu closes it.** The
+  view turned on and the button read it, but the menu stayed open, and
+  its overlay took every click on the page until Escape or a click
+  outside it (the menu's radio items keep it open unless told not to).
+  Found building Game List's short row of view pills on 6.10.0.
+- **Tests:** `e2e/data-table-more-views.spec.ts` "a view chosen from the
+  menu" checks the menu is gone after a pick and a pill takes a click
+  straight after, at 1280 and 390.
+
 ## 6.11.0 — One audit log, for an app's own writes too
 
 npm package and `ui-foundation-backend` 6.11.0 (#490). AI chats' log,
