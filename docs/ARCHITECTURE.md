@@ -370,7 +370,10 @@ those sessions, so `check-backend-postgres.sh` can't run there
 Long text written as Markdown edits as formatted text (Notion-style), on
 the form and in place, through the package's `RichTextEditor`, built on
 Milkdown (`@milkdown/kit`, with `unified` and `remark-parse` imported
-directly; `packages/ui-foundation/deps-allowlist.json`). It is loaded on
+directly; `packages/ui-foundation/deps-allowlist.json`). Code blocks
+are coloured with `lowlight` (highlight.js's common grammars), in a chunk
+of its own that the editor and `<Markdown>` load only once a block with
+a language is on screen (`src/lib/code-highlight.ts`). It is loaded on
 first use (through `rich-text-load.ts`), so a view's own chunk doesn't
 grow; an app whose first screen is an editor starts that load as it
 starts with `preloadRichTextEditor()`, which never throws. The loaded

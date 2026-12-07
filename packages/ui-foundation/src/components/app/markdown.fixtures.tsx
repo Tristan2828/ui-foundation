@@ -5,6 +5,7 @@ import { DataTable } from './data-table'
 import { FOLDING_SAMPLE, startFolded } from './folding.fixtures'
 import { SAVED_PHOTO, WIDE_PHOTO } from './image-upload.fixtures'
 import { countTasks } from '@/lib/markdown-tasks'
+import { CODE_SAMPLE } from './code-block.fixtures'
 import { Markdown } from './markdown'
 import { NotesOutline } from './notes-outline'
 
@@ -74,6 +75,17 @@ export const Default: StoryObj<typeof Markdown> = {
   render: () => (
     <div className="max-w-xl">
       <Markdown>{SAMPLE}</Markdown>
+    </div>
+  ),
+}
+
+// Code blocks coloured by their language, a plain one and one in a
+// language not in the list: every syntax colour, for axe and the token
+// check in both themes and every palette.
+export const Code: StoryObj<typeof Markdown> = {
+  render: () => (
+    <div className="max-w-xl">
+      <Markdown>{CODE_SAMPLE}</Markdown>
     </div>
   ),
 }

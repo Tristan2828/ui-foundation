@@ -7,6 +7,79 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.9.0 — Snippets in the slash menu, coloured code, and lists, toggles and table copies that behave
+
+npm package and `ui-foundation-backend` 6.9.0. Nothing to change in an
+app: bump the version. Give `RichTextEditor` the app's `snippets` to
+offer them. What's saved is unchanged.
+
+The editor, from a daily notes app's (Quick Jot) feedback:
+
+- **Snippets in the slash menu.** `RichTextEditor` takes `snippets`
+  (`RichTextSnippet`: `{ id, name, markdown }`, exported): the menu ends
+  with Snippets, which lists them, as does "/snippets" (words after it
+  narrow them); "/" and part of a snippet's name finds it among the
+  blocks. The one picked goes in where the "/" was as rich text: on a
+  line of its own its blocks replace the line, beside words it goes in
+  as a paste would. One undo step of its own gives back what was typed.
+  Never in a table cell (a cell holds one line). No `snippets`, or an
+  empty list: no Snippets item.
+- **`>` and a space at the start of a heading make it a toggle heading**,
+  Notion's way, for a heading already there (it went into a quote).
+  `>## ` still makes a new one.
+- **Deleting a list item no longer splits its list.** Backspace on an
+  emptied item between two others takes the item out, the caret at the
+  end of the one above (it was lifted out as an empty line between two
+  lists). An empty first or last item is still lifted out, which splits
+  nothing and is how a list is left.
+- **Words copied out of a table are plain text.** A copy holds the blocks
+  around what was chosen, so words chosen in one cell were written as a
+  one-cell Markdown table (`| words |` over `| --- |`). Copied cells are
+  now their words: a row per line, its cells apart by tabs, as a
+  spreadsheet copies them.
+- **A code block is coloured by its language**, in `RichTextEditor` as
+  it's typed and in `<Markdown>`, alike: keywords, strings, comments,
+  numbers, functions, types and attributes. The language is the fence's
+  (```` ```python ````), typed (aliases too: `py`, `ts`, `sh`, `yml`) or
+  picked. A block with none, or one not in highlight.js's common set,
+  stays plain and keeps its word; nothing is guessed.
+- **A language picker at a code block's top right** in the editor
+  ("Code Language": Plain text, then the languages by name), writing the
+  fence's language as one undo step and giving focus back to the caret.
+  Out of the tab order (Tab indents in code); Shift+F10 or the menu key
+  in the block opens it. Read-only, and in `<Markdown>`, the language's
+  name instead. Neither is printed.
+- **Seven syntax colour tokens** (`--syntax-keyword`, `--syntax-string`,
+  `--syntax-comment`, `--syntax-number`, `--syntax-function`,
+  `--syntax-type`, `--syntax-attribute`; `text-syntax-*`), on `--muted`
+  in light, dark, every dark palette and Palm LCD, and printed light
+  (design-language.md "Written text (notes)").
+- **A new dependency, `lowlight`** (highlight.js's grammars as a syntax
+  tree), added at the developer's request. Its grammars are a chunk of
+  their own (about 52 KB gzipped in the template's build), loaded the
+  first time a block with a language is on screen: text with no code, or
+  only plain code, never loads it. The editor's chunk grew by 1.7 KB
+  gzipped (145.0 to 146.7) and the template's main chunk by 2.0 KB (465.1
+  to 467.1).
+- A read-only editor's code block keeps `--foreground` text, as
+  `<Markdown>`'s does (read-only text's muted colour measured 4.34:1 on
+  `--muted`).
+- **Tests:** `tests/rich-text-table-copy.test.ts` (the copied text of
+  rows, cells and words in one cell); `e2e/rich-text-editor.spec.ts`
+  "typing" (an emptied middle item, a middle item selected and deleted,
+  an empty last item, `>` at a heading's start, the snippets: the item,
+  "/snippets", by name, beside words, undo, none in a cell) and "editing
+  features" (words copied from a cell); `tests/code-languages.test.ts` (the list against lowlight's,
+  aliases), `tests/code-highlight.test.ts` (the runs, innermost scope
+  wins), `tests/rich-text-code-block.test.ts` (decorations, only touched
+  blocks recoloured, grammars asked for only when needed, one undo step),
+  `e2e/rich-text-code.spec.ts` (typed `python` colours, the picker and
+  Shift+F10, undo, an unknown language stays plain, `<Markdown>` and
+  read-only colour the same, not printed, no grammars for plain code);
+  the Code stories (`app-markdown--code`, `app-richtexteditor--code`) in
+  `e2e/fixtures-visual.spec.ts`'s axe and token checks, in both themes
+  and every palette.
+
 ## 6.8.0 — A link in editable notes opens with Ctrl/Cmd+click, or Open Link
 
 npm package and `ui-foundation-backend` 6.8.0. Nothing to change in an

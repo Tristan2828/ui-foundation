@@ -16,6 +16,11 @@
 //   of its list (a nested one up a level), its words kept as a line; a
 //   second Backspace joins it to the line above. Milkdown's (joinBackward)
 //   would fuse a nested item into the item above as its second paragraph.
+//   An empty item between two others goes instead, the caret at the end of
+//   the one above, so deleting an item doesn't split its list in two.
+// - Space after a `>` at the start of a heading makes it a toggle heading,
+//   the `>` gone: Notion's way, for a heading that's already there
+//   (`>## ` makes a new one, rich-text-toggle-heading.ts).
 // - Tab and Shift+Tab in a list item indent and outdent it, and stay in
 //   the text where it can't move (a first item): Tab leaving the editor
 //   from one item and not the next would be a surprise. In a code block they
@@ -34,7 +39,7 @@
 //   (src/lib/markdown-callout.ts). Words after the marker keep it a quote.
 import { redo, undo } from '@milkdown/kit/prose/history'
 import { liftListItem, sinkListItem } from '@milkdown/kit/prose/schema-list'
-import type { EditorState, Transaction } from '@milkdown/kit/prose/state'
+import { Selection, type EditorState, type Transaction } from '@milkdown/kit/prose/state'
 import { DEFAULT_HIGHLIGHT } from '@/lib/markdown-highlight'
 import { BLOCK_KEYS } from './rich-text-format-items'
 import { highlightColor, tableAt, toggleFormat, type FormatId } from './rich-text-formats'
@@ -82,13 +87,46 @@ function shortcutFormat(event: KeyboardEvent, apple: boolean): FormatId | null {
 
 type Dispatch = (tr: Transaction) => void
 
-// Backspace at the start of a list item's first line: the item lifted out.
+// Backspace at the start of a list item's first line: the item lifted out,
+// or, an empty one between two others, gone.
 function liftAtItemStart(state: EditorState, dispatch: Dispatch): boolean {
   const { $from, empty } = state.selection
   if (!empty || $from.parentOffset > 0 || $from.depth < 2 || !$from.parent.isTextblock) return false
   const item = $from.node(-1)
   if (item.type.name !== 'list_item' || $from.index(-1) !== 0) return false
-  return liftListItem(item.type)(state, dispatch)
+  return dropEmptyMiddleItem(state, dispatch) || liftListItem(item.type)(state, dispatch)
+}
+
+// An empty item with items above and below it: taken out, the caret at the
+// end of the item above, so the list stays one list. Lifted out, it would
+// be an empty line splitting the list in two. A first or last one is still
+// lifted: above or below the list, it splits nothing (and the last one
+// lifted is how a list is left).
+function dropEmptyMiddleItem(state: EditorState, dispatch: Dispatch): boolean {
+  const { $from } = state.selection
+  const item = $from.node(-1)
+  const list = $from.node(-2)
+  const index = $from.index(-2)
+  if (item.childCount !== 1 || $from.parent.content.size > 0 || index === 0 || index === list.childCount - 1) return false
+  const start = $from.before(-1)
+  const tr = state.tr.delete(start, start + item.nodeSize)
+  tr.setSelection(Selection.near(tr.doc.resolve(start), -1))
+  dispatch(tr.scrollIntoView())
+  return true
+}
+
+// Space after a lone `>` at the start of a heading: the `>` gone and the
+// heading a toggle heading. Before the quote's own `> ` rule, which would
+// put the heading in a quote.
+function toggleFromMarker(state: EditorState, dispatch: Dispatch): boolean {
+  const { $from, empty } = state.selection
+  const heading = $from.parent
+  if (!empty || heading.type.name !== 'heading' || heading.attrs.toggle || $from.parentOffset !== 1) return false
+  if (heading.textBetween(0, 1) !== '>') return false
+  const tr = state.tr.delete($from.start(), $from.pos)
+  tr.setNodeMarkup($from.before(), undefined, { ...heading.attrs, toggle: true })
+  dispatch(tr.scrollIntoView())
+  return true
 }
 
 // Two spaces in at the start of each line of a code block the selection
@@ -159,6 +197,7 @@ export function handleEditingKey(state: EditorState, dispatch: Dispatch, event: 
   if (event.key === 'Backspace' && !event.shiftKey) return liftAtItemStart(state, dispatch)
   if (event.key === 'Tab') return handleTab(state, dispatch, event.shiftKey)
   if (event.key === 'Enter' && !event.shiftKey) return calloutFromMarker(state, dispatch)
+  if (event.key === ' ' && !event.shiftKey) return toggleFromMarker(state, dispatch)
   return false
 }
 
