@@ -33,7 +33,7 @@ from foundation_backend.mcp import McpEntity, check_entities
 from foundation_backend.mcp_tools import tool_definitions
 from app.mcp_entities import ENTITIES
 from app.models import (
-    McpAuditEntry,
+    AuditEntry,
     OAuthClient,
     OAuthCode,
     OAuthGrant,
@@ -612,7 +612,7 @@ async def test_edit_text_changes_part_of_the_description_and_logs_it(
     assert not is_error
     widget = await session.get(Widget, 1)
     assert widget is not None and widget.description == "Quiet clicks. Grey.\nUSB-C."
-    entries = (await session.exec(select(McpAuditEntry))).all()
+    entries = (await session.exec(select(AuditEntry))).all()
     assert [e.action for e in entries] == ["update", "update", "update"]
     assert json.loads(entries[1].after) == {"description": "Quiet clicks. Grey."}
 
@@ -713,7 +713,7 @@ async def test_create_saves_through_the_apis_validation_and_logs_it(
     assert widget.name == "Desk Lamp"
     assert widget.owner_id == 1  # the signed-in user's, never a field the chat sends
 
-    entry = (await session.exec(select(McpAuditEntry))).one()
+    entry = (await session.exec(select(AuditEntry))).one()
     assert (entry.user_id, entry.action, entry.entity, entry.record_id) == (1, "create", "widgets", 2)
     assert entry.client_id == (await session.exec(select(OAuthGrant))).one().client_id
     assert entry.before is None
@@ -734,7 +734,7 @@ async def test_create_returns_field_errors_as_text_and_saves_nothing(
     for expected in ("colour: not a field of this entity", "name: Field required", "price:", "status:"):
         assert expected in text
     assert (await session.exec(select(Widget).where(Widget.id != 1))).all() == []
-    assert (await session.exec(select(McpAuditEntry))).all() == []
+    assert (await session.exec(select(AuditEntry))).all() == []
 
 
 async def test_create_refuses_a_reference_to_a_missing_record_like_the_api(
@@ -743,7 +743,7 @@ async def test_create_refuses_a_reference_to_a_missing_record_like_the_api(
     text, is_error = await call(web, token, "create", {"entity": "widgets", "fields": {**NEW_WIDGET, "categoryId": 99}})
     assert is_error
     assert "categoryId: unknown category ids: [99]" in text
-    assert (await session.exec(select(McpAuditEntry))).all() == []
+    assert (await session.exec(select(AuditEntry))).all() == []
 
 
 async def test_a_read_only_entity_cannot_be_created_or_changed(web: AsyncClient, token: str) -> None:
@@ -765,7 +765,7 @@ async def test_update_changes_only_what_was_sent_and_logs_before_and_after(
     assert widget is not None
     assert (widget.price, widget.status, widget.name) == (Decimal("30.00"), WidgetStatus.archived, "Wireless Mouse")
 
-    entry = (await session.exec(select(McpAuditEntry))).one()
+    entry = (await session.exec(select(AuditEntry))).one()
     assert (entry.action, entry.entity, entry.record_id) == ("update", "widgets", 1)
     assert json.loads(entry.before or "") == {"price": "24.99", "status": "active"}
     assert json.loads(entry.after) == {"price": "30.00", "status": "archived"}
@@ -814,7 +814,7 @@ async def test_update_tool_tells_the_chat_to_send_the_version(web: AsyncClient, 
 async def test_update_that_changes_nothing_says_so_and_still_logs(web: AsyncClient, token: str, session: AsyncSession) -> None:
     text, _ = await call(web, token, "update", {"url": "/widgets/1", "fields": {"name": "Wireless Mouse"}})
     assert "Nothing changed" in text
-    entry = (await session.exec(select(McpAuditEntry))).one()
+    entry = (await session.exec(select(AuditEntry))).one()
     assert json.loads(entry.after) == {}
 
 
@@ -827,7 +827,7 @@ async def test_update_refuses_in_words_and_changes_nothing(web: AsyncClient, tok
     widget = await session.get(Widget, 1)
     assert widget is not None
     assert (widget.name, widget.price) == ("Wireless Mouse", Decimal("24.99"))
-    assert (await session.exec(select(McpAuditEntry))).all() == []
+    assert (await session.exec(select(AuditEntry))).all() == []
 
 
 async def test_a_refused_write_leaves_nothing_for_a_later_write_to_save(web: AsyncClient, token: str) -> None:
@@ -917,7 +917,7 @@ async def test_delete_marks_the_record_deleted_and_logs_the_whole_record(
     assert widget is not None  # soft: the row is still there
     assert widget.deleted_at is not None
 
-    entry = (await session.exec(select(McpAuditEntry))).one()
+    entry = (await session.exec(select(AuditEntry))).one()
     assert (entry.action, entry.entity, entry.record_id) == ("delete", "widgets", 1)
     assert json.loads(entry.before or "")["name"] == "Wireless Mouse"
     assert json.loads(entry.after) == json.loads(entry.before or "")
@@ -931,7 +931,7 @@ async def test_delete_marks_the_record_deleted_and_logs_the_whole_record(
     assert (await call(web, token, "update", {"url": "/widgets/1", "fields": {"name": "x"}}))[1] is True
     # A second delete finds nothing to delete, and logs nothing.
     assert (await call(web, token, "delete", {"url": "/widgets/1"})) == ("No widget at /widgets/1.", True)
-    assert len((await session.exec(select(McpAuditEntry))).all()) == 1
+    assert len((await session.exec(select(AuditEntry))).all()) == 1
 
 
 async def test_restore_brings_a_deleted_record_back_and_logs_it(
@@ -947,7 +947,7 @@ async def test_restore_brings_a_deleted_record_back_and_logs_it(
     assert widget.deleted_at is None
     assert "Wireless Mouse" in (await call(web, token, "fetch", {"url": "/widgets/1"}))[0]
 
-    actions = [entry.action for entry in (await session.exec(select(McpAuditEntry).order_by(col(McpAuditEntry.id)))).all()]
+    actions = [entry.action for entry in (await session.exec(select(AuditEntry).order_by(col(AuditEntry.id)))).all()]
     assert actions == ["delete", "restore"]
     # Nothing is deleted, so there is nothing to restore.
     assert (await call(web, token, "restore", {"url": "/widgets/1"})) == ("No deleted widget at /widgets/1.", True)
@@ -971,7 +971,7 @@ async def test_delete_and_restore_cannot_reach_another_users_record(
     widget = await session.get(Widget, 2)
     assert widget is not None
     assert widget.deleted_at is not None
-    assert (await session.exec(select(McpAuditEntry))).all() == []
+    assert (await session.exec(select(AuditEntry))).all() == []
 
 
 async def test_an_entity_that_does_not_delete_softly_gets_no_delete_tool(
@@ -1196,7 +1196,7 @@ async def test_create_refuses_a_script_only_field_and_saves_nothing(
     assert (text, is_error) == ("Nothing was saved.\n- assigneeEmail: set by a script, not through MCP", True)
     assert reached == []
     assert (await session.exec(select(Widget).where(Widget.id != 1))).all() == []
-    assert (await session.exec(select(McpAuditEntry))).all() == []
+    assert (await session.exec(select(AuditEntry))).all() == []
     # Left out, the same widget is created.
     text, is_error = await call(web, token, "create", {"entity": "widgets", "fields": NEW_WIDGET})
     assert not is_error and text.startswith("Created widget /widgets/2.")
@@ -1216,7 +1216,7 @@ async def test_update_refuses_a_script_only_field_and_changes_nothing(
     widget = await session.get(Widget, 1)
     assert widget is not None
     assert (widget.name, widget.assignee_email) == ("Wireless Mouse", "alice@example.com")
-    assert (await session.exec(select(McpAuditEntry))).all() == []
+    assert (await session.exec(select(AuditEntry))).all() == []
 
 
 async def test_a_script_only_field_is_read_but_not_offered_to_write(
