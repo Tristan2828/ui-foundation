@@ -269,6 +269,38 @@ image on a record" says what each part is):
    `scripts/check-backend-postgres.sh` where Docker is (it uploads a
    picture and reads it back from a real Postgres).
 
+## Logging an app's own writes (6.10)
+
+6.10 renames AI chats' log, `mcp_audit_log`, to `audit_log`, the log of
+every write: an app's own routes write to it too, in the write's own
+transaction, with a null `client_id` (a chat's rows keep theirs). Every
+app with the table runs the migration; logging the app's own writes is
+then the app's choice, route by route.
+
+1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
+   version), then `npx ui-foundation sync`.
+2. **The migration, every app with the table:** copy
+   `foundation_backend/migrations/0018_audit_log.py` into
+   `backend/migrations/versions/`, renumbered after the app's last
+   revision. It runs before the new version serves: the model reads
+   `audit_log`, so a chat's write fails on the old name. Its rows are
+   kept; its `COMMENT ON`s are restated.
+3. **Names:** tests, scripts and docs that name `mcp_audit_log` name
+   `audit_log`. `McpAuditEntry` still imports (it is `AuditEntry`);
+   `app/models.py` re-exports `AuditEntry` too.
+4. **To log the app's own writes** (`docs/foundation/add-an-entity.md`
+   "Log the entity's writes"): `audit: Audit = Depends(get_audit)` in
+   each write route and the `audit.created` / `updated` / `deleted` /
+   `restored` call before its commit; `Audit(session, user)` where
+   `mcp_entities.py` calls a route's function; and
+   `backend/tests/test_write_log.py`, asserting
+   `unlogged_write_routes(app)` equals the routes left out on purpose.
+5. **A query of the app's own that means "what chats changed"** adds
+   `client_id IS NOT NULL` once the app logs its own writes (Homebase's
+   briefing reads the log by user and time).
+6. `npm run verify` and `npm run verify:backend`, and
+   `scripts/check-backend-postgres.sh` where Docker is.
+
 ## End-to-end tests on the mocks
 
 An app's Playwright suite runs on MSW: every `/api/` request is answered

@@ -12,7 +12,7 @@ under the same version number, from the same commit.
 |---|---|
 | `config` | The settings it reads from the environment (database, cookies and sessions, security headers, sign-in limits, TOTP, error reporting, AI chats' OAuth, scheduled jobs, Web Push, the seeded account), `database_connect_args()` and `normalize_database_url()` (a Postgres URL made asyncpg's; any other, such as SQLite's, as given) |
 | `db` | The async engine and the `get_session` dependency |
-| `models` | `User`, `Session`, `LoginFailure`, `RecoveryCode`, `PendingLogin`, `OAuthClient`, `OAuthCode`, `OAuthGrant`, `McpAuditEntry`, `JobRunRecord` (table names `users`, `sessions`, …). `PushSubscription` and `Reminder` import from here too, but live in `push_models` and `reminders_models`, on `SQLModel.metadata` only once used |
+| `models` | `User`, `Session`, `LoginFailure`, `RecoveryCode`, `PendingLogin`, `OAuthClient`, `OAuthCode`, `OAuthGrant`, `AuditEntry` (`audit_log`; `McpAuditEntry` is the same class under its old name), `JobRunRecord` (table names `users`, `sessions`, …). `PushSubscription` and `Reminder` import from here too, but live in `push_models` and `reminders_models`, on `SQLModel.metadata` only once used |
 | `schemas` | `CamelModel`, `Page`, the sign-in and error-envelope schemas, `JobOut`/`JobRunOut` and the push schemas |
 | `security`, `totp`, `login_limits`, `rate_window` | Password and token hashing, the TOTP step, failed sign-in limits, an in-memory rate window |
 | `errors`, `error_reporting`, `openapi_responses` | Error bodies pinned to the contract, `report_error`, the shared `responses=` fragments |
@@ -21,7 +21,8 @@ under the same version number, from the same commit.
 | `accounts` | Retiring an account: `disable_user`/`enable_user` (`users.disabled_at`, respected by sign-in, sessions, AI chats' tokens and reminders), `remove_user` with the app's `register_user_removal` handlers, refusing (`StillReferenced`) while a foreign key still points at the account |
 | `routers.auth` | `router` (login, the TOTP step, logout, me), `register_router` (`POST /auth/register`) and `password_router` (`POST /auth/password`), with `get_current_user` |
 | `routers.environment`, `routers.client_errors`, `routers.oauth` | `GET /environment`, `POST /client-errors`, AI chats' OAuth sign-in (off unless `MCP_ENABLED`) |
-| `mcp`, `mcp_tools`, `routers.mcp` | AI chats' tools: `McpEntity` and `ListArgs` for an app's entities, `register_entities` (checked by `check_entities`), the tools generated from them, and `/mcp` itself (off unless `MCP_ENABLED`). Also `register_instructions` (the app's server instructions, after the built-in ones written from the entities) and `register_answer_note` (text appended to answers), and `McpEntity.description` and `text_edits` (the `edit_text` tool). Every write is a row in `mcp_audit_log` |
+| `mcp`, `mcp_tools`, `routers.mcp` | AI chats' tools: `McpEntity` and `ListArgs` for an app's entities, `register_entities` (checked by `check_entities`), the tools generated from them, and `/mcp` itself (off unless `MCP_ENABLED`). Also `register_instructions` (the app's server instructions, after the built-in ones written from the entities) and `register_answer_note` (text appended to answers), and `McpEntity.description` and `text_edits` (the `edit_text` tool). Every write is a row in `audit_log`, with the chat's id |
+| `audit` | The log of every write, a person's in the app and a chat's: `Audit` (`created`, `updated`, `deleted`, `restored`, each adding a row to the route's own session, saved by its commit), `get_audit` (a write route's dependency), `snapshot` (a record as the API shows it), `chat_write` (the MCP tools' scope: one row per record a chat writes, with its id), `read_history` (a record's rows, newest first, as `Change`). A null `client_id` means the app itself |
 | `jobs`, `routers.jobs` | Scheduled jobs: `register_job`, `start_jobs`/`stop_jobs` for the app's lifespan, one run at a time across processes, `GET /jobs` and `POST /jobs/{name}/run` |
 | `push`, `reminders`, `routers.push` | Web Push and reminders: `send_push`, `config_problem()`, the `send-reminders` job (`reminders.register()`, or `register(model=...)` on the app's own table), `/push/*`. Needs the `push` extra (`cryptography`) |
 | `recurrence`, `recurrence_models` | Repeating schedules: `Recurrence` (the contract's schema), `next_after`, `occurrences`, `next_after_completion`, `from_weekdays`/`as_weekdays`, a reminder's `step` and `done`; WKST, the day weeks start on, and `week_start_matters`; `RecurringReminderFields`, the columns a repeating reminder adds to the app's table. On python-dateutil's rrule |
@@ -31,6 +32,7 @@ under the same version number, from the same commit.
 | `scripts.generate_vapid_keys`, `scripts.send_test_push`, `scripts.check_jobs_live` | A VAPID key pair; one test notification to a user's devices; the jobs runner against a live Postgres (`check-backend-postgres.sh` runs it) |
 | `scripts.check_deps` | `python -m foundation_backend.scripts.check_deps` from `backend/`: every requirement in `pyproject.toml` is in `../deps-allowlist.json`'s `python` list and pinned with `==`. The app's `scripts/verify.sh` runs it |
 | `testing.signed_in` | `session_cookie`, to sign a test client in for real |
+| `testing.audit` | `unlogged_write_routes(app)`: the app's own write routes that don't ask for `get_audit`, for a test that names the ones left out on purpose |
 | `migrations/` | Reference copies of the Alembic revisions that create these tables; never run from here ([`migrations/README.md`](src/foundation_backend/migrations/README.md)) |
 
 An app keeps everything else: its entities, models, routers and
@@ -45,7 +47,7 @@ version as its `@tristan2828/ui-foundation`:
 
 ```toml
 dependencies = [
-  "ui-foundation-backend==6.8.0",
+  "ui-foundation-backend==6.10.0",
   ...
 ]
 ```

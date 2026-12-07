@@ -2,6 +2,10 @@
 getWidget, updateWidget, deleteWidget, restoreWidget. One router, no service layer on
 purpose: stop and write docs/BLOCKERS.md rather than growing a router past
 ~60 lines.
+
+Every write is logged (`audit: Audit = Depends(get_audit)`,
+foundation_backend.audit): the row is added before the route's commit, so
+it is saved with the write or not at all.
 """
 
 from datetime import datetime, timezone
@@ -33,6 +37,7 @@ from app.openapi_responses import (
     LIST_RESPONSES,
     VERSIONED_UPDATE_RESPONSES,
 )
+from foundation_backend.audit import Audit, get_audit, snapshot
 from foundation_backend.routers.auth import get_current_user
 from foundation_backend.versions import check_version, touch
 from app.schemas import Page, WidgetCreate, WidgetOut, WidgetUpdate
@@ -175,6 +180,7 @@ async def create_widget(
     payload: WidgetCreate,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
+    audit: Audit = Depends(get_audit),
 ) -> Widget:
     await _check_categories_exist([payload.category_id], "categoryId", session)
     await _check_categories_exist(payload.extra_category_ids, "extraCategoryIds", session)
@@ -190,6 +196,11 @@ async def create_widget(
     widget.set_checklist([(item.text, item.done) for item in payload.checklist])
     widget.set_pairings([(item.category_id, item.note) for item in payload.pairings])
     session.add(widget)
+    # Flushed first, for the id the log names and the values as stored.
+    await session.flush()
+    await session.refresh(widget)
+    assert widget.id is not None
+    audit.created("widgets", widget.id, snapshot(WidgetOut, widget))
     await session.commit()
     await session.refresh(widget)
     return widget
@@ -210,11 +221,13 @@ async def update_widget(
     payload: WidgetUpdate,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
+    audit: Audit = Depends(get_audit),
 ) -> Widget:
     # Held until the commit when a version is sent, so two updates built on
     # the same version can't both pass the check (Postgres; SQLite writes
     # one at a time anyway).
     widget = await _get_or_404(widget_id, user, session, lock=payload.base_updated_at is not None)
+    before = snapshot(WidgetOut, widget)
     # Only what was sent. WidgetUpdate has already refused a null it can't store.
     updates = payload.model_dump(exclude_unset=True)
     # Built on a version that's no longer the widget's: another writer saved
@@ -243,6 +256,11 @@ async def update_widget(
     for field, value in updates.items():
         setattr(widget, field, value)
     session.add(widget)
+    # The values as stored (a price rounded, the child rows renumbered),
+    # then only what changed is logged.
+    await session.flush()
+    await session.refresh(widget)
+    audit.updated("widgets", widget_id, before, snapshot(WidgetOut, widget))
     await session.commit()
     await session.refresh(widget)
     return widget
@@ -253,9 +271,11 @@ async def delete_widget(
     widget_id: int,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
+    audit: Audit = Depends(get_audit),
 ) -> Response:
     # Soft: the row stays, marked, and comes back with restore.
     widget = await _get_or_404(widget_id, user, session)
+    audit.deleted("widgets", widget_id, snapshot(WidgetOut, widget))
     widget.deleted_at = datetime.now(timezone.utc)
     session.add(widget)
     await session.commit()
@@ -267,10 +287,12 @@ async def restore_widget(
     widget_id: int,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
+    audit: Audit = Depends(get_audit),
 ) -> Widget:
     widget = await _get_or_404(widget_id, user, session, deleted=True)
     widget.deleted_at = None
     session.add(widget)
+    audit.restored("widgets", widget_id, snapshot(WidgetOut, widget))
     await session.commit()
     await session.refresh(widget)
     return widget

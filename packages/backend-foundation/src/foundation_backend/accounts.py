@@ -36,7 +36,7 @@ Then, while any row in any table still references the account through a
 foreign key, `remove_user` refuses, rolls everything back, and names the
 tables and how many rows (`StillReferenced`). A foreign key with
 `ON DELETE CASCADE` or `SET NULL` takes care of itself and isn't counted.
-`mcp_audit_log` isn't a foreign key on purpose: the log outlives the
+`audit_log` isn't a foreign key on purpose: the log outlives the
 account.
 
 The scripts `python -m foundation_backend.scripts.disable_user`,

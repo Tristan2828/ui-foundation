@@ -3,7 +3,7 @@
 (scripts/check-backend-postgres.sh runs it with MCP_ENABLED=true).
 
 pytest runs on SQLite, which can't see the timestamp-column class of bug
-(oauth_codes.expires_at, oauth_grants.*, mcp_audit_log.at are written
+(oauth_codes.expires_at, oauth_grants.*, audit_log.at are written
 through the ORM here). This walks the whole path once: register a chat,
 approve as the signed-in user, trade the code, call every tool, refresh.
 

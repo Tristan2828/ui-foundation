@@ -82,8 +82,27 @@ for i in $(seq 1 30); do
   sleep 2
 done
 
+psql_value() {
+  docker compose exec -T postgres psql -q -t -A -U ui_foundation -d ui_foundation -c "$1" | tr -d '[:space:]'
+}
+
+# The audit log's rename (0021) keeps the rows a chat logged before it, and
+# its downgrade keeps the app's own (a null client_id) too.
+echo "check-backend-postgres: alembic upgrade 0020, a chat's row in mcp_audit_log, then head"
+(cd backend && "../$PY" -m alembic upgrade 0020) || fail "alembic upgrade 0020 failed"
+psql_value "INSERT INTO mcp_audit_log (user_id, client_id, action, entity, record_id, at, after) VALUES (1, 'old-chat', 'create', 'widgets', 1, now(), '{}')" >/dev/null ||
+  fail "could not write a row to mcp_audit_log before the rename"
 echo "check-backend-postgres: alembic upgrade head"
 (cd backend && "../$PY" -m alembic upgrade head) || fail "alembic upgrade head failed"
+[ "$(psql_value "SELECT count(*) FROM audit_log WHERE client_id = 'old-chat'")" = "1" ] ||
+  fail "the rename to audit_log lost the chat's row"
+[ -z "$(psql_value "SELECT to_regclass('mcp_audit_log')")" ] || fail "mcp_audit_log is still there after the rename"
+psql_value "INSERT INTO audit_log (user_id, action, entity, record_id, at, after) VALUES (1, 'update', 'widgets', 1, now(), '{}')" >/dev/null ||
+  fail "audit_log refused a row with a null client_id"
+(cd backend && "../$PY" -m alembic downgrade 0020) || fail "alembic downgrade 0020 failed"
+[ "$(psql_value "SELECT count(*) FROM mcp_audit_log")" = "2" ] || fail "the downgrade to mcp_audit_log lost a row"
+(cd backend && "../$PY" -m alembic upgrade head) || fail "alembic upgrade head (again) failed"
+psql_value "DELETE FROM audit_log" >/dev/null || fail "could not empty audit_log after the migration check"
 
 echo "check-backend-postgres: every table and column has a COMMENT ON (AGENTS.md Hard Rules)"
 (cd backend && "../$PY" scripts/check_db_comments.py) || fail "a table or column has no comment"
@@ -261,16 +280,19 @@ me_status=$(curl -s -b "$TOTP_JAR" -o /dev/null -w '%{http_code}' http://localho
 [ "$me_status" = "200" ] || fail "GET /api/auth/me after the TOTP step returned $me_status, expected 200"
 rm -f "$TOTP_JAR"
 
-# MCP: oauth_codes, oauth_grants and mcp_audit_log are written with
+# MCP: oauth_codes, oauth_grants and audit_log are written with
 # timestamps through the ORM, which SQLite-backed pytest can't check. The
 # script signs in as the fresh user, approves a chat, calls every tool and
-# refreshes; then the audit log must hold the two writes it made.
+# refreshes; then the audit log must hold the two writes it made, and the
+# widget writes above, made in the app, with no chat's id.
 echo "check-backend-postgres: AI chats through MCP: sign-in, every tool and the audit log against real Postgres (4.2.0)"
 SESSION_COOKIE=$(awk '$6 == "session_id" {print $7}' "$COOKIE_JAR")
 [ -n "$SESSION_COOKIE" ] || fail "no session_id cookie in the jar"
 (cd backend && "../$PY" scripts/check_mcp_live.py http://localhost:8000 "$SESSION_COOKIE") || fail "the live MCP check failed (see logs/backend-postgres-uvicorn.log)"
-audit_rows=$(docker compose exec -T postgres psql -q -t -A -U ui_foundation -d ui_foundation   -c "SELECT count(*) FROM mcp_audit_log WHERE after LIKE '%Live MCP widget%' OR after LIKE '%10.50%'")
-[ "$(echo "$audit_rows" | tr -d '[:space:]')" -ge 2 ] || fail "the audit log should hold the MCP create and update, found: $audit_rows"
+audit_rows=$(psql_value "SELECT count(*) FROM audit_log WHERE client_id IS NOT NULL AND (after LIKE '%Live MCP widget%' OR after LIKE '%10.50%')")
+[ "$audit_rows" -ge 2 ] || fail "the audit log should hold the MCP create and update, found: $audit_rows"
+app_rows=$(psql_value "SELECT count(*) FROM audit_log WHERE client_id IS NULL AND entity = 'widgets'")
+[ "$app_rows" -ge 1 ] || fail "the audit log should hold the widget writes made in the app, found: $app_rows"
 rm -f "$COOKIE_JAR" "$WIDGETS_BODY" "$WIDGET_BODY"
 
 echo "check-backend-postgres: VITE_API=real npx playwright test (MSW-independent specs only)"
