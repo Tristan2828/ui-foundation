@@ -419,8 +419,9 @@ address below answers 404.
 - **Limits:** a chat is refused past `MCP_REQUESTS_PER_MINUTE` (120) on one
   connection (counted in each worker's memory), at most `MCP_MAX_CLIENTS`
   (50) chats can be registered at once (ones never approved are dropped
-  after a day), and registration and token requests are limited per client
-  address.
+  after a day, or after 15 minutes once the cap is reached, so a burst of
+  registrations can't keep a real chat out), and registration and token
+  requests are limited per client address.
 - **Behind an access proxy** (Cloudflare Access, an identity-aware proxy,
   a VPN gateway): the AI provider's servers call `/mcp` and the OAuth
   addresses themselves, not through your browser, so a proxy that demands

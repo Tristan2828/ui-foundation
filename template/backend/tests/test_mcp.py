@@ -247,6 +247,54 @@ async def test_register_caps_how_many_chats_exist(web: AsyncClient, monkeypatch:
     assert response.status_code == 429
 
 
+async def _burst(session: AsyncSession, addresses: int, minutes_ago: int) -> None:
+    """Anonymous registrations from several addresses, each up to its hourly
+    limit or the cap, then backdated as if sent a while ago."""
+    for n in range(addresses):
+        transport = ASGITransport(app=app, client=(f"203.0.113.{n + 1}", 1234))
+        async with AsyncClient(transport=transport, base_url="http://test") as other:
+            while (await other.post("/oauth/register", json={"redirect_uris": [REDIRECT]})).status_code == 201:
+                pass
+    for row in (await session.exec(select(OAuthClient))).all():
+        row.created_at = datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)
+        session.add(row)
+    await session.commit()
+
+
+async def test_a_burst_of_registrations_cannot_hold_the_cap(web: AsyncClient, session: AsyncSession) -> None:
+    # Three addresses at 20 an hour fill the default cap of 50 (issue #491).
+    await _burst(session, addresses=3, minutes_ago=30)
+    assert len((await session.exec(select(OAuthClient))).all()) == config.MCP_MAX_CLIENTS
+    # Half an hour on, a real chat still registers: at the cap, registrations
+    # nobody approved within the grace are dropped first.
+    client_id = await register(web)
+    assert [c.client_id for c in (await session.exec(select(OAuthClient))).all()] == [client_id]
+
+
+async def test_at_the_cap_fresh_and_approved_chats_are_kept(
+    web: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "MCP_MAX_CLIENTS", 3)
+    approved = await register(web)
+    now = datetime.now(timezone.utc)
+    session.add(
+        OAuthGrant(
+            client_id=approved, user_id=1, access_hash="a" * 64, refresh_hash="r" * 64,
+            access_expires_at=now, refresh_expires_at=now, created_at=now,
+        )
+    )
+    row = (await session.exec(select(OAuthClient).where(OAuthClient.client_id == approved))).one()
+    row.created_at = now - timedelta(hours=2)
+    session.add(row)
+    await session.commit()
+    await register(web)
+    await register(web)
+    # Full with one approved chat and two inside the grace: refused, nothing dropped.
+    response = await web.post("/oauth/register", json={"redirect_uris": [REDIRECT]})
+    assert response.status_code == 429
+    assert len((await session.exec(select(OAuthClient))).all()) == 3
+
+
 async def test_register_drops_chats_that_were_never_approved(web: AsyncClient, session: AsyncSession) -> None:
     session.add(
         OAuthClient(

@@ -43,6 +43,10 @@ CODE_TTL_SECONDS = 600
 SCOPE = "mcp"
 # A chat that registered and never got approved is dropped after this.
 UNUSED_CLIENT_DAYS = 1
+# Once the cap is reached, sooner: a real chat sends its person to approve
+# within moments of registering, so one unapproved this long was abandoned
+# (or is one of a burst sent to fill the cap, issue #491).
+UNUSED_CLIENT_AT_CAP_MINUTES = 15
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 _CHALLENGE_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
 _VERIFIER_CHARS = _CHALLENGE_CHARS | frozenset(".~")
@@ -142,6 +146,21 @@ def _redirect_uri_problem(uri: Any) -> str | None:
     return f"{uri!r} must be https, or http on localhost"
 
 
+async def _drop_unapproved(session: AsyncSession, registered_before: datetime) -> None:
+    """Deletes the chats registered before then that no one ever approved."""
+    for old in (await session.exec(select(OAuthClient))).all():
+        if _aware(old.created_at) >= registered_before:
+            continue
+        used = (await session.exec(select(OAuthGrant.id).where(OAuthGrant.client_id == old.client_id))).first()
+        if used is None:
+            await session.delete(old)
+    await session.commit()
+
+
+async def _client_count(session: AsyncSession) -> int:
+    return len((await session.exec(select(OAuthClient.id))).all())
+
+
 @router.post("/oauth/register")
 async def register(request: Request, session: AsyncSession = Depends(get_session)) -> Response:
     _throttle(request, "oauth-register", 20, 3600)
@@ -166,16 +185,13 @@ async def register(request: Request, session: AsyncSession = Depends(get_session
     client_name = name.strip()[:200] if isinstance(name, str) and name.strip() else "An AI chat"
 
     # Drop chats that registered and were never approved, then cap the rest.
-    cutoff = _now() - timedelta(days=UNUSED_CLIENT_DAYS)
-    for old in (await session.exec(select(OAuthClient))).all():
-        if _aware(old.created_at) >= cutoff:
-            continue
-        used = (await session.exec(select(OAuthGrant.id).where(OAuthGrant.client_id == old.client_id))).first()
-        if used is None:
-            await session.delete(old)
-    await session.commit()
-    if len((await session.exec(select(OAuthClient.id))).all()) >= config.MCP_MAX_CLIENTS:
-        return _oauth_error("temporarily_unavailable", "Too many chats are registered.", 429)
+    # At the cap, the unapproved go after minutes rather than a day, so a
+    # burst of anonymous registrations can't keep a real chat out (#491).
+    await _drop_unapproved(session, _now() - timedelta(days=UNUSED_CLIENT_DAYS))
+    if await _client_count(session) >= config.MCP_MAX_CLIENTS:
+        await _drop_unapproved(session, _now() - timedelta(minutes=UNUSED_CLIENT_AT_CAP_MINUTES))
+        if await _client_count(session) >= config.MCP_MAX_CLIENTS:
+            return _oauth_error("temporarily_unavailable", "Too many chats are registered.", 429)
 
     client_id = secrets.token_urlsafe(24)
     issued_at = _now()
