@@ -28,6 +28,20 @@ fill the cap and keep a real chat from being added for a day (#491).
   registers; at the cap, approved chats and ones inside the 15 minutes
   are kept and the request is refused).
 
+## 6.11.1 — A view picked from More Views closes the menu
+
+npm package and `ui-foundation-backend` 6.11.1. Nothing to change in an
+app: bump the version.
+
+- **Picking a view from DataTable's More Views menu closes it.** The
+  view turned on and the button read it, but the menu stayed open, and
+  its overlay took every click on the page until Escape or a click
+  outside it (the menu's radio items keep it open unless told not to).
+  Found building Game List's short row of view pills on 6.10.0.
+- **Tests:** `e2e/data-table-more-views.spec.ts` "a view chosen from the
+  menu" checks the menu is gone after a pick and a pill takes a click
+  straight after, at 1280 and 390.
+
 ## 6.11.0 — One audit log, for an app's own writes too
 
 npm package and `ui-foundation-backend` 6.11.0 (#490). AI chats' log,
