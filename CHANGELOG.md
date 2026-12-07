@@ -7,6 +7,33 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.12.1 — The facts rail and Details no longer swap back and forth near the line
+
+npm package and `ui-foundation-backend` 6.12.1. Nothing to change in an
+app: bump the version. An app that worked around this with
+`html { overflow-y: scroll }` can keep it or drop it.
+
+`EntityView`'s facts rail goes beside the tabs where the view has its
+room (960px at Regular) and folds into Details where it hasn't, decided
+at that one width (#498). When the rail page is taller than the window
+and Details isn't, the rail brings the page's scrollbar, which takes
+15px of the room; within a scrollbar's width over the line that put the
+room back under it, Details came back, the scrollbar went, and the rail
+came back: about 60 swaps a second, until the window was resized.
+
+- **The switch has a margin.** The first measure is at the line, as
+  before. After it, Details goes back to the rail only at the line plus
+  a margin (a classic scrollbar's width, measured, and never under
+  20px), and the rail folds only under the line. A scrollbar coming or
+  going can no longer undo the choice. The other way round (Details the
+  taller) was never a loop: Details' scrollbar only narrows the room,
+  which keeps Details.
+- **Tests:** `e2e/facts-rail-scrollbar.spec.ts`, with real scrollbars
+  (headless Chromium hides them unless told not to), both ways round on
+  the Facts rail story, at every 3px from 6px under the line to 27px over
+  it: the rail neither comes nor goes for a second. Before the fix, 0px
+  to 12px over the line swapped 60 times a second.
+
 ## 6.11.0 — One audit log, for an app's own writes too
 
 npm package and `ui-foundation-backend` 6.11.0 (#490). AI chats' log,
