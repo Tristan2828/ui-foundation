@@ -199,6 +199,9 @@ class JobRunRecord(SQLModel, table=True):
     error: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     # What the job said it did ("12 new"), for an ok run.
     summary: str | None = Field(default=None, max_length=500)
+    # The lines the run logged with jobs.log, oldest first, joined by
+    # newlines; null when it logged none.
+    log: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
 
 
 # `from foundation_backend.models import PushSubscription` (the old import path)

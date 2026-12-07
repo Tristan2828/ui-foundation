@@ -482,7 +482,59 @@ register_job("sync-feeds", every=timedelta(minutes=15), run=sync_feeds)
   `SELECT * FROM job_runs ORDER BY started_at DESC` shows everything.
 - **Run one now:** `POST /api/jobs/<name>/run`, signed in. It starts in the
   background and answers 202 with the job running, or 409 if it already
-  is. A run started by hand isn't held to the schedule.
+  is. A run started by hand isn't held to the schedule. `GET
+  /api/jobs/<name>` is one job, what a page polls while it runs.
+- **A run stopped by a restart** (a deploy mid-run) is recorded as
+  `failed`, "Stopped when the app shut down.", with its log so far.
+
+### A job run only by hand
+
+Work too long for one request (an import of everything, rebuilding a
+search index) that someone starts from a page: `every=None` is never
+scheduled, even with `JOBS_ENABLED`. It can take parameters, checked
+against a pydantic model, and say how far it has got and what it did:
+
+```python
+from typing import Literal
+from pydantic import BaseModel
+from foundation_backend import jobs
+
+class ImportParams(BaseModel):
+    scope: Literal["new", "all"] = "new"
+
+async def import_items(session: AsyncSession) -> str | None:
+    params = jobs.params()
+    assert isinstance(params, ImportParams)
+    items = await items_to_import(session, only_new=params.scope == "new")
+    for done, item in enumerate(items):
+        jobs.report(done, len(items), note=item.name)  # "Importing 34 of 90..."
+        if not await import_one(session, item):
+            jobs.log(f"FAILED {item.name}")
+    jobs.report(len(items), len(items))
+    return f"Imported {len(items)}."
+
+jobs.register_job("import-items", every=None, run=import_items,
+                  params=ImportParams, timeout=timedelta(hours=1))
+```
+
+- **Parameters:** `POST /api/jobs/import-items/run` with
+  `{"params": {"scope": "all"}}`. They're checked before anything starts:
+  a 422 in the validation envelope when they don't fit, or for a job that
+  takes none. No body, or no `params`, is the model's defaults.
+  `jobs.start_job(engine, job, params=...)` takes them too.
+- **Progress:** `jobs.report(done, total, note)`. `GET /api/jobs/<name>`
+  answers it as `progress: {done, total, note}` while the run goes (the
+  package's `JobStatus` draws it), and null otherwise. It's kept in the
+  process's memory: a run in another process shows `running: true` with
+  no progress.
+- **A log:** `jobs.log(line)`, kept with the run in `job_runs.log` and
+  answered as `lastRun.log`, a list of lines. At most 2,000 lines are
+  kept, and one more says how many were dropped. The summary stays the
+  short line (500 characters); the log is the detail.
+- `jobs.params()`, `jobs.report` and `jobs.log` do nothing outside a run
+  (`params()` is None), so code a job shares with a script can call them.
+- The log's column is the template's migration `0022_job_run_log.py`
+  (the package's reference copy `foundation_backend/migrations/0019_job_run_log.py`).
 
 Not built in, by decision: cron expressions, queues, retries with
 backoff, a separate worker process. A job that must retry does it inside

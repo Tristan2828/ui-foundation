@@ -140,7 +140,10 @@ src/main.tsx                           FoundationProviders (theme, query client,
   (`foundation_backend.jobs`): `register_job`, started from the lifespan when
   `JOBS_ENABLED`. A Postgres advisory lock keeps a job to one run at a
   time across processes, and a run within `every` of the last skips, so
-  replicas don't double up.
+  replicas don't double up. A job with `every=None` runs only by hand
+  (`POST /jobs/{name}/run`, with parameters checked against its model);
+  a run reports progress (in the process's memory, `GET /jobs/{name}`)
+  and keeps a log with its row (6.13).
 - **Reminders** (4.17, #167, off by default) are Web Push. The package's
   `pwa()` Vite plugin makes the app installable and writes `/push-sw.js`;
   `usePushPermission` and `AllowReminders` subscribe a device on a click.

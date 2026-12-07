@@ -13,7 +13,7 @@ under the same version number, from the same commit.
 | `config` | The settings it reads from the environment (database, cookies and sessions, security headers, sign-in limits, TOTP, error reporting, AI chats' OAuth, scheduled jobs, Web Push, the seeded account), `database_connect_args()` and `normalize_database_url()` (a Postgres URL made asyncpg's; any other, such as SQLite's, as given) |
 | `db` | The async engine and the `get_session` dependency |
 | `models` | `User`, `Session`, `LoginFailure`, `RecoveryCode`, `PendingLogin`, `OAuthClient`, `OAuthCode`, `OAuthGrant`, `AuditEntry` (`audit_log`; `McpAuditEntry` is the same class under its old name), `JobRunRecord` (table names `users`, `sessions`, …). `PushSubscription` and `Reminder` import from here too, but live in `push_models` and `reminders_models`, on `SQLModel.metadata` only once used |
-| `schemas` | `CamelModel`, `Page`, the sign-in and error-envelope schemas, `JobOut`/`JobRunOut` and the push schemas |
+| `schemas` | `CamelModel`, `Page`, the sign-in and error-envelope schemas, `JobOut`/`JobRunOut`/`JobProgressOut`/`RunJobIn` and the push schemas |
 | `security`, `totp`, `login_limits`, `rate_window` | Password and token hashing, the TOTP step, failed sign-in limits, an in-memory rate window |
 | `errors`, `error_reporting`, `openapi_responses` | Error bodies pinned to the contract, `report_error`, the shared `responses=` fragments |
 | `deploy_checks`, `spa` | What `APP_ENV=production` refuses to start with; the SPA mount with its client-route fallback |
@@ -23,7 +23,7 @@ under the same version number, from the same commit.
 | `routers.environment`, `routers.client_errors`, `routers.oauth` | `GET /environment`, `POST /client-errors`, AI chats' OAuth sign-in (off unless `MCP_ENABLED`) |
 | `mcp`, `mcp_tools`, `routers.mcp` | AI chats' tools: `McpEntity` and `ListArgs` for an app's entities, `register_entities` (checked by `check_entities`), the tools generated from them, and `/mcp` itself (off unless `MCP_ENABLED`). Also `register_instructions` (the app's server instructions, after the built-in ones written from the entities) and `register_answer_note` (text appended to answers), and `McpEntity.description` and `text_edits` (the `edit_text` tool). Every write is a row in `audit_log`, with the chat's id |
 | `audit` | The log of every write, a person's in the app and a chat's: `Audit` (`created`, `updated`, `deleted`, `restored`, each adding a row to the route's own session, saved by its commit), `get_audit` (a write route's dependency), `snapshot` (a record as the API shows it), `chat_write` (the MCP tools' scope: one row per record a chat writes, with its id), `read_history` (a record's rows, newest first, as `Change`). A null `client_id` means the app itself |
-| `jobs`, `routers.jobs` | Scheduled jobs: `register_job`, `start_jobs`/`stop_jobs` for the app's lifespan, one run at a time across processes, `GET /jobs` and `POST /jobs/{name}/run` |
+| `jobs`, `routers.jobs` | Jobs, scheduled or run only by hand (`every=None`): `register_job` (with `params=`, a pydantic model), `start_jobs`/`stop_jobs` for the app's lifespan, one run at a time across processes; inside a run `params()`, `report()` (progress) and `log()`; `GET /jobs`, `GET /jobs/{name}` and `POST /jobs/{name}/run` |
 | `push`, `reminders`, `routers.push` | Web Push and reminders: `send_push`, `config_problem()`, the `send-reminders` job (`reminders.register()`, or `register(model=...)` on the app's own table), `/push/*`. Needs the `push` extra (`cryptography`) |
 | `recurrence`, `recurrence_models` | Repeating schedules: `Recurrence` (the contract's schema), `next_after`, `occurrences`, `next_after_completion`, `from_weekdays`/`as_weekdays`, a reminder's `step` and `done`; WKST, the day weeks start on, and `week_start_matters`; `RecurringReminderFields`, the columns a repeating reminder adds to the app's table. On python-dateutil's rrule |
 | `uploads` | Uploaded pictures, standard library only: `image_type(data)` (JPEG, PNG or WebP from the first bytes, else None), `read_upload(request, max_bytes)` (the raw body, a 413 `UploadTooLarge` past the limit), `image_response(data, content_type, file_id)` (served with `nosniff`, an inline `Content-Disposition` named from the id, `default-src 'none'; sandbox`, `same-origin`, a private immutable cache); `IMAGE_MAX_BYTES` is 10 MB. The template's `routers/files.py` uses them |
@@ -47,7 +47,7 @@ version as its `@tristan2828/ui-foundation`:
 
 ```toml
 dependencies = [
-  "ui-foundation-backend==6.11.0",
+  "ui-foundation-backend==6.13.0",
   ...
 ]
 ```

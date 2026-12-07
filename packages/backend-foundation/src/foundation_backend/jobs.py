@@ -30,13 +30,32 @@ run a job only when asked). What every job gets without writing it:
 - **A failure never stops the schedule.** An exception or the timeout is
   logged, sent through report_error and recorded; the next run is on time.
 - **Run it now:** POST /api/jobs/{name}/run (409 while it's running);
-  GET /api/jobs lists each job's schedule and last run (routers/jobs.py).
+  GET /api/jobs lists each job's schedule and last run, GET
+  /api/jobs/{name} one job's (routers/jobs.py).
+
+A job registered with `every=None` runs only by hand: start_jobs never
+schedules it. From inside any run:
+
+- **Parameters:** register_job(..., params=<a pydantic model>). POST
+  /api/jobs/{name}/run takes {"params": {...}}, checked against it (an
+  empty body is its defaults); `params()` is the checked model.
+- **Progress:** `report(done, total, note)`, kept in this process's memory
+  while the run goes and shown as the job's `progress` in GET.
+- **A log:** `log(line)`, kept with the run (job_runs.log), at most
+  MAX_LOG_LINES lines and one more saying how many were dropped.
+
+All three are no-ops outside a run (`params()` is None), so code a job
+shares with a script can call them.
+
+A run cancelled by stop_jobs (the app shutting down) is recorded as
+failed, "Stopped when the app shut down.", with its log so far.
 
 Not here, by decision: cron expressions, queues, retries with backoff, a
 separate worker process.
 """
 
 import asyncio
+import contextvars
 import hashlib
 import logging
 import random
@@ -46,6 +65,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
+from pydantic import BaseModel
 from sqlalchemy import func, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from sqlmodel import col, delete, select
@@ -62,6 +82,10 @@ Trigger = Literal["schedule", "manual"]
 Outcome = Literal["ok", "failed", "skipped"]
 
 MAX_SUMMARY = 500
+MAX_LOG_LINES = 2000
+STOPPED = "Stopped when the app shut down."
+# How long a cancelled run gets to write its row.
+_STOPPED_RECORD_SECONDS = 5.0
 MAX_JITTER_SECONDS = 60.0
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
@@ -69,10 +93,13 @@ _NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 @dataclass(frozen=True)
 class Job:
     name: str
-    every: timedelta
+    # None: run only by hand, never scheduled.
+    every: timedelta | None
     run: JobFn
     run_at_start: bool
     timeout: timedelta
+    # The model a run's parameters are checked against; None takes none.
+    params: type[BaseModel] | None = None
 
 
 JOBS: dict[str, Job] = {}
@@ -81,21 +108,35 @@ JOBS: dict[str, Job] = {}
 def register_job(
     name: str,
     *,
-    every: timedelta,
+    every: timedelta | None,
     run: JobFn,
     run_at_start: bool = False,
     timeout: timedelta = timedelta(minutes=5),
+    params: type[BaseModel] | None = None,
 ) -> Job:
     """Adds a job. `run` gets a session of its own and returns a short
-    summary of what it did, or None. `run_at_start`: the first run comes
-    soon after startup (after the jitter) rather than `every` later."""
+    summary of what it did, or None. `every=None`: run only by hand
+    (POST /jobs/{name}/run, start_job), never on a schedule.
+    `run_at_start`: the first run comes soon after startup (after the
+    jitter) rather than `every` later. `params`: a pydantic model a run's
+    parameters are checked against, read in the run with params(); a
+    scheduled run gets its defaults."""
     if not _NAME.match(name):
         raise ValueError(f"Job name {name!r} must be lowercase letters, digits and dashes (it's in a URL).")
     if name in JOBS:
         raise ValueError(f"A job named {name!r} is already registered.")
-    if every <= timedelta(0) or timeout <= timedelta(0):
+    if (every is not None and every <= timedelta(0)) or timeout <= timedelta(0):
         raise ValueError(f"Job {name!r}: every and timeout must be more than zero.")
-    job = Job(name=name, every=every, run=run, run_at_start=run_at_start, timeout=timeout)
+    if every is None and run_at_start:
+        raise ValueError(f"Job {name!r}: run_at_start needs a schedule; with every=None it runs only by hand.")
+    if every is not None and params is not None:
+        try:
+            params.model_validate({})
+        except ValueError:
+            raise ValueError(
+                f"Job {name!r}: a scheduled run takes its params' defaults, so every field needs one."
+            ) from None
+    job = Job(name=name, every=every, run=run, run_at_start=run_at_start, timeout=timeout, params=params)
     JOBS[name] = job
     return job
 
@@ -192,6 +233,72 @@ async def is_running(engine: AsyncEngine, name: str) -> bool:
     return False
 
 
+# ---------------------------------------------------------------- inside a run
+
+
+@dataclass(frozen=True)
+class Progress:
+    """How far a run has got, as it last said with report()."""
+
+    done: int
+    total: int | None
+    note: str | None
+
+
+@dataclass
+class _RunState:
+    name: str
+    params: BaseModel | None
+    lines: list[str]
+    dropped: int = 0
+
+    def log_text(self) -> str | None:
+        if not self.lines:
+            return None
+        lines = self.lines
+        if self.dropped:
+            more = "line" if self.dropped == 1 else "lines"
+            lines = [*lines, f"... {self.dropped} more {more} not kept (at most {MAX_LOG_LINES})."]
+        return "\n".join(lines)
+
+
+_run: contextvars.ContextVar[_RunState | None] = contextvars.ContextVar("foundation_job_run", default=None)
+_progress: dict[str, Progress] = {}
+
+
+def params() -> BaseModel | None:
+    """The run's parameters, checked against the job's `params` model;
+    None outside a run or for a job that takes none."""
+    state = _run.get()
+    return state.params if state is not None else None
+
+
+def report(done: int, total: int | None = None, note: str | None = None) -> None:
+    """Says how far the run has got ("34 of 90", the thing in hand); GET
+    /jobs/{name} shows the last one while the run goes. A no-op outside a run."""
+    state = _run.get()
+    if state is not None:
+        _progress[state.name] = Progress(done=done, total=total, note=note)
+
+
+def log(line: str) -> None:
+    """Adds a line to the run's log, kept with the run in job_runs (the
+    first MAX_LOG_LINES of them). A no-op outside a run."""
+    state = _run.get()
+    if state is None:
+        return
+    for part in line.splitlines() or [""]:
+        if len(state.lines) < MAX_LOG_LINES:
+            state.lines.append(part)
+        else:
+            state.dropped += 1
+
+
+def progress(name: str) -> Progress | None:
+    """The job's progress while it runs in this process; None otherwise."""
+    return _progress.get(name)
+
+
 # ---------------------------------------------------------------- running
 
 
@@ -208,6 +315,7 @@ async def _record(
     *,
     error: str | None = None,
     summary: str | None = None,
+    log: str | None = None,
 ) -> JobRunRecord:
     """Writes the run, and trims the job's runs past config.JOB_RUNS_KEEP_DAYS."""
     finished_at = _now()
@@ -220,6 +328,7 @@ async def _record(
             outcome=outcome,
             error=error,
             summary=summary,
+            log=log,
         )
         session.add(row)
         cutoff = finished_at - timedelta(days=config.JOB_RUNS_KEEP_DAYS)
@@ -234,35 +343,72 @@ def _context(job: Job, trigger: Trigger) -> ErrorContext:
     return ErrorContext(source="server", route=f"job {job.name}", tags={"job": job.name, "trigger": trigger})
 
 
-async def _execute(engine: AsyncEngine, job: Job, trigger: Trigger) -> JobRunRecord:
+async def _execute(
+    engine: AsyncEngine, job: Job, trigger: Trigger, run_params: BaseModel | None = None
+) -> JobRunRecord:
     """Runs the job (its lock already held) and records how it went."""
     started_at = _now()
     seconds = job.timeout.total_seconds()
     deadline = asyncio.timeout(seconds)
+    state = _RunState(name=job.name, params=run_params, lines=[])
+    token = _run.set(state)
     try:
-        async with deadline:
-            async with AsyncSession(engine) as session:
-                result = await job.run(session)
-    except Exception as exc:
-        # A TimeoutError of the job's own (an HTTP call, say) is a failure
-        # like any other; only the deadline expiring is the job's timeout.
-        if isinstance(exc, TimeoutError) and deadline.expired():
-            message = f"Timed out after {seconds:g} s."
-            logger.error("job %s: %s", job.name, message)
-            report_error(TimeoutError(f"Job {job.name} timed out after {seconds:g} s."), _context(job, trigger))
-            return await _record(engine, job.name, trigger, started_at, "failed", error=message)
-        logger.exception("job %s failed", job.name)
-        report_error(exc, _context(job, trigger))
-        return await _record(
-            engine, job.name, trigger, started_at, "failed", error=scrub(f"{type(exc).__name__}: {exc}")
+        try:
+            async with deadline:
+                async with AsyncSession(engine) as session:
+                    result = await job.run(session)
+        except asyncio.CancelledError:
+            await _record_stopped(engine, job, trigger, started_at, state)
+            raise
+        except Exception as exc:
+            # A TimeoutError of the job's own (an HTTP call, say) is a failure
+            # like any other; only the deadline expiring is the job's timeout.
+            if isinstance(exc, TimeoutError) and deadline.expired():
+                message = f"Timed out after {seconds:g} s."
+                logger.error("job %s: %s", job.name, message)
+                report_error(TimeoutError(f"Job {job.name} timed out after {seconds:g} s."), _context(job, trigger))
+                return await _record(
+                    engine, job.name, trigger, started_at, "failed", error=message, log=state.log_text()
+                )
+            logger.exception("job %s failed", job.name)
+            report_error(exc, _context(job, trigger))
+            return await _record(
+                engine,
+                job.name,
+                trigger,
+                started_at,
+                "failed",
+                error=scrub(f"{type(exc).__name__}: {exc}"),
+                log=state.log_text(),
+            )
+        summary = result.strip()[:MAX_SUMMARY] if isinstance(result, str) and result.strip() else None
+        return await _record(engine, job.name, trigger, started_at, "ok", summary=summary, log=state.log_text())
+    finally:
+        _run.reset(token)
+        _progress.pop(job.name, None)
+
+
+async def _record_stopped(engine: AsyncEngine, job: Job, trigger: Trigger, started_at: datetime, state: _RunState) -> None:
+    """A run cancelled mid-way (stop_jobs, as the app shuts down) still
+    leaves its row, so the last run shown isn't an older one. A best
+    effort: shielded from a second cancel and given a few seconds."""
+    write = asyncio.ensure_future(
+        asyncio.wait_for(
+            _record(engine, job.name, trigger, started_at, "failed", error=STOPPED, log=state.log_text()),
+            _STOPPED_RECORD_SECONDS,
         )
-    summary = result.strip()[:MAX_SUMMARY] if isinstance(result, str) and result.strip() else None
-    return await _record(engine, job.name, trigger, started_at, "ok", summary=summary)
-
-
-async def _run_held(engine: AsyncEngine, job: Job, trigger: Trigger, held: _Held) -> JobRunRecord:
+    )
     try:
-        return await _execute(engine, job, trigger)
+        await asyncio.shield(write)
+    except BaseException:
+        logger.exception("job %s: its stopped run couldn't be recorded", job.name)
+
+
+async def _run_held(
+    engine: AsyncEngine, job: Job, trigger: Trigger, held: _Held, run_params: BaseModel | None = None
+) -> JobRunRecord:
+    try:
+        return await _execute(engine, job, trigger, run_params)
     finally:
         await _release(held)
 
@@ -281,6 +427,9 @@ async def _last_started(engine: AsyncEngine, name: str) -> datetime | None:
 
 async def run_scheduled(engine: AsyncEngine, job: Job) -> JobRunRecord:
     """One tick of the schedule: run the job, or record why it was skipped."""
+    if job.every is None:
+        raise ValueError(f"Job {job.name!r} runs only by hand; it has no schedule.")
+    every = job.every
     started_at = _now()
     held = await _acquire(engine, job.name)
     if held is None:
@@ -289,25 +438,46 @@ async def run_scheduled(engine: AsyncEngine, job: Job) -> JobRunRecord:
     # Less than `every` ago means another process ran it. The slack is for
     # this process's own timer, which can wake a little early (by a clock
     # tick, ~16 ms on Windows): at most a second, a tenth of a short interval.
-    slack = min(timedelta(seconds=1), job.every / 10)
-    if last is not None and started_at - last < job.every - slack:
+    slack = min(timedelta(seconds=1), every / 10)
+    if last is not None and started_at - last < every - slack:
         await _release(held)
         ago = int((started_at - last).total_seconds())
         return await _record(
             engine, job.name, "schedule", started_at, "skipped", summary=f"Ran {ago} s ago, in another process."
         )
-    return await _run_held(engine, job, "schedule", held)
+    defaults = job.params.model_validate({}) if job.params is not None else None
+    return await _run_held(engine, job, "schedule", held, defaults)
 
 
 _manual: set[asyncio.Task[JobRunRecord]] = set()
 
 
-async def start_job(engine: AsyncEngine, job: Job) -> asyncio.Task[JobRunRecord]:
-    """Starts a run now, in the background; AlreadyRunning if it's running."""
+def check_params(job: Job, given: BaseModel | dict[str, object] | None) -> BaseModel | None:
+    """The run's parameters checked against the job's model: None, a dict
+    or the model itself; nothing given is the model's defaults. Raises
+    pydantic's ValidationError when they don't fit, and ValueError for
+    parameters given to a job that takes none."""
+    if job.params is None:
+        if given is not None:
+            raise ValueError(f"Job {job.name!r} takes no parameters.")
+        return None
+    if isinstance(given, job.params):
+        return given
+    if isinstance(given, BaseModel):
+        raise ValueError(f"Job {job.name!r} takes {job.params.__name__}, not {type(given).__name__}.")
+    return job.params.model_validate(given if given is not None else {})
+
+
+async def start_job(
+    engine: AsyncEngine, job: Job, *, params: BaseModel | dict[str, object] | None = None
+) -> asyncio.Task[JobRunRecord]:
+    """Starts a run now, in the background; AlreadyRunning if it's running.
+    `params` is checked first (check_params), so a bad one starts nothing."""
+    run_params = check_params(job, params)
     held = await _acquire(engine, job.name)
     if held is None:
         raise AlreadyRunning(job.name)
-    task = asyncio.create_task(_run_held(engine, job, "manual", held))
+    task = asyncio.create_task(_run_held(engine, job, "manual", held, run_params))
     _manual.add(task)
     task.add_done_callback(_manual.discard)
     return task
@@ -320,8 +490,14 @@ async def start_job(engine: AsyncEngine, job: Job) -> asyncio.Task[JobRunRecord]
 _sleep = asyncio.sleep
 
 
+def _every(job: Job) -> timedelta:
+    if job.every is None:
+        raise ValueError(f"Job {job.name!r} runs only by hand; it has no schedule.")
+    return job.every
+
+
 def _jitter(job: Job) -> float:
-    return random.uniform(0, min(MAX_JITTER_SECONDS, job.every.total_seconds() / 10))
+    return random.uniform(0, min(MAX_JITTER_SECONDS, _every(job).total_seconds() / 10))
 
 
 async def _first_delay(engine: AsyncEngine, job: Job) -> float:
@@ -337,9 +513,10 @@ async def _first_delay(engine: AsyncEngine, job: Job) -> float:
     - Last run recent: the rest of `every` from that start, plus the jitter.
 
     The last run is the last one that started, ok, failed or by hand; a
-    skipped tick didn't run, and a run cut off before it finished left no
-    row. If job_runs can't be read, the wait is a whole `every`, as if the
+    skipped tick didn't run. A run cut off by a shutdown is a failed row
+    too. If job_runs can't be read, the wait is a whole `every`, as if the
     job had just run."""
+    every = _every(job)
     jitter = _jitter(job)
     if job.run_at_start:
         return jitter
@@ -347,11 +524,11 @@ async def _first_delay(engine: AsyncEngine, job: Job) -> float:
         last = await _last_started(engine, job.name)
     except Exception:
         logger.exception("job %s: its last run couldn't be read; waiting a whole interval", job.name)
-        return job.every.total_seconds() + jitter
+        return every.total_seconds() + jitter
     if last is None:
         return jitter
     # A start in the future (a clock moved back) waits no more than `every`.
-    rest = min(job.every, last + job.every - _now()).total_seconds()
+    rest = min(every, last + every - _now()).total_seconds()
     return jitter + max(0.0, rest)
 
 
@@ -366,16 +543,22 @@ async def _loop(engine: AsyncEngine, job: Job) -> None:
             # lost, the schedule isn't.
             logger.exception("job %s: the run couldn't be recorded", job.name)
             report_error(exc, _context(job, "schedule"))
-        delay = job.every.total_seconds() + _jitter(job)
+        delay = _every(job).total_seconds() + _jitter(job)
 
 
 def start_jobs(engine: AsyncEngine) -> list[asyncio.Task[None]]:
-    """Starts every registered job's schedule (main.py's lifespan)."""
-    return [asyncio.create_task(_loop(engine, job), name=f"job:{job.name}") for job in JOBS.values()]
+    """Starts every registered job's schedule (main.py's lifespan); a job
+    run only by hand (every=None) has none."""
+    return [
+        asyncio.create_task(_loop(engine, job), name=f"job:{job.name}")
+        for job in JOBS.values()
+        if job.every is not None
+    ]
 
 
 async def stop_jobs(tasks: list[asyncio.Task[None]]) -> None:
-    """Cancels the schedules and any run started by hand."""
+    """Cancels the schedules and any run started by hand. A run cut off
+    here is recorded as failed (STOPPED), with its log so far."""
     pending = [*tasks, *_manual]
     for task in pending:
         task.cancel()
