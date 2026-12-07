@@ -175,8 +175,8 @@ test.describe('from a menu', () => {
     await expect(page.getByRole('textbox', { name: 'Open Note' })).toBeVisible()
   }
 
-  // A row's ⋯ (DataTable names each one "Actions").
-  const rowMenu = (page: Page, name: string) => page.getByRole('row', { name }).getByRole('button', { name: 'Actions' })
+  // A row's ⋯, named by its row ("Actions for Ideas").
+  const rowMenu = (page: Page, name: string) => page.getByRole('button', { name: `Actions for ${name}`, exact: true })
 
   const atPrint = (page: Page) =>
     page.evaluate(() => (window as unknown as { atPrint: { othersOff: boolean; copyInBody: boolean; focusInCopy: boolean } | null }).atPrint)

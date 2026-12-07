@@ -35,6 +35,7 @@ export type RelatedTableProps<TData extends Record<string, unknown>> = Pick<
   | 'visibleColumns'
   | 'highlightRow'
   | 'rowActions'
+  | 'rowName'
   | 'phoneRow'
   | 'onRowClick'
   | 'width'

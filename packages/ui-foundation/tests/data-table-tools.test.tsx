@@ -156,6 +156,35 @@ describe('DataTable row actions (L9)', () => {
     expect(html).not.toContain('aria-label="Water"')
   })
 
+  // The row's name: the title column's value, or the app's `rowName`.
+  const named: LegacyColumnDef<Item, unknown>[] = [{ accessorKey: 'name', header: 'Name' }, ...columns.slice(1)]
+
+  it('the ⋯ is named by its row from the title column, its tooltip still "Actions"', () => {
+    const html = render({
+      columns: named,
+      rowActions: () => [
+        { label: 'Water', icon: DropletIcon, onSelect: noop },
+        { label: 'Delete', icon: Trash2Icon, tone: 'destructive', onSelect: noop },
+      ],
+    })
+    expect(html).toContain('aria-label="Actions for Plant 1"')
+    expect(html).toContain('aria-label="Actions for Plant 3"')
+    expect(html).not.toContain('aria-label="Actions"')
+  })
+
+  it('one action is named with its row, unless its label already holds the name', () => {
+    const lone = render({ columns: named, rowActions: () => [{ label: 'Delete', icon: Trash2Icon, onSelect: noop }] })
+    expect(lone).toContain('aria-label="Delete Plant 2"')
+    const holding = render({ columns: named, rowActions: (row) => [{ label: `Water ${row.name}`, icon: DropletIcon, onSelect: noop }] })
+    expect(holding).toContain('aria-label="Water Plant 2"')
+    expect(holding).not.toContain('Plant 2 Plant 2')
+  })
+
+  it('`rowName` names the row when the title column has no plain value', () => {
+    const html = render({ rowName: (row) => `${row.name} (${row.status})`, rowActions: () => [{ label: 'Delete', icon: Trash2Icon, onSelect: noop }] })
+    expect(html).toContain('aria-label="Delete Plant 1 (Thriving)"')
+  })
+
   it('a row with none gets an empty cell', () => {
     const html = render({ rowActions: (row) => (row.id === 1 ? [{ label: 'Water', icon: DropletIcon, onSelect: noop }] : []) })
     expect(html.match(/aria-label="Water"/g)).toHaveLength(1)

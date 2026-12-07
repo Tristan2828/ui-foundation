@@ -243,14 +243,23 @@ export type DataTableRowAction = {
   disabled?: boolean
 }
 
+/**
+ * A row's actions: one is its icon (or its words), two or more a ⋯ menu.
+ * `rowLabel` (the row's name) goes in each one's accessible name, so a
+ * screen reader's list of buttons tells the rows apart: "Actions for Fern"
+ * (its tooltip still "Actions"), "Delete Fern" for a lone Delete (as
+ * DeleteAction names it), unless the label already holds the name.
+ */
 export function RowActions({ actions, rowLabel }: { actions: readonly DataTableRowAction[]; rowLabel?: string }) {
   if (actions.length === 0) return null
   const only = actions.length === 1 ? actions[0] : undefined
   if (only) {
+    const named = rowLabel && !only.label.includes(rowLabel) ? `${only.label} ${rowLabel}` : undefined
     return only.icon ? (
       <IconAction
         icon={only.icon}
         label={only.label}
+        accessibleName={named}
         tone={only.tone}
         size="sm"
         variant="ghost"
@@ -264,6 +273,7 @@ export function RowActions({ actions, rowLabel }: { actions: readonly DataTableR
         size="sm"
         disabled={only.disabled}
         onClick={only.onSelect}
+        aria-label={named}
         data-slot="data-table-row-action"
         className={cn(only.tone === 'destructive' && 'text-destructive-text')}
       >
@@ -275,7 +285,14 @@ export function RowActions({ actions, rowLabel }: { actions: readonly DataTableR
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <IconAction icon={EllipsisIcon} label={rowLabel ? `Actions for ${rowLabel}` : 'Actions'} size="sm" variant="ghost" data-slot="data-table-row-actions" />
+          <IconAction
+            icon={EllipsisIcon}
+            label="Actions"
+            accessibleName={rowLabel ? `Actions for ${rowLabel}` : undefined}
+            size="sm"
+            variant="ghost"
+            data-slot="data-table-row-actions"
+          />
         }
       />
       <DropdownMenuContent align="end" className="w-max min-w-44 max-w-(--available-width) whitespace-nowrap">

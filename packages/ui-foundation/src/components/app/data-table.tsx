@@ -438,6 +438,13 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    */
   rowActions?: (row: TData) => readonly DataTableRowAction[]
   /**
+   * A row's name, for its actions' accessible names ("Actions for Fern",
+   * "Delete Fern"), so a screen reader tells one row's ⋯ from the next.
+   * Defaults to the title column's value (the first column's) when it's
+   * text or a number; give this when that isn't the name the row shows.
+   */
+  rowName?: (row: TData) => string
+  /**
    * Under 48rem, a row list in place of the table (L11): the name, the
    * status at the line's end, and one muted line of the facts that matter.
    * The whole row is the target, 44px at least, and opens as `opens` says
@@ -1183,10 +1190,25 @@ function useStickyHeadings(containerRef: React.RefObject<HTMLDivElement | null>,
 // object between renders (a new one would remount every cell, and close a
 // menu that's open).
 const RowActionsContext = createContext<((row: never) => readonly DataTableRowAction[]) | undefined>(undefined)
+const RowNameContext = createContext<((row: never) => string) | undefined>(undefined)
 
-function RowActionsCell({ row }: { row: { original: unknown } }) {
+// What a row's name is read from: the row and its cells.
+type NamedRow = { original: unknown; getVisibleCells(): readonly { column: { id: string }; getValue(): unknown }[] }
+
+// A row's name for its actions: the app's `rowName`, else the title
+// column's (the first) value when it's text or a number.
+function rowNameOf(row: NamedRow, rowName: ((row: never) => string) | undefined): string | undefined {
+  if (rowName) return rowName(row.original as never).trim() || undefined
+  const value = row.getVisibleCells().find((cell) => cell.column.id !== ROW_ACTIONS_COLUMN_ID)?.getValue()
+  if (typeof value === 'string') return value.trim() || undefined
+  if (typeof value === 'number') return String(value)
+  return undefined
+}
+
+function RowActionsCell({ row }: { row: NamedRow }) {
   const getActions = useContext(RowActionsContext) as ((row: unknown) => readonly DataTableRowAction[]) | undefined
-  return <RowActions actions={getActions?.(row.original) ?? []} />
+  const rowName = useContext(RowNameContext)
+  return <RowActions actions={getActions?.(row.original) ?? []} rowLabel={rowNameOf(row, rowName)} />
 }
 
 const ROW_ACTIONS_COLUMN = {
@@ -1254,6 +1276,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   pageBar,
   columnsMenu,
   rowActions,
+  rowName,
   phoneRow,
   limit,
   viewAll,
@@ -1671,7 +1694,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
           row={row.original}
           phoneRow={phoneRow as DataTablePhoneRow<TData>}
           highlighted={Boolean(highlightRow?.(row.original))}
-          actions={rowActions ? <RowActions actions={rowActions(row.original)} /> : undefined}
+          actions={rowActions ? <RowActions actions={rowActions(row.original)} rowLabel={rowNameOf(row, rowName as ((row: never) => string) | undefined)} /> : undefined}
           {...phoneTarget(row)}
         />
       ))}
@@ -2210,6 +2233,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   return (
     <EditInPlaceContext.Provider value={store}>
       <RowActionsContext.Provider value={rowActions as ((row: never) => readonly DataTableRowAction[]) | undefined}>
+      <RowNameContext.Provider value={rowName as ((row: never) => string) | undefined}>
       {editing && <LeaveGuard store={store} />}
       {width === 'content' ? <div className="@container/data-table">{content}</div> : content}
       {detailPanel && (
@@ -2229,6 +2253,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
           </SheetContent>
         </Sheet>
       )}
+      </RowNameContext.Provider>
       </RowActionsContext.Provider>
     </EditInPlaceContext.Provider>
   )
