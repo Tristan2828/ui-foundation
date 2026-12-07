@@ -7,12 +7,36 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
-## Unreleased — Code blocks coloured by their language
+## 6.9.0 — Snippets in the slash menu, coloured code, and lists, toggles and table copies that behave
 
-Not released yet: no version bump, it goes out with the next release.
-Nothing to change in an app. What's saved is unchanged (the fence's
-language, as Markdown has always written it).
+npm package and `ui-foundation-backend` 6.9.0. Nothing to change in an
+app: bump the version. Give `RichTextEditor` the app's `snippets` to
+offer them. What's saved is unchanged.
 
+The editor, from a daily notes app's (Quick Jot) feedback:
+
+- **Snippets in the slash menu.** `RichTextEditor` takes `snippets`
+  (`RichTextSnippet`: `{ id, name, markdown }`, exported): the menu ends
+  with Snippets, which lists them, as does "/snippets" (words after it
+  narrow them); "/" and part of a snippet's name finds it among the
+  blocks. The one picked goes in where the "/" was as rich text: on a
+  line of its own its blocks replace the line, beside words it goes in
+  as a paste would. One undo step of its own gives back what was typed.
+  Never in a table cell (a cell holds one line). No `snippets`, or an
+  empty list: no Snippets item.
+- **`>` and a space at the start of a heading make it a toggle heading**,
+  Notion's way, for a heading already there (it went into a quote).
+  `>## ` still makes a new one.
+- **Deleting a list item no longer splits its list.** Backspace on an
+  emptied item between two others takes the item out, the caret at the
+  end of the one above (it was lifted out as an empty line between two
+  lists). An empty first or last item is still lifted out, which splits
+  nothing and is how a list is left.
+- **Words copied out of a table are plain text.** A copy holds the blocks
+  around what was chosen, so words chosen in one cell were written as a
+  one-cell Markdown table (`| words |` over `| --- |`). Copied cells are
+  now their words: a row per line, its cells apart by tabs, as a
+  spreadsheet copies them.
 - **A code block is coloured by its language**, in `RichTextEditor` as
   it's typed and in `<Markdown>`, alike: keywords, strings, comments,
   numbers, functions, types and attributes. The language is the fence's
@@ -40,7 +64,12 @@ language, as Markdown has always written it).
 - A read-only editor's code block keeps `--foreground` text, as
   `<Markdown>`'s does (read-only text's muted colour measured 4.34:1 on
   `--muted`).
-- **Tests:** `tests/code-languages.test.ts` (the list against lowlight's,
+- **Tests:** `tests/rich-text-table-copy.test.ts` (the copied text of
+  rows, cells and words in one cell); `e2e/rich-text-editor.spec.ts`
+  "typing" (an emptied middle item, a middle item selected and deleted,
+  an empty last item, `>` at a heading's start, the snippets: the item,
+  "/snippets", by name, beside words, undo, none in a cell) and "editing
+  features" (words copied from a cell); `tests/code-languages.test.ts` (the list against lowlight's,
   aliases), `tests/code-highlight.test.ts` (the runs, innermost scope
   wins), `tests/rich-text-code-block.test.ts` (decorations, only touched
   blocks recoloured, grammars asked for only when needed, one undo step),
