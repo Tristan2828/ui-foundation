@@ -26,7 +26,7 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 617–696
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 698–744
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 746–818
-- [18. Editable value](#18-editable-value) · lines 820–2447
+- [18. Editable value](#18-editable-value) · lines 820–2458
 
 <!-- /index -->
 
@@ -1197,7 +1197,18 @@ const price = editInPlace({
   the edit. "/" typed at a line's start lists the blocks the line can
   become (three headings, lists, quote, callout, code block, divider,
   table); typing filters ("/warn" finds a warning callout), Enter or Tab
-  picks, and Esc closes the list before it gives up the edit. A callout
+  picks, and Esc closes the list before it gives up the edit. Give it the
+  app's `snippets` (ready-made pieces of text, `{ id, name, markdown }`)
+  and the list ends with Snippets: picking it, or typing "/snippets",
+  lists them (words after it narrow them), "/" and part of a name finds
+  one among the blocks, and the one picked goes in where the "/" was as
+  rich text, one undo step; never in a table cell. A toggle heading (it
+  folds what is under it) is `>## ` typed at a line's start, or `>` and a
+  space at the start of a heading already there. Backspace on an emptied
+  list item between two others takes the item out, the caret at the end
+  of the one above, so deleting an item never splits its list; words
+  copied out of a table's cells are plain text, a row per line and its
+  cells apart by tabs. A callout
   is GitHub's `> [!NOTE]` (note, tip, important, warning, caution), its
   icon a menu of kinds; typed, `> [!NOTE]` and Enter makes one. In a table, Tab in the last cell adds a row,
   Enter goes down a column (and out from the last row), bars under and
