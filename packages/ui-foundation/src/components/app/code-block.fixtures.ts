@@ -1,0 +1,37 @@
+// Code blocks in every token's colour, a plain one and one in a language
+// not in the list, shared by <Markdown>'s and the editor's Code stories
+// (axe's contrast and the token check on each colour, in both themes and
+// every palette; e2e/rich-text-code.spec.ts). Not shipped.
+export const CODE_SAMPLE = `Some code to read.
+
+\`\`\`python
+# Area of a circle
+def area(r):
+    return 3.14 * r * r if r > 0 else None
+
+print(f"area: {area(2)}")
+\`\`\`
+
+\`\`\`ts
+class Shelf extends Base {
+  readonly name: string = 'oak'
+  count(): number { return this.items.length }
+}
+\`\`\`
+
+\`\`\`css
+.shelf > #top[data-wide]:hover { margin: 0 4px; }
+\`\`\`
+
+\`\`\`html
+<a href="/shelves" class="link">Shelves</a>
+\`\`\`
+
+\`\`\`
+width = 120  # cm
+\`\`\`
+
+\`\`\`brainfreeze
+++[>+<-]
+\`\`\`
+`
