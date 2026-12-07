@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { toggleVariants } from '@/components/ui/toggle'
 import { IconAction } from './icon-action'
 import type { IconComponent } from './icon-component'
 import { navCountText } from './app-shell-nav'
@@ -110,13 +111,14 @@ function MoreViews({ views, value, onValueChange }: { views: readonly ViewPill[]
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        // Drawn as a pill (the toggle's outline look, not Button's), so it
+        // is the pills' height and presses the same way in both themes.
         render={
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             data-slot="data-table-more-views"
             aria-pressed={active !== undefined}
-            className={cn(PILL_CLASS, 'gap-1 pr-2')}
+            className={cn(toggleVariants({ variant: 'outline', size: 'sm' }), PILL_CLASS, 'gap-1 pr-2')}
           />
         }
       >
