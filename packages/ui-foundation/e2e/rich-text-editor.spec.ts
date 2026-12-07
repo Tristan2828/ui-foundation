@@ -224,6 +224,17 @@ test.describe('editing features', () => {
     expect(copied).toContain('See the [setup guide](https://example.com/setup) for details.')
   })
 
+  test("words copied from a table's cell are those words, not a table of their own", async ({ page }) => {
+    const table = editor(page, 'table')
+    await table.getByRole('cell', { name: 'Leg' }).getByText('Leg').dblclick()
+    const copied = await table.evaluate((element) => {
+      const transfer = new DataTransfer()
+      element.dispatchEvent(new ClipboardEvent('copy', { clipboardData: transfer, bubbles: true, cancelable: true }))
+      return transfer.getData('text/plain')
+    })
+    expect(copied).toBe('Leg')
+  })
+
   test('Ctrl/Cmd+K links the selected words: Enter applies, focus comes back', async ({ page }) => {
     await selectFirstWord(page, 'links')
     await page.keyboard.press('ControlOrMeta+k')
@@ -2369,6 +2380,108 @@ test.describe('typing', () => {
     await expect(saved(page, 'onlyCode')).toHaveText('```\n  last line\n```\n')
     await page.keyboard.press('Shift+Tab')
     await expect(saved(page, 'onlyCode')).toHaveText('```\nlast line\n```\n')
+  })
+
+  test('Backspace on an emptied item between two others takes it out: the list stays one, the caret at the end of the item above', async ({ page }) => {
+    await caretAfter(page, 'threeItems', 'two')
+    await page.keyboard.press('Shift+Home')
+    await page.keyboard.press('Backspace')
+    await expect(saved(page, 'threeItems')).toHaveText('- one\n-\n- three\n')
+    await page.keyboard.press('Backspace')
+    await expect(saved(page, 'threeItems')).toHaveText('- one\n- three\n')
+    await expect(editor(page, 'threeItems').locator('ul')).toHaveCount(1)
+    await page.keyboard.type('!')
+    await expect(saved(page, 'threeItems')).toHaveText('- one!\n- three\n')
+  })
+
+  test('a middle item selected whole and deleted leaves one list, after a second Backspace too', async ({ page }) => {
+    const item = editor(page, 'threeItems').locator('li', { hasText: 'two' })
+    await item.click({ clickCount: 3 })
+    await page.waitForTimeout(100)
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Backspace')
+    await expect(editor(page, 'threeItems').locator('ul')).toHaveCount(1)
+    await expect(saved(page, 'threeItems')).not.toContainText('two')
+    await expect(saved(page, 'threeItems')).toContainText('three')
+    expect(await editor(page, 'threeItems').locator('li').count()).toBeLessThanOrEqual(3)
+  })
+
+  test('an empty first or last item is still lifted out: it splits nothing', async ({ page }) => {
+    await caretAfter(page, 'threeItems', 'three')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.type('After')
+    await expect(saved(page, 'threeItems')).toHaveText('- one\n- two\n- three\n\nAfter\n')
+  })
+
+  test('a > and a space at the start of a heading make it a toggle heading, not a quote', async ({ page }) => {
+    await caretAfter(page, 'laterToggle', 'Plan')
+    await move(page, 'Home')
+    await page.keyboard.type('> ', { delay: 50 })
+    await expect(saved(page, 'laterToggle')).toHaveText('## Plan {toggle="true"}\n\nUnder it.\n')
+    await expect(editor(page, 'laterToggle').locator('blockquote')).toHaveCount(0)
+    // Undo gives the plain heading back.
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(saved(page, 'laterToggle')).toHaveText('## Plan\n\nUnder it.\n')
+    // Mid-heading, a ">" is only a character.
+    await caretAfter(page, 'laterToggle', 'Under it.')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('## A > B', { delay: 30 })
+    await expect(saved(page, 'laterToggle')).toContainText('## A > B\n')
+  })
+
+  test.describe('snippets', () => {
+    const menu = (page: Page) => page.getByRole('listbox', { name: 'Blocks' })
+    const option = (page: Page, name: string) => menu(page).getByRole('option', { name, exact: true })
+
+    test('"/" lists Snippets; a pick lists them, and Enter puts the one picked in place of the line', async ({ page }) => {
+      await caretAfter(page, 'snippets', 'Start.')
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('/')
+      await expect(option(page, 'Snippets')).toBeVisible()
+      await option(page, 'Snippets').click()
+      await expect(menu(page).getByRole('option')).toHaveText(['Meeting notes', 'Packing list', 'Sign-off'])
+      await expect(editor(page, 'snippets')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(menu(page)).toHaveCount(0)
+      await expect(saved(page, 'snippets')).toHaveText('Start.\n\n## Meeting\n\n- Who:\n- Decided:\n\n| Part | Count |\n| --- | --- |\n| Top | 1 |\n')
+      // The caret after it.
+      await page.keyboard.type(' Ana')
+      await expect(saved(page, 'snippets')).toContainText('- Decided: Ana\n')
+    })
+
+    test('"/" and part of a name finds a snippet among the blocks; "/snippets" and words narrow them', async ({ page }) => {
+      await caretAfter(page, 'snippets', 'Start.')
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('/pack')
+      await expect(option(page, 'Packing list')).toBeVisible()
+      await page.keyboard.press('Escape')
+      for (let i = 0; i < '/pack'.length; i++) await page.keyboard.press('Backspace')
+      await page.keyboard.type('/snippets sign')
+      await expect(menu(page).getByRole('option')).toHaveText(['Sign-off'])
+      await page.keyboard.press('Enter')
+      await expect(saved(page, 'snippets')).toContainText('Start.\n\nThanks, **Sam**\n')
+      // One undo step gives back what was typed.
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect(saved(page, 'snippets')).toContainText('Start.\n\n/snippets sign\n')
+    })
+
+    test('beside words, a one-line snippet goes in on the line; in a table cell, no snippets', async ({ page }) => {
+      await caretAfter(page, 'snippets', 'Start.')
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('/sign-off')
+      await page.keyboard.press('Enter')
+      await expect(saved(page, 'snippets')).toContainText('Start.\n\nThanks, **Sam**\n')
+      await editor(page, 'snippets').getByRole('cell', { name: 'Top' }).click()
+      await page.keyboard.press('End')
+      await page.keyboard.press('Shift+Home')
+      await page.keyboard.press('Backspace')
+      await page.keyboard.type('/')
+      await expect(menu(page)).toBeVisible()
+      await expect(option(page, 'Snippets')).toHaveCount(0)
+      await page.keyboard.type('pack')
+      await expect(option(page, 'Packing list')).toHaveCount(0)
+    })
   })
 
   test('the slash menu opens in a list item, and a pick applies there; in a cell it lists only what fits', async ({ page }) => {

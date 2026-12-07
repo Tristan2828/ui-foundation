@@ -517,3 +517,38 @@ export function handleTableKey(state: EditorState, dispatch: Dispatch, event: Ke
 export function addRowAtEnd(state: EditorState, dispatch: Dispatch): boolean {
   return isInTable(state) && addRow(state, dispatch, 'end')
 }
+
+const ROWS = new Set(['table_row', 'table_header_row'])
+const TABLE_PARTS = new Set(['table', ...ROWS, 'table_cell', 'table_header'])
+
+/**
+ * The plain text of copied table cells (a slice that's all table): a cell's
+ * words alone, or a row per line, its cells apart by tabs, as a spreadsheet
+ * copies them, so they paste into a plain text field or a sheet as text.
+ * Null when the copy is anything else. A copy holds the blocks around what
+ * was chosen, so words chosen in one cell come as a one-cell table:
+ * written as Markdown, they were a table of their own (`| words |`,
+ * `| --- |`).
+ */
+export function tableCellsText(content: Fragment): string | null {
+  if (content.childCount === 0) return null
+  let tableOnly = true
+  content.forEach((node) => {
+    if (!TABLE_PARTS.has(node.type.name)) tableOnly = false
+  })
+  if (!tableOnly) return null
+  const rows: string[] = []
+  content.descendants((node) => {
+    if (!ROWS.has(node.type.name)) return true
+    const cells: string[] = []
+    node.forEach((cell) => cells.push(cell.textContent))
+    rows.push(cells.join('\t'))
+    return false
+  })
+  // A copy ending at the next row's start brings that row's empty cells.
+  if (rows.length) return rows.join('\n').trimEnd()
+  // Cells with no row around them.
+  const cells: string[] = []
+  content.forEach((cell) => cells.push(cell.textContent))
+  return cells.join('\t').trimEnd()
+}

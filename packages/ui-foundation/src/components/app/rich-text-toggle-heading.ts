@@ -6,7 +6,9 @@
 // - Written: a toggle heading gets the marker back at its end; a plain one
 //   is written as Milkdown writes any heading.
 // - Typed: `>## ` at a line's start makes a toggle `##` (`># ` and `>### `
-//   likewise), as Notion's `>` makes a toggle.
+//   likewise), as Notion's `>` makes a toggle. A `>` and a space at the
+//   start of a heading that's already there makes it one
+//   (rich-text-shortcuts.ts).
 // - Picked: the slash menu's Toggle heading 1 to 3, and the toolbar's
 //   Toggle heading (rich-text-formats.ts).
 // Only a toggle heading folds, and only it has a fold button
