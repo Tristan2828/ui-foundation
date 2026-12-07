@@ -4,7 +4,7 @@
 // View all (R8). Kept here so data-table.tsx stays about the table.
 import type { ReactNode } from 'react'
 import type { Navigator } from 'react-router'
-import { Columns3Icon, EllipsisIcon } from 'lucide-react'
+import { ChevronDownIcon, Columns3Icon, EllipsisIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,13 +14,18 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { toggleVariants } from '@/components/ui/toggle'
 import { IconAction } from './icon-action'
 import type { IconComponent } from './icon-component'
-import { PillGroup } from './pill-filter'
+import { navCountText } from './app-shell-nav'
+import { PILL_CLASS, PillGroup } from './pill-filter'
+import { splitViews } from './split-views'
 import { togglePick, type ColumnsPick } from './table-columns'
 
 // --- L3: saved views ----------------------------------------------------------
@@ -44,33 +49,111 @@ export type DataTableView = {
    * from the first render, so the pills don't move when it arrives.
    */
   count?: number | null
+  /**
+   * The view sits in the More Views menu, never a pill, however many
+   * pills there are room for (DataTable `viewsShown`): for a view opened
+   * now and then (Rate Played) that would crowd the row.
+   */
+  inMenu?: boolean
 }
 
-// The pills on one line that scrolls sideways under 48rem, wrapping wider.
-// The padding keeps the focus ring inside the scroll box.
+/** A view as ViewPills draws it. */
+export type ViewPill = { id: string; label: string; count?: number | null; counted?: boolean; inMenu?: boolean }
+
+// The pills on one line that scrolls sideways under 48rem, wrapping wider,
+// with More Views as the line's last item when any view is left over. The
+// padding keeps the focus ring inside the scroll box.
 export function ViewPills({
   views,
   value,
   onValueChange,
   label,
+  shown,
 }: {
-  views: readonly { id: string; label: string; count?: number | null; counted?: boolean }[]
+  views: readonly ViewPill[]
   value: string | null
   onValueChange: (id: string) => void
   label: string
+  /** How many pills before the rest go in the More Views menu; all unless set. */
+  shown?: number
 }) {
+  const { pills, menu } = splitViews(views, shown)
   return (
     <div data-slot="data-table-views" className="max-md:-mx-1 max-md:overflow-x-auto max-md:p-1">
-      <PillGroup
-        label={label}
-        allLabel={null}
-        options={views.map((view) => ({ value: view.id, label: view.label, count: view.count, counted: view.counted }))}
-        // No view's id matches '' (filters set by hand), so none is pressed.
-        value={value ?? ''}
-        onValueChange={onValueChange}
-        className="max-md:w-max max-md:flex-nowrap"
-      />
+      <div className="flex flex-wrap items-center gap-1 max-md:w-max max-md:flex-nowrap">
+        <PillGroup
+          label={label}
+          allLabel={null}
+          options={pills.map((view) => ({ value: view.id, label: view.label, count: view.count, counted: view.counted }))}
+          // No pill's id matches '' (filters set by hand, or a view in the
+          // menu), so none is pressed.
+          value={value !== null && pills.some((view) => view.id === value) ? value : ''}
+          onValueChange={onValueChange}
+          className="max-md:w-max max-md:flex-nowrap"
+        />
+        {menu.length > 0 ? <MoreViews views={menu} value={value} onValueChange={onValueChange} /> : null}
+      </div>
     </div>
+  )
+}
+
+// "Needs a Look · 3" as the pills draw it: nothing at 0 or while loading,
+// "99+" past 99.
+function viewText(view: ViewPill) {
+  const count = navCountText(view.count ?? undefined)
+  return count !== undefined ? `${view.label} · ${count}` : view.label
+}
+
+// The views left over, in a menu after the pills. While one of them is on,
+// the button reads its label (and count) and is pressed like a pill.
+function MoreViews({ views, value, onValueChange }: { views: readonly ViewPill[]; value: string | null; onValueChange: (id: string) => void }) {
+  const active = views.find((view) => view.id === value)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        // Drawn as a pill (the toggle's outline look, not Button's), so it
+        // is the pills' height and presses the same way in both themes.
+        render={
+          <button
+            type="button"
+            data-slot="data-table-more-views"
+            aria-pressed={active !== undefined}
+            className={cn(toggleVariants({ variant: 'outline', size: 'sm' }), PILL_CLASS, 'gap-1 pr-2')}
+          />
+        }
+      >
+        <span className="tabular-nums">{active ? viewText(active) : 'More Views'}</span>
+        <ChevronDownIcon aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-max min-w-44 max-w-(--available-width)">
+        <DropdownMenuRadioGroup
+          value={active?.id ?? ''}
+          onValueChange={(id: string) => {
+            if (id !== value) onValueChange(id)
+          }}
+        >
+          {views.map((view) => {
+            const count = navCountText(view.count ?? undefined)
+            return (
+              <DropdownMenuRadioItem
+                key={view.id}
+                value={view.id}
+                // Read as "Rate Played, 3", as its pill would be.
+                aria-label={count !== undefined ? `${view.label}, ${count}` : undefined}
+                className="gap-4"
+              >
+                <span>{view.label}</span>
+                {count !== undefined ? (
+                  <span data-slot="more-views-count" className="ml-auto text-muted-foreground tabular-nums">
+                    {count}
+                  </span>
+                ) : null}
+              </DropdownMenuRadioItem>
+            )
+          })}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

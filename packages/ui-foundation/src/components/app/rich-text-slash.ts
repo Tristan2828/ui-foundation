@@ -11,11 +11,23 @@
 // Only a "/" typed there opens it: one already in the text (a path,
 // `/usr/bin`) never does, and neither does a "/" mid-line or in a code
 // block.
-import { Plugin, PluginKey, type EditorState, type Transaction } from '@milkdown/kit/prose/state'
+//
+// The app's snippets (RichTextEditor's `snippets`): "/snippets", or the
+// Snippets item, lists them all, and words after it ("/snippets meet")
+// narrow them; "/" and part of a snippet's name finds it among the blocks.
+// The one picked goes in where the "/" was (insertSnippet). Not in a
+// table cell, which holds one line.
+import { closeHistory } from '@milkdown/kit/prose/history'
+import type { Node as ProseNode } from '@milkdown/kit/prose/model'
+import { Slice } from '@milkdown/kit/prose/model'
+import { Plugin, PluginKey, Selection, type EditorState, type Transaction } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
-import { FileTextIcon, ImageIcon } from 'lucide-react'
+import { FileTextIcon, ImageIcon, ScrollTextIcon } from 'lucide-react'
 import { CALLOUT_VARIANTS, FORMAT_GROUPS, HIGHLIGHT_VARIANTS, TOGGLE_HEADING_VARIANTS, type FormatItem } from './rich-text-format-items'
-import { toggleFormat, type FormatId } from './rich-text-formats'
+import { tableAt, toggleFormat, type FormatId } from './rich-text-formats'
+
+/** One of the app's snippets: a ready-made piece of text, as Markdown. */
+export type RichTextSnippet = { id: string; name: string; markdown: string }
 
 /** Where the "/" that opened the menu is, while it's open. */
 type SlashState = { from: number } | null
@@ -127,7 +139,21 @@ BLOCKS.splice(BLOCKS.findIndex((item) => item.id === 'heading3') + 1, 0, ...TOGG
  * A slash menu item: a block, an image (only with the editor's `upload`)
  * or the new page (only with the app's `onCreatePage`).
  */
-export type SlashItem = Omit<FormatItem, 'id'> & { id: FormatId | 'image' | 'page' }
+export type SlashItem = Omit<FormatItem, 'id'> & { id: FormatId | 'image' | 'page' | 'snippets' | `snippet:${string}` }
+
+// The snippets: one item that lists them (with nothing typed), and each
+// one, by name.
+const SNIPPETS_ITEM: SlashItem = { id: 'snippets', label: 'Snippets', icon: ScrollTextIcon }
+const SNIPPETS_WORD = 'snippets'
+
+function snippetItem(snippet: Pick<RichTextSnippet, 'id' | 'name'>): SlashItem {
+  return { id: `snippet:${snippet.id}`, label: snippet.name, icon: ScrollTextIcon }
+}
+
+/** The snippet a menu item is, if it's one. */
+export function slashSnippetId(id: SlashItem['id']): string | null {
+  return id.startsWith('snippet:') ? id.slice('snippet:'.length) : null
+}
 
 // An image: the file picker, the image going where the "/" was.
 // The Image button's job for an editor with no fixed toolbar
@@ -156,16 +182,30 @@ function appliesAt(place: SlashPlace): (id: FormatId) => boolean {
  * start of a keyword. With `image`, an image too; with `page`, the new page.
  * With `at`, only the blocks that can be made there.
  */
-export function slashItems(query: string, options: { page?: boolean; image?: boolean; at?: SlashPlace } = {}): SlashItem[] {
+export function slashItems(
+  query: string,
+  options: { page?: boolean; image?: boolean; snippets?: Pick<RichTextSnippet, 'id' | 'name'>[]; at?: SlashPlace } = {},
+): SlashItem[] {
   const typed = query.trim().toLowerCase()
   const page = options.page && (!typed || 'page'.includes(typed) || PAGE_KEYWORDS.some((word) => word.startsWith(typed))) ? [PAGE_ITEM] : []
   const image = options.image && (!typed || IMAGE_KEYWORDS.some((word) => word.startsWith(typed))) ? [IMAGE_ITEM] : []
   const applies = options.at ? appliesAt(options.at) : () => true
+  const snippets = options.at && tableAt(options.at.state) ? [] : (options.snippets ?? [])
   if (!typed) {
     // Where no block can go (a table cell), the highlights, which can.
     const here = BLOCKS.filter((item) => applies(item.id))
-    return [...(here.length ? here : HIGHLIGHT_VARIANTS.filter((item) => applies(item.id))), ...image, ...page]
+    const listed = snippets.length ? [SNIPPETS_ITEM] : []
+    return [...(here.length ? here : HIGHLIGHT_VARIANTS.filter((item) => applies(item.id))), ...listed, ...image, ...page]
   }
+  // "/snippets" (from "/sn"), then words that narrow them: the snippets
+  // first, as they were asked for by name.
+  const [word, ...rest] = typed.split(/\s+/)
+  if (snippets.length && word.length >= 2 && SNIPPETS_WORD.startsWith(word)) {
+    const narrow = rest.join(' ')
+    const named = snippets.filter((snippet) => snippet.name.toLowerCase().includes(narrow)).map(snippetItem)
+    return rest.length ? named : [...named, ...slashItems(query, { ...options, snippets: [] })]
+  }
+  const byName = snippets.filter((snippet) => snippet.name.toLowerCase().includes(typed)).map(snippetItem)
   const blocks = [...BLOCKS]
   blocks.splice(BLOCKS.findIndex((item) => item.id === 'callout') + 1, 0, ...CALLOUT_VARIANTS)
   blocks.push(...HIGHLIGHT_VARIANTS)
@@ -174,9 +214,35 @@ export function slashItems(query: string, options: { page?: boolean; image?: boo
       (item) => (item.label.toLowerCase().includes(typed) || KEYWORDS[item.id]!.some((word) => word.startsWith(typed))) && applies(item.id),
     ),
     ...image,
+    ...byName,
   ]
   // "/page" puts the page first: it's what was asked for by name.
   return typed.length >= 2 && 'page'.startsWith(typed) ? [...page, ...matches] : [...matches, ...page]
+}
+
+/** Picks the Snippets item: the "/" followed by "snippets ", so the menu lists them and what's typed next narrows them. */
+export function listSnippets(view: EditorView, span: SlashQuery): void {
+  view.dispatch(view.state.tr.insertText(`${SNIPPETS_WORD} `, span.from + 1, span.to))
+}
+
+/**
+ * Picks a snippet: the "/…" goes and the snippet's text (`doc`, its
+ * Markdown parsed) goes in its place, in one transaction: an undo step of
+ * its own, which brings back what was typed.
+ * On a line with nothing else on it, its blocks replace the line, the
+ * caret after them; beside other words, it goes in as a paste would.
+ */
+export function insertSnippet(view: EditorView, span: SlashQuery, doc: ProseNode): void {
+  const tr = closeHistory(view.state.tr.delete(span.from, span.to).setMeta(slashKey, 'close'))
+  const $at = tr.doc.resolve(span.from)
+  if ($at.parent.content.size === 0 && $at.depth === 1 && doc.content.size > 0) {
+    const before = $at.before()
+    tr.replaceWith(before, $at.after(), doc.content)
+    tr.setSelection(Selection.near(tr.doc.resolve(before + doc.content.size), -1))
+  } else if (doc.content.size > 0) {
+    tr.replaceSelection(Slice.maxOpen(doc.content))
+  }
+  view.dispatch(tr.scrollIntoView())
 }
 
 /** Picks the image item: the "/…" goes and the menu closes, the caret where it was, for the picked images. */

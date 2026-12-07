@@ -63,7 +63,7 @@ export const FORMAT_GROUPS: FormatItem[][] = [
     { id: 'heading1', label: 'Heading 1', icon: Heading1Icon, keys: 'Block+1' },
     { id: 'heading2', label: 'Heading 2', icon: Heading2Icon, keys: 'Block+2' },
     { id: 'heading3', label: 'Heading 3', icon: Heading3Icon, keys: 'Block+3' },
-    { id: 'toggleHeading', label: 'Toggle Heading', icon: ListCollapseIcon, hint: 'folds what is under it; or type >## ' },
+    { id: 'toggleHeading', label: 'Toggle Heading', icon: ListCollapseIcon, hint: 'folds what is under it; or type >## , or > and a space at a heading’s start' },
   ],
   [
     { id: 'tasks', label: 'Task List', icon: ListChecksIcon, keys: 'Block+4', hint: 'tick an item: Mod+Shift+Enter' },

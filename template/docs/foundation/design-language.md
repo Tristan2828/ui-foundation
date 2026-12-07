@@ -17,40 +17,40 @@
 - [Depth ramps](#depth-ramps) · lines 521–588
 - [A stored colour](#a-stored-colour) · lines 590–637
 - [Shapes and sizes](#shapes-and-sizes) · lines 639–660
-- [Typography](#typography) · lines 662–832
+- [Typography](#typography) · lines 662–846
   - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 696–728
-  - [Written text (notes)](#written-text-notes) · lines 730–832
-- [Density](#density) · lines 834–963
-  - [Rows on this device](#rows-on-this-device) · lines 907–935
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 937–963
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 965–1082
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1084–1156
-- [Notices](#notices) · lines 1158–1185
-- [A value over time](#a-value-over-time) · lines 1187–1317
-  - [Several values over time](#several-values-over-time) · lines 1236–1274
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1276–1317
-- [A list as a board](#a-list-as-a-board) · lines 1319–1429
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1372–1429
-- [A list as cards](#a-list-as-cards) · lines 1431–1478
-- [Images full screen](#images-full-screen) · lines 1480–1526
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1528–1564
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1566–1602
-- [A few equal things](#a-few-equal-things) · lines 1604–1719
-- [An overview page](#an-overview-page) · lines 1721–1786
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1788–1852
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1854–1941
-- [Picking at random](#picking-at-random) · lines 1943–1974
-- [Filling in what's missing](#filling-in-whats-missing) · lines 1976–2043
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2045–2064
-- [A quick add line](#a-quick-add-line) · lines 2066–2094
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2096–2120
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2122–2148
-- [A month calendar](#a-month-calendar) · lines 2150–2183
-- [A settings page](#a-settings-page) · lines 2185–2242
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2244–2303
-- [A bare shell](#a-bare-shell) · lines 2305–2339
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2341–2407
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2373–2407
+  - [Written text (notes)](#written-text-notes) · lines 730–846
+- [Density](#density) · lines 848–977
+  - [Rows on this device](#rows-on-this-device) · lines 921–949
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 951–977
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 979–1096
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1098–1170
+- [Notices](#notices) · lines 1172–1199
+- [A value over time](#a-value-over-time) · lines 1201–1331
+  - [Several values over time](#several-values-over-time) · lines 1250–1288
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1290–1331
+- [A list as a board](#a-list-as-a-board) · lines 1333–1443
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1386–1443
+- [A list as cards](#a-list-as-cards) · lines 1445–1492
+- [Images full screen](#images-full-screen) · lines 1494–1540
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1542–1578
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1580–1616
+- [A few equal things](#a-few-equal-things) · lines 1618–1733
+- [An overview page](#an-overview-page) · lines 1735–1800
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1802–1866
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1868–1955
+- [Picking at random](#picking-at-random) · lines 1957–1988
+- [Filling in what's missing](#filling-in-whats-missing) · lines 1990–2057
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2059–2078
+- [A quick add line](#a-quick-add-line) · lines 2080–2108
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2110–2134
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2136–2162
+- [A month calendar](#a-month-calendar) · lines 2164–2197
+- [A settings page](#a-settings-page) · lines 2199–2256
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2258–2317
+- [A bare shell](#a-bare-shell) · lines 2319–2353
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2355–2421
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2387–2421
 
 <!-- /index -->
 
@@ -826,6 +826,20 @@ contrast that counts: light washes in the light theme and deep ones in the
 dark, each pair checked by axe in both.
 Use them as a background behind written text only, never as a tone: a
 status is `success`, `warning`, `destructive` or `info`.
+
+Code in written text (a fenced block, `<Markdown>` and `RichTextEditor`
+alike) is coloured by its language with seven tokens of its own, each
+the colour of one kind of word on the block's `--muted`:
+`--syntax-keyword` (`def`, `return`, a tag's name), `--syntax-string`,
+`--syntax-comment` (in italic too), `--syntax-number` (numbers and
+literals: `true`, `None`), `--syntax-function` (a function's or a
+heading's name), `--syntax-type` (a class, a type, a built-in) and
+`--syntax-attribute` (attributes, properties, variables, CSS selectors)
+(`text-syntax-keyword`, …). The rest of the code keeps `--foreground`.
+Each clears 4.5:1 on `--muted` in the light and dark themes, every dark
+palette (which keep the dark theme's) and Palm LCD (its own, darker for
+the green), checked by axe in each; printed, they're the light theme's.
+Use them for code only: never as a tone, a category or a link.
 
 `--link` is for written text only. A link in a table cell is
 `text-foreground` and underlined, never blue: a column of coloured text

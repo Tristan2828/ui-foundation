@@ -269,9 +269,9 @@ image on a record" says what each part is):
    `scripts/check-backend-postgres.sh` where Docker is (it uploads a
    picture and reads it back from a real Postgres).
 
-## Logging an app's own writes (6.10)
+## Logging an app's own writes (6.11)
 
-6.10 renames AI chats' log, `mcp_audit_log`, to `audit_log`, the log of
+6.11 renames AI chats' log, `mcp_audit_log`, to `audit_log`, the log of
 every write: an app's own routes write to it too, in the write's own
 transaction, with a null `client_id` (a chat's rows keep theirs). Every
 app with the table runs the migration; logging the app's own writes is

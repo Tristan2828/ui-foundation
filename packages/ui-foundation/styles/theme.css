@@ -662,6 +662,16 @@
   --highlight-yellow: oklch(0.94 0.13 100);
   --highlight-green: oklch(0.9 0.1 150);
   --highlight-red: oklch(0.89 0.07 25);
+  /* Code in written text: a code block's colours by what the code is
+     (src/lib/code-highlight.ts), on --muted. Each measures 5.5 or more on
+     it, 6 or more on white. */
+  --syntax-keyword: oklch(0.5 0.2 355);
+  --syntax-string: oklch(0.48 0.13 145);
+  --syntax-comment: oklch(0.5 0 0);
+  --syntax-number: oklch(0.48 0.16 255);
+  --syntax-function: oklch(0.48 0.2 300);
+  --syntax-type: oklch(0.5 0.13 55);
+  --syntax-attribute: oklch(0.48 0.09 200);
   /* A thematic break (`---`) in written text: a 2px line meant to be
      seen, stronger than --border's hairline (on white: 2.59). */
   --rule: var(--gray-400);
@@ -1021,6 +1031,15 @@
   --highlight-yellow: oklch(0.44 0.09 100);
   --highlight-green: oklch(0.4 0.08 150);
   --highlight-red: oklch(0.4 0.1 25);
+  /* Code in written text: lighter, on the dark --muted. 5.66 or more on
+     it, 5.15 or more on the graphite palettes' raised surface. */
+  --syntax-keyword: oklch(0.76 0.14 355);
+  --syntax-string: oklch(0.8 0.13 145);
+  --syntax-comment: oklch(0.7 0 0);
+  --syntax-number: oklch(0.78 0.11 245);
+  --syntax-function: oklch(0.78 0.12 300);
+  --syntax-type: oklch(0.8 0.12 65);
+  --syntax-attribute: oklch(0.8 0.1 200);
   --rule: var(--gray-600); /* on near-black: 2.54 */
   /* Stronger is lighter on the dark page: halfway from --muted to gray-700. */
   --heading-band: color-mix(in oklab, var(--gray-900), var(--gray-700));
@@ -1204,8 +1223,9 @@
  * shared greys and the palette's main colour, read through five
  * --palette-main-* names that each palette's own small block sets. The
  * solid fills (--destructive, --success, --warning, --info, each with
- * white -foreground), --info-text, the highlight washes, the categorical
- * slots, the heat scale and the depth ramps stay .dark's.
+ * white -foreground), --info-text, the highlight washes, code's syntax
+ * colours, the categorical slots, the heat scale and the depth ramps stay
+ * .dark's.
  *
  *   --ring is the accent (4.87 to 5.54 on the page), not accent deep
  *     (2.50 to 2.99, under the 3:1 a focus ring needs).
@@ -1338,6 +1358,15 @@
   --heading-bar: var(--palette-palm-lcd-link);
   --rule: var(--palette-palm-lcd-border);
   --heading-band: var(--palette-palm-lcd-band);
+  /* Code in written text: dark enough for the green; 5.24 or more on
+     raised (--muted). */
+  --syntax-keyword: oklch(0.4 0.15 355);
+  --syntax-string: oklch(0.38 0.09 145);
+  --syntax-comment: var(--palette-palm-lcd-dim);
+  --syntax-number: oklch(0.38 0.12 255);
+  --syntax-function: oklch(0.38 0.15 300);
+  --syntax-type: oklch(0.4 0.1 55);
+  --syntax-attribute: oklch(0.38 0.07 200);
   --table-highlight-muted-foreground: var(--palette-palm-lcd-dim-strong);
   --border: var(--palette-palm-lcd-border);
   --input: var(--palette-palm-lcd-accent);
