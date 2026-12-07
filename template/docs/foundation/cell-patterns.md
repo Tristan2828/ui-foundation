@@ -42,10 +42,10 @@
 - [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2051–2102
 - [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2104–2178
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2124–2178
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2180–2408
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2357–2408
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2410–2444
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2446–2493
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2180–2415
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2364–2415
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2417–2451
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2453–2500
 
 <!-- /index -->
 
@@ -2342,8 +2342,15 @@ const { filters, multiFilters, setFilter, setFilters, setMultiFilter, activeView
   menu with `meta.label`. It isn't shown with the phone's row list.
 - **Row actions** take a column of their own, pinned to the right
   edge with its header for screen readers only. One action is its icon,
-  its label the tooltip and accessible name; two or more are a ⋯ menu.
-  A click on them never opens the row. Return `[]` for a row with none.
+  its label the tooltip; two or more are a ⋯ menu, its tooltip "Actions".
+  Each is named with its row, so a screen reader's list of buttons tells
+  the rows apart: "Actions for Basil", a lone Delete "Delete Basil" (a
+  label that already holds the name, `Water ${plant.name}`, is left as
+  it is). The row's name is the title column's value (the first column's)
+  when it's text or a number; give `rowName={(plant) => …}` when that
+  isn't the name the row shows (a computed title, a cell drawn from
+  several fields). A click on them never opens the row. Return `[]` for a
+  row with none.
   Drop a hand-made Actions column and `pinLastColumn` when moving to it.
 - **A phone gets a row list** (`phoneRow`) under 48rem: the `title`, the
   `status` at the line's end and one muted line of the `facts` that matter

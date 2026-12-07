@@ -7,6 +7,30 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.13.1 — A row's actions say which row
+
+npm package and `ui-foundation-backend` 6.13.1. Nothing to change in an
+app: bump the version.
+
+- **DataTable's row actions are named with their row**, so a screen
+  reader's list of buttons tells the rows apart: the ⋯ is "Actions for
+  Basil" (its tooltip still "Actions", as Board's ⋯ already was), a lone
+  action "Delete Basil" (as DeleteAction names it), unless its label
+  already holds the name. On a phone's row list too.
+- **The row's name** is the title column's value (the first column's)
+  when it's text or a number. **`rowName`** (on DataTable and
+  RelatedTable) gives it when that isn't the name the row shows: a
+  computed title, a cell drawn from several fields. A table whose first
+  column has no plain value and no `rowName` keeps "Actions".
+- A spec that finds the ⋯ by "Actions" still does (a name's substring);
+  one that finds a row's cell by its name may now match the actions cell
+  too ("Actions for Basil"): give it `exact: true`. cell-patterns.md
+  "Row actions".
+- **Tests:** `tests/data-table-tools.test.tsx` (named from the title
+  column, a lone action with its row, a label that holds the name left
+  as it is, `rowName`), `e2e/data-table-tools.spec.ts` and
+  `e2e/print-notes.spec.ts` find each row's ⋯ by its full name.
+
 ## 6.13.0 — Jobs run by hand, with parameters, progress and a log
 
 npm package and `ui-foundation-backend` 6.13.0. `foundation_backend.jobs`

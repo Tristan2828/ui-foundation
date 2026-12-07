@@ -53,14 +53,15 @@ test.describe('on a laptop', () => {
   test("a row's ⋯ menu opens its actions, not the row; the actions stay pinned", async ({ page }) => {
     await page.goto(story('app-datatable-tools--list-tools'))
     const row = page.getByRole('row', { name: /Basil/ })
-    await row.getByRole('button', { name: 'Actions' }).click()
+    // Named by its row (the title column's value), its tooltip still "Actions".
+    await row.getByRole('button', { name: 'Actions for Basil', exact: true }).click()
     await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible()
     await page.getByRole('menuitem', { name: 'Move' }).click()
     await expect(page.getByText('Opened plant')).toHaveCount(0)
     // Pinned to the right edge of the scrolling table.
     const cell = row.locator('td').last()
     await expect(cell).toHaveCSS('position', 'sticky')
-    await row.getByRole('cell', { name: 'Basil' }).click()
+    await row.getByRole('cell', { name: 'Basil', exact: true }).click()
     await expect(page.getByText('Opened plant 2')).toBeVisible()
   })
 
