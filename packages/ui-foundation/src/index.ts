@@ -214,6 +214,7 @@ export { MultiReference } from '@/components/app/multi-reference'
 export { ListEditor } from '@/components/app/list-editor'
 export { PasswordInput } from '@/components/app/password-input'
 export { RichTextEditor, type RichTextEditorProps } from '@/components/app/rich-text-editor'
+export type { RichTextSnippet } from '@/components/app/rich-text-slash'
 export { preloadRichTextEditor } from '@/components/app/rich-text-load'
 export { holdKeysForNextEditor, type HoldKeysOptions } from '@/components/app/rich-text-hold-keys'
 // Typing a RichTextEditor holds back until a pause, reported now: call it

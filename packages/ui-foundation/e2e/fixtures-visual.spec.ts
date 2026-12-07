@@ -39,8 +39,10 @@ const TONE_STORY_IDS = ['ui-badge--all-tones']
 
 // Composites whose job is design language rather than structure (<Markdown>, <RichTextEditor>, the banners,
 // the cell patterns, the categorical slots, <EntityView>, <DataTable>, <WidgetCard>): each answers for its contrast and
-// colours the way a primitive does. Each id comes with text the story must show, so a page that rendered nothing can't pass trivially.
-const COMPOSITE_STORIES = [
+// colours the way a primitive does. Each id comes with text the story must show, so a page that rendered nothing can't pass trivially,
+// and, for a story that colours something once a chunk has loaded (code's syntax colours), what must be on screen before it's measured.
+type CompositeStory = { id: string; mustShow: string; waitFor?: string }
+const COMPOSITE_STORIES: CompositeStory[] = [
   // Every Button variant: the link one reads in --link, never the accent.
   { id: 'ui-button--variants', mustShow: 'Secondary' },
   // The dialogs and feedback standard: every toast tone held open,
@@ -66,6 +68,9 @@ const COMPOSITE_STORIES = [
   // One-line values (`inline`) in a table's cells and a card's lines.
   { id: 'app-markdown--inline', mustShow: 'Waiting on the landlord' },
   { id: 'app-richtexteditor--default', mustShow: 'Measure twice, cut once.' },
+  // Code blocks in every syntax colour (each loads the grammars first), edited, read-only and read.
+  { id: 'app-markdown--code', mustShow: 'Some code to read.', waitFor: '.text-syntax-attribute' },
+  { id: 'app-richtexteditor--code', mustShow: 'Some code to read.', waitFor: '.ProseMirror .text-syntax-attribute' },
   // Page links read and edited (removed, Restore), and PageTrail folded.
   { id: 'app-pagelinks--read', mustShow: 'Lost notes' },
   { id: 'app-pagelinks--edit', mustShow: 'Type / and pick Page' },
@@ -692,12 +697,13 @@ test.describe('stories have zero axe violations', () => {
 })
 
 test.describe('composite stories have zero axe violations in both themes', () => {
-  for (const { id, mustShow } of COMPOSITE_STORIES) {
+  for (const { id, mustShow, waitFor } of COMPOSITE_STORIES) {
     for (const theme of ['light', 'dark'] as const) {
       test(`${id} is accessible (${theme})`, async ({ page }) => {
         await page.goto(storyUrlById(id, theme))
         if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
         await expect(page.getByText(mustShow).first()).toBeVisible()
+        if (waitFor) await expect(page.locator(waitFor).first()).toBeVisible()
         const results = await analyzeStory(page)
         expect(results.violations).toEqual([])
       })
@@ -737,18 +743,19 @@ test.describe('stories have zero axe violations in dark mode', () => {
 // answers for its own contrast (the ratios beside its primitives in
 // theme.css are what this re-measures against the rendered DOM).
 test.describe('stories have zero axe violations in each palette', () => {
-  const stories = [
-    ...PRIMITIVES.map((name) => ({ id: `ui-${name}--default`, mustShow: undefined as string | undefined })),
+  const stories: { id: string; mustShow?: string; waitFor?: string }[] = [
+    ...PRIMITIVES.map((name) => ({ id: `ui-${name}--default` })),
     ...COMPOSITE_STORIES,
     ...TONE_STORY_IDS.map((id) => ({ id, mustShow: 'outline-success' })),
   ]
   for (const palette of PALETTES) {
-    for (const { id, mustShow } of stories) {
+    for (const { id, mustShow, waitFor } of stories) {
       test(`${id} is accessible (${palette})`, async ({ page }) => {
         await page.goto(paletteUrl(id, palette))
         await expectPalette(page, palette)
         if (mustShow) await expect(page.getByText(mustShow).first()).toBeVisible()
         else await expect(page.locator('#root')).toBeVisible()
+        if (waitFor) await expect(page.locator(waitFor).first()).toBeVisible()
         const results = await analyzeStory(page)
         expect(results.violations).toEqual([])
       })
@@ -990,12 +997,13 @@ test.describe('primitives paint only token colours', () => {
     }
   }
 
-  for (const { id, mustShow } of COMPOSITE_STORIES) {
+  for (const { id, mustShow, waitFor } of COMPOSITE_STORIES) {
     for (const theme of ['light', 'dark'] as const) {
       test(`${id} uses only tokens (${theme})`, async ({ page }) => {
         await page.goto(storyUrlById(id, theme))
         if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
         await expect(page.getByText(mustShow).first()).toBeVisible()
+        if (waitFor) await expect(page.locator(waitFor).first()).toBeVisible()
         expect(await offTokenColors(page)).toEqual([])
       })
     }

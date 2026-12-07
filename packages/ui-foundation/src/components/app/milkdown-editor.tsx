@@ -146,7 +146,9 @@ import { PageForm, type PageBox } from './rich-text-page-box'
 import { RichTextFloatingToolbar } from './rich-text-floating-toolbar'
 import { formatOn, tableAt, toggleFormat, type FormatId } from './rich-text-formats'
 import { CALLOUT_VARIANTS, FORMAT_GROUPS, HIGHLIGHT_VARIANTS, TOGGLE_HEADING_VARIANTS } from './rich-text-format-items'
-import { calloutKind, calloutView, tableView, type Widget, type WidgetRegistry } from './rich-text-node-views'
+import { calloutKind, calloutView, codeBlockView, sameWidget, tableView, type Widget, type WidgetRegistry } from './rich-text-node-views'
+import { codeHighlightPlugin, setCodeLanguage } from './rich-text-code-block'
+import { CodeLanguagePicker } from './rich-text-code-language'
 import { droppedFiles, imageUploadPlugin, pastedImages, uploadImages, uploadPlaceholders } from './rich-text-image-upload'
 import { handleShortcut } from './rich-text-shortcuts'
 import { splitTaskItem, taskInputRule } from './rich-text-tasks'
@@ -154,16 +156,19 @@ import { typedInputRules } from './rich-text-input-rules'
 import { edges } from './rich-text-edges'
 import { withEmptyParagraphChildren } from './rich-text-empty-paragraph'
 import { toggleHeadingInputRule, toggleHeadingRemark, withToggle } from './rich-text-toggle-heading'
-import { addRowAtEnd, colorTableCells, fitAllColumns, handleTableKey, previewColumnWidth, runTableAction, setColumnWidth, tableLook as tableLookPlugin, tableWidthsOf, type TableAction, type TableColorScope } from './rich-text-table'
+import { addRowAtEnd, colorTableCells, fitAllColumns, handleTableKey, previewColumnWidth, runTableAction, setColumnWidth, tableCellsText, tableLook as tableLookPlugin, tableWidthsOf, type TableAction, type TableColorScope } from './rich-text-table'
 import { TABLE_MENU_EVENT, TableGrips, type TableCell } from './rich-text-table-grips'
 import {
   applySlash,
   clearSlash,
   closeSlash,
+  insertSnippet,
+  listSnippets,
   slashItems,
   slashOptionId,
   slashPlugin,
   slashQuery,
+  slashSnippetId,
   type SlashItem,
   type SlashQuery,
 } from './rich-text-slash'
@@ -399,6 +404,7 @@ export default function MilkdownEditor({
   tableLook = 'compact',
   pageLink,
   onCreatePage,
+  snippets,
   className,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
@@ -416,7 +422,8 @@ export default function MilkdownEditor({
   const [pageBusy, setPageBusy] = useState(false)
   // Opens the title box: from the slash menu's keys (set up once) too.
   const startPageRef = useRef<(view: EditorView, span: PageSpan, title: string) => void>(() => {})
-  const pickSlashImageRef = useRef<(view: EditorView, span: SlashQuery) => void>(() => {})
+  // Picks a slash menu item: from the menu's keys (set up once) too.
+  const pickSlashRef = useRef<(view: EditorView, span: SlashQuery, id: SlashItem['id']) => void>(() => {})
   // The router's navigate, for a page link's click (NavigateBridge).
   const navigateRef = useRef<((href: string) => void) | null>(null)
   const inRouter = useInRouterContext()
@@ -460,9 +467,9 @@ export default function MilkdownEditor({
   // rendered into through a portal.
   const [widgets, setWidgets] = useState<Widget[]>([])
   // The latest props, for the editor's callbacks, which are set up once.
-  const latest = useRef({ onChange, onProblem, readOnly, placeholder, upload, imageAccept, imageMaxSize, pageLink, onCreatePage, tabStaysInText })
+  const latest = useRef({ onChange, onProblem, readOnly, placeholder, upload, imageAccept, imageMaxSize, pageLink, onCreatePage, snippets, tabStaysInText })
   useEffect(() => {
-    latest.current = { onChange, onProblem, readOnly, placeholder, upload, imageAccept, imageMaxSize, pageLink, onCreatePage, tabStaysInText }
+    latest.current = { onChange, onProblem, readOnly, placeholder, upload, imageAccept, imageMaxSize, pageLink, onCreatePage, snippets, tabStaysInText }
   })
   // Whether focus is on the floating toolbar, or in a menu opened from it
   // (the Highlight menu's popup is in a portal).
@@ -530,7 +537,9 @@ export default function MilkdownEditor({
   // The slash menu: open while a "/" typed at a line's start is followed
   // by something some block answers to, and the field has focus.
   const slash = menus && !readOnly && focused && editorState ? slashQuery(editorState) : null
-  const slashMatches = slash ? slashItems(slash.query, { page: Boolean(onCreatePage), image: Boolean(upload), at: editorState ? { state: editorState, span: slash } : undefined }) : []
+  const slashMatches = slash
+    ? slashItems(slash.query, { page: Boolean(onCreatePage), image: Boolean(upload), snippets, at: editorState ? { state: editorState, span: slash } : undefined })
+    : []
   const slashOpen = slash !== null && slashMatches.length > 0
   const slashMenuKey = slash ? `${slash.from}:${slash.query}` : ''
   const slashIndex = slashActive.key === slashMenuKey ? Math.min(slashActive.index, slashMatches.length - 1) : 0
@@ -658,7 +667,7 @@ export default function MilkdownEditor({
     const registry: WidgetRegistry = {
       set: (widget) => {
         const before = slots.get(widget.slot)
-        if (before && before.type === widget.type && (before.type !== 'callout' || before.kind === (widget as typeof before).kind)) return
+        if (before && sameWidget(before, widget)) return
         slots.set(widget.slot, widget)
         sync()
       },
@@ -717,6 +726,8 @@ export default function MilkdownEditor({
     const pendingPages = $prose(() => pendingPagePlugin())
     // An address typed and ended with a space becomes a link.
     const autolink = $prose(() => autolinkPlugin())
+    // Code blocks coloured by their language (rich-text-code-block.ts).
+    const codeHighlight = $prose(() => codeHighlightPlugin())
 
     // Images pasted or dropped, uploaded through the app's `upload`; with
     // none given, a paste or drop is left to the handlers after this one,
@@ -793,8 +804,11 @@ export default function MilkdownEditor({
               })
             },
             // A copy is Markdown, so it pastes into a plain text field
-            // (or another Markdown editor) as written.
+            // (or another Markdown editor) as written; table cells alone
+            // are their words (tableCellsText).
             clipboardTextSerializer: (slice) => {
+              const cells = tableCellsText(slice.content)
+              if (cells !== null) return cells
               const doc = slice.content.firstChild?.isBlock
                 ? ctx.get(schemaCtx).topNodeType.createAndFill(undefined, slice.content)
                 : null
@@ -947,10 +961,7 @@ export default function MilkdownEditor({
               }
               if ((event.key === 'Enter' || event.key === 'Tab') && plain) {
                 event.preventDefault()
-                const item = menu.items[menu.index]
-                if (item.id === 'page') startPageRef.current(view, menu.span, '')
-                else if (item.id === 'image') pickSlashImageRef.current(view, menu.span)
-                else applySlash(view, menu.span, item.id)
+                pickSlashRef.current(view, menu.span, menu.items[menu.index].id)
                 return true
               }
               // Esc closes the menu only: the field's own Esc (editing in
@@ -989,6 +1000,7 @@ export default function MilkdownEditor({
             heading: (node, _view, _getPos, decorations) => headingView(node, headingLevel, textTop, decorations, onFold),
             callout: (node, _view, getPos) => calloutView(node, getPos, registry),
             table: (node, view, getPos) => tableView(node, view, getPos, registry),
+            code_block: (node, _view, getPos) => codeBlockView(node, getPos, registry),
             list_item: (node, view, getPos) =>
               node.attrs.checked == null ? (undefined as unknown as NodeView) : taskItemView(node, view, getPos),
           },
@@ -1021,6 +1033,7 @@ export default function MilkdownEditor({
       .use(input)
       .use(autolink)
       .use(folds)
+      .use(codeHighlight)
 
     void make.create().then((editor) => {
       if (cancelled) {
@@ -1379,9 +1392,22 @@ export default function MilkdownEditor({
     view.dispatch(setPendingPage(closeSlash(view.state), { from: span.from, to: span.to }))
     setPageBox({ title, anchor: anchorAt(view, span.from) })
   }
+  // A slash menu item picked: the page's title box, the image picker, the
+  // snippets listed or one put in, or the block made.
+  const pickSlash = (view: EditorView, span: SlashQuery, id: SlashItem['id']) => {
+    const snippetId = slashSnippetId(id)
+    if (id === 'page') startPage(view, span, '')
+    else if (id === 'image') pickSlashImage(view, span)
+    else if (id === 'snippets') listSnippets(view, span)
+    else if (snippetId !== null) {
+      const snippet = latest.current.snippets?.find((each) => each.id === snippetId)
+      const doc = snippet ? (editorRef.current?.action((ctx) => ctx.get(parserCtx)(snippet.markdown)) as ProseNode | string | undefined) : undefined
+      if (doc && typeof doc !== 'string') insertSnippet(view, span, doc)
+    } else applySlash(view, span, id as FormatId)
+  }
   useEffect(() => {
     startPageRef.current = startPage
-    pickSlashImageRef.current = pickSlashImage
+    pickSlashRef.current = pickSlash
   })
   // Selected words in one block (a double-click takes the space after a
   // word too: the link gets the words, the spaces stay).
@@ -1575,6 +1601,18 @@ export default function MilkdownEditor({
               widget.slot,
               widget.key,
             )
+          if (widget.type === 'code')
+            return createPortal(
+              <CodeLanguagePicker
+                language={widget.language}
+                readOnly={readOnly}
+                frame={widget.frame}
+                onPick={(language) => editorView && setCodeLanguage(editorView, widget.getPos(), language)}
+                text={textElement}
+              />,
+              widget.slot,
+              widget.key,
+            )
           const active = caretTable !== undefined && caretTable === widget.getPos()
           return [
             createPortal(
@@ -1617,13 +1655,7 @@ export default function MilkdownEditor({
             items={slashMatches}
             active={slashIndex}
             onHighlight={(index) => setSlashActive({ key: slashMenuKey, index })}
-            onPick={(item) =>
-              item === 'page'
-                ? startPage(editorView, slash, '')
-                : item === 'image'
-                  ? pickSlashImage(editorView, slash)
-                  : applySlash(editorView, slash, item)
-            }
+            onPick={(item) => pickSlash(editorView, slash, item)}
           />
         )}
         {coarse && menus && editorView && (focused || fullScreen) && (

@@ -1,6 +1,6 @@
 {
   "name": "@tristan2828/ui-foundation",
-  "version": "6.9.0",
+  "version": "6.10.0",
   "description": "Shared UI foundation for contract-first, database-backed React apps: shadcn primitives, DataTable/EntityForm composites, auth, the gateway error seam, design tokens, lint rules and the AI playbook.",
   "license": "MIT",
   "repository": {
@@ -146,6 +146,7 @@
     "cn": "^0.3.3",
     "date-fns": "^4.4.0",
     "js-yaml": "^5.5.0",
+    "lowlight": "^3.3.0",
     "lucide-react": "^1.73.0",
     "react-day-picker": "^10.0.2",
     "react-markdown": "^10.1.0",

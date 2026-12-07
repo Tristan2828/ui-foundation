@@ -36,6 +36,10 @@
 // Pages may nest to any depth: a page's own note takes the same props.
 // The Markdown stays plain links.
 //
+// With `snippets`, the app's ready-made pieces of text: "/snippets" (or
+// the Snippets item, or "/" and part of a snippet's name) lists them, and
+// the one picked goes in where the "/" was, its Markdown as rich text.
+//
 // `defaultValue` is read when it mounts, then followed: a new value the
 // editor didn't report itself (a form's loaded record arriving after the
 // editor, a reset) replaces the text, as if it opened with it. Its own
@@ -66,6 +70,7 @@ import type { MilkdownEditorProps } from './milkdown-editor'
 import type { HeadingFrom, HeadingLevel, TableLook } from './prose-look'
 import { holdPaste, type HeldKeys, type HeldPaste } from './rich-text-held-keys'
 import { claimKeyHold, keyHoldWaiting, type ClaimedHold } from './rich-text-hold-keys'
+import type { RichTextSnippet } from './rich-text-slash'
 import { loadedRichTextEditor, loadRichTextEditor } from './rich-text-load'
 
 export type RichTextEditorProps = {
@@ -247,6 +252,14 @@ export type RichTextEditorProps = {
    * lives (under this record, or under a page, any depth) is the app's.
    */
   onCreatePage?: CreatePage
+  /**
+   * The app's snippets, for the slash menu: "/snippets" (or its Snippets
+   * item) lists them, "/" and part of a name finds one, and the one
+   * picked goes in where the "/" was, its Markdown as rich text (one undo
+   * step). Read when the menu opens, so pass the app's latest list. None,
+   * or an empty list: no Snippets item.
+   */
+  snippets?: RichTextSnippet[]
   className?: string
   /** The field's label. A rich-text area must have one: this, or `aria-labelledby`. */
   'aria-label'?: string

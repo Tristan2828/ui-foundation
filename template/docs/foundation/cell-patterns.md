@@ -3,49 +3,30 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The rules that apply to every cell](#the-rules-that-apply-to-every-cell) · lines 64–87
-- [1. Plain text](#1-plain-text) · lines 89–138
-- [2. Icon + label](#2-icon--label) · lines 140–163
-- [3. Icon in a badge](#3-icon-in-a-badge) · lines 165–178
-- [4. Icon only, label in a tooltip](#4-icon-only-label-in-a-tooltip) · lines 180–256
-  - [Several values: the icons side by side, every name in one tooltip](#several-values-the-icons-side-by-side-every-name-in-one-tooltip) · lines 205–256
-- [5. Enum → tone-mapped badge](#5-enum--tone-mapped-badge) · lines 258–278
-- [6. Multi-value enum, clustered](#6-multi-value-enum-clustered) · lines 280–292
-- [7. Link as an outline button](#7-link-as-an-outline-button) · lines 294–315
-- [8. Date, relative](#8-date-relative) · lines 317–354
-- [9. Ordinal scale (bounded integer)](#9-ordinal-scale-bounded-integer) · lines 356–432
-  - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 374–432
-- [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 434–483
-  - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 452–483
-- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 485–525
-- [12. Boolean](#12-boolean) · lines 527–555
-- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 557–591
-  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 576–591
-- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 593–611
-- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 613–715
-  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
-- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
-- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1750
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1284–1356
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1358–1394
-  - [A link and its label](#a-link-and-its-label) · lines 1396–1420
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1422–1555
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1557–1666
-  - [In a table's rows](#in-a-tables-rows) · lines 1668–1742
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1744–1750
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1752–1818
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1820–1874
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1876–1958
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1960–1985
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 1987–2020
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2022–2073
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2075–2149
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2095–2149
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2151–2379
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2328–2379
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2381–2415
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2417–2464
+- [The rules that apply to every cell](#the-rules-that-apply-to-every-cell) · lines 45–68
+- [1. Plain text](#1-plain-text) · lines 70–119
+- [2. Icon + label](#2-icon--label) · lines 121–144
+- [3. Icon in a badge](#3-icon-in-a-badge) · lines 146–159
+- [4. Icon only, label in a tooltip](#4-icon-only-label-in-a-tooltip) · lines 161–237
+  - [Several values: the icons side by side, every name in one tooltip](#several-values-the-icons-side-by-side-every-name-in-one-tooltip) · lines 186–237
+- [5. Enum → tone-mapped badge](#5-enum--tone-mapped-badge) · lines 239–259
+- [6. Multi-value enum, clustered](#6-multi-value-enum-clustered) · lines 261–273
+- [7. Link as an outline button](#7-link-as-an-outline-button) · lines 275–296
+- [8. Date, relative](#8-date-relative) · lines 298–335
+- [9. Ordinal scale (bounded integer)](#9-ordinal-scale-bounded-integer) · lines 337–413
+  - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 355–413
+- [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 415–464
+  - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 433–464
+- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 466–506
+- [12. Boolean](#12-boolean) · lines 508–536
+- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 538–572
+  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 557–572
+- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 574–592
+- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 594–696
+  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 617–696
+- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 698–744
+- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 746–818
+- [18. Editable value](#18-editable-value) · lines 820–2472
 
 <!-- /index -->
 
@@ -1216,7 +1197,18 @@ const price = editInPlace({
   the edit. "/" typed at a line's start lists the blocks the line can
   become (three headings, lists, quote, callout, code block, divider,
   table); typing filters ("/warn" finds a warning callout), Enter or Tab
-  picks, and Esc closes the list before it gives up the edit. A callout
+  picks, and Esc closes the list before it gives up the edit. Give it the
+  app's `snippets` (ready-made pieces of text, `{ id, name, markdown }`)
+  and the list ends with Snippets: picking it, or typing "/snippets",
+  lists them (words after it narrow them), "/" and part of a name finds
+  one among the blocks, and the one picked goes in where the "/" was as
+  rich text, one undo step; never in a table cell. A toggle heading (it
+  folds what is under it) is `>## ` typed at a line's start, or `>` and a
+  space at the start of a heading already there. Backspace on an emptied
+  list item between two others takes the item out, the caret at the end
+  of the one above, so deleting an item never splits its list; words
+  copied out of a table's cells are plain text, a row per line and its
+  cells apart by tabs. A callout
   is GitHub's `> [!NOTE]` (note, tip, important, warning, caution), its
   icon a menu of kinds; typed, `> [!NOTE]` and Enter makes one. In a table, Tab in the last cell adds a row,
   Enter goes down a column (and out from the last row), bars under and
@@ -1257,6 +1249,22 @@ const price = editInPlace({
   `[x] `) at a line's start makes it a checklist item, a bulleted item
   too; Enter in one makes the next, its box unticked, and Enter in an
   empty one ends the list, as in a bulleted list.
+  A code block (```` ``` ```` and Enter, "/code", Ctrl/Cmd+Shift+8) is
+  coloured by its language as it's typed: ```` ```python ```` (or an alias,
+  ```` ```py ````, ```` ```ts ````, ```` ```sh ````, ```` ```yml ````) and
+  Enter or a space starts one in it, and a small picker at the block's top
+  right (Plain text, then the languages by name) sets or changes it,
+  written to the fence as one undo step. The picker is out of the tab
+  order, since Tab in a block indents: Shift+F10 (or the menu key) in the
+  block opens it, typing or the arrow keys move through it, Enter picks
+  and focus goes back to the caret. Read-only, and in `<Markdown>`, the
+  language's name sits there instead, the block coloured the same; plain
+  text shows no name. A block with no language, or one not in the list
+  (highlight.js's common set, from Bash and C to SQL, TypeScript and
+  YAML), stays plain and keeps the fence's word; nothing is guessed.
+  Neither the picker nor the name is printed. The grammars load the first
+  time a block with a language is on screen, so text with no code pays
+  nothing.
   `toolbar={false}` leaves out the toolbars and the slash menu where a
   value is short and the shortcuts are enough; `toolbar="floating"` keeps
   the floating one and the slash menu without the bar above (an `inline`
