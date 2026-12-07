@@ -25,7 +25,8 @@
     "@milkdown/kit",
     "unified",
     "remark-parse",
-    "rrule"
+    "rrule",
+    "lowlight"
   ],
   "devDependencies": [
     "vite",

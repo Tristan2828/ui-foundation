@@ -34,6 +34,11 @@
 // text scrolls sideways in a tab stop, named for its columns, that the
 // arrow keys scroll (prose-table-scroll.ts).
 //
+// A fenced code block is coloured by its language (```python, ```ts),
+// its language's name at its top right, as in the editor (code-block.tsx,
+// src/lib/code-highlight.ts); with none, or one not in the list, it's
+// plain. The grammars load the first time a block with a language shows.
+//
 // An image stays inside the text's width, loads as it nears the screen and
 // keeps its alt text; with none (`![](url)`) it's decorative to a screen
 // reader. Its address goes through the same urlTransform: a web address or
@@ -105,6 +110,7 @@ import {
   type HeadingLevel,
   type TableLook,
 } from './prose-look'
+import { CodeBlock } from './code-block'
 import { PageLinkView } from './page-link'
 import { usePrinting } from './print-context'
 import { headerTexts, TABLE_SCROLL_FOCUS, watchTableScroll } from './prose-table-scroll'
@@ -211,6 +217,16 @@ function soleLinkHref(node: HastElement | undefined): string | null {
   const only = children.length === 1 ? (children[0] as HastElement) : null
   const href = only?.tagName === 'a' ? only.properties?.href : undefined
   return typeof href === 'string' && href ? href : null
+}
+
+// A fenced block's language (its code element's `language-*` class, the
+// fence's first word) and its code.
+function fencedCode(pre: HastNode | undefined): { language: string | null; code: string } {
+  const code = pre?.children?.find((child) => child.tagName === 'code') as (HastNode & { properties?: { className?: unknown } }) | undefined
+  const classes = Array.isArray(code?.properties?.className) ? (code.properties.className as unknown[]) : []
+  const language = classes.find((name): name is string => typeof name === 'string' && name.startsWith('language-'))
+  const text = (node: HastNode | undefined): string => (node?.type === 'text' ? (node.value ?? '') : (node?.children ?? []).map(text).join(''))
+  return { language: language ? language.slice('language-'.length) : null, code: text(code) }
 }
 
 // A link: a page link when the app says its address is one of its pages,
@@ -407,12 +423,14 @@ const COMPONENTS: Components = {
       </div>
     )
   },
-  pre: (props) => (
-    <pre
-      {...omitNode(props)}
-      className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-foreground [&_code]:bg-transparent [&_code]:p-0"
-    />
-  ),
+  // A fenced code block: coloured by its language, its name above it
+  // (code-block.tsx), as the editor draws it.
+  // Folded away (rehypeFold), the whole block goes.
+  pre: (props) => {
+    const { language, code } = fencedCode(props.node as HastNode | undefined)
+    const foldIn = (props as Record<string, unknown>)['data-fold-in'] as string | undefined
+    return <CodeBlock language={language} code={code} hidden={props.hidden} data-fold-in={foldIn} />
+  },
   code: (props) => <code {...omitNode(props)} className="rounded bg-muted px-1 py-0.5 font-mono text-foreground" />,
   img: (props) => {
     const { alt, ...rest } = omitNode(props)

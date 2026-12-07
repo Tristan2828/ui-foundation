@@ -146,7 +146,9 @@ import { PageForm, type PageBox } from './rich-text-page-box'
 import { RichTextFloatingToolbar } from './rich-text-floating-toolbar'
 import { formatOn, tableAt, toggleFormat, type FormatId } from './rich-text-formats'
 import { CALLOUT_VARIANTS, FORMAT_GROUPS, HIGHLIGHT_VARIANTS, TOGGLE_HEADING_VARIANTS } from './rich-text-format-items'
-import { calloutKind, calloutView, tableView, type Widget, type WidgetRegistry } from './rich-text-node-views'
+import { calloutKind, calloutView, codeBlockView, sameWidget, tableView, type Widget, type WidgetRegistry } from './rich-text-node-views'
+import { codeHighlightPlugin, setCodeLanguage } from './rich-text-code-block'
+import { CodeLanguagePicker } from './rich-text-code-language'
 import { droppedFiles, imageUploadPlugin, pastedImages, uploadImages, uploadPlaceholders } from './rich-text-image-upload'
 import { handleShortcut } from './rich-text-shortcuts'
 import { splitTaskItem, taskInputRule } from './rich-text-tasks'
@@ -658,7 +660,7 @@ export default function MilkdownEditor({
     const registry: WidgetRegistry = {
       set: (widget) => {
         const before = slots.get(widget.slot)
-        if (before && before.type === widget.type && (before.type !== 'callout' || before.kind === (widget as typeof before).kind)) return
+        if (before && sameWidget(before, widget)) return
         slots.set(widget.slot, widget)
         sync()
       },
@@ -717,6 +719,8 @@ export default function MilkdownEditor({
     const pendingPages = $prose(() => pendingPagePlugin())
     // An address typed and ended with a space becomes a link.
     const autolink = $prose(() => autolinkPlugin())
+    // Code blocks coloured by their language (rich-text-code-block.ts).
+    const codeHighlight = $prose(() => codeHighlightPlugin())
 
     // Images pasted or dropped, uploaded through the app's `upload`; with
     // none given, a paste or drop is left to the handlers after this one,
@@ -989,6 +993,7 @@ export default function MilkdownEditor({
             heading: (node, _view, _getPos, decorations) => headingView(node, headingLevel, textTop, decorations, onFold),
             callout: (node, _view, getPos) => calloutView(node, getPos, registry),
             table: (node, view, getPos) => tableView(node, view, getPos, registry),
+            code_block: (node, _view, getPos) => codeBlockView(node, getPos, registry),
             list_item: (node, view, getPos) =>
               node.attrs.checked == null ? (undefined as unknown as NodeView) : taskItemView(node, view, getPos),
           },
@@ -1021,6 +1026,7 @@ export default function MilkdownEditor({
       .use(input)
       .use(autolink)
       .use(folds)
+      .use(codeHighlight)
 
     void make.create().then((editor) => {
       if (cancelled) {
@@ -1570,6 +1576,18 @@ export default function MilkdownEditor({
                 readOnly={readOnly}
                 onPick={(kind) => changeCallout(widget.getPos, kind)}
                 onRemove={() => changeCallout(widget.getPos, null)}
+                text={textElement}
+              />,
+              widget.slot,
+              widget.key,
+            )
+          if (widget.type === 'code')
+            return createPortal(
+              <CodeLanguagePicker
+                language={widget.language}
+                readOnly={readOnly}
+                frame={widget.frame}
+                onPick={(language) => editorView && setCodeLanguage(editorView, widget.getPos(), language)}
                 text={textElement}
               />,
               widget.slot,

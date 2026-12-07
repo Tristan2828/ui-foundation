@@ -7,6 +7,7 @@ import type { ImageUpload } from '@/lib/image-file'
 import { editInPlace } from './edit-in-place'
 import { EntityView, type EntityViewSection } from './entity-view'
 import { FOLDING_SAMPLE, startFolded } from './folding.fixtures'
+import { CODE_SAMPLE } from './code-block.fixtures'
 import { Markdown } from './markdown'
 import { NotesOutline } from './notes-outline'
 import { RichTextEditor, type RichTextEditorProps } from './rich-text-editor'
@@ -177,6 +178,24 @@ export const Default: StoryObj<typeof RichTextEditor> = {
   render: () => (
     <div className="max-w-xl">
       <Labelled label="Notes" markdown={SAMPLE} />
+    </div>
+  ),
+}
+
+// Code blocks coloured by their language, each with its picker, and the
+// same read-only (the language's name), beside <Markdown>'s, which must
+// look the same (e2e/rich-text-code.spec.ts); and every syntax colour for
+// axe and the token check.
+export const Code: StoryObj<typeof RichTextEditor> = {
+  render: () => (
+    <div className="grid max-w-5xl gap-6 md:grid-cols-2">
+      <Labelled label="Code" markdown={CODE_SAMPLE} />
+      <Labelled label="Code, read-only" markdown={CODE_SAMPLE} readOnly />
+      <div data-testid="code-markdown" className="flex flex-col gap-2">
+        <span className="type-label text-foreground">Code, as read</span>
+        <Markdown>{CODE_SAMPLE}</Markdown>
+      </div>
+      <Labelled label="Empty" markdown="" />
     </div>
   ),
 }

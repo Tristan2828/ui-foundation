@@ -1,7 +1,7 @@
-// The rich-text editor's own node views: how a callout and a table are
-// drawn in the text. Each has a slot outside the editable content (a
-// callout's icon, a table's "add a row"/"add a column" bars and its grips'
-// layer) where the
+// The rich-text editor's own node views: how a callout, a table and a code
+// block are drawn in the text. Each has a slot outside the editable content
+// (a callout's icon, a table's "add a row"/"add a column" bars and its
+// grips' layer, a code block's language) where the
 // editor renders React (rich-text-widgets.tsx, through a portal), and
 // ProseMirror leaves alone: events there are the widget's, and changes to
 // it aren't read back as edits.
@@ -9,12 +9,23 @@ import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import type { EditorView, NodeView } from '@milkdown/kit/prose/view'
 import { cn } from 'cn'
 import { CALLOUT_KINDS, type CalloutKind } from '@/lib/markdown-callout'
+import { CODE_LANGUAGE_ROW } from './code-block'
 import { CALLOUT_BOX, CALLOUT_LOOK } from './prose-look'
 import { TABLE_SCROLL_FOCUS, watchTableScroll } from './prose-table-scroll'
 
 /** A slot a node view has, for the editor to render its widget into. */
 export type Widget =
   | { type: 'callout'; key: string; slot: HTMLElement; kind: CalloutKind; getPos: () => number | undefined }
+  | {
+      type: 'code'
+      key: string
+      slot: HTMLElement
+      /** The block's own frame, where Shift+F10 asks for its picker (CODE_LANGUAGE_EVENT). */
+      frame: HTMLElement
+      /** The fence's language, as written (`''`: none). */
+      language: string
+      getPos: () => number | undefined
+    }
   | {
       type: 'table'
       key: string
@@ -36,6 +47,14 @@ const nextKey = () => `widget-${++made}`
 export type WidgetRegistry = {
   set: (widget: Widget) => void
   remove: (slot: HTMLElement) => void
+}
+
+/** Whether a slot's widget is drawn the same as before (a callout's kind, a code block's language unchanged). */
+export function sameWidget(before: Widget, next: Widget): boolean {
+  if (before.type !== next.type) return false
+  if (before.type === 'callout') return before.kind === (next as typeof before).kind
+  if (before.type === 'code') return before.language === (next as typeof before).language
+  return true
 }
 
 export function calloutKind(value: unknown): CalloutKind {
@@ -86,6 +105,53 @@ export function calloutView(node: ProseNode, getPos: () => number | undefined, r
     stopEvent: (event) => icon.contains(event.target as Node),
     ignoreMutation: outside(contentDOM),
     destroy: () => registry.remove(icon),
+  }
+}
+
+/**
+ * A code block: its text in a `pre` (the contentDOM is its `code`), with a
+ * slot above it, at its top right, for its language (a widget: the
+ * picker, or the language's name read-only). The slot is empty, and
+ * takes no room, when there's nothing to show (plain text, read-only).
+ */
+export function codeBlockView(node: ProseNode, getPos: () => number | undefined, registry: WidgetRegistry): NodeView {
+  const dom = document.createElement('div')
+  dom.dataset.slot = 'code-block'
+  // The block's look is the `pre`'s (the editor's own styles); with a
+  // language shown, the text starts closer under it. Its text stays
+  // --foreground read-only too, as <Markdown>'s does: read-only text's
+  // muted colour fails contrast on --muted (4.34:1).
+  dom.className = 'flex flex-col rounded-lg bg-muted text-foreground [&:has(>[data-slot=code-language]:not(:empty))>pre]:pt-1'
+  const language = slot(cn(CODE_LANGUAGE_ROW, 'empty:hidden'))
+  language.dataset.slot = 'code-language'
+  const pre = document.createElement('pre')
+  const contentDOM = document.createElement('code')
+  contentDOM.spellcheck = false
+  pre.append(contentDOM)
+  dom.append(language, pre)
+
+  let current = node
+  const key = nextKey()
+  const render = () => {
+    const value = String(current.attrs.language ?? '')
+    if (value) dom.dataset.language = value
+    else delete dom.dataset.language
+    registry.set({ type: 'code', key, slot: language, frame: dom, language: value, getPos })
+  }
+  render()
+
+  return {
+    dom,
+    contentDOM,
+    update: (next) => {
+      if (next.type !== current.type) return false
+      current = next
+      render()
+      return true
+    },
+    stopEvent: (event) => language.contains(event.target as Node),
+    ignoreMutation: outside(contentDOM),
+    destroy: () => registry.remove(language),
   }
 }
 
