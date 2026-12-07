@@ -10,6 +10,8 @@ export type UrlChanges = Record<string, string | string[] | null>
 export type TableView<F extends string, M extends string> = {
   /** Its pill's word in DataTable's `views` ("Current"); the view's id unless set. */
   label?: string
+  /** In DataTable's More Views menu, never a pill (DataTable `viewsShown`). */
+  inMenu?: boolean
   filters?: Partial<Record<F, string>>
   multiFilters?: Partial<Record<M, string[]>>
   /**

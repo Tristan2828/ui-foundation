@@ -26,7 +26,7 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 617–696
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 698–744
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 746–818
-- [18. Editable value](#18-editable-value) · lines 820–2458
+- [18. Editable value](#18-editable-value) · lines 820–2472
 
 <!-- /index -->
 
@@ -2217,6 +2217,20 @@ const { filters, multiFilters, setFilter, setFilters, setMultiFilter, activeView
   ```tsx
   const { data: needsLook } = useNewsSourcesQuery({ ...VIEWS.look.filters, pageSize: 1 })
   <DataTable views={{ ...VIEWS, look: { ...VIEWS.look, count: needsLook?.total } }} … />
+  ```
+- **More views than the row holds go in a menu**: `viewsShown` is how
+  many pills there are; the views after them go in a More Views button
+  at the row's end, in the views' order, each with its count by the
+  pills' rules (none at 0, "99+" past 99). A view with `inMenu: true` is
+  always in the menu, for one opened now and then that would crowd the
+  row (a rating queue). While a view in the menu is on, the button reads
+  its label and count and is pressed like a pill; on a phone it's the
+  last item of the scrolling line. No button shows when nothing is left
+  over. Keep the row to six pills or fewer: two rows of pills on a
+  laptop, or a long sideways scroll on a phone, is the sign it needs one.
+
+  ```tsx
+  <DataTable views={{ ...VIEWS, rate: { ...VIEWS.rate, inMenu: true } }} viewsShown={6} … />
   ```
 - **Views fill the filters**, so the bar always says why rows are
   hidden:

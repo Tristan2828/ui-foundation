@@ -7,6 +7,36 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.10.0 — A More Views menu past a set number of view pills
+
+npm package and `ui-foundation-backend` 6.10.0. Nothing to change in an
+app: bump the version. An app opts in per table.
+
+A list with many saved views wrapped its pills onto two rows on a laptop
+and ran to a long sideways scroll on a phone, and the only way to keep a
+view off the row was to leave it out of `views` (#493).
+
+- **`viewsShown` on `DataTable`**: how many views are pills. The views
+  after them go in a **More Views** button with a chevron at the row's
+  end, in the views' order, each with its count by the pills' rules
+  (none at 0, "99+" past 99; read as "Low Light, 1"). Picking one turns
+  it on like a pill. While a view in the menu is on, the button reads
+  its label and count and is pressed like a pill, and the menu ticks it.
+  On a phone the button is the last item of the scrolling line. No button
+  shows when nothing is left over; without `viewsShown` every view is a
+  pill, as before.
+- **`inMenu: true` on a view** (`DataTableView`, and useTableUrlState's
+  views): it is always in the menu, never a pill, whatever `viewsShown`
+  is.
+- `docs/foundation/cell-patterns.md` pattern 25 says the same, with six
+  pills or fewer as the guide.
+- **Tests:** `e2e/data-table-more-views.spec.ts` (the first pills and the
+  rest in the menu with counts, at 1280 and 390; picking one from the
+  menu presses the button and no pill; a pill takes it back; no button
+  without a leftover; axe on the row and the open menu, pressed, in both
+  themes) on the harness's new MoreViews list, which the fixtures' axe
+  suite also checks in every palette; `tests/split-views.test.ts` (which
+  views are pills and which go in the menu).
 ## 6.9.0 — Snippets in the slash menu, coloured code, and lists, toggles and table copies that behave
 
 npm package and `ui-foundation-backend` 6.9.0. Nothing to change in an

@@ -384,9 +384,18 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * filters move off every view. Under 48rem they stay on one line that
    * scrolls sideways. A view with `columns` shows those while it's on, over
    * the Columns menu's pick. A view with `count` shows it after its label
-   * ("Needs a Look · 3").
+   * ("Needs a Look · 3"). A view with `inMenu` is in the More Views menu,
+   * never a pill.
    */
   views?: Readonly<Record<string, TView>>
+  /**
+   * How many views are pills: the rest, after them in the views' order,
+   * go in a More Views menu at the row's end, each with its count. While
+   * a view in the menu is on, the button reads its label and is pressed.
+   * Every view but an `inMenu` one is a pill unless set; no button shows
+   * when nothing is left over.
+   */
+  viewsShown?: number
   /** The view on: useTableUrlState's `activeView`, or null. */
   activeView?: string | null
   /** A pill pressed: useTableUrlState's `applyView` (it gets the view, then its id). */
@@ -1240,6 +1249,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   activeView = null,
   onViewChange,
   viewsLabel = 'Views',
+  viewsShown,
   pageHeader,
   pageBar,
   columnsMenu,
@@ -1679,7 +1689,14 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       {viewEntries.length > 0 ? (
         <ViewPills
           label={viewsLabel}
-          views={viewEntries.map(([id, view]) => ({ id, label: view.label ?? id, count: view.count, counted: 'count' in view }))}
+          views={viewEntries.map(([id, view]) => ({
+            id,
+            label: view.label ?? id,
+            count: view.count,
+            counted: 'count' in view,
+            inMenu: view.inMenu,
+          }))}
+          shown={viewsShown}
           value={activeView}
           onValueChange={(id) => {
             const view = views?.[id]

@@ -36,6 +36,9 @@ import { RelatedTable } from './related-table'
 // - ViewCounts: Counts Loading / Counts Loaded switches the app's count
 //   query, so the spec can check that no pill moves when it lands
 //   (e2e/data-table-view-counts.spec.ts).
+// - MoreViews: eight views, four of them pills (`viewsShown={4}`), the
+//   rest in the More Views menu with their counts; Herbs is `inMenu`, and
+//   Shade Flowers counts 0 (e2e/data-table-more-views.spec.ts).
 // The rows are made up.
 
 type State = 'loaded' | 'loading' | 'empty' | 'error'
@@ -504,6 +507,66 @@ function Opened() {
   return <p className="p-4 type-body">Opened plant {id}</p>
 }
 
+// --- more views than the row holds -----------------------------------------
+
+const MORE_FILTERS = ['search', 'status', 'light', 'kind'] as const
+const MORE_VIEWS = {
+  all: { label: 'All' },
+  thriving: { label: 'Thriving', filters: { status: 'thriving' } },
+  look: { label: 'Needs a Look', filters: { status: 'watch' } },
+  resting: { label: 'Resting', filters: { status: 'resting' } },
+  bright: { label: 'Bright Light', filters: { light: 'Bright' } },
+  low: { label: 'Low Light', filters: { light: 'Low' } },
+  shade: { label: 'Shade Flowers', filters: { kind: 'Flowering', light: 'Low' } },
+  herbs: { label: 'Herbs', filters: { kind: 'Herb' }, inMenu: true },
+}
+
+type MoreFilters = Partial<Record<(typeof MORE_FILTERS)[number], string>>
+const keeps = (plant: Plant, filters: MoreFilters) =>
+  (!filters.status || plant.status === filters.status) &&
+  (!filters.light || plant.light === filters.light) &&
+  (!filters.kind || plant.kind === filters.kind)
+
+function MoreViewsList() {
+  const { filters, setFilter, activeView, applyView, sorting, setSorting } = useTableUrlState(MORE_FILTERS, [], MORE_VIEWS)
+  // Every view but All carries its count, as the app's own query would.
+  const views = Object.fromEntries(
+    Object.entries(MORE_VIEWS).map(([id, view]) => [
+      id,
+      'filters' in view ? { ...view, count: PLANTS.filter((plant) => keeps(plant, view.filters)).length } : view,
+    ]),
+  )
+  const rows = PLANTS.filter((plant) => keeps(plant, filters))
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <h1 className="type-page-title">Houseplants</h1>
+      <DataTable
+        columns={plantColumns}
+        opens={{ kind: 'page', to: (plant) => `/plants/${plant.id}` }}
+        views={views}
+        viewsShown={4}
+        activeView={activeView}
+        onViewChange={applyView}
+        toolbar={
+          <FilterBar search={{ value: filters.search, onChange: (value) => setFilter('search', value), placeholder: 'Search by name' }} />
+        }
+        phoneRow={{ title: (plant) => plant.name, facts: (plant) => [STATUS_LABELS[plant.status], `${plant.light} light`] }}
+        data={rows}
+        total={rows.length}
+        page={1}
+        pageSize={50}
+        onPageChange={noop}
+        sorting={sorting}
+        onSortingChange={setSorting}
+        isLoading={false}
+        getRowId={(plant) => String(plant.id)}
+        emptyTitle="No plants match your filters"
+        emptyDescription="Try different filters."
+      />
+    </div>
+  )
+}
+
 function InRouter({ element, path }: { element: React.ReactNode; path: string }) {
   const [router] = useState(() =>
     createMemoryRouter(
@@ -623,3 +686,5 @@ export const HeaderAtTableEdge: StoryObj = { name: 'Header at the table edge', r
 export const HeaderAtTableEdgeWide: StoryObj = { name: 'Header at the table edge, wide', render: () => <InRouter element={<HeaderAtTableEdgeList wide />} path="/" /> }
 
 export const ViewCounts: StoryObj = { render: () => <InRouter element={<ViewCountsList />} path="/" /> }
+
+export const MoreViews: StoryObj = { render: () => <InRouter element={<MoreViewsList />} path="/" /> }
