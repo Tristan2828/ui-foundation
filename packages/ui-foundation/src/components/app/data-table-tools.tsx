@@ -138,6 +138,10 @@ function MoreViews({ views, value, onValueChange }: { views: readonly ViewPill[]
               <DropdownMenuRadioItem
                 key={view.id}
                 value={view.id}
+                // A pick is the menu's whole job, as a pill's press is: it
+                // closes the menu (a radio item keeps it open by default,
+                // and its overlay would take the page's next click).
+                closeOnClick
                 // Read as "Rate Played, 3", as its pill would be.
                 aria-label={count !== undefined ? `${view.label}, ${count}` : undefined}
                 className="gap-4"
