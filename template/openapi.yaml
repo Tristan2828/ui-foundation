@@ -1277,7 +1277,7 @@ components:
 
     JobRun:
       type: object
-      required: [trigger, startedAt, finishedAt, outcome, error, summary, log]
+      required: [trigger, startedAt, finishedAt, outcome, error, summary, log, userId, params]
       properties:
         trigger: { type: string, enum: [schedule, manual] }
         startedAt: { type: string, format: date-time }
@@ -1297,6 +1297,18 @@ components:
           description: >
             The lines the run logged, oldest first: at most 2,000, and one
             more saying how many were dropped. Empty when it logged none.
+        userId:
+          type: ["integer", "null"]
+          description: >
+            The id of the signed-in user whose POST /jobs/{name}/run started
+            the run. null for a scheduled run, a skipped one, or one started
+            from code with no user.
+        params:
+          type: ["object", "null"]
+          additionalProperties: true
+          description: >
+            The checked parameters the run got; a scheduled run's are the
+            job's defaults. null for a job that takes none, or a skipped run.
 
     JobProgress:
       type: object

@@ -763,6 +763,12 @@ export interface components {
             summary: string | null;
             /** @description The lines the run logged, oldest first: at most 2,000, and one more saying how many were dropped. Empty when it logged none. */
             log: string[];
+            /** @description The id of the signed-in user whose POST /jobs/{name}/run started the run. null for a scheduled run, a skipped one, or one started from code with no user. */
+            userId: number | null;
+            /** @description The checked parameters the run got; a scheduled run's are the job's defaults. null for a job that takes none, or a skipped run. */
+            params: {
+                [key: string]: unknown;
+            } | null;
         };
         JobProgress: {
             /** @description How many it has done. */

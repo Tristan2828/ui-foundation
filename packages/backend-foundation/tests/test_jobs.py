@@ -475,8 +475,12 @@ async def test_get_jobs_lists_each_schedule_and_its_last_run(api: AsyncClient, e
     listed = (await api.get("/api/jobs")).json()
     assert listed[0]["lastRun"]["outcome"] == "ok"
     assert listed[0]["lastRun"]["summary"] == "12 new"
-    assert set(listed[0]["lastRun"]) == {"trigger", "startedAt", "finishedAt", "outcome", "error", "summary", "log"}
+    assert set(listed[0]["lastRun"]) == {
+        "trigger", "startedAt", "finishedAt", "outcome", "error", "summary", "log", "userId", "params",
+    }
     assert listed[0]["lastRun"]["log"] == []
+    # A scheduled run of a job with no params: nobody started it, nothing given.
+    assert (listed[0]["lastRun"]["userId"], listed[0]["lastRun"]["params"]) == (None, None)
 
 
 async def test_post_runs_a_job_now_and_refuses_a_second_while_it_runs(api: AsyncClient, engine: AsyncEngine) -> None:
@@ -710,3 +714,76 @@ async def test_get_an_unknown_job_is_a_404(api: AsyncClient) -> None:
     response = await api.get("/api/jobs/nothing")
     assert response.status_code == 404
     assert response.json() == {"detail": "No job named 'nothing'."}
+
+
+# ---------------------------------------------------------------- who started a run, and with what
+
+
+async def test_a_run_started_through_the_api_keeps_its_starter_and_params(
+    api: AsyncClient, engine: AsyncEngine
+) -> None:
+    jobs.register_job("fill", every=None, run=_says("done"), params=_Scope)
+    started = await api.post("/api/jobs/fill/run", json={"params": {"scope": "all"}})
+    assert started.status_code == 202
+    await asyncio.gather(*jobs._manual)
+    (row,) = await _runs(engine, "fill")
+    assert (row.trigger, row.user_id, row.params) == ("manual", 1, '{"scope": "all"}')
+    last = (await api.get("/api/jobs/fill")).json()["lastRun"]
+    assert (last["userId"], last["params"]) == (1, {"scope": "all"})
+
+    # No body: the defaults it ran with are what it keeps.
+    assert (await api.post("/api/jobs/fill/run")).status_code == 202
+    await asyncio.gather(*jobs._manual)
+    last = (await api.get("/api/jobs/fill")).json()["lastRun"]
+    assert (last["userId"], last["params"]) == (1, {"scope": "new"})
+
+
+async def test_a_scheduled_run_keeps_no_starter_and_its_defaults(engine: AsyncEngine) -> None:
+    job = jobs.register_job("scoped-timer", every=timedelta(hours=1), run=_says("x"), params=_Scope)
+    row = await jobs.run_scheduled(engine, job)
+    assert (row.trigger, row.outcome, row.user_id, row.params) == ("schedule", "ok", None, '{"scope": "new"}')
+
+
+async def test_a_job_with_no_params_keeps_null_params_but_its_starter(engine: AsyncEngine) -> None:
+    job = jobs.register_job("plain", every=None, run=_says("x"))
+    await jobs.start_job(engine, job, user_id=7)
+    (row,) = await asyncio.gather(*jobs._manual)
+    assert (row.user_id, row.params) == (7, None)
+    # Started from code with no user: neither.
+    await jobs.start_job(engine, job)
+    (row,) = await asyncio.gather(*jobs._manual)
+    assert (row.user_id, row.params) == (None, None)
+
+
+async def test_a_skipped_tick_keeps_neither(engine: AsyncEngine) -> None:
+    job = jobs.register_job("scoped-timer", every=timedelta(hours=1), run=_says("x"), params=_Scope)
+    await jobs.run_scheduled(engine, job)
+    skipped = await jobs.run_scheduled(engine, job)
+    assert (skipped.outcome, skipped.user_id, skipped.params) == ("skipped", None, None)
+
+
+async def test_a_failed_run_keeps_its_starter_and_params(
+    engine: AsyncEngine, reported: list[tuple[BaseException, ErrorContext | None]]
+) -> None:
+    async def run(_: AsyncSession) -> None:
+        raise RuntimeError("feed down")
+
+    job = jobs.register_job("breaks", every=None, run=run, params=_Scope)
+    await jobs.start_job(engine, job, params={"scope": "all"}, user_id=3)
+    (row,) = await asyncio.gather(*jobs._manual)
+    assert (row.outcome, row.user_id, row.params) == ("failed", 3, '{"scope": "all"}')
+
+
+async def test_a_stopped_run_keeps_its_starter_and_params(engine: AsyncEngine) -> None:
+    started = asyncio.Event()
+
+    async def run(_: AsyncSession) -> None:
+        started.set()
+        await asyncio.Event().wait()
+
+    job = jobs.register_job("long", every=None, run=run, params=_Scope)
+    await jobs.start_job(engine, job, params={"scope": "all"}, user_id=5)
+    await started.wait()
+    await jobs.stop_jobs([])
+    (row,) = await _runs(engine, "long")
+    assert (row.outcome, row.error, row.user_id, row.params) == ("failed", jobs.STOPPED, 5, '{"scope": "all"}')

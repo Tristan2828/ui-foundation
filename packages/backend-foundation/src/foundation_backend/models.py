@@ -202,6 +202,15 @@ class JobRunRecord(SQLModel, table=True):
     # The lines the run logged with jobs.log, oldest first, joined by
     # newlines; null when it logged none.
     log: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    # The users.id of whoever started the run (POST /jobs/{name}/run, or
+    # start_job given a user_id); null for a scheduled or skipped run, or
+    # one started from code with no user. Not a foreign key: the run
+    # outlives the account, as audit_log's user_id does.
+    user_id: int | None = Field(default=None)
+    # The run's checked parameters as a JSON object
+    # (model_dump(mode="json")); null for a job that takes none, or a
+    # skipped run.
+    params: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
 
 
 # `from foundation_backend.models import PushSubscription` (the old import path)

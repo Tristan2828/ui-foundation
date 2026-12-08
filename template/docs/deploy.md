@@ -477,7 +477,8 @@ register_job("sync-feeds", every=timedelta(minutes=15), run=sync_feeds)
   logged, sent through `report_error` ("Error reporting" below, tagged
   with the job's name) and recorded; the next run comes on time.
 - **What happened:** every run is a row in `job_runs` (started, finished,
-  outcome `ok`/`failed`/`skipped`, the error, the job's summary), kept
+  outcome `ok`/`failed`/`skipped`, the error, the job's summary, who
+  started it and the parameters it ran with), kept
   `JOB_RUNS_KEEP_DAYS` (30). `GET /api/jobs` lists each job's schedule,
   whether it's running and its last run (skipped ones left out);
   `SELECT * FROM job_runs ORDER BY started_at DESC` shows everything.
@@ -534,8 +535,17 @@ jobs.register_job("import-items", every=None, run=import_items,
   short line (500 characters); the log is the detail.
 - `jobs.params()`, `jobs.report` and `jobs.log` do nothing outside a run
   (`params()` is None), so code a job shares with a script can call them.
+- **Who started it, and with what:** a run started by
+  `POST /api/jobs/<name>/run` keeps the signed-in user's id
+  (`job_runs.user_id`, answered as `lastRun.userId`) and its checked
+  parameters (`job_runs.params`, JSON, answered as `lastRun.params`). A
+  scheduled run has no user and records its defaults; a job that takes
+  no parameters records null. App code that starts a run for someone
+  passes `jobs.start_job(engine, job, params=..., user_id=user.id)`.
 - The log's column is the template's migration `0022_job_run_log.py`
-  (the package's reference copy `foundation_backend/migrations/0019_job_run_log.py`).
+  (the package's reference copy `foundation_backend/migrations/0019_job_run_log.py`),
+  and the starter's and parameters' columns its `0023_job_run_starter.py`
+  (the package's `foundation_backend/migrations/0020_job_run_starter.py`).
 
 Not built in, by decision: cron expressions, queues, retries with
 backoff, a separate worker process. A job that must retry does it inside
