@@ -579,6 +579,36 @@ answers 404 and nothing else changes. To turn it on:
   uninstalled) answers 404 or 410 to the next send, and its row is
   deleted. `SELECT * FROM push_subscriptions` lists every device.
 
+## Spoken cues
+
+A timed screen's spoken lines ("Get ready", "4", "Last one") played as
+clips through the same audio as its chimes, rendered on the server by a
+free voice engine (`docs/foundation/timed-screens.md` "Sound"). Off by
+default; with it off `/api/voice/*` answers 404 and every line is spoken
+by the browser instead. To turn it on:
+
+1. **Install the voice extra** where the backend runs:
+   `pip install "ui-foundation-backend[voice]"` (Kokoro through
+   `kokoro-onnx`, with `onnxruntime`, `numpy`, `phonemizer` and
+   `espeakng-loader`; prebuilt for Linux, macOS and Windows). Kokoro's
+   weights are Apache-2.0; `phonemizer` and the espeak-ng library are
+   GPL-3.
+2. **Fetch the model, once per image or machine:**
+   `python -m foundation_backend.scripts.fetch_voice_model <folder>`
+   (about 120 MB, checked against pinned hashes), and set
+   `VOICE_MODEL_DIR` to that folder. In a Dockerfile, run it in the
+   runtime stage.
+3. **Set `VOICE_ENABLED=true`.** The app refuses to start, in any
+   environment, while the extra or the model's files are missing.
+
+- **The voice** is `VOICE_NAME` (default `af_heart`, a warm American
+  voice), at `VOICE_SPEED` (0.5 to 2, default 1). Changing either renders
+  every line again, under new ids.
+- **Clips are kept** in `VOICE_DIR`, by default `$FILES_DIR/voice`, one
+  WAV per line (about 100 KB for two seconds). A line is rendered on the
+  first request for it (about a second on a home server's CPU) and never
+  again; deleting the folder only means rendering again.
+
 ## Error reporting
 
 Every 500 the backend answers, and every failure the browser sees, goes

@@ -2,7 +2,7 @@
 name = "ui-foundation-backend"
 # The release workflow writes the release's version here, the same as
 # @tristan2828/ui-foundation's (packages/ui-foundation/package.json).
-version = "6.14.1"
+version = "6.15.1"
 description = "The auth and security layer shared by FastAPI + SQLModel backends built on ui-foundation: sessions, sign-in limits, TOTP, error reporting, deploy checks, AI chats' OAuth."
 readme = "README.md"
 license = "MIT"
@@ -38,6 +38,16 @@ Changelog = "https://github.com/Tristan2828/ui-foundation/blob/main/CHANGELOG.md
 push = [
   "cryptography>=50.0.2,<50.1",
 ]
+# Spoken cues as clips (foundation_backend.voice): Kokoro through
+# kokoro-onnx (MIT), its 8-bit model fetched by
+# scripts/fetch_voice_model.py (Apache-2.0 weights). It brings onnxruntime,
+# numpy, phonemizer and espeakng-loader; phonemizer and the espeak-ng
+# library that espeakng-loader ships are GPL-3, fine for a dependency an
+# app installs, and named here so nobody is surprised. About 150 MB with
+# the model. An app that speaks cues installs it and sets VOICE_ENABLED.
+voice = [
+  "kokoro-onnx>=0.6.1,<0.7",
+]
 dev = [
   "cryptography==50.0.2",
   "mypy==2.4.1",
@@ -57,7 +67,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["src/foundation_backend/migrations/"]
 
 [[tool.mypy.overrides]]
-module = "alembic.*"
+module = ["alembic.*", "kokoro_onnx.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

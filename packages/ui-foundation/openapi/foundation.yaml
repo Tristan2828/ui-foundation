@@ -15,7 +15,7 @@ info:
     app without self-service sign-up omits /auth/register, one whose
     passwords only the developer sets omits /auth/password, an app that
     doesn't render DataEnvironmentBanner omits /environment, an app without
-    reminders omits /push/*), but if present it must match. A component
+    reminders omits /push/*, one with no spoken cues /voice/*), but if present it must match. A component
     marked `x-optional: true` (Recurrence, which no path here calls and an
     app's own schemas reference) may be left out the same way.
 
@@ -330,6 +330,60 @@ paths:
         "500": { $ref: "#/components/responses/ServerError" }
         "502": { $ref: "#/components/responses/ServerError" }
 
+  /voice/lines:
+    x-optional: true
+    post:
+      operationId: renderVoiceLines
+      summary: Render a screen's spoken lines to clips, and answer each one's id
+      description: >
+        For useVoiceLines. Each text is trimmed, then 1 to 200 characters;
+        1 to 100 texts (422 otherwise). Answers once every line is rendered,
+        one per text in the same order; a line rendered before is never
+        rendered again. The text goes in the body, never a URL. 404 when the
+        backend has the voice turned off (the screen falls back to the
+        browser's speech).
+      tags: [voice]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VoiceLinesRequest" }
+      responses:
+        "200":
+          description: Rendered.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VoiceLines" }
+        "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /voice/lines/{id}:
+    x-optional: true
+    get:
+      operationId: getVoiceLine
+      summary: One rendered line's clip
+      description: >
+        A mono 16-bit WAV, starting on its first sound, cached for good (a
+        new voice is a new id). 404 for an id never rendered, or the voice
+        turned off.
+      tags: [voice]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The clip.
+          content:
+            audio/wav:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "404": { $ref: "#/components/responses/NotFoundError" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
 components:
   schemas:
     DataEnvironment:
@@ -410,6 +464,32 @@ components:
         method: { type: string, maxLength: 10, description: The HTTP method of a failed request. }
         status: { type: integer, minimum: 100, maximum: 599, description: The HTTP status of a failed request. }
         release: { type: string, maxLength: 100, description: The frontend build (its commit). }
+
+    VoiceLinesRequest:
+      type: object
+      required: [texts]
+      properties:
+        texts:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string, minLength: 1, maxLength: 200 }
+          description: The lines, in the order the screen first says them.
+
+    VoiceLine:
+      type: object
+      required: [text, id]
+      properties:
+        text: { type: string, description: The line as rendered (trimmed). }
+        id: { type: string, description: "Its clip's id, for GET /voice/lines/{id}." }
+
+    VoiceLines:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/VoiceLine" }
 
     PushPublicKey:
       type: object

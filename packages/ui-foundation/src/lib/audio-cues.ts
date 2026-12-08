@@ -1,6 +1,7 @@
-// Sound cues for timed screens, with no audio files: a sine-tone chime
-// (a short attack, a slow fade) from Web Audio, spoken lines from the
-// browser's speech synthesis, and a vibration on Android.
+// Sound cues for timed screens: a sine-tone chime (a short attack, a slow
+// fade) from Web Audio, spoken lines as audio clips played through the same
+// context (the browser's speech synthesis only for a line with no clip), and
+// a vibration on Android.
 //
 // Browsers block sound until the person has clicked or tapped, so a
 // session's start button calls unlockAudio() from its click; every cue
@@ -24,6 +25,14 @@
 // the resume waits for its end (or hush(), or a fallback for a line whose end
 // never comes). cuesInSync() catches the case
 // where no statechange came, by comparing the audio clock with Date.now().
+//
+// Spoken lines are clips (loadLines(), from the app's /voice/lines, which
+// useVoiceLines fetches): say() books a loaded line's clip on the audio clock
+// like a chime, in the same bookings, so cancelCues(), cuesInSync() and a
+// recovery cover lines too and a screen rebooks them with its chimes. Speech
+// and Web Audio fight over iOS's audio session (every line interrupted the
+// context, and a resume cut the line off), so with clips the two never mix.
+// A line with no clip falls back to speech, with the rule above.
 //
 // createAudioCues takes the browser's APIs, so the rules are unit tested
 // against fakes (tests/audio-cues.test.ts); the functions exported below
@@ -58,14 +67,17 @@ export type Cue = {
   cancel: () => void
 }
 
-export type SayOptions = {
-  /** A BCP 47 tag; the browser's default voice when left out. */
+export type SayOptions = CueTime & {
+  /** A BCP 47 tag for the speech fallback; the browser's default voice when left out. */
   lang?: string
-  /** 0.1 to 10 (default 1). */
+  /** 0.1 to 10 (default 1), for the speech fallback; a clip plays at its own pace. */
   rate?: number
   /** 0 to 1 (default 1). */
   volume?: number
 }
+
+/** A rendered line: its text, as say() is given it, and its clip's bytes (a WAV). */
+export type VoiceLineClip = { text: string; data: ArrayBuffer }
 
 export type AudioCuesEnvironment = {
   AudioContext?: new () => AudioContext
@@ -104,12 +116,25 @@ export type AudioCues = {
    */
   cuesInSync: (now?: number) => boolean
   /**
-   * Speaks `text`, cutting off any line still being spoken. Nothing else cuts
-   * it short: a chime, cancelCues(), and an interruption the line itself
-   * causes (iOS) wait for it to end.
+   * Holds each line's clip and decodes it, so say() plays it. Resolves when
+   * they're decoded; a clip that won't decode is left out, and its line
+   * falls back to speech. A line already loaded is kept.
+   */
+  loadLines: (lines: readonly VoiceLineClip[]) => Promise<void>
+  /** Whether `text` has a decoded clip, so say() plays it rather than speaking it. */
+  hasLine: (text: string) => boolean
+  /**
+   * Says `text`, now or booked `at`. A loaded line's clip is booked on the
+   * audio clock like a chime: cancelCues() takes it back before it starts,
+   * and a line starting while another sounds cuts that one off. A line with
+   * no clip is spoken by the browser, cutting off any line still being
+   * spoken, and nothing else cuts it short (a chime, cancelCues(), and an
+   * interruption the line itself causes, on iOS, wait for it to end); a
+   * future `at` holds it until then (cancelCues() takes it back), and it's
+   * dropped if the page is hidden by then.
    */
   say: (text: string, options?: SayOptions) => void
-  /** Stops whatever is being spoken. */
+  /** Stops every line sounding, being spoken or booked. Chimes ring on. */
   hush: () => void
   /** A vibration pattern in milliseconds; Android only, a no-op elsewhere. */
   vibrate: (pattern: number | number[]) => void
@@ -125,7 +150,17 @@ const SYNC_MARGIN = 250
 const LINE_MS = 3000
 const LINE_MS_PER_CHARACTER = 120
 
-type Strike = { start: number; end: number; oscillator: OscillatorNode; gain: GainNode }
+// A chime's strike or a line's clip, as booked. A line keeps its clip's own
+// end, since a later line may cut it short and a cancel of that one puts it back.
+type Strike = {
+  start: number
+  end: number
+  source: AudioScheduledSourceNode
+  gain: GainNode
+  line?: { naturalEnd: number }
+}
+
+type Clip = { data?: ArrayBuffer; buffer?: AudioBuffer; decoding?: Promise<void>; failed?: boolean }
 
 const NO_CUE: Cue = { cancel: () => {} }
 
@@ -150,6 +185,10 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
   // for its end to be resumed, since resuming it cuts the line off.
   let speaking: SpeechSynthesisUtterance | null = null
   const later = env.setTimeout ?? ((callback: () => void, ms: number) => globalThis.setTimeout(callback, ms))
+  // Each line's clip, by its text, kept for the page's life.
+  const clips = new Map<string, Clip>()
+  // Speech held for a future `at` (a line with no clip): a cancel empties it.
+  const held = new Set<object>()
 
   const playable = () => context !== null && (context.state === 'running' || resuming)
 
@@ -171,11 +210,49 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     oscillator.connect(gain).connect(ctx.destination)
     oscillator.start(start)
     oscillator.stop(end + 0.05)
-    const booking: Strike = { start, end, oscillator, gain }
+    return track(ctx, { start, end, source: oscillator, gain })
+  }
+
+  const track = (ctx: AudioContext, booking: Strike): Strike => {
     for (const old of booked) if (old.end < ctx.currentTime) booked.delete(old)
     if (booked.size === 0) anchor = { audio: ctx.currentTime, wall: now() }
     booked.add(booking)
-    oscillator.onended = () => booked.delete(booking)
+    booking.source.onended = () => booked.delete(booking)
+    return booking
+  }
+
+  const stopAt = (booking: Strike, time: number) => {
+    try {
+      booking.source.stop(time)
+    } catch {
+      // Already stopped (an older Safari also refuses a second stop()).
+    }
+  }
+
+  // A line ends where the next booked line starts, or at its clip's end:
+  // called whenever lines are booked or taken back.
+  const recut = () => {
+    const lines = [...booked].filter((booking) => booking.line).sort((a, b) => a.start - b.start)
+    lines.forEach((booking, index) => {
+      const next = lines[index + 1]
+      const end = Math.min(booking.line!.naturalEnd, next ? next.start : Infinity)
+      if (end === booking.end) return
+      booking.end = end
+      stopAt(booking, end)
+    })
+  }
+
+  const bookLine = (ctx: AudioContext, buffer: AudioBuffer, delay: number, volume = 1): Strike => {
+    const start = ctx.currentTime + Math.max(delay, 0) / 1000
+    const end = start + buffer.duration
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(Math.min(Math.max(volume, 0), 1), start)
+    source.connect(gain).connect(ctx.destination)
+    source.start(start)
+    const booking = track(ctx, { start, end, source, gain, line: { naturalEnd: end } })
+    recut()
     return booking
   }
 
@@ -187,14 +264,17 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     booked.delete(booking)
     try {
       booking.gain.disconnect()
-      booking.oscillator.stop()
+      booking.source.stop()
     } catch {
       // Already stopped.
     }
   }
 
   const book = (ctx: AudioContext, strikes: Strike[]): Cue => ({
-    cancel: () => strikes.forEach((booking) => unbook(ctx, booking)),
+    cancel: () => {
+      strikes.forEach((booking) => unbook(ctx, booking))
+      recut()
+    },
   })
 
   const delayUntil = (at: number | undefined) => (at === undefined ? 0 : at - now())
@@ -221,6 +301,7 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
       if (!stopped) return
       stopped = false
       for (const booking of [...booked]) unbook(ctx, booking, true)
+      held.clear()
       anchor = null
       for (const callback of [...recovered]) {
         try {
@@ -243,6 +324,95 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     if (context && stopped) resume(context)
   }
 
+  // Made by unlockAudio(), or earlier by loadLines() to decode clips: a
+  // context made before the click waits, suspended, and plays nothing until
+  // unlockAudio() resumes it.
+  const makeContext = (): AudioContext | null => {
+    if (context || !env.AudioContext) return context
+    try {
+      context = new env.AudioContext()
+      watch(context)
+    } catch {
+      context = null
+    }
+    return context
+  }
+
+  const decode = (text: string): Promise<void> => {
+    const clip = clips.get(text)
+    const ctx = context
+    if (!clip || clip.buffer || clip.failed || !clip.data) return Promise.resolve()
+    if (clip.decoding) return clip.decoding
+    if (!ctx) return Promise.resolve()
+    const data = clip.data
+    clip.decoding = new Promise<void>((resolve) => {
+      let settled = false
+      const done = (buffer: AudioBuffer | null) => {
+        if (settled) return
+        settled = true
+        if (buffer) clip.buffer = buffer
+        else clip.failed = true
+        clip.data = undefined
+        clip.decoding = undefined
+        resolve()
+      }
+      try {
+        // decodeAudioData takes the bytes over (detaches them): it gets a copy.
+        // An older Safari answers only through the callbacks.
+        const promise = ctx.decodeAudioData(data.slice(0), done, () => done(null)) as Promise<AudioBuffer> | undefined
+        promise?.then?.(done, () => done(null))
+      } catch {
+        done(null)
+      }
+    })
+    return clip.decoding
+  }
+
+  // A line sounding now is cut off where the speech fallback starts.
+  const cutSounding = () => {
+    if (!context) return
+    const at = context.currentTime
+    for (const booking of booked) if (booking.line && booking.start <= at && booking.end > at) {
+      booking.end = at
+      booking.line.naturalEnd = at
+      stopAt(booking, at)
+    }
+  }
+
+  const speak = (text: string, { lang, rate, volume }: SayOptions) => {
+    if (!env.speechSynthesis || !env.SpeechSynthesisUtterance) return
+    cutSounding()
+    try {
+      // The line cut off here ends without letting a stopped context go:
+      // the next one speaks straight after.
+      speaking = null
+      env.speechSynthesis.cancel()
+      const line = new env.SpeechSynthesisUtterance(text)
+      if (lang) line.lang = lang
+      if (rate !== undefined) line.rate = rate
+      if (volume !== undefined) line.volume = volume
+      const over = () => lineOver(line)
+      line.onend = over
+      line.onerror = over
+      speaking = line
+      env.speechSynthesis.speak(line)
+      later(over, LINE_MS + text.length * LINE_MS_PER_CHARACTER)
+    } catch {
+      // Speech unavailable: the cue is dropped.
+      speaking = null
+      if (context && stopped) resume(context)
+    }
+  }
+
+  const stopSpeech = () => {
+    try {
+      env.speechSynthesis?.cancel()
+    } catch {
+      // Nothing to stop.
+    }
+    lineOver(speaking)
+  }
+
   const watch = (ctx: AudioContext) => {
     ctx.addEventListener?.('statechange', check)
     const page = env.document
@@ -258,10 +428,9 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     unlockAudio() {
       if (env.AudioContext) {
         try {
-          if (!context) {
-            context = new env.AudioContext()
-            watch(context)
-          }
+          makeContext()
+          if (!context) throw new Error('No Web Audio')
+          for (const text of clips.keys()) void decode(text)
           check()
           if (context.state !== 'running' && context.state !== 'closed') {
             resuming = true
@@ -276,8 +445,11 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
         }
       }
       // iOS speaks only once speech has started from a gesture: a silent,
-      // empty line here lets later cues through.
-      if (env.speechSynthesis && env.SpeechSynthesisUtterance) {
+      // empty line here lets later cues through. Only where a line may still
+      // be spoken: with every line's clip decoded there's no speech at all,
+      // and so no primer to interrupt the audio or be cut off.
+      const speechNeeded = clips.size === 0 || [...clips.values()].some((clip) => !clip.buffer)
+      if (speechNeeded && env.speechSynthesis && env.SpeechSynthesisUtterance) {
         try {
           const primer = new env.SpeechSynthesisUtterance('')
           primer.volume = 0
@@ -301,9 +473,11 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
       )
     },
     cancelCues() {
+      held.clear()
       if (!context) return
       const ctx = context
       for (const booking of [...booked]) unbook(ctx, booking)
+      recut()
     },
     onCuesRecovered(callback) {
       recovered.add(callback)
@@ -315,36 +489,46 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
       const audioElapsed = (context.currentTime - anchor.audio) * 1000
       return Math.abs(audioElapsed - (at - anchor.wall)) <= SYNC_MARGIN
     },
-    say(text, { lang, rate, volume } = {}) {
-      if (!env.speechSynthesis || !env.SpeechSynthesisUtterance) return
-      try {
-        // The line cut off here ends without letting a stopped context go:
-        // the next one speaks straight after.
-        speaking = null
-        env.speechSynthesis.cancel()
-        const line = new env.SpeechSynthesisUtterance(text)
-        if (lang) line.lang = lang
-        if (rate !== undefined) line.rate = rate
-        if (volume !== undefined) line.volume = volume
-        const over = () => lineOver(line)
-        line.onend = over
-        line.onerror = over
-        speaking = line
-        env.speechSynthesis.speak(line)
-        later(over, LINE_MS + text.length * LINE_MS_PER_CHARACTER)
-      } catch {
-        // Speech unavailable: the cue is dropped.
-        speaking = null
-        if (context && stopped) resume(context)
+    loadLines(lines) {
+      for (const { text, data } of lines) {
+        const clip = clips.get(text)
+        if (clip && !clip.failed) continue
+        clips.set(text, { data })
       }
+      if (lines.length > 0) makeContext()
+      return Promise.all(lines.map(({ text }) => decode(text))).then(() => {})
+    },
+    hasLine(text) {
+      return !!clips.get(text)?.buffer
+    },
+    say(text, { at, ...options } = {}) {
+      const delay = delayUntil(at)
+      const buffer = clips.get(text)?.buffer
+      if (buffer && playable() && context) {
+        // A line starting now cuts off one the browser is speaking.
+        if (delay <= 0 && speaking) stopSpeech()
+        bookLine(context, buffer, delay, options.volume)
+        return
+      }
+      if (delay <= 0) {
+        speak(text, options)
+        return
+      }
+      const hold = {}
+      held.add(hold)
+      later(() => {
+        if (!held.delete(hold)) return
+        if (env.document?.visibilityState === 'hidden') return
+        speak(text, options)
+      }, delay)
     },
     hush() {
-      try {
-        env.speechSynthesis?.cancel()
-      } catch {
-        // Nothing to stop.
+      held.clear()
+      if (context) {
+        const ctx = context
+        for (const booking of [...booked]) if (booking.line) unbook(ctx, booking, true)
       }
-      lineOver(speaking)
+      stopSpeech()
     },
     vibrate(pattern) {
       try {
@@ -401,9 +585,19 @@ export const cancelCues: AudioCues['cancelCues'] = () => browserCues().cancelCue
 export const onCuesRecovered: AudioCues['onCuesRecovered'] = (callback) => browserCues().onCuesRecovered(callback)
 /** False when booked chimes have drifted from `Date.now()` (or the audio is stopped): rebook. */
 export const cuesInSync: AudioCues['cuesInSync'] = (now) => browserCues().cuesInSync(now)
-/** Speaks a line, cutting off the one before. A no-op without speech synthesis. */
+/**
+ * Holds and decodes the clips of a screen's lines (useVoiceLines calls it),
+ * so say() plays them through the cue context. Resolves when decoded.
+ */
+export const loadLines: AudioCues['loadLines'] = (lines) => browserCues().loadLines(lines)
+/** Whether a line has a decoded clip (for a sound log, or a test). */
+export const hasLine: AudioCues['hasLine'] = (text) => browserCues().hasLine(text)
+/**
+ * Says a line, now or booked `at`: its clip if loaded, booked like a chime,
+ * else the browser's speech. A no-op with neither.
+ */
 export const say: AudioCues['say'] = (text, options) => browserCues().say(text, options)
-/** Stops whatever is being spoken. */
+/** Stops every line sounding, spoken or booked; chimes ring on. */
 export const hush: AudioCues['hush'] = () => browserCues().hush()
 /** A vibration pattern in ms; Android only, a no-op elsewhere. */
 export const vibrate: AudioCues['vibrate'] = (pattern) => browserCues().vibrate(pattern)

@@ -214,3 +214,41 @@ class PushTestIn(CamelModel):
     the app's own path the notification opens."""
 
     url: str = Field(min_length=1, max_length=2048)
+
+
+# The longest line and the most lines in one POST /voice/lines.
+VOICE_TEXT_MAX_LENGTH = 200
+VOICE_TEXTS_MAX = 100
+
+
+class VoiceLinesIn(CamelModel):
+    """POST /voice/lines (openapi.yaml VoiceLinesRequest): the lines to
+    render, in the order a screen first says them. Each is trimmed, then
+    1 to 200 characters (a 422 otherwise)."""
+
+    texts: list[str] = Field(min_length=1, max_length=VOICE_TEXTS_MAX)
+
+    @field_validator("texts")
+    @classmethod
+    def _trimmed(cls, texts: list[str]) -> list[str]:
+        trimmed = [text.strip() for text in texts]
+        for text in trimmed:
+            if not text:
+                raise ValueError("A line can't be empty.")
+            if len(text) > VOICE_TEXT_MAX_LENGTH:
+                raise ValueError(f"A line is at most {VOICE_TEXT_MAX_LENGTH} characters.")
+        return trimmed
+
+
+class VoiceLineOut(CamelModel):
+    """One rendered line (openapi.yaml VoiceLine): its text, trimmed, and
+    the id its clip is fetched by (GET /voice/lines/{id})."""
+
+    text: str
+    id: str
+
+
+class VoiceLinesOut(CamelModel):
+    """openapi.yaml VoiceLines: one per text sent, in the same order."""
+
+    lines: list[VoiceLineOut]

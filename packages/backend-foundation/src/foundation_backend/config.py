@@ -210,6 +210,27 @@ PUSH_ALLOWED_HOSTS: tuple[str, ...] = tuple(
     if host.strip()
 )
 
+# Spoken cues as audio clips (foundation_backend.voice and .routers.voice,
+# the app's docs/deploy.md "Spoken cues"). Off by default: /api/voice/*
+# answer 404 and a screen's lines fall back to the browser's speech. On
+# needs the voice extra (`ui-foundation-backend[voice]`) and the model's
+# files in VOICE_MODEL_DIR (python -m foundation_backend.scripts.fetch_voice_model
+# <dir>); the app refuses to start without them.
+VOICE_ENABLED: bool = os.environ.get("VOICE_ENABLED", "false").lower() == "true"
+# The folder holding the model's files.
+VOICE_MODEL_DIR: str = os.environ.get("VOICE_MODEL_DIR", "").strip()
+# The engine and its voice. Kokoro (kokoro-onnx, its 8-bit model) is the one
+# engine the extra installs; the voice is any of its voices file's.
+VOICE_ENGINE: str = os.environ.get("VOICE_ENGINE", "kokoro").strip().lower()
+VOICE_NAME: str = os.environ.get("VOICE_NAME", "af_heart").strip()
+# 0.5 to 2: Kokoro's speaking speed, 1 its natural pace.
+VOICE_SPEED: float = float(os.environ.get("VOICE_SPEED", "1.0"))
+# Where rendered clips are kept, one WAV per line, never rendered twice. By
+# default under the app's FILES_DIR (backed up with its files), else beside
+# the process.
+_FILES_DIR = os.environ.get("FILES_DIR", "").strip()
+VOICE_DIR: str = os.environ.get("VOICE_DIR", "").strip() or (os.path.join(_FILES_DIR, "voice") if _FILES_DIR else "voice-cache")
+
 # Seeded dev user (migration 0002). Not a
 # production credential; a real deployment sets its own before going live.
 # The defaults are published in the README, which is why production refuses
