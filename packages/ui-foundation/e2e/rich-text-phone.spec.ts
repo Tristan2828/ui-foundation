@@ -71,6 +71,67 @@ test.describe('on a phone', () => {
     await expect(bar(page)).toHaveCount(0)
   })
 
+  test('on iOS 27, whose client coordinates start at the visible area, the row still sits on its bottom and the slash menu above it', async ({ page }) => {
+    // Safari on iOS 27, measured on an iPhone 16 (27.2.1) with the keyboard
+    // up and the page scrolled under it: visualViewport.offsetTop + height
+    // is innerHeight (no keyboard to be read from them), and every client
+    // rect is measured from the visible area's top, so a fixed element at
+    // `top: 0` reports itself offsetTop above the screen. The row took
+    // that for a transformed ancestor's offset and landed the scroll
+    // below where it should, behind the keyboard or off the screen.
+    const SCROLLED = 300
+    await page.addInitScript((scrolled) => {
+      const viewport = {
+        offsetTop: scrolled,
+        offsetLeft: 0,
+        pageTop: scrolled,
+        pageLeft: 0,
+        scale: 1,
+        get height() {
+          return window.innerHeight - scrolled
+        },
+        get width() {
+          return window.innerWidth
+        },
+        addEventListener() {},
+        removeEventListener() {},
+      }
+      Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => viewport })
+      const shift = (rect: DOMRect) => new DOMRect(rect.x, rect.y - scrolled, rect.width, rect.height)
+      const elementRect = Element.prototype.getBoundingClientRect
+      Element.prototype.getBoundingClientRect = function () {
+        return shift(elementRect.call(this))
+      }
+      const elementRects = Element.prototype.getClientRects
+      Element.prototype.getClientRects = function () {
+        return Array.from(elementRects.call(this), shift) as unknown as DOMRectList
+      }
+      const rangeRect = Range.prototype.getBoundingClientRect
+      Range.prototype.getBoundingClientRect = function () {
+        return shift(rangeRect.call(this))
+      }
+      const rangeRects = Range.prototype.getClientRects
+      Range.prototype.getClientRects = function () {
+        return Array.from(rangeRects.call(this), shift) as unknown as DOMRectList
+      }
+    }, SCROLLED)
+    await page.goto(FEATURES)
+    await tapText(page, 'formats')
+    await expect(bar(page)).toBeVisible()
+    // Its bottom is the visible area's: the window's, as iOS put it.
+    const height = page.viewportSize()!.height
+    await expect.poll(async () => Math.round((await bar(page).boundingBox())!.y + (await bar(page).boundingBox())!.height)).toBe(height)
+    // The slash menu, from Insert, ends above the row.
+    await bar(page).getByRole('button', { name: 'Insert Block' }).click()
+    const menu = page.getByRole('listbox', { name: 'Blocks' })
+    await expect(menu).toBeVisible()
+    await expect.poll(async () => {
+      const list = (await menu.boundingBox())!
+      const row = (await bar(page).boundingBox())!
+      return list.y + list.height <= row.y + 1
+    }).toBe(true)
+  })
+
   test("the row's buttons are a finger's 44px, and the row still fits a 360px phone", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto(FEATURES)

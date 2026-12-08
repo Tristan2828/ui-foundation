@@ -6,7 +6,11 @@
 //   pointer only (`useCoarsePointer`); a laptop keeps the rows above the
 //   text, and the floating bar over selected words.
 // - Pinned to the bottom of what is visible (`visualViewport`), so it sits
-//   on the keyboard and follows it as it opens, closes and resizes.
+//   on the keyboard and follows it as it opens, closes and resizes. Its
+//   place is worked out in the fixed layout's coordinates, client ones
+//   turned into them (layout-corner.ts): Safari on iOS 27 measures client
+//   coordinates from the visible area, and without that the row landed
+//   the page's scroll below it, behind the keyboard or off the screen.
 // - The row: Aa, then the list buttons used while typing (Task, Bulleted,
 //   Outdent, Indent), Insert (opens the slash menu on a new line), Image
 //   when the editor uploads images (the fixed toolbar's file picker; not
@@ -40,6 +44,7 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Toggle } from '@/components/ui/toggle'
+import { layoutCorner } from './layout-corner'
 import { FORMAT_GROUPS } from './rich-text-format-items'
 import { formatOn, type FormatId } from './rich-text-formats'
 import { FormatButtons } from './rich-text-toolbar'
@@ -66,8 +71,12 @@ function useVisibleEdge(probe: RefObject<HTMLSpanElement | null>): Edge | null {
   useLayoutEffect(() => {
     const viewport = window.visualViewport
     const update = () => {
-      // Where `position: fixed` puts 0,0: the window, or a transformed ancestor.
-      const origin = probe.current?.getBoundingClientRect() ?? { top: 0, left: 0 }
+      // Where `position: fixed` puts 0,0: the window, or a transformed
+      // ancestor; measured from the window's own corner, as client
+      // coordinates may not start there (iOS 27: layout-corner.ts).
+      const corner = layoutCorner()
+      const marker = probe.current?.getBoundingClientRect() ?? corner
+      const origin = { top: marker.top - corner.top, left: marker.left - corner.left }
       const top = viewport?.offsetTop ?? 0
       const height = viewport?.height ?? window.innerHeight
       const next: Omit<Edge, 'lastKeyboard'> = {
