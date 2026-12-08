@@ -165,13 +165,56 @@ def _check_text_edits(entity: McpEntity) -> None:
             raise ValueError(f"MCP entity {entity.name!r}: text_edits {name!r} is script_only, so a chat can't edit it.")
 
 
-def check_entities(entities: Mapping[str, McpEntity]) -> None:
+def _long_texts(entity: McpEntity, min_length: int) -> set[str]:
+    """The wire names of the update schema's long texts: a top-level plain
+    string field (one type besides null, no enum, format or pattern) whose
+    maxLength is `min_length` or more, or that has none."""
+    if entity.update_schema is None:
+        return set()
+    properties: dict[str, Any] = entity.update_schema.model_json_schema(by_alias=True).get("properties", {})
+    found = set()
+    for name, prop in properties.items():
+        options = [o for o in prop.get("anyOf", [prop]) if o.get("type") != "null"]
+        if len(options) != 1:
+            continue
+        option = options[0]
+        if option.get("type") != "string" or {"enum", "format", "pattern"} & option.keys():
+            continue
+        if option.get("maxLength", min_length) >= min_length:
+            found.add(name)
+    return found
+
+
+def _check_long_texts(entity: McpEntity, min_length: int) -> None:
+    long = _long_texts(entity, min_length) - set(entity.script_only)
+    named = set(entity.text_edits)
+    if missing := sorted(long - named):
+        raise ValueError(
+            f"MCP entity {entity.name!r}: {missing[0]!r} is a long text ({min_length:,}+ characters, or no limit) "
+            f"missing from text_edits, so a chat would send all of it back to change a line."
+        )
+    if short := sorted(named - long):
+        raise ValueError(
+            f"MCP entity {entity.name!r}: text_edits {short[0]!r} isn't a long text: its maxLength is under "
+            f"{min_length:,} (long_text_min_length)."
+        )
+
+
+def check_entities(entities: Mapping[str, McpEntity], *, long_text_min_length: int | None = None) -> None:
     """Refuses, at startup, a registry whose addresses can't be told apart:
     a malformed path, two entities with the same page path or API path, a
     page path under /api, which is where the API's form of an address
     starts, or an API path outside it. And a `script_only` name that isn't
     a field a chat could otherwise write, or that create requires, and a
-    `group` that isn't lowercase words joined by -."""
+    `group` that isn't lowercase words joined by -.
+
+    With `long_text_min_length` (opt-in, e.g. 5000), also a long text left
+    out of `text_edits`: a top-level plain string field of `update_schema`
+    (no enum, format or pattern) allowed that many characters or more, or
+    with no maxLength, that isn't script_only. And a `text_edits` field
+    shorter than that."""
+    if long_text_min_length is not None and long_text_min_length < 1:
+        raise ValueError(f"long_text_min_length must be 1 or more, not {long_text_min_length}.")
     pages: dict[str, str] = {}
     apis: dict[str, str] = {}
     for key, entity in entities.items():
@@ -193,6 +236,8 @@ def check_entities(entities: Mapping[str, McpEntity]) -> None:
         apis[api] = entity.name
         _check_script_only(entity)
         _check_text_edits(entity)
+        if long_text_min_length is not None:
+            _check_long_texts(entity, long_text_min_length)
         if entity.group and not _GROUP.match(entity.group):
             raise ValueError(
                 f"MCP entity {entity.name!r}: group {entity.group!r} must be lowercase words joined by - (e.g. health)."
@@ -205,11 +250,17 @@ def check_entities(entities: Mapping[str, McpEntity]) -> None:
 ENTITIES: dict[str, McpEntity] = {}
 
 
-def register_entities(entities: Mapping[str, McpEntity], *, instructions: str | None = None) -> None:
-    """Checks the app's entities (check_entities) and makes them the ones
-    the tools offer, replacing any registered before. `instructions`, when
-    given, is `register_instructions(instructions)`."""
-    check_entities(entities)
+def register_entities(
+    entities: Mapping[str, McpEntity],
+    *,
+    instructions: str | None = None,
+    long_text_min_length: int | None = None,
+) -> None:
+    """Checks the app's entities (check_entities, with its
+    `long_text_min_length`) and makes them the ones the tools offer,
+    replacing any registered before. `instructions`, when given, is
+    `register_instructions(instructions)`."""
+    check_entities(entities, long_text_min_length=long_text_min_length)
     ENTITIES.clear()
     ENTITIES.update(entities)
     if instructions is not None:

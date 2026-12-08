@@ -54,26 +54,30 @@ export const BOTTOM_BAR_PADDING = 'max-md:pb-[calc(--spacing(22)+1px+env(safe-ar
 // A link's label, and with a count its name: "News, 7 new". The name is
 // one hidden text, the drawn label and count aria-hidden, so it reads
 // exactly that (a hidden span beside the label would add a space before
-// the comma).
+// the comma). A bottom bar item's `spokenLabel` is heard in place of its
+// drawn label, the count still after it ("Planned Purchases, 3 new").
 function CountedLabel({
   label,
   count,
   countLabel,
+  spokenLabel,
   className,
 }: {
   label: string
   count?: number
   countLabel?: string
+  spokenLabel?: string
   className: string
 }) {
   const spoken = navCountSpoken(count, countLabel)
-  if (spoken === undefined) return <span className={className}>{label}</span>
+  const name = spokenLabel ?? label
+  if (spoken === undefined && name === label) return <span className={className}>{label}</span>
   return (
     <>
       <span aria-hidden="true" className={className}>
         {label}
       </span>
-      <span className="sr-only">{`${label}, ${spoken}`}</span>
+      <span className="sr-only">{spoken === undefined ? name : `${name}, ${spoken}`}</span>
     </>
   )
 }
@@ -323,7 +327,7 @@ export function BottomBar({
                     className={ITEM_CLASS}
                   >
                     <BarIcon icon={item.icon} count={count} />
-                    <CountedLabel label={item.label} count={count} countLabel={countLabel} className="max-w-full truncate" />
+                    <CountedLabel label={item.label} count={count} countLabel={countLabel} spokenLabel={item.spokenLabel} className="max-w-full truncate" />
                   </Link>
                 </li>
               )
@@ -341,7 +345,7 @@ export function BottomBar({
                   className={ITEM_CLASS}
                 >
                   <BarIcon icon={item.icon} count={count} />
-                  <CountedLabel label={label} count={count} countLabel={countLabel} className="max-w-full truncate" />
+                  <CountedLabel label={label} count={count} countLabel={countLabel} spokenLabel={item.spokenLabel} className="max-w-full truncate" />
                 </button>
               </li>
             )

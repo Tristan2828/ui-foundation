@@ -17,40 +17,40 @@
 - [Depth ramps](#depth-ramps) · lines 521–588
 - [A stored colour](#a-stored-colour) · lines 590–637
 - [Shapes and sizes](#shapes-and-sizes) · lines 639–660
-- [Typography](#typography) · lines 662–846
+- [Typography](#typography) · lines 662–849
   - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 696–728
-  - [Written text (notes)](#written-text-notes) · lines 730–846
-- [Density](#density) · lines 848–977
-  - [Rows on this device](#rows-on-this-device) · lines 921–949
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 951–977
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 979–1096
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1098–1170
-- [Notices](#notices) · lines 1172–1199
-- [A value over time](#a-value-over-time) · lines 1201–1331
-  - [Several values over time](#several-values-over-time) · lines 1250–1288
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1290–1331
-- [A list as a board](#a-list-as-a-board) · lines 1333–1443
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1386–1443
-- [A list as cards](#a-list-as-cards) · lines 1445–1492
-- [Images full screen](#images-full-screen) · lines 1494–1540
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1542–1578
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1580–1616
-- [A few equal things](#a-few-equal-things) · lines 1618–1733
-- [An overview page](#an-overview-page) · lines 1735–1800
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1802–1866
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1868–1955
-- [Picking at random](#picking-at-random) · lines 1957–1988
-- [Filling in what's missing](#filling-in-whats-missing) · lines 1990–2057
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2059–2078
-- [A quick add line](#a-quick-add-line) · lines 2080–2108
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2110–2134
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2136–2162
-- [A month calendar](#a-month-calendar) · lines 2164–2197
-- [A settings page](#a-settings-page) · lines 2199–2256
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2258–2317
-- [A bare shell](#a-bare-shell) · lines 2319–2353
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2355–2421
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2387–2421
+  - [Written text (notes)](#written-text-notes) · lines 730–849
+- [Density](#density) · lines 851–980
+  - [Rows on this device](#rows-on-this-device) · lines 924–952
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 954–980
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 982–1099
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1101–1173
+- [Notices](#notices) · lines 1175–1202
+- [A value over time](#a-value-over-time) · lines 1204–1334
+  - [Several values over time](#several-values-over-time) · lines 1253–1291
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1293–1334
+- [A list as a board](#a-list-as-a-board) · lines 1336–1446
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1389–1446
+- [A list as cards](#a-list-as-cards) · lines 1448–1495
+- [Images full screen](#images-full-screen) · lines 1497–1543
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1545–1581
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1583–1619
+- [A few equal things](#a-few-equal-things) · lines 1621–1736
+- [An overview page](#an-overview-page) · lines 1738–1803
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1805–1869
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1871–1958
+- [Picking at random](#picking-at-random) · lines 1960–1991
+- [Filling in what's missing](#filling-in-whats-missing) · lines 1993–2060
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2062–2081
+- [A quick add line](#a-quick-add-line) · lines 2083–2111
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2113–2137
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2139–2165
+- [A month calendar](#a-month-calendar) · lines 2167–2200
+- [A settings page](#a-settings-page) · lines 2202–2259
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2261–2324
+- [A bare shell](#a-bare-shell) · lines 2326–2360
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2362–2428
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2394–2428
 
 <!-- /index -->
 
@@ -788,7 +788,10 @@ under a section heading) and a picked `ChoiceButtons` option wear
 it (each tab with a 3px `bg-primary` line and a `bg-primary/12` tint, the choice with
 a `border-primary` and a `bg-primary/12` fill). The pill look
 (`TabsList`'s default) keeps its open tab in `--foreground` on the page
-colour. It's the
+colour. A tab of two lines (a name over a count: a
+`<span className="flex flex-col">` in the `TabsTrigger`, the count
+`text-xs font-normal`) grows the bar in either look, every tab as tall as
+the tallest. It's the
 primary itself in the light and dark themes (near-black, near-white),
 each dark palette's accent light (the accent fails 4.5:1 as small text on
 some surfaces), and Palm LCD's ink. Never for a link (`--link`) or a
@@ -2295,6 +2298,10 @@ const bottomBar: BottomBarItem[] = [
   linking to the entry.
 - **An area's sheet as tiles** (`sheet: 'tiles'`): a grid of tiles, one
   per entry, in place of a list.
+- **A spoken name for a short bar label** (`spokenLabel` on a bottom bar
+  item): the page's or section's full name, heard in place of a label
+  shortened for the bar ("Planned Purchases" for "To Buy"), any count
+  still read after it ("Planned Purchases, 3 new").
 - **The sidebar as icon tiles** (`navLook="tiles"` on `AppShell`, or a
   section's own `look: 'tiles'`): fewer words, more icons. Keep tile
   labels to a word or two; a section that should stay a list (Tools at

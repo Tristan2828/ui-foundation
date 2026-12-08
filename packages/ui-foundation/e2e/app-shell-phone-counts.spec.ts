@@ -92,6 +92,20 @@ test("a list sheet's links carry their counts at their end", async ({ page }) =>
   await expect(sheet.getByRole('link', { name: 'Timers', exact: true })).toBeVisible()
 })
 
+test("a bar item's spoken name is read in place of its label, its count after it", async ({ page }) => {
+  await openPhone(page, 'bottom-bar-spoken')
+  const news = bar(page).getByRole('link', { name: 'News feed, 7 new', exact: true })
+  await expect(news).toBeVisible()
+  // The bar still draws the short label.
+  await expect(news.locator('[aria-hidden="true"]').filter({ hasText: /^News$/ })).toHaveCount(1)
+  const household = bar(page).getByRole('button', { name: 'Home and money', exact: true })
+  await expect(household).toContainText('Household')
+  // Without one, the label is the name.
+  await expect(bar(page).getByRole('link', { name: 'Home', exact: true })).toBeVisible()
+  await household.click()
+  await expect(page.getByRole('dialog', { name: 'Home and money' })).toBeVisible()
+})
+
 test("the bar's badges follow the nav's counts", async ({ page }) => {
   await openPhone(page, 'standard-tiles-on-home')
   // STANDARD's counts sit on News, Videos and Fill in; Fill in isn't on this bar.
@@ -111,6 +125,13 @@ for (const look of ['light', 'dark', ...PALETTES] as const) {
     await bar(page).getByRole('button', { name: /^Collections/ }).click()
     await expect(page.getByRole('dialog', { name: 'Collections' })).toBeVisible()
     await settle(page)
+    expect((await axe(page)).violations).toEqual([])
+  })
+}
+
+for (const look of ['light', 'dark'] as const) {
+  test(`zero axe violations: a bar with spoken names (${look})`, async ({ page }) => {
+    await openPhone(page, 'bottom-bar-spoken', look)
     expect((await axe(page)).violations).toEqual([])
   })
 }

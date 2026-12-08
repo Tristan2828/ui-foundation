@@ -5,13 +5,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 // tabs under a small section heading, the open one's name and line in the
 // theme colour, the way EntityView's record tabs draw theirs. The
 // default look is the segmented pill. Each shows an open tab and closed
-// ones at once, so axe and the token check see both states.
+// ones at once, so axe and the token check see both states. The last pair
+// are two-line triggers (a name over a count), in both looks: the bar
+// grows to hold them.
 const meta: Meta = {
   title: 'ui/Tabs',
   parameters: { controls: { disable: true } },
 }
 
 export default meta
+
+const TWO_LINE = [
+  ['morning', 'Morning', '3 left'],
+  ['work', 'Work', '5 left'],
+  ['evening', 'Evening', '1 left'],
+] as const
 
 export const Default: StoryObj = {
   render: () => (
@@ -45,6 +53,34 @@ export const Default: StoryObj = {
           <TabsContent value="day">One day.</TabsContent>
           <TabsContent value="week">One week.</TabsContent>
           <TabsContent value="month">One month.</TabsContent>
+        </Tabs>
+      </section>
+      <section className="flex flex-col gap-2" data-testid="two-line-tabs">
+        <h2 className="type-label text-muted-foreground">Today</h2>
+        <Tabs defaultValue="morning">
+          <TabsList>
+            {TWO_LINE.map(([value, name, left]) => (
+              <TabsTrigger key={value} value={value}>
+                <span className="flex flex-col">
+                  <span>{name}</span>
+                  <span className="text-xs font-normal">{left}</span>
+                </span>
+              </TabsTrigger>
+            ))}
+            <TabsTrigger value="any">Any time</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Tabs defaultValue="evening">
+          <TabsList variant="line">
+            {TWO_LINE.map(([value, name, left]) => (
+              <TabsTrigger key={value} value={value}>
+                <span className="flex flex-col">
+                  <span>{name}</span>
+                  <span className="text-xs font-normal">{left}</span>
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </Tabs>
       </section>
     </div>

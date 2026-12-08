@@ -7,6 +7,47 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.14.0 — Slider thumb props, two-line tabs, spoken bar names, long texts checked
+
+npm package and `ui-foundation-backend` 6.14.0. All additive: nothing to
+change in an app but the version, and each new option is opt-in.
+
+- **`ui/slider` passes `thumbProps` to each thumb's input**:
+  `aria-valuetext`, `getAriaLabel`, `getAriaValueText` and `inputRef`
+  (Base UI reads them on the Thumb, not the Root, so they couldn't be
+  given before). A page slider says "Page 12 of 21". **A plain-number
+  `value` or `defaultValue` is one thumb**: it was a range from `min` to
+  `max`, so an app passed `[value]`; an array still gives one thumb per
+  value, and neither still gives a range. `SliderProps` and
+  `SliderThumbProps` are exported types.
+- **`Tabs` grows with a two-line trigger** (a name over a count: a
+  `<span className="flex flex-col">` in the `TabsTrigger`): `TabsList` is
+  at least `h-8` (was a fixed `h-8`) and every trigger stretches to the
+  tallest, so the open tab's frame holds the second line, in both looks.
+  A one-line bar is unchanged. An app's `h-auto` stopgap on the list and
+  its triggers can go. design-language.md "The theme colour as text".
+- **`BottomBarItem` takes `spokenLabel`** (a page or a section): the
+  name a screen reader hears in place of a label shortened for the bar
+  ("Planned Purchases" for "To Buy"), any count still read after it
+  ("Planned Purchases, 3 new"). The bar still draws `label`.
+  design-language.md "Navigation".
+- **`register_entities` / `check_entities` take `long_text_min_length`**
+  (backend, opt-in, e.g. `5000`): the backend refuses to start on a long
+  text left out of `text_edits` (a top-level plain string field of
+  `update_schema`, no enum, format or pattern, allowed that many
+  characters or more or with no `max_length`, not `script_only`), and on
+  a `text_edits` field shorter than that, naming the entity and field. An
+  app with its own guard test for this can set the option and drop it.
+  add-an-entity.md "`text_edits`".
+- **Tests:** `e2e/fixtures-visual.spec.ts` (one thumb for a number, the
+  thumb's input named and its value text following a key; two-line tabs
+  inside their bar in both looks, a one-line bar still 32px; the Slider
+  and Tabs stories, now with a page slider and two-line tabs, are axe'd
+  in both themes and every palette), `e2e/app-shell-phone-counts.spec.ts`
+  (the new BottomBarSpoken story: spoken names with a count after, axe in
+  both themes), `tests/test_mcp_tools.py` (off by default, a long text
+  refused, covered passes, a higher threshold, script_only left alone).
+
 ## 6.13.1 — A row's actions say which row
 
 npm package and `ui-foundation-backend` 6.13.1. Nothing to change in an
