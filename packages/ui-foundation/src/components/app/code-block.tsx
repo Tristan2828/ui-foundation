@@ -5,12 +5,16 @@
 // (src/lib/code-highlight.ts), and the language's name at its top right.
 // A block with no language, or one not in the list, is plain; one not in
 // the list still shows the fence's word. Neither the label nor the
-// editor's picker is printed.
-import { useMemo, type ComponentProps, type ReactNode } from 'react'
+// editor's picker is printed. A line wider than the text scrolls the code
+// sideways, and only while one does the code is a tab stop and a region
+// named for its language and first line, which the arrow keys scroll
+// (prose-table-scroll.ts).
+import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { useCodeHighlighter } from '@/hooks/use-code-highlighter'
 import { codeRuns, SYNTAX_CLASS, type CodeRun } from '@/lib/code-highlight'
 import { codeLanguage, codeLanguageLabel } from '@/lib/code-languages'
+import { codeScrollName, SIDE_SCROLL_FOCUS, watchSideScroll } from './prose-table-scroll'
 
 /** The row above a block's code that holds its language (the editor's node view draws the same). */
 export const CODE_LANGUAGE_ROW = 'flex justify-end px-1.5 pt-1.5 print:hidden'
@@ -51,6 +55,14 @@ export function CodeBlock({ language, code, className, ...rest }: CodeBlockProps
   const label = codeLanguageLabel(language)
   const highlighter = useCodeHighlighter(codeLanguage(language) !== null)
   const runs = useMemo(() => (highlighter ? codeRuns(highlighter, language, code) : []), [highlighter, language, code])
+  const preRef = useRef<HTMLPreElement>(null)
+  // Watched again after each render: new code, a new name.
+  useEffect(() => {
+    const pre = preRef.current
+    if (!pre) return
+    const region = watchSideScroll(pre, pre.firstElementChild, codeScrollName(label, code))
+    return () => region.destroy()
+  })
   return (
     <div {...rest} data-slot="code-block" data-language={language || undefined} className={cn('flex flex-col rounded-lg bg-muted', className)}>
       {label && (
@@ -58,8 +70,9 @@ export function CodeBlock({ language, code, className, ...rest }: CodeBlockProps
           <CodeLanguageLabel language={language} />
         </div>
       )}
-      <pre className={cn('overflow-x-auto p-3 font-mono text-foreground', label && 'pt-1')}>
-        <code>{coloured(code, runs)}</code>
+      <pre ref={preRef} className={cn('overflow-x-auto rounded-b-lg p-3 font-mono text-foreground', SIDE_SCROLL_FOCUS, label ? 'pt-1' : 'rounded-t-lg')}>
+        {/* As wide as its longest line, so the watcher sees a line grow. */}
+        <code className="block w-max min-w-full">{coloured(code, runs)}</code>
       </pre>
     </div>
   )

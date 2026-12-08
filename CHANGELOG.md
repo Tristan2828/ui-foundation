@@ -7,6 +7,32 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.13.2 — A wide code block from the keyboard; the code language picker on a phone
+
+npm package and `ui-foundation-backend` 6.13.2. Nothing to change in an
+app: bump the version.
+
+- **A code block whose line is wider than the text can be scrolled from
+  the keyboard.** In `<Markdown>` and a read-only `RichTextEditor`, only
+  while a line overflows, the block is a tab stop and a region named for
+  its language and first line ("Bash code, scrolls sideways: curl …"),
+  which the arrow keys scroll, as a wide table's box already was. A block
+  that fits is no stop. Edited, the caret scrolls it as before; its `pre`
+  now says it's part of the text, so axe's scrollable-region-focusable no
+  longer flags a long line in an editable note.
+- **The code language picker on a touch screen**: its items are a finger
+  tall (44px, as the slash menu's are; they were 28px), and its list
+  scrolls in the room above or below the block. The picker itself
+  already took a 40px tap. cell-patterns.md pattern 18.
+- **Tests:** `e2e/rich-text-code.spec.ts` (now on the phone project too):
+  Tab reaches the wide block past the ones that fit and the arrow keys
+  scroll it, the read-only editor's the same, the edited one no stop, a
+  block made to fit loses its stop, axe on the story with the wide block;
+  on a phone, ```` ```python ```` typed, the picker tapped, YAML tapped
+  and saved, the list on screen above the keyboard's row.
+  `tests/prose-table-scroll.test.ts` (the code block's name, the shared
+  watcher). The Code stories have a line that overflows.
+
 ## 6.13.1 — A row's actions say which row
 
 npm package and `ui-foundation-backend` 6.13.1. Nothing to change in an

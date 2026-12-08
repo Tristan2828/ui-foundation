@@ -47,7 +47,7 @@ version as its `@tristan2828/ui-foundation`:
 
 ```toml
 dependencies = [
-  "ui-foundation-backend==6.13.1",
+  "ui-foundation-backend==6.13.2",
   ...
 ]
 ```
