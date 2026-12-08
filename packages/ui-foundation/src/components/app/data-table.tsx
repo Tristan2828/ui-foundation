@@ -84,6 +84,7 @@ import {
   type DataTableRowAction,
   type DataTableView,
   type DataTableViewAll,
+  type DataTableViewsMenuItem,
 } from './data-table-tools'
 import { ROW_ACTIONS_COLUMN_ID, visibleFromPick } from './table-columns'
 import { useColumnsPick } from '@/hooks/use-columns-pick'
@@ -385,7 +386,8 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * scrolls sideways. A view with `columns` shows those while it's on, over
    * the Columns menu's pick. A view with `count` shows it after its label
    * ("Needs a Look · 3"). A view with `inMenu` is in the More Views menu,
-   * never a pill.
+   * never a pill. Views in the menu with a `group` sit under it as a
+   * heading, before the views with none.
    */
   views?: Readonly<Record<string, TView>>
   /**
@@ -396,6 +398,17 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * when nothing is left over.
    */
   viewsShown?: number
+  /**
+   * Items at the foot of More Views, after a line ("Manage Views…"). The
+   * button shows for them even when no view is left over.
+   */
+  viewsMenuFooter?: readonly DataTableViewsMenuItem[]
+  /**
+   * A node after the pills and More Views, on their line and, on a phone,
+   * in their sideways-scrolling row (a "Save View" button). Shown only
+   * with `views`.
+   */
+  viewsEnd?: ReactNode
   /** The view on: useTableUrlState's `activeView`, or null. */
   activeView?: string | null
   /** A pill pressed: useTableUrlState's `applyView` (it gets the view, then its id). */
@@ -1272,6 +1285,8 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   onViewChange,
   viewsLabel = 'Views',
   viewsShown,
+  viewsMenuFooter,
+  viewsEnd,
   pageHeader,
   pageBar,
   columnsMenu,
@@ -1718,8 +1733,11 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
             count: view.count,
             counted: 'count' in view,
             inMenu: view.inMenu,
+            group: view.group,
           }))}
           shown={viewsShown}
+          menuFooter={viewsMenuFooter}
+          end={viewsEnd}
           value={activeView}
           onValueChange={(id) => {
             const view = views?.[id]

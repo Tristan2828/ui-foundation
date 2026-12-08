@@ -76,6 +76,7 @@ export {
   type DataTableRowAction,
   type DataTableView,
   type DataTableViewAll,
+  type DataTableViewsMenuItem,
 } from '@/components/app/data-table-tools'
 export { RelatedTable, type RelatedTableProps } from '@/components/app/related-table'
 export { type RowGroup } from '@/components/app/table-groups'

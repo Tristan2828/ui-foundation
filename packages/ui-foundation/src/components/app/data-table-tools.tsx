@@ -25,7 +25,7 @@ import { IconAction } from './icon-action'
 import type { IconComponent } from './icon-component'
 import { navCountText } from './app-shell-nav'
 import { PILL_CLASS, PillGroup } from './pill-filter'
-import { splitViews } from './split-views'
+import { groupMenuViews, splitViews } from './split-views'
 import { togglePick, type ColumnsPick } from './table-columns'
 
 // --- L3: saved views ----------------------------------------------------------
@@ -55,10 +55,19 @@ export type DataTableView = {
    * now and then (Rate Played) that would crowd the row.
    */
   inMenu?: boolean
+  /**
+   * In the More Views menu, the views with the same group sit together
+   * under it as a heading ("Your Views"), before the views with none. A
+   * grouped view that's a pill draws as any pill.
+   */
+  group?: string
 }
 
 /** A view as ViewPills draws it. */
-export type ViewPill = { id: string; label: string; count?: number | null; counted?: boolean; inMenu?: boolean }
+export type ViewPill = { id: string; label: string; count?: number | null; counted?: boolean; inMenu?: boolean; group?: string }
+
+/** An item at the foot of the More Views menu ("Manage Views…"); a pick closes the menu. */
+export type DataTableViewsMenuItem = { label: string; onSelect: () => void }
 
 // The pills on one line that scrolls sideways under 48rem, wrapping wider,
 // with More Views as the line's last item when any view is left over. The
@@ -69,6 +78,8 @@ export function ViewPills({
   onValueChange,
   label,
   shown,
+  menuFooter,
+  end,
 }: {
   views: readonly ViewPill[]
   value: string | null
@@ -76,8 +87,13 @@ export function ViewPills({
   label: string
   /** How many pills before the rest go in the More Views menu; all unless set. */
   shown?: number
+  /** Items at the foot of More Views, after a line; the button shows for them alone. */
+  menuFooter?: readonly DataTableViewsMenuItem[]
+  /** After the pills and More Views, on their line. */
+  end?: ReactNode
 }) {
   const { pills, menu } = splitViews(views, shown)
+  const footer = menuFooter ?? []
   return (
     <div data-slot="data-table-views" className="max-md:-mx-1 max-md:overflow-x-auto max-md:p-1">
       <div className="flex flex-wrap items-center gap-1 max-md:w-max max-md:flex-nowrap">
@@ -91,7 +107,14 @@ export function ViewPills({
           onValueChange={onValueChange}
           className="max-md:w-max max-md:flex-nowrap"
         />
-        {menu.length > 0 ? <MoreViews views={menu} value={value} onValueChange={onValueChange} /> : null}
+        {menu.length > 0 || footer.length > 0 ? (
+          <MoreViews views={menu} value={value} onValueChange={onValueChange} footer={footer} />
+        ) : null}
+        {end !== undefined && end !== null && end !== false ? (
+          <div data-slot="data-table-views-end" className="flex items-center max-md:shrink-0">
+            {end}
+          </div>
+        ) : null}
       </div>
     </div>
   )
@@ -105,9 +128,22 @@ function viewText(view: ViewPill) {
 }
 
 // The views left over, in a menu after the pills. While one of them is on,
-// the button reads its label (and count) and is pressed like a pill.
-function MoreViews({ views, value, onValueChange }: { views: readonly ViewPill[]; value: string | null; onValueChange: (id: string) => void }) {
+// the button reads its label (and count) and is pressed like a pill. Each
+// group is a section under its heading, before the views with none; the
+// footer's items come last, after a line.
+function MoreViews({
+  views,
+  value,
+  onValueChange,
+  footer,
+}: {
+  views: readonly ViewPill[]
+  value: string | null
+  onValueChange: (id: string) => void
+  footer: readonly DataTableViewsMenuItem[]
+}) {
   const active = views.find((view) => view.id === value)
+  const sections = groupMenuViews(views)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -126,38 +162,85 @@ function MoreViews({ views, value, onValueChange }: { views: readonly ViewPill[]
         <ChevronDownIcon aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-max min-w-44 max-w-(--available-width)">
-        <DropdownMenuRadioGroup
-          value={active?.id ?? ''}
-          onValueChange={(id: string) => {
-            if (id !== value) onValueChange(id)
-          }}
-        >
-          {views.map((view) => {
-            const count = navCountText(view.count ?? undefined)
-            return (
-              <DropdownMenuRadioItem
-                key={view.id}
-                value={view.id}
-                // A pick is the menu's whole job, as a pill's press is: it
-                // closes the menu (a radio item keeps it open by default,
-                // and its overlay would take the page's next click).
-                closeOnClick
-                // Read as "Rate Played, 3", as its pill would be.
-                aria-label={count !== undefined ? `${view.label}, ${count}` : undefined}
-                className="gap-4"
-              >
-                <span>{view.label}</span>
-                {count !== undefined ? (
-                  <span data-slot="more-views-count" className="ml-auto text-muted-foreground tabular-nums">
-                    {count}
-                  </span>
-                ) : null}
-              </DropdownMenuRadioItem>
-            )
-          })}
-        </DropdownMenuRadioGroup>
+        {sections.map((section, index) => (
+          <MoreViewsSection
+            key={section.heading ?? ''}
+            heading={section.heading}
+            views={section.views}
+            value={value}
+            onValueChange={onValueChange}
+            separated={index > 0}
+          />
+        ))}
+        {footer.length > 0 ? (
+          <>
+            {sections.length > 0 ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuGroup data-slot="more-views-footer">
+              {footer.map((item) => (
+                <DropdownMenuItem key={item.label} onClick={item.onSelect}>
+                  {item.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+// One section of More Views: a radio group, named by its heading when it
+// has one, pressed only while the view on is one of its own.
+function MoreViewsSection({
+  heading,
+  views,
+  value,
+  onValueChange,
+  separated,
+}: {
+  heading: string | null
+  views: readonly ViewPill[]
+  value: string | null
+  onValueChange: (id: string) => void
+  separated: boolean
+}) {
+  const active = views.find((view) => view.id === value)
+  return (
+    <>
+      {separated ? <DropdownMenuSeparator /> : null}
+      <DropdownMenuRadioGroup
+        data-slot="more-views-section"
+        value={active?.id ?? ''}
+        onValueChange={(id: string) => {
+          if (id !== value) onValueChange(id)
+        }}
+      >
+        {heading !== null ? <DropdownMenuLabel data-slot="more-views-heading">{heading}</DropdownMenuLabel> : null}
+        {views.map((view) => {
+          const count = navCountText(view.count ?? undefined)
+          return (
+            <DropdownMenuRadioItem
+              key={view.id}
+              value={view.id}
+              // A pick is the menu's whole job, as a pill's press is: it
+              // closes the menu (a radio item keeps it open by default,
+              // and its overlay would take the page's next click).
+              closeOnClick
+              // Read as "Rate Played, 3", as its pill would be.
+              aria-label={count !== undefined ? `${view.label}, ${count}` : undefined}
+              className="gap-4"
+            >
+              <span>{view.label}</span>
+              {count !== undefined ? (
+                <span data-slot="more-views-count" className="ml-auto text-muted-foreground tabular-nums">
+                  {count}
+                </span>
+              ) : null}
+            </DropdownMenuRadioItem>
+          )
+        })}
+      </DropdownMenuRadioGroup>
+    </>
   )
 }
 

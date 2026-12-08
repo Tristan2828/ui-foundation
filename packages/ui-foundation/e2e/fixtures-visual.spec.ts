@@ -385,6 +385,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable-tools--date-views', mustShow: 'Repot the fig' },
   { id: 'app-datatable-tools--date-views-overdue', mustShow: 'Due: Before today' },
   { id: 'app-datatable-tools--more-views', mustShow: 'More Views' },
+  { id: 'app-datatable-tools--view-groups', mustShow: 'Save View' },
   // A list's header as wide as its framed table (C3).
   { id: 'app-datatable-tools--header-at-table-edge', mustShow: 'New Plant' },
   { id: 'app-datatable-grouping--chores', mustShow: 'Descale the kettle' },
