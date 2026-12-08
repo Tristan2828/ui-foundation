@@ -1169,15 +1169,20 @@ test.describe('widget view: two writers', () => {
     })
     await openWidget(page)
     await saveElsewhere(page)
-    // Every read of the widget from now on is held for 1.5 s.
+    // Every read of the widget from now on is held for 3 s.
     await page.evaluate(() => {
       const { worker, http } = window.__msw
-      worker.use(http.get('*/api/widgets/:id', () => new Promise<undefined>((resolve) => setTimeout(resolve, 1500))))
+      worker.use(http.get('*/api/widgets/:id', () => new Promise<undefined>((resolve) => setTimeout(resolve, 3000))))
     })
     await typeMine(page, ' Mine.')
     const description = page.getByRole('region', { name: 'Description' })
-    // Pressed the moment it's offered.
-    await description.getByRole('button', { name: 'Keep Mine' }).click({ timeout: 5000 })
+    // Pressed the moment it's offered. On a phone its "changed elsewhere"
+    // toast sits at the screen's foot, where the button can be: the button
+    // is brought to the middle first, as a person would scroll to it.
+    const keepMine = description.getByRole('button', { name: 'Keep Mine' })
+    await expect(keepMine).toBeVisible({ timeout: 5000 })
+    await keepMine.evaluate((button) => button.scrollIntoView({ block: 'center' }))
+    await keepMine.click()
 
     // Saved on the newer version: not a second 409.
     await expect.poll(() => answers, { timeout: 5000 }).toEqual([409, 200])
