@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 // per-component specs beside it. Kept out of the shipped playwright.config.ts so consuming apps don't need the harness;
 // `npm run verify` runs both configs.
 // The editor's specs, run on the phone project too.
-const RICH_TEXT_SPECS = ['rich-text-editor.spec.ts', 'rich-text-tools.spec.ts', 'rich-text-inline.spec.ts', 'rich-text-tables.spec.ts', 'rich-text-table-widths.spec.ts', 'rich-text-phone.spec.ts']
+const RICH_TEXT_SPECS = ['rich-text-editor.spec.ts', 'rich-text-tools.spec.ts', 'rich-text-inline.spec.ts', 'rich-text-tables.spec.ts', 'rich-text-table-widths.spec.ts', 'rich-text-phone.spec.ts', 'rich-text-code.spec.ts']
 // The phone project's: the editor's, and AppShell's touch targets.
 const PHONE_SPECS = [...RICH_TEXT_SPECS, 'app-shell-phone-back.spec.ts']
 

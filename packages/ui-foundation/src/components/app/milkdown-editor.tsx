@@ -1000,7 +1000,7 @@ export default function MilkdownEditor({
             heading: (node, _view, _getPos, decorations) => headingView(node, headingLevel, textTop, decorations, onFold),
             callout: (node, _view, getPos) => calloutView(node, getPos, registry),
             table: (node, view, getPos) => tableView(node, view, getPos, registry),
-            code_block: (node, _view, getPos) => codeBlockView(node, getPos, registry),
+            code_block: (node, view, getPos) => codeBlockView(node, view, getPos, registry),
             list_item: (node, view, getPos) =>
               node.attrs.checked == null ? (undefined as unknown as NodeView) : taskItemView(node, view, getPos),
           },
