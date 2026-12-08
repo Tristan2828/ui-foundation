@@ -382,6 +382,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/voice/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render a screen's spoken lines to clips, and answer each one's id
+         * @description For useVoiceLines. Each text is trimmed, then 1 to 200 characters; 1 to 100 texts (422 otherwise). Answers once every line is rendered, one per text in the same order; a line rendered before is never rendered again. The text goes in the body, never a URL. 404 when the backend has the voice turned off (the screen falls back to the browser's speech).
+         */
+        post: operations["renderVoiceLines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/voice/lines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One rendered line's clip
+         * @description A mono 16-bit WAV, starting on its first sound, cached for good (a new voice is a new id). 404 for an id never rendered, or the voice turned off.
+         */
+        get: operations["getVoiceLine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs": {
         parameters: {
             query?: never;
@@ -609,6 +649,19 @@ export interface components {
             sha256: string;
             /** Format: date-time */
             createdAt: string;
+        };
+        VoiceLinesRequest: {
+            /** @description The lines, in the order the screen first says them. */
+            texts: string[];
+        };
+        VoiceLine: {
+            /** @description The line as rendered (trimmed). */
+            text: string;
+            /** @description Its clip's id, for GET /voice/lines/{id}. */
+            id: string;
+        };
+        VoiceLines: {
+            lines: components["schemas"]["VoiceLine"][];
         };
         PushPublicKey: {
             /** @description The P-256 public key, base64url (applicationServerKey). */
@@ -1453,6 +1506,59 @@ export interface operations {
             429: components["responses"]["RateLimitedError"];
             500: components["responses"]["ServerError"];
             502: components["responses"]["ServerError"];
+        };
+    };
+    renderVoiceLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceLinesRequest"];
+            };
+        };
+        responses: {
+            /** @description Rendered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceLines"];
+                };
+            };
+            401: components["responses"]["UnauthorizedError"];
+            404: components["responses"]["NotFoundError"];
+            422: components["responses"]["ValidationError"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    getVoiceLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The clip. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": string;
+                };
+            };
+            401: components["responses"]["UnauthorizedError"];
+            404: components["responses"]["NotFoundError"];
+            500: components["responses"]["ServerError"];
         };
     };
     listJobs: {

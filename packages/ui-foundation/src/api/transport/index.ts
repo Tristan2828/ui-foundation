@@ -81,3 +81,19 @@ function isOtherOrigin(url: string): boolean {
     return false;
   }
 }
+
+/**
+ * A GET of bytes, not JSON (a voice clip): its status and, on a 200, the
+ * body as an ArrayBuffer. Same base URL and headers as apiFetch, with
+ * `accept` the caller's.
+ */
+export async function apiFetchBytes(
+  path: string,
+  accept: string,
+): Promise<{ status: number; bytes?: ArrayBuffer; headers: Headers }> {
+  const headers = new Headers({ accept });
+  for (const [name, value] of DEFAULT_HEADERS) if (!headers.has(name)) headers.set(name, value);
+  const response = await fetch(`${BASE_URL}${path}`, { headers, redirect: "manual" });
+  if (response.status !== 200) return { status: response.status, headers: response.headers };
+  return { status: response.status, bytes: await response.arrayBuffer(), headers: response.headers };
+}

@@ -6,11 +6,11 @@
 - [The view](#the-view) · lines 37–109
   - [The dark stage](#the-dark-stage) · lines 74–109
 - [The clock](#the-clock) · lines 111–141
-- [Sound](#sound) · lines 143–192
-- [Background tabs](#background-tabs) · lines 194–255
-  - [Interruptions](#interruptions) · lines 228–255
-- [Motion](#motion) · lines 257–261
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 263–415
+- [Sound](#sound) · lines 143–209
+- [Background tabs](#background-tabs) · lines 211–277
+  - [Interruptions](#interruptions) · lines 246–277
+- [Motion](#motion) · lines 279–283
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 285–443
 
 <!-- /index -->
 
@@ -147,7 +147,8 @@ Browsers block sound until the person has clicked or tapped. So:
 - **Call `unlockAudio()` from the click that starts the session**, in the
   click handler itself, not in an effect after it. Every cue before that
   is dropped rather than played late. iOS also needs speech started from
-  a click, and `unlockAudio()` does that too.
+  a click, and `unlockAudio()` does that too, while a line may still be
+  spoken by the browser (below).
 - `chime({ pitch?, volume?, duration?, at? })`: a soft sine tone, a short
   attack and a slow fade. `pitch` is in Hz (660 by default). For a
   closing pair, use `sequence([{ pitch: 660 }, { pitch: 880 }])`, 180 ms
@@ -155,9 +156,25 @@ Browsers block sound until the person has clicked or tapped. So:
   options) books it ahead: see "Background tabs". Each returns a handle
   whose `cancel()` takes back what hasn't sounded yet, and `cancelCues()`
   takes back every booked chime.
-- `say(text)` speaks a line ("Next: stretch, 2 minutes"), cutting off any
-  line still being spoken. `hush()` stops it. Call `hush()` when the
-  session stops or the view closes.
+- **Spoken lines are clips.** List every line the screen may say with
+  `useVoiceLines(texts)` as the screen opens (the setup screen, before
+  Start), in the order first said. It has the app's backend render them
+  (`POST /voice/lines`, the voice extra, the app's docs/deploy.md "Spoken
+  cues"), fetches each clip and loads it (`loadLines`). Nothing waits for
+  it. The list may grow (overtime minutes); only new lines are fetched.
+- `say(text, { at? })` says a line ("Next: stretch, 2 minutes"). A loaded
+  line's clip plays through the same audio as the chimes, booked like a
+  chime: `at` books it ahead, `cancelCues()` takes it back, and a line
+  starting while another sounds cuts that one off. Book a screen's lines
+  with its chimes, in the same rebook. `hush()` stops every line sounding
+  or booked and leaves chimes; call it when the session stops, the view
+  closes, or the voice is turned off.
+- **A line with no clip falls back to the browser's speech** (not loaded
+  yet, a backend with the voice off, a clip that failed). A future `at`
+  holds it until then (`cancelCues()` and `hush()` take it back), and it's
+  dropped if the page is hidden by then. Speech and Web Audio fight over
+  iOS's audio session, every line interrupting the chimes, so a screen
+  that speaks loads its lines. `hasLine(text)` says whether a clip is there.
 - `vibrate(pattern)` only works on Android. Elsewhere it does nothing.
 - **A Vibrate setting is offered only where `canVibrate()` is true.**
   `canVibrate()` is the same test `vibrate()` makes, so
@@ -214,9 +231,10 @@ phase ends. Web Audio's own clock keeps time, so:
 - **Do it in the handlers**, where you know why counting stopped, not in
   an effect on `paused`: an effect's cleanup can't tell pause from done.
   The Timer story does exactly this.
-- **Speech can't be booked.** `say()` still comes when the clock's slow
-  tick reaches the moment, so in a background tab it may be late. Keep
-  what must be on time to chimes.
+- **Lines are booked too:** `say(text, { at })` for each coming line,
+  beside its chime. A loaded line plays on time in the background and with
+  the phone locked. Only the speech fallback waits for the page's timers,
+  and is dropped while hidden.
 - **The tab's title** (`Focus 18:42`) can count down from `elapsed`: the
   clock's slow tick re-renders while hidden. Set it in an effect, and put
   the plain title back when the run ends. A tick a browser has slowed to
@@ -247,12 +265,16 @@ its run is now, so it rebooks:
   for where no recovery was announced: when it's false, `cancelCues()` and
   book again.
 
-**Speech is the one wait.** A line from `say()` starting to speak is itself
-what stops the context, and resuming it then cuts the line off partway, so
+Booked lines are taken back with the chimes, and the callback books them
+again with the rest.
+
+**The speech fallback is the one wait.** A line the browser speaks starting
+to speak is itself what stops the context, and resuming it then cuts the line off partway, so
 while a line is being spoken the resume waits for its end (or `hush()`, or
 a fallback a few seconds past its length). A chime due while the line
 speaks stays silent, as it already did while the context stood still; the
-recovery after the line rebooks from there on.
+recovery after the line rebooks from there on. Clips never stop the
+context: that's why lines are clips.
 
 ## Motion
 
@@ -294,9 +316,15 @@ test('running, paused and done', async ({ page }) => {
   records `request` and `release`. The package's own spec does this
   (`e2e/session-view.spec.ts` in the foundation repo).
 - **Sound in tests.** Headless browsers play to nothing, so a test never
-  needs sound off to pass. To check what's spoken, wrap
-  `speechSynthesis.speak` in `addInitScript` and record each
-  utterance's `text`. To run a headed test in silence, set the mute key
+  needs sound off to pass. The voice mocks (`voiceHandlers` from
+  `@tristan2828/ui-foundation/mocks`) serve every line a 100 ms tone, under
+  `mockVoiceLineId(text)`, with the line's text as the WAV's comment (a
+  `LIST`/`INFO`/`ICMT` chunk; `mockVoiceClipText` reads it). To check which
+  line plays as a clip, wrap `decodeAudioData` in `addInitScript` to read
+  the comment and keep it against the decoded buffer, and wrap
+  `createBufferSource` to record each source's buffer as it starts; to check one falls back, force a 404 on
+  `GET /voice/lines/<its id>` and wrap `speechSynthesis.speak` to record
+  each utterance's `text`. To run a headed test in silence, set the mute key
   before the page loads:
   `page.addInitScript(() => localStorage.setItem('my-app:routine:muted', 'true'))`.
 - **Reduced motion:** `await page.emulateMedia({ reducedMotion: 'reduce' })`.

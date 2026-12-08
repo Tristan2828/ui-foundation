@@ -221,6 +221,30 @@ describe("MSW mock conformance", () => {
     await validate("/push/subscriptions/{id}/test", "post", missing);
   });
 
+  it("/voice/* match their schemas: lines rendered, a clip served, one never rendered refused", async () => {
+    const rendered = await fetch("http://localhost/api/voice/lines", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ texts: ["Get ready", "4"] }),
+    });
+    expect(rendered.status).toBe(200);
+    const { lines } = await rendered.clone().json();
+    await validate("/voice/lines", "post", rendered);
+    const blank = await fetch("http://localhost/api/voice/lines", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ texts: [] }),
+    });
+    expect(blank.status).toBe(422);
+    await validate("/voice/lines", "post", blank);
+    const clip = await fetch(`http://localhost/api/voice/lines/${lines[0].id}`);
+    expect(clip.status).toBe(200);
+    await validateBinary("/voice/lines/{id}", "get", clip);
+    const missing = await fetch("http://localhost/api/voice/lines/00");
+    expect(missing.status).toBe(404);
+    await validate("/voice/lines/{id}", "get", missing);
+  });
+
   it("GET /auth/me matches its 200 schema", async () => {
     const res = await fetch("http://localhost/api/auth/me");
     expect(res.status).toBe(200);

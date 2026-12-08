@@ -5,9 +5,15 @@ import { createAudioCues } from '../src/lib/audio-cues'
 
 type Strike = { pitch: number; start: number; stop: number; gain: [string, number, number][]; cancelled: boolean }
 
+// A line's clip as booked: its buffer's text, when it starts, every stop() asked of it, its volume.
+type Played = { text: string; start: number; stops: (number | undefined)[]; volume: number; cancelled: boolean }
+
 function fakeAudio(initialState: AudioContextState = 'suspended') {
   const contexts: FakeContext[] = []
   const strikes: Strike[] = []
+  const played: Played[] = []
+  // Each decode asked for, by the clip's text (the fake bytes are the text).
+  const decoded: string[] = []
 
   class FakeContext {
     state: AudioContextState = initialState
@@ -52,8 +58,45 @@ function fakeAudio(initialState: AudioContextState = 'suspended') {
         onended: null,
       }
     }
+    // A clip's bytes are its text, and it lasts a second per character; a
+    // clip with "broken" in it won't decode.
+    decodeAudioData(data: ArrayBuffer) {
+      const text = new TextDecoder().decode(data)
+      decoded.push(text)
+      if (text.includes('broken')) return Promise.reject(new Error('EncodingError'))
+      return Promise.resolve({ duration: text.length, text } as unknown as AudioBuffer)
+    }
+    createBufferSource() {
+      const line: Played = { text: '', start: 0, stops: [], volume: 1, cancelled: false }
+      const strike: Strike = { pitch: 0, start: 0, stop: 0, gain: [], cancelled: false }
+      this.building = strike
+      const source = {
+        buffer: null as (AudioBuffer & { text: string }) | null,
+        connect: (node: unknown) => node,
+        start: (time: number) => {
+          line.text = source.buffer!.text
+          line.start = time
+          played.push(line)
+        },
+        stop: (time?: number) => void line.stops.push(time),
+        onended: null,
+      }
+      // Its gain, made next, reports a cancel and the volume here.
+      this.line = line
+      return source
+    }
+    private line: Played | null = null
     createGain() {
       const strike = this.building!
+      const line = this.line
+      this.line = null
+      if (line) {
+        return {
+          gain: { setValueAtTime: (value: number) => (line.volume = value) },
+          connect: (node: unknown) => node,
+          disconnect: () => (line.cancelled = true),
+        }
+      }
       return {
         gain: {
           setValueAtTime: (value: number, time: number) => strike.gain.push(['set', value, time]),
@@ -64,7 +107,7 @@ function fakeAudio(initialState: AudioContextState = 'suspended') {
       }
     }
   }
-  return { AudioContext: FakeContext as unknown as new () => AudioContext, contexts, strikes }
+  return { AudioContext: FakeContext as unknown as new () => AudioContext, contexts, strikes, played, decoded }
 }
 
 function fakeSpeech() {
@@ -582,5 +625,200 @@ describe('canVibrate', () => {
     vi.stubGlobal('navigator', undefined)
     const { canVibrate } = await load()
     expect(canVibrate()).toBe(false)
+  })
+})
+
+describe('spoken lines as clips', () => {
+  const clip = (text: string) => ({ text, data: new TextEncoder().encode(text).buffer as ArrayBuffer })
+
+  const loaded = async (texts: string[], initialState: AudioContextState = 'running') => {
+    const audio = fakeAudio(initialState)
+    const speech = fakeSpeech()
+    const fallbacks: { callback: () => void; ms: number }[] = []
+    const page = { visibilityState: 'visible' as DocumentVisibilityState, addEventListener: () => {} }
+    const cues = createAudioCues({
+      AudioContext: audio.AudioContext,
+      ...speech.env,
+      now: () => 0,
+      document: page,
+      setTimeout: (callback, ms) => fallbacks.push({ callback, ms }),
+    })
+    await cues.loadLines(texts.map(clip))
+    cues.unlockAudio()
+    await settle()
+    return { audio, speech, cues, fallbacks, page, context: audio.contexts[0] }
+  }
+
+  it('a loaded line books its clip at `at` on the audio clock, with no speech at all', async () => {
+    const { audio, speech, cues } = await loaded(['Get ready', '4'])
+    expect(cues.hasLine('4')).toBe(true)
+    cues.say('Get ready')
+    cues.say('4', { at: 12_000, volume: 0.5 })
+    expect(audio.played.map((line) => [line.text, line.start, line.volume])).toEqual([
+      ['Get ready', 10, 1],
+      ['4', 22, 0.5],
+    ])
+    expect(speech.spoken).toEqual([])
+    expect(speech.cancels).toBe(0)
+  })
+
+  it('decodes before the click, so unlockAudio() needs no speech primer', async () => {
+    const { audio, speech } = await loaded(['Get ready'], 'suspended')
+    expect(audio.decoded).toEqual(['Get ready'])
+    expect(speech.spoken).toEqual([])
+  })
+
+  it('a context made by loadLines() plays nothing before unlockAudio()', async () => {
+    const audio = fakeAudio('suspended')
+    const speech = fakeSpeech()
+    const cues = createAudioCues({ AudioContext: audio.AudioContext, ...speech.env })
+    await cues.loadLines([clip('4')])
+    cues.chime()
+    cues.say('4')
+    expect(audio.strikes).toEqual([])
+    expect(audio.played).toEqual([])
+    // Not playable yet, so the line is spoken, as before.
+    expect(speech.spoken.map((line) => line.text)).toEqual(['4'])
+  })
+
+  it('still primes speech while a line has no clip', async () => {
+    const { speech } = await loaded(['broken line'])
+    expect(speech.spoken).toEqual([{ text: '', volume: 0, lang: '' }])
+  })
+
+  it('a line with no clip, or one that would not decode, is spoken', async () => {
+    const { audio, speech, cues } = await loaded(['4', 'broken line'])
+    expect(cues.hasLine('broken line')).toBe(false)
+    cues.say('Last one', { lang: 'en-US' })
+    cues.say('broken line')
+    expect(audio.played).toEqual([])
+    expect(speech.spoken.slice(1).map((line) => [line.text, line.lang])).toEqual([
+      ['Last one', 'en-US'],
+      ['broken line', ''],
+    ])
+  })
+
+  it('a spoken line booked ahead waits for its time, and is dropped if the page is hidden by then', async () => {
+    const { speech, cues, fallbacks, page } = await loaded([])
+    const before = speech.spoken.length
+    cues.say('Last one', { at: 4000 })
+    cues.say('Rest', { at: 9000 })
+    expect(speech.spoken).toHaveLength(before)
+    const [last, rest] = fallbacks.slice(-2)
+    expect([last.ms, rest.ms]).toEqual([4000, 9000])
+    last.callback()
+    expect(speech.spoken.at(-1)!.text).toBe('Last one')
+    page.visibilityState = 'hidden'
+    rest.callback()
+    expect(speech.spoken.at(-1)!.text).toBe('Last one')
+  })
+
+  it('cancelCues() takes back a booked line and a held spoken one; a sounding line plays on', async () => {
+    const { audio, speech, cues, fallbacks, context } = await loaded(['Get ready', '4'])
+    cues.say('Get ready')
+    cues.say('4', { at: 5000 })
+    cues.say('Last one', { at: 6000 })
+    const before = speech.spoken.length
+    cues.cancelCues()
+    fallbacks.at(-1)!.callback()
+    expect(speech.spoken).toHaveLength(before)
+    expect(audio.played.map((line) => [line.text, line.cancelled])).toEqual([
+      ['Get ready', false],
+      ['4', true],
+    ])
+    // Cut short for "4" at 15 s, then let run to its own end again once "4" was taken back.
+    expect(audio.played[0].stops).toEqual([15, 19])
+    expect(context.currentTime).toBe(10)
+  })
+
+  it('a line starting while another sounds cuts that one off at its start', async () => {
+    const { audio, cues } = await loaded(['Rest. Next: Plank', '3'])
+    cues.say('Rest. Next: Plank')
+    cues.say('3', { at: 2000 })
+    expect(audio.played[0].stops).toEqual([12])
+    expect(audio.played[1].stops).toEqual([])
+  })
+
+  it('a line booked later than one already booked is cut off by that one', async () => {
+    const { audio, cues } = await loaded(['Rest. Next: Plank', '3'])
+    cues.say('3', { at: 2000 })
+    cues.say('Rest. Next: Plank')
+    expect(audio.played.map((line) => [line.text, line.stops])).toEqual([
+      ['3', []],
+      ['Rest. Next: Plank', [12]],
+    ])
+  })
+
+  it('hush() stops every line sounding or booked, and the speech, and leaves chimes', async () => {
+    const { audio, speech, cues, fallbacks } = await loaded(['Get ready', '4'])
+    cues.say('Get ready')
+    cues.say('4', { at: 3000 })
+    cues.say('Last one', { at: 4000 })
+    cues.chime({ at: 5000 })
+    const cancels = speech.cancels
+    cues.hush()
+    expect(audio.played.every((line) => line.cancelled)).toBe(true)
+    expect(audio.strikes.map((strike) => strike.cancelled)).toEqual([false])
+    expect(speech.cancels).toBe(cancels + 1)
+    const before = speech.spoken.length
+    fallbacks.at(-1)!.callback()
+    expect(speech.spoken).toHaveLength(before)
+  })
+
+  it('a clip line starting now cuts off the speech still speaking', async () => {
+    const { speech, cues } = await loaded(['4'])
+    cues.say('Last one')
+    const cancels = speech.cancels
+    cues.say('4')
+    expect(speech.cancels).toBe(cancels + 1)
+  })
+
+  it('speech starting now cuts off a clip line sounding', async () => {
+    const { audio, cues } = await loaded(['Get ready'])
+    cues.say('Get ready')
+    cues.say('Last one')
+    expect(audio.played[0].stops).toEqual([10])
+  })
+
+  it('a recovery takes back booked lines and held speech, and the callback books them again', async () => {
+    const { audio, speech, cues, fallbacks, context } = await loaded(['4'])
+    const recovered = vi.fn(() => cues.say('4', { at: 2000 }))
+    cues.onCuesRecovered(recovered)
+    cues.say('4', { at: 1000 })
+    cues.say('Last one', { at: 3000 })
+    context.change('interrupted')
+    await settle()
+    expect(recovered).toHaveBeenCalledTimes(1)
+    expect(audio.played.map((line) => [line.start, line.cancelled])).toEqual([
+      [11, true],
+      [12, false],
+    ])
+    const before = speech.spoken.length
+    fallbacks.at(-1)!.callback()
+    expect(speech.spoken).toHaveLength(before)
+  })
+
+  it('a booked line counts for cuesInSync()', async () => {
+    const { cues, context } = await loaded(['4'])
+    cues.say('4', { at: 5000 })
+    context.currentTime += 1
+    expect(cues.cuesInSync(0)).toBe(false)
+  })
+
+  it('loads a line once: loading it again neither replaces nor decodes it again', async () => {
+    const { audio, cues } = await loaded(['4'])
+    await cues.loadLines([clip('4'), clip('Last one')])
+    expect(audio.decoded).toEqual(['4', 'Last one'])
+    expect(cues.hasLine('Last one')).toBe(true)
+  })
+
+  it('with no Web Audio, loadLines() resolves and every line is spoken', async () => {
+    const speech = fakeSpeech()
+    const cues = createAudioCues(speech.env)
+    await cues.loadLines([clip('4')])
+    cues.unlockAudio()
+    cues.say('4')
+    expect(cues.hasLine('4')).toBe(false)
+    expect(speech.spoken.map((line) => line.text)).toEqual(['', '4'])
   })
 })

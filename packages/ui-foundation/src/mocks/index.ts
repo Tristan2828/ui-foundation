@@ -23,6 +23,7 @@ export {
   seedMockPushDevices,
   type MockPushDevice,
 } from './push'
+export { getMockVoiceLines, mockVoiceClip, mockVoiceClipText, mockVoiceLineId, resetMockVoice, voiceHandlers } from './voice'
 export { exposeMswForE2E } from './e2e-hooks'
 export { MOCK_PROBE_PATH, startMockWorker } from './start-worker'
 export type { MswHandle, MswOverride } from './override'
