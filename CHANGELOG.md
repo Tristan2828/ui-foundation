@@ -7,6 +7,52 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.15.0 — Spoken cues as clips
+
+npm package and `ui-foundation-backend` 6.15.0. Additive: an app that
+doesn't load lines speaks exactly as before. An app with timed screens
+takes it to stop the voice fighting the chimes on iOS (every spoken line
+interrupted the audio, and a resume cut the line off).
+
+- **`say(text, { at })` plays a loaded line's clip through the cue
+  context, booked like a chime**: `cancelCues()`, `cuesInSync()` and a
+  recovery's take-back cover lines, so a screen books its lines with its
+  chimes in the same rebook, and a line plays on time in a background tab
+  or with the phone locked. A line booked to start while another sounds
+  cuts that one off. A line with no clip falls back to `speechSynthesis`
+  as before; a future `at` holds it until then (dropped if the page is
+  hidden), and `cancelCues()` and `hush()` take it back.
+- **`loadLines(clips)`** holds and decodes the clips (made the context, if
+  none, so they decode before Start), **`hasLine(text)`** says whether one
+  is there, and **`hush()`** now stops every line sounding or booked and
+  leaves chimes. `unlockAudio()` speaks its silent primer only while a
+  line may still be spoken.
+- **`useVoiceLines(texts)`** renders a screen's lines on the backend
+  (`POST /voice/lines`, batches of 25, in order), fetches each clip
+  (`GET /voice/lines/{id}`) and loads it. Nothing waits; a failure is
+  silent (the lines fall back). Also `loadVoiceLines`, `voiceLineList`.
+- **The contract's `/voice/*`** (x-optional): an app that takes it copies
+  the two paths and `VoiceLinesRequest`, `VoiceLine` and `VoiceLines`
+  into its `openapi.yaml` and runs `gen:api`. Mocks: `voiceHandlers`, with
+  `mockVoiceLineId`, `getMockVoiceLines`, `resetMockVoice`.
+- **Backend: `ui-foundation-backend[voice]`** renders a line with Kokoro
+  (`kokoro-onnx`, the 8-bit model; voice `af_heart` by default) to a mono
+  16-bit WAV, levelled and trimmed to its first sound, cached in
+  `VOICE_DIR` (default `$FILES_DIR/voice`) under the SHA-256 of
+  engine, voice, speed and text. `foundation_backend.routers.voice`, off
+  unless `VOICE_ENABLED`; `voice.config_problem()` for main.py's start-up
+  check; `python -m foundation_backend.scripts.fetch_voice_model <dir>`
+  fetches the model against pinned hashes. The extra brings
+  `onnxruntime`, `numpy`, `phonemizer` and `espeakng-loader` (espeak-ng and
+  phonemizer are GPL-3). The template's docs/deploy.md "Spoken cues".
+- **timed-screens.md "Sound"** says how a screen lists and books its
+  lines, and the Playwright recipe for a clip and a fallback.
+
+To take it with spoken cues: add the contract paths, mount
+`voice.router`, add the start-up check, install `[voice]`, fetch the model
+in the image with `VOICE_MODEL_DIR` and `VOICE_ENABLED=true`, then call
+`useVoiceLines` on each timed screen and pass `at` to its `say()` calls.
+
 ## 6.14.0 — Slider thumb props, two-line tabs, spoken bar names, long texts checked
 
 npm package and `ui-foundation-backend` 6.14.0. All additive: nothing to

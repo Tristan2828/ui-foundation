@@ -23,8 +23,8 @@ from app.routers import files, widget_categories, widgets
 from app.spa import SPAStaticFiles
 from foundation_backend.deploy_checks import production_problems
 from foundation_backend.security_headers import SecurityHeadersMiddleware
-from foundation_backend import jobs, push, reminders
-from foundation_backend.routers import auth, client_errors, environment, jobs as jobs_router, mcp, oauth, push as push_router
+from foundation_backend import jobs, push, reminders, voice
+from foundation_backend.routers import auth, client_errors, environment, jobs as jobs_router, mcp, oauth, push as push_router, voice as voice_router
 
 
 @asynccontextmanager
@@ -34,6 +34,11 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     push_problem = push.config_problem()
     if push_problem is not None:
         raise RuntimeError(f"Refusing to start (see docs/deploy.md \"Reminders (Web Push)\"): {push_problem}")
+    # Voice on without its extra or model would fall back to the browser's
+    # speech on every line, silently.
+    voice_problem = voice.config_problem()
+    if voice_problem is not None:
+        raise RuntimeError(f"Refusing to start (see docs/deploy.md \"Spoken cues\"): {voice_problem}")
     # APP_ENV=production only — development starts with no database query.
     if APP_ENV == "production":
         async with AsyncSession(engine) as session:
@@ -83,6 +88,7 @@ app.include_router(client_errors.router, prefix="/api")
 app.include_router(environment.router, prefix="/api")
 app.include_router(jobs_router.router, prefix="/api")
 app.include_router(push_router.router, prefix="/api")
+app.include_router(voice_router.router, prefix="/api")
 app.include_router(widget_categories.router, prefix="/api")
 app.include_router(widgets.router, prefix="/api")
 app.include_router(files.router, prefix="/api")

@@ -540,7 +540,9 @@ export {
   cancelCues,
   chime,
   cuesInSync,
+  hasLine,
   hush,
+  loadLines,
   onCuesRecovered,
   say,
   sequence,
@@ -551,7 +553,17 @@ export {
   type CueTime,
   type SayOptions,
   type SequenceOptions,
+  type VoiceLineClip,
 } from '@/lib/audio-cues'
+export {
+  loadVoiceLines,
+  useVoiceLines,
+  voiceLineList,
+  VOICE_BATCH,
+  type VoiceLinesEnvironment,
+  type VoiceLinesState,
+} from '@/hooks/use-voice-lines'
+export type { VoiceLine } from '@/api/gateway/voice'
 export {
   keepAudioAlive,
   type KeepAudioAlive,
