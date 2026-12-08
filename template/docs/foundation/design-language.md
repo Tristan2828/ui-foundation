@@ -34,23 +34,23 @@
 - [A list as cards](#a-list-as-cards) · lines 1448–1495
 - [Images full screen](#images-full-screen) · lines 1497–1543
 - [Key numbers on a record](#key-numbers-on-a-record) · lines 1545–1581
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1583–1619
-- [A few equal things](#a-few-equal-things) · lines 1621–1736
-- [An overview page](#an-overview-page) · lines 1738–1803
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1805–1869
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1871–1958
-- [Picking at random](#picking-at-random) · lines 1960–1991
-- [Filling in what's missing](#filling-in-whats-missing) · lines 1993–2060
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2062–2081
-- [A quick add line](#a-quick-add-line) · lines 2083–2111
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2113–2137
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2139–2165
-- [A month calendar](#a-month-calendar) · lines 2167–2200
-- [A settings page](#a-settings-page) · lines 2202–2259
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2261–2324
-- [A bare shell](#a-bare-shell) · lines 2326–2360
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2362–2428
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2394–2428
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1583–1629
+- [A few equal things](#a-few-equal-things) · lines 1631–1746
+- [An overview page](#an-overview-page) · lines 1748–1813
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1815–1879
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1881–1968
+- [Picking at random](#picking-at-random) · lines 1970–2001
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2003–2070
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2072–2091
+- [A quick add line](#a-quick-add-line) · lines 2093–2121
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2123–2147
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2149–2175
+- [A month calendar](#a-month-calendar) · lines 2177–2210
+- [A settings page](#a-settings-page) · lines 2212–2269
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2271–2334
+- [A bare shell](#a-bare-shell) · lines 2336–2370
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2372–2438
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2404–2438
 
 <!-- /index -->
 
@@ -1607,6 +1607,16 @@ overview. Their props are in the type declarations.
   between a separate `ListHeader` and the table, which loses the shared
   width. One sentence: anything longer belongs in a help page.
 - **`Timeline`: a record's dated history**, its `items` newest first.
+- **`ChangeHistory`: a record's changes**, from the write log, on a
+  `Timeline`. Each change: the person in semibold ("Someone" once the
+  account is gone), "via <chat>" muted for an AI chat's ("via an AI
+  chat" once it's gone), then a line per changed value, its label muted,
+  the old value struck through, "→", the new one ("None" muted for an
+  empty one). A long text reads "Changed" with Show for its before and
+  after. A create, delete or restore is one line ("added the game").
+  The app passes `noun` and `describe` (each key's label and words, or
+  null to leave it out) and a `footnote` when it stops short ("Showing
+  the newest 200."); empty, it reads "No changes logged yet".
 - **`NeedsYou`: what waits on the user.** One region at the top of an
   overview, each line a link; `tone: 'destructive'` for an overdue one.
   Nothing renders for an empty list.

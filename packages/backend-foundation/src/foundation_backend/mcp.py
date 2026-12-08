@@ -100,6 +100,13 @@ class McpEntity:
     # be found exactly once) or text appended, rather than the whole text
     # sent back through update. Each must be a text field of update_schema.
     text_edits: tuple[str, ...] = ()
+    # Who may read a record's change history (the `history` tool, from
+    # audit_log): the app's check, which raises an HTTPException (404 for a
+    # record that was never there, 403 for one the user may not read) and
+    # returns None when the user may read it. Whether a deleted record's
+    # history is readable is the app's rule. None means the entity has no
+    # history tool.
+    history: Callable[[AsyncSession, User, int], Awaitable[None]] | None = None
 
     @property
     def page_path(self) -> str:
@@ -297,7 +304,8 @@ def _names(entities: list[McpEntity]) -> str:
 def built_in_instructions() -> str:
     """The foundation's instructions, from the registered entities: how
     records are addressed, how writes are checked, what can be deleted
-    (soft only, with restore) and which long texts edit_text changes."""
+    (soft only, with restore), which long texts edit_text changes, and
+    that history answers who changed a record."""
     entities = list(ENTITIES.values())
     lines = [
         "Records are addressed /<entity>/<id>. Use search or list to find them and fetch to read one.",
@@ -320,6 +328,8 @@ def built_in_instructions() -> str:
             f"To change part of a long text ({', '.join(texts)}), use edit_text: replace one passage or append, "
             "rather than sending the whole text back with update."
         )
+    if any(e.history is not None for e in entities):
+        lines.append("To answer who changed a record or when, call history.")
     return " ".join(lines)
 
 

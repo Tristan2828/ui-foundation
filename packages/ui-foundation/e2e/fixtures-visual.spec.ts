@@ -228,6 +228,11 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-timeline--default', mustShow: 'Show All 7' },
   { id: 'app-timeline--in-a-narrow-card', mustShow: 'Show All 7' },
   { id: 'app-timeline--few-entries', mustShow: 'Nothing yet' },
+  // A record's changes on the timeline: struck-through old values, a chat's
+  // and a removed account's changes, a long one behind Show, the empty state.
+  { id: 'app-changehistory--default', mustShow: 'Show All 7' },
+  { id: 'app-changehistory--phone', mustShow: 'via an AI chat' },
+  { id: 'app-changehistory--few-and-empty', mustShow: 'No changes logged yet' },
   { id: 'app-equalitems--cards', mustShow: 'Best value' },
   { id: 'app-equalitems--table-look', mustShow: 'Best value' },
   { id: 'app-equalitems--featured', mustShow: 'Over budget' },

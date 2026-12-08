@@ -575,9 +575,11 @@ async def test_requests_are_rate_limited_per_connection(
 # ---------------------------------------------------------------- tools
 
 
-async def test_the_tools_are_the_eight_and_only_delete_is_destructive(web: AsyncClient, token: str) -> None:
+async def test_the_tools_are_the_nine_and_only_delete_is_destructive(web: AsyncClient, token: str) -> None:
     tools = (await rpc(web, token, "tools/list")).json()["result"]["tools"]
-    assert [t["name"] for t in tools] == ["fetch", "search", "list", "create", "update", "edit_text", "delete", "restore"]
+    assert [t["name"] for t in tools] == [
+        "fetch", "search", "list", "history", "create", "update", "edit_text", "delete", "restore"
+    ]
     assert tools == tool_definitions()
     for tool in tools:
         assert tool["inputSchema"]["type"] == "object"
@@ -587,7 +589,10 @@ async def test_the_tools_are_the_eight_and_only_delete_is_destructive(web: Async
     create = next(t for t in tools if t["name"] == "create")
     assert "availableFrom" in create["description"]
     assert "widget-categories" not in create["inputSchema"]["properties"]["entity"]["enum"]
-    assert [t["annotations"]["readOnlyHint"] for t in tools] == [True, True, True, False, False, False, False, False]
+    assert [t["annotations"]["readOnlyHint"] for t in tools] == [True, True, True, True, False, False, False, False, False]
+    # history is the widgets' only: categories set no check.
+    history = next(t for t in tools if t["name"] == "history")
+    assert history["inputSchema"]["properties"]["entity"]["enum"] == ["widgets"]
     # The entity's own description, beside its name.
     assert "widgets: A thing in the catalogue" in next(t for t in tools if t["name"] == "list")["description"]
 
@@ -598,6 +603,41 @@ async def test_initialize_says_what_can_be_deleted(web: AsyncClient, token: str)
     assert "Nothing can be deleted" not in instructions
     assert "Only these can be deleted: widgets." in instructions
     assert "(widgets.description), use edit_text" in instructions
+    assert "To answer who changed a record or when, call history." in instructions
+
+
+async def test_history_reads_a_widgets_changes_back_a_deleted_ones_too(
+    web: AsyncClient, token: str, session: AsyncSession
+) -> None:
+    await call(web, token, "update", {"url": "/widgets/1", "fields": {"price": "12.00"}})
+    await call(web, token, "delete", {"url": "/widgets/1"})
+    text, is_error = await call(web, token, "history", {"entity": "widgets", "id": 1})
+    assert not is_error, text
+    lines = text.splitlines()
+    assert lines[0] == "Changes to /widgets/1, newest first (times in UTC):"
+    chat = (await session.exec(select(OAuthClient))).one().client_name
+    # The delete first, by the chat, naming the widget's summary keys only.
+    assert re.fullmatch(rf'- \S+Z Test User via {re.escape(chat)} deleted it \(status: "\w+"; price: "12.00"\)', lines[1]), lines[1]
+    assert lines[2].endswith(f'Test User via {chat} updated: price: "24.99" → "12.00"'), lines[2]
+    assert len(lines) == 3
+
+
+async def test_history_refuses_another_users_widget_as_fetch_does(
+    web: AsyncClient, token: str, session: AsyncSession
+) -> None:
+    session.add(User(id=2, email="other@example.com", name="Other", password_hash="unused"))
+    await session.flush()
+    session.add(
+        Widget(
+            id=2, name="Secret", category_id=1, status=WidgetStatus.draft,
+            available_from=datetime(2026, 1, 1, tzinfo=timezone.utc), price=Decimal("1.00"),
+            description="", owner_id=2,
+        )
+    )
+    await session.commit()
+    for record_id in (2, 99):
+        text, is_error = await call(web, token, "history", {"entity": "widgets", "id": record_id})
+        assert is_error and text == f"No widget at /widgets/{record_id}.", text
 
 
 async def test_edit_text_changes_part_of_the_description_and_logs_it(
@@ -979,7 +1019,7 @@ async def test_an_entity_that_does_not_delete_softly_gets_no_delete_tool(
 ) -> None:
     _only_one_entity_deletes(monkeypatch)
     tools = (await rpc(web, token, "tools/list")).json()["result"]["tools"]
-    assert [t["name"] for t in tools] == ["fetch", "search", "list", "create", "update", "edit_text"]
+    assert [t["name"] for t in tools] == ["fetch", "search", "list", "history", "create", "update", "edit_text"]
     for name in ("delete", "restore"):
         assert (await rpc(web, token, "tools/call", {"name": name, "arguments": {"url": "/widgets/1"}})).json()["error"]["code"] == -32602
     widget = await session.get(Widget, 1)
