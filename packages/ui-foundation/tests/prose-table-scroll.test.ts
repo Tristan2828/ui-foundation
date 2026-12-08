@@ -1,10 +1,11 @@
 // A table's scroll box in written text (src/components/app/prose-table-scroll.ts):
 // a tab stop and a named region only while the table overflows it, its
-// name from the header row. No ResizeObserver here, so each check is
+// name from the header row; a code block's the same, named for its
+// language and first line. No ResizeObserver here, so each check is
 // called by hand; e2e/rich-text-editor.spec.ts "table scroll" checks the
 // real thing, the observers included.
 import { describe, expect, it } from 'vitest'
-import { tableScrollName, watchTableScroll } from '../src/components/app/prose-table-scroll'
+import { codeScrollName, tableScrollName, watchSideScroll, watchTableScroll } from '../src/components/app/prose-table-scroll'
 
 // As much of an element as the box uses: its widths and its attributes.
 function fakeBox(scrollWidth: number, clientWidth: number) {
@@ -37,6 +38,32 @@ describe('tableScrollName', () => {
     expect(tableScrollName([' Item ', '', 'Two\n words'])).toBe('Table, scrolls sideways: Item, Two words')
     expect(tableScrollName(['', ' '])).toBe('Table, scrolls sideways')
     expect(tableScrollName([])).toBe('Table, scrolls sideways')
+  })
+})
+
+describe('codeScrollName', () => {
+  it('says what it is, its language and which block: its first line with words', () => {
+    expect(codeScrollName('Python', '\n  def area(r):\n    return r\n')).toBe('Python code, scrolls sideways: def area(r):')
+    expect(codeScrollName(null, 'width = 120')).toBe('Code, scrolls sideways: width = 120')
+  })
+
+  it('cuts a long line short, and with no words is the phrase alone', () => {
+    expect(codeScrollName('Bash', 'curl -fsSL https://example.com/shelves/install.sh | sh')).toBe('Bash code, scrolls sideways: curl -fsSL https://example.com/shelves/i…')
+    expect(codeScrollName(undefined, '\n \n')).toBe('Code, scrolls sideways')
+  })
+})
+
+describe('watchSideScroll', () => {
+  it('is a named region and a tab stop only while it overflows, renamed as asked', () => {
+    const box = fakeBox(500, 500)
+    const region = watchSideScroll(box, null, 'Code, scrolls sideways: a')
+    expect(box.attributes.size).toBe(0)
+    box.scrollWidth = 900
+    region.check()
+    expect(Object.fromEntries(box.attributes)).toEqual({ tabindex: '0', role: 'region', 'aria-label': 'Code, scrolls sideways: a' })
+    region.setName('Code, scrolls sideways: b')
+    expect(box.attributes.get('aria-label')).toBe('Code, scrolls sideways: b')
+    region.destroy()
   })
 })
 

@@ -11,6 +11,8 @@
 // Shift+F10 or the menu key in the block opens it (rich-text-code-block.ts),
 // the arrow keys and typing move through it, Enter picks and Esc closes.
 // A press on it never moves the caret, so it can't take keys being typed.
+// On a touch screen it takes a 40px tap and its items are a finger tall,
+// as the slash menu's are; the list scrolls in the room above or below it.
 import { useEffect, useState } from 'react'
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CODE_LANGUAGES, codeLanguage, isPlainCode } from '@/lib/code-languages'
@@ -20,6 +22,9 @@ import { CODE_LANGUAGE_EVENT } from './rich-text-code-block'
 const PLAIN = 'plain-text'
 // A fence's word that isn't in the list, as an item of its own.
 const OWN = 'own:'
+
+// An item: a finger tall on a touch screen.
+const ITEM = 'pointer-coarse:min-h-11'
 
 const LANGUAGE_ITEMS: Record<string, string> = Object.fromEntries([[PLAIN, 'Plain text'], ...CODE_LANGUAGES.map((language) => [language.id, language.name])])
 
@@ -72,11 +77,17 @@ export function CodeLanguagePicker({ language, readOnly, frame, onPick, text }: 
         <SelectValue />
       </SelectTrigger>
       <SelectContent data-rich-text-menu="" align="end" alignItemWithTrigger={false} className="w-48" finalFocus={() => text() ?? true}>
-        <SelectItem value={PLAIN}>Plain text</SelectItem>
-        {own && <SelectItem value={`${OWN}${own}`}>{own}</SelectItem>}
+        <SelectItem value={PLAIN} className={ITEM}>
+          Plain text
+        </SelectItem>
+        {own && (
+          <SelectItem value={`${OWN}${own}`} className={ITEM}>
+            {own}
+          </SelectItem>
+        )}
         <SelectSeparator />
         {CODE_LANGUAGES.map((one) => (
-          <SelectItem key={one.id} value={one.id}>
+          <SelectItem key={one.id} value={one.id} className={ITEM}>
             {one.name}
           </SelectItem>
         ))}

@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1779
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1313–1385
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1387–1423
-  - [A link and its label](#a-link-and-its-label) · lines 1425–1449
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1451–1584
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1586–1695
-  - [In a table's rows](#in-a-tables-rows) · lines 1697–1771
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1773–1779
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1781–1847
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1849–1903
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1905–1987
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1989–2014
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2016–2049
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2051–2102
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2104–2178
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2124–2178
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2180–2415
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2364–2415
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2417–2451
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2453–2500
+- [18. Editable value](#18-editable-value) · lines 839–1785
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1319–1391
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1393–1429
+  - [A link and its label](#a-link-and-its-label) · lines 1431–1455
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1457–1590
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1592–1701
+  - [In a table's rows](#in-a-tables-rows) · lines 1703–1777
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1779–1785
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1787–1853
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1855–1909
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1911–1993
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1995–2020
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2022–2055
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2057–2108
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2110–2184
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2130–2184
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2186–2421
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2370–2421
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2423–2457
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2459–2506
 
 <!-- /index -->
 
@@ -1278,14 +1278,20 @@ const price = editInPlace({
   written to the fence as one undo step. The picker is out of the tab
   order, since Tab in a block indents: Shift+F10 (or the menu key) in the
   block opens it, typing or the arrow keys move through it, Enter picks
-  and focus goes back to the caret. Read-only, and in `<Markdown>`, the
+  and focus goes back to the caret. On a touch screen the picker takes a
+  40px tap and its items are a finger tall, the list scrolling in the
+  room above or below the block. Read-only, and in `<Markdown>`, the
   language's name sits there instead, the block coloured the same; plain
   text shows no name. A block with no language, or one not in the list
   (highlight.js's common set, from Bash and C to SQL, TypeScript and
   YAML), stays plain and keeps the fence's word; nothing is guessed.
   Neither the picker nor the name is printed. The grammars load the first
   time a block with a language is on screen, so text with no code pays
-  nothing.
+  nothing. A line wider than the text scrolls its block sideways: edited,
+  the caret scrolls it; read-only and in `<Markdown>`, only while a line
+  overflows, the block is a tab stop and a region named for its language
+  and first line ("Bash code, scrolls sideways: curl …") that the arrow
+  keys scroll, as a wide table's box is. A block that fits is no stop.
   `toolbar={false}` leaves out the toolbars and the slash menu where a
   value is short and the shortcuts are enough; `toolbar="floating"` keeps
   the floating one and the slash menu without the bar above (an `inline`

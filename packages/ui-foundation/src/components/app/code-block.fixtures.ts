@@ -1,7 +1,9 @@
-// Code blocks in every token's colour, a plain one and one in a language
-// not in the list, shared by <Markdown>'s and the editor's Code stories
-// (axe's contrast and the token check on each colour, in both themes and
-// every palette; e2e/rich-text-code.spec.ts). Not shipped.
+// Code blocks in every token's colour, one whose line is wider than the
+// text (it scrolls sideways), a plain one and one in a language not in the
+// list, shared by <Markdown>'s and the editor's Code stories (axe's
+// contrast, scrollable-region-focusable and the token check on each
+// colour, in both themes and every palette; e2e/rich-text-code.spec.ts).
+// Not shipped.
 export const CODE_SAMPLE = `Some code to read.
 
 \`\`\`python
@@ -27,6 +29,10 @@ class Shelf extends Base {
 <a href="/shelves" class="link">Shelves</a>
 \`\`\`
 
+\`\`\`bash
+curl -fsSL https://example.com/shelves/install.sh | sh -s -- --prefix=/usr/local/shelves --with-extras --no-modify-path
+\`\`\`
+
 \`\`\`
 width = 120  # cm
 \`\`\`
@@ -35,3 +41,7 @@ width = 120  # cm
 ++[>+<-]
 \`\`\`
 `
+
+// The same with its wide line another, for a second copy on the page: two
+// regions with one name are axe's landmark-unique.
+export const CODE_SAMPLE_AGAIN = CODE_SAMPLE.replace('curl -fsSL https://example.com', 'wget -qO- https://example.com')

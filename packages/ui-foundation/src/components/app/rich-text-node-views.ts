@@ -8,10 +8,11 @@
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import type { EditorView, NodeView } from '@milkdown/kit/prose/view'
 import { cn } from 'cn'
+import { codeLanguageLabel } from '@/lib/code-languages'
 import { CALLOUT_KINDS, type CalloutKind } from '@/lib/markdown-callout'
 import { CODE_LANGUAGE_ROW } from './code-block'
 import { CALLOUT_BOX, CALLOUT_LOOK } from './prose-look'
-import { TABLE_SCROLL_FOCUS, watchTableScroll } from './prose-table-scroll'
+import { codeScrollName, SIDE_SCROLL_FOCUS, TABLE_SCROLL_FOCUS, watchSideScroll, watchTableScroll, type SideScrollRegion } from './prose-table-scroll'
 
 /** A slot a node view has, for the editor to render its widget into. */
 export type Widget =
@@ -113,8 +114,16 @@ export function calloutView(node: ProseNode, getPos: () => number | undefined, r
  * slot above it, at its top right, for its language (a widget: the
  * picker, or the language's name read-only). The slot is empty, and
  * takes no room, when there's nothing to show (plain text, read-only).
+ *
+ * A line wider than the text scrolls the code sideways. Editable, the
+ * caret scrolls it, and the `pre` says it's the text's (contenteditable,
+ * which is how axe's scrollable-region-focusable knows the keyboard
+ * reaches it). Read-only there's no caret, so, only while a line
+ * overflows, the `pre` is a tab stop and a region named for its language
+ * and first line that the arrow keys scroll, as <Markdown>'s is
+ * (prose-table-scroll.ts).
  */
-export function codeBlockView(node: ProseNode, getPos: () => number | undefined, registry: WidgetRegistry): NodeView {
+export function codeBlockView(node: ProseNode, view: EditorView, getPos: () => number | undefined, registry: WidgetRegistry): NodeView {
   const dom = document.createElement('div')
   dom.dataset.slot = 'code-block'
   // The block's look is the `pre`'s (the editor's own styles); with a
@@ -125,6 +134,7 @@ export function codeBlockView(node: ProseNode, getPos: () => number | undefined,
   const language = slot(cn(CODE_LANGUAGE_ROW, 'empty:hidden'))
   language.dataset.slot = 'code-language'
   const pre = document.createElement('pre')
+  pre.className = SIDE_SCROLL_FOCUS
   const contentDOM = document.createElement('code')
   contentDOM.spellcheck = false
   pre.append(contentDOM)
@@ -132,11 +142,32 @@ export function codeBlockView(node: ProseNode, getPos: () => number | undefined,
 
   let current = node
   const key = nextKey()
+  const scrollName = () => codeScrollName(codeLanguageLabel(String(current.attrs.language ?? '')), current.textContent)
+  // Read-only, the region; editable, none. The editor's readOnly can
+  // change while the block is drawn (a save in flight), so this follows
+  // the text's own contenteditable.
+  let region: SideScrollRegion | null = null
+  const follow = () => {
+    if (view.editable) {
+      region?.destroy()
+      region = null
+      for (const name of ['tabindex', 'role', 'aria-label']) pre.removeAttribute(name)
+      if (pre.getAttribute('contenteditable') !== 'true') pre.setAttribute('contenteditable', 'true')
+    } else {
+      pre.removeAttribute('contenteditable')
+      region ??= watchSideScroll(pre, null, scrollName())
+    }
+  }
+  const editable = new MutationObserver(follow)
+  editable.observe(view.dom, { attributes: true, attributeFilter: ['contenteditable'] })
+  follow()
+
   const render = () => {
     const value = String(current.attrs.language ?? '')
     if (value) dom.dataset.language = value
     else delete dom.dataset.language
     registry.set({ type: 'code', key, slot: language, frame: dom, language: value, getPos })
+    region?.setName(scrollName())
   }
   render()
 
@@ -151,7 +182,11 @@ export function codeBlockView(node: ProseNode, getPos: () => number | undefined,
     },
     stopEvent: (event) => language.contains(event.target as Node),
     ignoreMutation: outside(contentDOM),
-    destroy: () => registry.remove(language),
+    destroy: () => {
+      editable.disconnect()
+      region?.destroy()
+      registry.remove(language)
+    },
   }
 }
 
