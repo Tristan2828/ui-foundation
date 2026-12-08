@@ -33,9 +33,9 @@ but for the version). Nothing to change in an app but the version.
   once the newer version is cached, and a save at once after it carries
   that version); the template's `e2e/widget-edit-in-place.spec.ts` "Keep
   Mine saves on the newer version even when it is slow to arrive", which
-  holds the widget's GET for 1.5 s and presses Keep Mine the moment it
-  shows. Without the fix it failed 5 of 5 (a second 409); with it, 20 of
-  20 (`--repeat-each 10`, desktop and phone).
+  holds the widget's GET for 3 s and presses Keep Mine the moment it
+  shows. Without the fix it failed 20 of 20 (a second 409); with it, 20
+  of 20 passed (`--repeat-each 10`, desktop and phone).
 
 To take it: update both packages; drop any conflict-refetch `onError`
 workaround.
