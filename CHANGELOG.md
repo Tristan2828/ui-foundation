@@ -7,6 +7,32 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.15.1 — The editor's keyboard row on iOS 27
+
+`ui-foundation-backend` and the npm package 6.15.1. Nothing to change in
+an app: bump the version.
+
+- **The rich-text editor's row pinned to a phone's keyboard sits on it
+  again on iOS 27.** Safari on iOS 27 measures client coordinates (a
+  box's `getBoundingClientRect`, a caret's) from the visible area, not
+  from the corner `position: fixed` and `visualViewport.offsetTop` are
+  measured from. The row's marker for a transformed ancestor reported
+  itself the page's scroll above the screen, and the row moved that far
+  down: behind the keyboard from the Home Screen, off the screen in
+  Safari (an iPhone 16 on 27.2.1). It now measures that marker from the
+  window's own corner (`layout-corner.ts`, a fixed marker on `<body>`),
+  which is 0, 0 everywhere else.
+- **The slash menu** works out what's visible above the keyboard in the
+  same client coordinates as the caret, so on iOS 27 it no longer reaches
+  under the row.
+- **Tests:** `e2e/rich-text-phone.spec.ts` gives the page iOS 27's
+  numbers (the visible area scrolled 300px, client rects measured from
+  it, no keyboard height to read) and checks the row's bottom is the
+  visible area's and the slash menu ends above it. Without the fix the
+  row's bottom was 300px below the screen's.
+- Not yet checked on the phone itself, and on iOS 27 the Aa panel is
+  280px rather than the keyboard's own height (`docs/DEFERRED.md`).
+
 ## 6.15.0 — Spoken cues as clips
 
 npm package and `ui-foundation-backend` 6.15.0. Additive: an app that

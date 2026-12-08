@@ -15,6 +15,7 @@
 import { useLayoutEffect, useState } from 'react'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { cn } from 'cn'
+import { layoutCorner } from './layout-corner'
 import { slashOptionId, type SlashItem } from './rich-text-slash'
 
 const GAP = 4
@@ -30,10 +31,13 @@ const ENOUGH = 170
 // (`visualViewport`), above the bar pinned to it
 // (rich-text-keyboard-bar.tsx) when the field has one, and
 // inside every element around the field that clips what overflows it (a
-// card, a dialog's scrolling body).
+// card, a dialog's scrolling body). In client coordinates, as the caret
+// and the boxes are: the visible area's offset is the fixed layout's, so
+// it's moved by that layout's corner (layout-corner.ts; on iOS 27 they
+// differ by the page's scroll).
 function visibleArea(field: HTMLElement): { top: number; bottom: number } {
   const viewport = window.visualViewport
-  let top = viewport?.offsetTop ?? 0
+  let top = (viewport?.offsetTop ?? 0) + layoutCorner().top
   let bottom = top + (viewport?.height ?? window.innerHeight)
   const bar = field.querySelector('[data-slot="rich-text-keyboard-bar"] [role="toolbar"]')
   if (bar) bottom = Math.min(bottom, bar.getBoundingClientRect().top)
