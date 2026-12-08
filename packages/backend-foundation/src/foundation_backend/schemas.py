@@ -8,6 +8,7 @@ JSON is camelCase (alias_generator=to_camel + populate_by_name) so Python
 stays snake_case internally while matching openapi.yaml on the wire.
 """
 
+import json
 from datetime import datetime
 from typing import Any, Generic, Literal, TypeVar
 
@@ -127,6 +128,16 @@ class JobRunOut(CamelModel):
     summary: str | None
     # The lines it logged (jobs.log), oldest first; [] for none.
     log: list[str]
+    # Whoever started it (users.id); null for a scheduled or skipped run.
+    user_id: int | None
+    # The checked parameters it ran with; null for a job that takes none.
+    params: dict[str, Any] | None
+
+    @field_validator("params", mode="before")
+    @classmethod
+    def _object(cls, value: object) -> object:
+        # job_runs.params is a JSON object as text, or null.
+        return json.loads(value) if isinstance(value, str) else value
 
     @field_validator("log", mode="before")
     @classmethod

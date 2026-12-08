@@ -15,7 +15,9 @@ template's `0020`), and `0018_audit_log.py`, which renames `mcp_audit_log`
 to `audit_log`, the log an app's own writes go in too, with `client_id`
 nullable (`foundation_backend.audit`; the template's `0021`), and
 `0019_job_run_log.py`, `job_runs.log`, the lines a job's run logged
-(`foundation_backend.jobs.log`; the template's `0022`).
+(`foundation_backend.jobs.log`; the template's `0022`), and
+`0020_job_run_starter.py`, `job_runs.user_id` and `job_runs.params`, who
+started a run and the parameters it ran with (the template's `0023`).
 
 They are copies to take, never run from here: an app's migration chain is
 its own (`backend/migrations/versions/`), so revision ids and

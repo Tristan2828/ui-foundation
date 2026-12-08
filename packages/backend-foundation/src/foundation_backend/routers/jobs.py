@@ -4,7 +4,9 @@ none, for a job run only by hand), its progress while it runs, its last
 run with its log, and a way to run one now, with parameters.
 
 Signed in, like every other read here; jobs aren't anyone's own, so any
-signed-in user sees and runs them all. A run started here goes on in the
+signed-in user sees and runs them all. A run started here keeps who
+started it (job_runs.user_id) and its checked parameters (job_runs.params),
+and the run shows both (userId, params). A run started here goes on in the
 background, so a long job never holds the request: the answer is the job
 with `running: true`, and GET shows its progress and then the run.
 """
@@ -84,7 +86,7 @@ async def get_job(
 async def run_job(
     name: str,
     body: RunJobIn | None = Body(default=None),
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     engine: AsyncEngine = Depends(get_jobs_engine),
 ) -> JobOut:
     job = _job(name)
@@ -101,7 +103,7 @@ async def run_job(
             [{"loc": ("body", "params"), "msg": str(exc), "type": "value_error"}]
         ) from None
     try:
-        await jobs.start_job(engine, job, params=run_params)
+        await jobs.start_job(engine, job, params=run_params, user_id=user.id)
     except jobs.AlreadyRunning:
         raise HTTPException(status_code=409, detail=f"{name} is already running.") from None
     return await _status(engine, job)

@@ -7,6 +7,53 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.16.0 — A job's run keeps who started it and with which parameters
+
+npm package and `ui-foundation-backend` 6.16.0. `foundation_backend.jobs`
+records, with every run, the signed-in user who started it and the
+checked parameters it ran with, so a job's run is its own trail ("who
+started the import that overwrote this, and for what?"). **One
+migration**, every app with `job_runs`, copied from the package; the npm
+package's code is unchanged.
+
+- **`job_runs.user_id`** (integer, nullable, no foreign key, no index):
+  the `users.id` of the signed-in user whose `POST /jobs/{name}/run`
+  started the run. Null for a scheduled run, a skipped one, and a run
+  started from code with no user. Not a foreign key, as
+  `audit_log.user_id` isn't: the run outlives the account.
+- **`job_runs.params`** (text holding a JSON object, nullable): the
+  checked parameters, `model_dump(mode="json")`. A scheduled run records
+  its defaults (what it ran with); a job that takes none, and a skipped
+  run, record null. An ok, failed, timed-out and stopped run all carry
+  both.
+- **`start_job(engine, job, *, params=None, user_id=None)`**: app code
+  that starts a run for someone passes their id. `POST /jobs/{name}/run`
+  passes the signed-in user's.
+- **`JobRunOut`** gains `user_id` and `params` (`userId`, `params` on the
+  wire; both required, nullable): an id, not a name, since the jobs read
+  no other table; an app that wants a name has its own users.
+- **The migration**, the reference
+  `foundation_backend/migrations/0020_job_run_starter.py` (the template's
+  `0023_job_run_starter.py`): adds both columns, each with its
+  `COMMENT ON COLUMN`. It is one an app copies into its own chain,
+  renumbered, never runs from the package. The model reads the columns,
+  so it runs before the new version serves.
+- **The contract** (the template's `openapi.yaml`): `JobRun.userId`
+  (`["integer", "null"]`) and `JobRun.params` (`["object", "null"]`), both
+  required. Each app owns its copy (`check-contract` doesn't cover the
+  jobs paths). A test that compares a whole `lastRun` gains
+  `"userId": null, "params": null` for a scheduled run of a job with no
+  parameters.
+- **Docs:** the template's `docs/deploy.md` "A job run only by hand";
+  `docs/consuming.md` "A job's run keeps who started it (6.16)" has the
+  upgrade steps.
+- **Tests:** the package's `test_jobs.py` (a run started through the
+  route keeps the signed-in user's id and its checked params, its
+  defaults with no body, and GET shows both; a scheduled run keeps no
+  user and its defaults; a job with no params keeps null params and its
+  starter; a skipped tick keeps neither; a failed and a stopped run keep
+  both).
+
 ## 6.15.1 — The editor's keyboard row on iOS 27
 
 `ui-foundation-backend` and the npm package 6.15.1. Nothing to change in

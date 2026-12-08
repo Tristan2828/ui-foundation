@@ -25,8 +25,11 @@ run a job only when asked). What every job gets without writing it:
   recently waits out the rest of `every`. So a daily job still runs daily
   when the app is redeployed more often than that.
 - **Every run is a row in job_runs**: started, finished, outcome (ok,
-  failed, skipped), the error, and the job's own summary ("12 new"). Rows
-  older than config.JOB_RUNS_KEEP_DAYS are trimmed after each run.
+  failed, skipped), the error, the job's own summary ("12 new"), who
+  started it (user_id: the signed-in user of POST /api/jobs/{name}/run,
+  null for a scheduled run) and the checked parameters it ran with
+  (params, JSON; a scheduled run's defaults, null for a job that takes
+  none). Rows older than config.JOB_RUNS_KEEP_DAYS are trimmed after each run.
 - **A failure never stops the schedule.** An exception or the timeout is
   logged, sent through report_error and recorded; the next run is on time.
 - **Run it now:** POST /api/jobs/{name}/run (409 while it's running);
@@ -57,6 +60,7 @@ separate worker process.
 import asyncio
 import contextvars
 import hashlib
+import json
 import logging
 import random
 import re
@@ -251,6 +255,14 @@ class _RunState:
     params: BaseModel | None
     lines: list[str]
     dropped: int = 0
+    # Whoever started the run (users.id); None for a scheduled one.
+    user_id: int | None = None
+
+    def params_json(self) -> str | None:
+        """The checked parameters as job_runs.params holds them."""
+        if self.params is None:
+            return None
+        return json.dumps(self.params.model_dump(mode="json"), ensure_ascii=False)
 
     def log_text(self) -> str | None:
         if not self.lines:
@@ -315,9 +327,11 @@ async def _record(
     *,
     error: str | None = None,
     summary: str | None = None,
-    log: str | None = None,
+    state: _RunState | None = None,
 ) -> JobRunRecord:
-    """Writes the run, and trims the job's runs past config.JOB_RUNS_KEEP_DAYS."""
+    """Writes the run, and trims the job's runs past config.JOB_RUNS_KEEP_DAYS.
+    `state` is the run's own (who started it, its parameters, its log);
+    None for a skipped run, which ran nothing."""
     finished_at = _now()
     async with AsyncSession(engine, expire_on_commit=False) as session:
         row = JobRunRecord(
@@ -328,7 +342,9 @@ async def _record(
             outcome=outcome,
             error=error,
             summary=summary,
-            log=log,
+            log=state.log_text() if state is not None else None,
+            user_id=state.user_id if state is not None else None,
+            params=state.params_json() if state is not None else None,
         )
         session.add(row)
         cutoff = finished_at - timedelta(days=config.JOB_RUNS_KEEP_DAYS)
@@ -344,13 +360,17 @@ def _context(job: Job, trigger: Trigger) -> ErrorContext:
 
 
 async def _execute(
-    engine: AsyncEngine, job: Job, trigger: Trigger, run_params: BaseModel | None = None
+    engine: AsyncEngine,
+    job: Job,
+    trigger: Trigger,
+    run_params: BaseModel | None = None,
+    user_id: int | None = None,
 ) -> JobRunRecord:
     """Runs the job (its lock already held) and records how it went."""
     started_at = _now()
     seconds = job.timeout.total_seconds()
     deadline = asyncio.timeout(seconds)
-    state = _RunState(name=job.name, params=run_params, lines=[])
+    state = _RunState(name=job.name, params=run_params, lines=[], user_id=user_id)
     token = _run.set(state)
     try:
         try:
@@ -367,9 +387,7 @@ async def _execute(
                 message = f"Timed out after {seconds:g} s."
                 logger.error("job %s: %s", job.name, message)
                 report_error(TimeoutError(f"Job {job.name} timed out after {seconds:g} s."), _context(job, trigger))
-                return await _record(
-                    engine, job.name, trigger, started_at, "failed", error=message, log=state.log_text()
-                )
+                return await _record(engine, job.name, trigger, started_at, "failed", error=message, state=state)
             logger.exception("job %s failed", job.name)
             report_error(exc, _context(job, trigger))
             return await _record(
@@ -379,10 +397,10 @@ async def _execute(
                 started_at,
                 "failed",
                 error=scrub(f"{type(exc).__name__}: {exc}"),
-                log=state.log_text(),
+                state=state,
             )
         summary = result.strip()[:MAX_SUMMARY] if isinstance(result, str) and result.strip() else None
-        return await _record(engine, job.name, trigger, started_at, "ok", summary=summary, log=state.log_text())
+        return await _record(engine, job.name, trigger, started_at, "ok", summary=summary, state=state)
     finally:
         _run.reset(token)
         _progress.pop(job.name, None)
@@ -394,7 +412,7 @@ async def _record_stopped(engine: AsyncEngine, job: Job, trigger: Trigger, start
     effort: shielded from a second cancel and given a few seconds."""
     write = asyncio.ensure_future(
         asyncio.wait_for(
-            _record(engine, job.name, trigger, started_at, "failed", error=STOPPED, log=state.log_text()),
+            _record(engine, job.name, trigger, started_at, "failed", error=STOPPED, state=state),
             _STOPPED_RECORD_SECONDS,
         )
     )
@@ -405,10 +423,15 @@ async def _record_stopped(engine: AsyncEngine, job: Job, trigger: Trigger, start
 
 
 async def _run_held(
-    engine: AsyncEngine, job: Job, trigger: Trigger, held: _Held, run_params: BaseModel | None = None
+    engine: AsyncEngine,
+    job: Job,
+    trigger: Trigger,
+    held: _Held,
+    run_params: BaseModel | None = None,
+    user_id: int | None = None,
 ) -> JobRunRecord:
     try:
-        return await _execute(engine, job, trigger, run_params)
+        return await _execute(engine, job, trigger, run_params, user_id)
     finally:
         await _release(held)
 
@@ -469,15 +492,21 @@ def check_params(job: Job, given: BaseModel | dict[str, object] | None) -> BaseM
 
 
 async def start_job(
-    engine: AsyncEngine, job: Job, *, params: BaseModel | dict[str, object] | None = None
+    engine: AsyncEngine,
+    job: Job,
+    *,
+    params: BaseModel | dict[str, object] | None = None,
+    user_id: int | None = None,
 ) -> asyncio.Task[JobRunRecord]:
     """Starts a run now, in the background; AlreadyRunning if it's running.
-    `params` is checked first (check_params), so a bad one starts nothing."""
+    `params` is checked first (check_params), so a bad one starts nothing.
+    `user_id` is whoever started it (users.id), kept with the run; None
+    for a run started from code with no user."""
     run_params = check_params(job, params)
     held = await _acquire(engine, job.name)
     if held is None:
         raise AlreadyRunning(job.name)
-    task = asyncio.create_task(_run_held(engine, job, "manual", held, run_params))
+    task = asyncio.create_task(_run_held(engine, job, "manual", held, run_params, user_id))
     _manual.add(task)
     task.add_done_callback(_manual.discard)
     return task

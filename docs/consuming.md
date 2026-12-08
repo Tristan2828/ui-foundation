@@ -301,6 +301,33 @@ then the app's choice, route by route.
 6. `npm run verify` and `npm run verify:backend`, and
    `scripts/check-backend-postgres.sh` where Docker is.
 
+## A job's run keeps who started it (6.16)
+
+6.16 adds two columns to `job_runs`, so **every app with the table** runs
+a migration, whether or not it starts jobs by hand.
+
+1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
+   version), then `npx ui-foundation sync`.
+2. **The migration, every app with `job_runs`:** copy
+   `foundation_backend/migrations/0020_job_run_starter.py` into
+   `backend/migrations/versions/`, renumbered after the app's last
+   revision (the template carries it as `0023`). It adds
+   `job_runs.user_id` and `job_runs.params`, both nullable, each with its
+   `COMMENT ON COLUMN`; rewrite the comments in the app's own words if its
+   jobs are worth naming there. It runs before the new version serves:
+   the model reads both columns. An app taking `job_runs` for the first
+   time copies `0013_job_runs.py`, `0019_job_run_log.py` and then this one.
+3. **The contract, an app whose `openapi.yaml` has the jobs paths:** take
+   the template's `JobRun` (`userId`, `params`, both required and
+   nullable), then `npm run gen:api`. A mock that builds a `lastRun`
+   gains both; a test that compares a whole `lastRun` gains `"userId"` and
+   `"params"`.
+4. **App code that calls `jobs.start_job` for a person** passes
+   `user_id=user.id`; without it the run records null, as one started from
+   code.
+5. `npm run verify` and `npm run verify:backend`, and
+   `scripts/check-backend-postgres.sh` where Docker is.
+
 ## Jobs run by hand, with progress and a log (6.13)
 
 6.13 adds a column to `job_runs`, so **every app with the table** runs a
