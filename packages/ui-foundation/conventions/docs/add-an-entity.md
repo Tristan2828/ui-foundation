@@ -50,8 +50,8 @@
 - [Deleting](#deleting) · lines 1635–1665
 - [Fields only a script writes](#fields-only-a-script-writes) · lines 1667–1686
 - [Searching one part of the app](#searching-one-part-of-the-app) · lines 1688–1697
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1700–1742
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1744–1777
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1700–1747
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1749–1782
 
 <!-- /index -->
 
@@ -1717,6 +1717,11 @@ Four more things an app sets for AI chats, each in
   in what's stored, so an edit never drops it; `search` leaves
   out a record whose only match is inside it. Each must be a text field of `update_schema`
   and not `script_only`; the backend refuses to start otherwise.
+  `register_entities(ENTITIES, long_text_min_length=5000)` (opt-in) also
+  refuses to start on a long text left out: a top-level plain string
+  field of `update_schema` (no enum, format or pattern) allowed 5,000
+  characters or more, or with no `max_length`, that isn't `script_only`;
+  and on a `text_edits` field shorter than that.
 - **The server's instructions** a chat gets when it connects:
   `register_entities(ENTITIES, instructions="…")` (or
   `register_instructions("…")`) adds the app's own words after the

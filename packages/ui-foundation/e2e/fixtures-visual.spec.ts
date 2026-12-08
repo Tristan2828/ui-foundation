@@ -1670,3 +1670,53 @@ test.describe('widget card', () => {
     }
   })
 })
+
+// <Slider>: a plain-number value is one thumb (not a range from min to
+// max), and `thumbProps` reach each thumb's input, so a screen reader hears
+// "Page 12 of 21" named Page.
+test('a plain-number slider has one thumb, its input given the thumb props', async ({ page }) => {
+  await page.goto(`${HARNESS_URL}/story.html?id=ui-slider--default&theme=light`)
+  const volume = page.getByRole('slider', { name: 'Volume' })
+  await expect(volume).toHaveCount(1)
+  await expect(page.getByRole('slider', { name: 'Price range' })).toHaveCount(2)
+  const pageSlider = page.getByTestId('page-slider')
+  await expect(pageSlider.locator('[data-slot=slider-thumb]')).toHaveCount(1)
+  const input = pageSlider.getByRole('slider', { name: 'Page', exact: true })
+  await expect(input).toHaveAttribute('aria-valuetext', 'Page 12 of 21')
+  await input.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(input).toHaveAttribute('aria-valuetext', 'Page 13 of 21')
+})
+
+// <TabsList> grows with a two-line trigger (a name over a count): every
+// trigger, one line or two, stays inside the bar and the open tab's frame
+// holds its second line.
+test('a two-line tab trigger fits its bar, in both looks', async ({ page }) => {
+  await page.goto(`${HARNESS_URL}/story.html?id=ui-tabs--default&theme=light`)
+  const lists = page.getByTestId('two-line-tabs').getByRole('tablist')
+  await expect(lists).toHaveCount(2)
+  for (const list of await lists.all()) {
+    const bar = (await list.boundingBox())!
+    const heights = new Set<number>()
+    for (const tab of await list.getByRole('tab').all()) {
+      const box = (await tab.boundingBox())!
+      expect(box.y).toBeGreaterThanOrEqual(bar.y)
+      expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height)
+      // Nothing of its text runs out of its frame. (Not scrollHeight: the
+      // line look's underline sits below the tab on purpose.)
+      const inside = await tab.evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const text = range.getBoundingClientRect()
+        const frame = el.getBoundingClientRect()
+        return text.top >= frame.top && text.bottom <= frame.bottom
+      })
+      expect(inside).toBe(true)
+      heights.add(Math.round(box.height))
+    }
+    expect(heights.size).toBe(1)
+  }
+  // A one-line bar keeps shadcn's 32px.
+  const pill = (await page.getByTestId('pill-tabs').getByRole('tablist').boundingBox())!
+  expect(pill.height).toBeCloseTo(32, 0)
+})

@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 from fastapi import HTTPException
+from pydantic import Field
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import mcp, mcp_tools
@@ -344,6 +345,34 @@ def test_check_entities_refuses_text_edits_that_arent_writable_text() -> None:
         check_entities({"notes": replace(NOTE, text_edits=("title",))})
     with pytest.raises(ValueError, match="is script_only"):
         check_entities({"memos": replace(MEMO, script_only=("body",))})
+
+
+class LongMemoUpdate(CamelModel):
+    title: str | None = Field(default=None, max_length=200)
+    body: str | None = None
+    summary: str | None = Field(default=None, max_length=8000)
+    code: str | None = Field(default=None, pattern=r"^[A-Z]+$")
+    pinned: bool | None = None
+
+
+def test_long_text_min_length_refuses_a_long_text_missing_from_text_edits() -> None:
+    long_memo = replace(MEMO, update_schema=LongMemoUpdate)
+    # Off by default: summary (8,000) isn't in text_edits, and nothing says so.
+    check_entities({"memos": long_memo})
+    with pytest.raises(ValueError, match=r"'memos': 'summary' is a long text \(5,000\+ characters"):
+        check_entities({"memos": long_memo}, long_text_min_length=5000)
+    with pytest.raises(ValueError, match="'summary' is a long text"):
+        register_entities({"memos": long_memo}, long_text_min_length=5000)
+    # Covered, it passes: the short title and the patterned code aren't long texts.
+    check_entities({"memos": replace(long_memo, text_edits=("body", "summary"))}, long_text_min_length=5000)
+    # A higher threshold: summary isn't long, so it mustn't be in text_edits either.
+    check_entities({"memos": long_memo}, long_text_min_length=10000)
+    with pytest.raises(ValueError, match="text_edits 'summary' isn't a long text"):
+        check_entities({"memos": replace(long_memo, text_edits=("body", "summary"))}, long_text_min_length=10000)
+    # A script_only long text is a chat's to leave alone.
+    check_entities({"memos": replace(long_memo, script_only=("summary",))}, long_text_min_length=5000)
+    with pytest.raises(ValueError, match="1 or more"):
+        check_entities({"memos": MEMO}, long_text_min_length=0)
 
 
 def test_edit_text_is_offered_only_for_an_entity_with_text_edits() -> None:

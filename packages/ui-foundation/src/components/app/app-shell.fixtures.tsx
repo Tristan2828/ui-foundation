@@ -684,6 +684,22 @@ export const StandardTilesOnHome: Story = {
 export const StandardTilesCounts: Story = {
   args: { nav: STANDARD_TILES_COUNTS, path: '/finance/accounts/3', bottomBar: STANDARD_TILES_COUNTS_BAR, navLook: 'tiles' },
 }
+// Spoken names (`spokenLabel`): a short bar label heard as the full name,
+// a count still read after it ("News feed, 7 new"). e2e/app-shell-phone-counts.spec.ts.
+export const BottomBarSpoken: Story = {
+  args: {
+    nav: STANDARD_TILES_COUNTS,
+    path: '/finance/accounts/3',
+    navLook: 'tiles',
+    bottomBar: STANDARD_TILES_COUNTS_BAR.map((item) =>
+      'to' in item && item.to === '/news'
+        ? { ...item, spokenLabel: 'News feed' }
+        : 'group' in item && item.group === 'Home and money'
+          ? { ...item, spokenLabel: 'Home and money' }
+          : item,
+    ),
+  },
+}
 export const StandardCountsList: Story = {
   args: {
     nav: STANDARD_TILES_COUNTS,

@@ -294,14 +294,33 @@ export function trailBackTarget(
  * One item of `AppShell`'s `bottomBar`, the phone's bar of shortcuts: a
  * page, one of the nav's sections by its label, which opens a sheet of
  * that section's entries, or Search. A section's `label` is a shorter name
- * for the bar ("Household" for "Home and money").
+ * for the bar ("Household" for "Home and money"); `spokenLabel` is what a
+ * screen reader hears for an item whose bar label is short.
  */
 export type BottomBarItem =
-  | { to: string; label: string; icon: IconComponent }
+  | {
+      to: string
+      label: string
+      icon: IconComponent
+      /**
+       * The name a screen reader hears in place of `label`, when the bar's
+       * label is a short one: the full page or section name ("Planned
+       * Purchases" for "To Buy"). Any count is still read after it
+       * ("Planned Purchases, 3 new"). Without it, the label is the name.
+       */
+      spokenLabel?: string
+    }
   | {
       group: string
       label?: string
       icon: IconComponent
+      /**
+       * The name a screen reader hears in place of `label`, when the bar's
+       * label is a short one: the full page or section name ("Planned
+       * Purchases" for "To Buy"). Any count is still read after it
+       * ("Planned Purchases, 3 new"). Without it, the label is the name.
+       */
+      spokenLabel?: string
       /**
        * How its sheet shows the section: a list of its entries with their
        * pages (`'list'`, the default), or a grid of tiles, one per entry,
