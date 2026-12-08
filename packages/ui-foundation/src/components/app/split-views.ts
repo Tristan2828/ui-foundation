@@ -15,3 +15,25 @@ export function splitViews<T extends { inMenu?: boolean }>(views: readonly T[], 
   }
   return { pills, menu }
 }
+
+/**
+ * The More Views menu's sections: each `group`, under its heading, in the
+ * order its first view comes, then the views with no group (heading null).
+ * Within a section the views keep their order.
+ */
+export function groupMenuViews<T extends { group?: string }>(menu: readonly T[]) {
+  const groups = new Map<string, T[]>()
+  const rest: T[] = []
+  for (const view of menu) {
+    if (view.group === undefined || view.group === '') {
+      rest.push(view)
+      continue
+    }
+    const views = groups.get(view.group)
+    if (views) views.push(view)
+    else groups.set(view.group, [view])
+  }
+  const sections: { heading: string | null; views: T[] }[] = [...groups].map(([heading, views]) => ({ heading, views }))
+  if (rest.length > 0) sections.push({ heading: null, views: rest })
+  return sections
+}

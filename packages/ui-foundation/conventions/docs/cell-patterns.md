@@ -42,10 +42,10 @@
 - [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2057–2108
 - [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2110–2184
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2130–2184
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2186–2421
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2370–2421
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2423–2457
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2459–2506
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2186–2441
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2390–2441
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2443–2477
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2479–2526
 
 <!-- /index -->
 
@@ -2258,6 +2258,26 @@ const { filters, multiFilters, setFilter, setFilters, setMultiFilter, activeView
 
   ```tsx
   <DataTable views={{ ...VIEWS, rate: { ...VIEWS.rate, inMenu: true } }} viewsShown={6} … />
+  ```
+- **Views a person saves sit in their own group**: `group` on a view
+  ("Your Views") puts it, in More Views, under that heading with the
+  other views of its group, before the views with none. Pass a person's
+  own views as `inMenu` views with a `group`, so the pills stay the same
+  for everyone. `viewsMenuFooter` adds items at the menu's foot, after a
+  line (`[{ label: 'Manage Views…', onSelect }]`); the button shows for
+  them even when no view is left over. `viewsEnd` is a node after the
+  pills and More Views, on their line and in a phone's scrolling row: a
+  "Save View" button, shown by the app while no view is on
+  (`activeView === null`). The table stores nothing: the app keeps the
+  views and draws the dialogs.
+
+  ```tsx
+  <DataTable
+    views={{ ...VIEWS, ...yours }} // each of yours: { label, filters, count, inMenu: true, group: 'Your Views' }
+    viewsMenuFooter={Object.keys(yours).length > 0 ? [{ label: 'Manage Views…', onSelect: openManage }] : undefined}
+    viewsEnd={activeView === null ? <SaveViewButton onClick={openSave} /> : null}
+    …
+  />
   ```
 - **Views fill the filters**, so the bar always says why rows are
   hidden:

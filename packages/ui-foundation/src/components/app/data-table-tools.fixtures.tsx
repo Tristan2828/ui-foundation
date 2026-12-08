@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy'
-import { DropletIcon, MoveRightIcon, Trash2Icon } from 'lucide-react'
+import { DropletIcon, MoveRightIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { createMemoryRouter, RouterProvider, useLocation, useParams } from 'react-router'
 import type { AppError } from '@/api/contracts'
@@ -39,6 +39,11 @@ import { RelatedTable } from './related-table'
 // - MoreViews: eight views, four of them pills (`viewsShown={4}`), the
 //   rest in the More Views menu with their counts; Herbs is `inMenu`, and
 //   Shade Flowers counts 0 (e2e/data-table-more-views.spec.ts).
+// - ViewGroups: MoreViews' views plus two of a person's own, Sunny Herbs and
+//   Big Pots, in More Views under a "Your Views" heading; Manage Views… at
+//   the menu's foot, and Save View after the row while no view is on. It
+//   opens on Medium light, which no view matches, so Save View shows
+//   (e2e/data-table-view-groups.spec.ts).
 // The rows are made up.
 
 type State = 'loaded' | 'loading' | 'empty' | 'error'
@@ -567,6 +572,66 @@ function MoreViewsList() {
   )
 }
 
+// --- a person's own views in a group, with a menu footer and an end node ----
+
+const GROUP_VIEWS = {
+  ...MORE_VIEWS,
+  sunnyHerbs: { label: 'Sunny Herbs', filters: { kind: 'Herb', light: 'Bright' }, inMenu: true, group: 'Your Views' },
+  bigPots: { label: 'Big Pots', filters: { kind: 'Foliage' }, inMenu: true, group: 'Your Views' },
+}
+
+function ViewGroupsList() {
+  const { filters, setFilter, activeView, applyView, sorting, setSorting } = useTableUrlState(MORE_FILTERS, [], GROUP_VIEWS)
+  const [did, setDid] = useState<string | null>(null)
+  const views = Object.fromEntries(
+    Object.entries(GROUP_VIEWS).map(([id, view]) => [
+      id,
+      'filters' in view ? { ...view, count: PLANTS.filter((plant) => keeps(plant, view.filters)).length } : view,
+    ]),
+  )
+  const rows = PLANTS.filter((plant) => keeps(plant, filters))
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <h1 className="type-page-title">Houseplants</h1>
+      <p role="status" className="type-body text-muted-foreground">
+        {did ?? 'Nothing picked'}
+      </p>
+      <DataTable
+        columns={plantColumns}
+        opens={{ kind: 'page', to: (plant) => `/plants/${plant.id}` }}
+        views={views}
+        viewsShown={4}
+        activeView={activeView}
+        onViewChange={applyView}
+        viewsMenuFooter={[{ label: 'Manage Views…', onSelect: () => setDid('Managing views') }]}
+        viewsEnd={
+          activeView === null ? (
+            <Button variant="outline" size="sm" className="border-dashed" onClick={() => setDid('Saving a view')}>
+              <PlusIcon aria-hidden="true" />
+              Save View
+            </Button>
+          ) : null
+        }
+        toolbar={
+          <FilterBar search={{ value: filters.search, onChange: (value) => setFilter('search', value), placeholder: 'Search by name' }} />
+        }
+        phoneRow={{ title: (plant) => plant.name, facts: (plant) => [STATUS_LABELS[plant.status], `${plant.light} light`] }}
+        data={rows}
+        total={rows.length}
+        page={1}
+        pageSize={50}
+        onPageChange={noop}
+        sorting={sorting}
+        onSortingChange={setSorting}
+        isLoading={false}
+        getRowId={(plant) => String(plant.id)}
+        emptyTitle="No plants match your filters"
+        emptyDescription="Try different filters."
+      />
+    </div>
+  )
+}
+
 function InRouter({ element, path }: { element: React.ReactNode; path: string }) {
   const [router] = useState(() =>
     createMemoryRouter(
@@ -688,3 +753,5 @@ export const HeaderAtTableEdgeWide: StoryObj = { name: 'Header at the table edge
 export const ViewCounts: StoryObj = { render: () => <InRouter element={<ViewCountsList />} path="/" /> }
 
 export const MoreViews: StoryObj = { render: () => <InRouter element={<MoreViewsList />} path="/" /> }
+
+export const ViewGroups: StoryObj = { render: () => <InRouter element={<ViewGroupsList />} path="/?light=Medium" /> }

@@ -7,6 +7,38 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.18.0 — A group of views in More Views, items at its foot, and a node after the pills
+
+npm package and `ui-foundation-backend` 6.18.0 (the backend is unchanged
+but for the version). All additive: nothing to change in an app but the
+version. For an app that lets people save their own views on a list,
+shown beside its fixed ones without drawing outside DataTable's row; the
+table stores nothing, the app keeps the views and draws the dialogs.
+
+- **`group` on a view** (`DataTableView.group`): in the More Views menu,
+  views with the same group sit together under it as a heading ("Your
+  Views"), in the order its first view comes, before the views with none.
+  Each section is its own radio group, named by its heading; only the view
+  that's on is checked. A grouped view that's a pill draws as any pill.
+- **`viewsMenuFooter`** on `DataTable`: items at the foot of More Views,
+  after a line (`DataTableViewsMenuItem`: `label`, `onSelect`); a pick
+  closes the menu. The button shows for them even when no view is left
+  over.
+- **`viewsEnd`** on `DataTable`: a node after the pills and More Views, on
+  their line and in a phone's sideways-scrolling row (a "Save View"
+  button). Shown only with `views`.
+- **Docs:** `cell-patterns.md`, "Views a person saves sit in their own
+  group".
+- **Tests:** `tests/split-views.test.ts` (`groupMenuViews`: a group first,
+  groups in order, a blank group as none); `e2e/data-table-view-groups.spec.ts`
+  on the harness's ViewGroups fixture (the heading and order, the footer's
+  pick, a grouped view on and checked across sections, the end node's place
+  at 1280 and 390, axe with the menu open in light and dark); the fixture
+  in `e2e/fixtures-visual.spec.ts`.
+
+To take it: update both packages; pass `group`, `viewsMenuFooter` and
+`viewsEnd` where wanted.
+
 ## 6.17.0 — A record's history, on screen and from a chat
 
 npm package and `ui-foundation-backend` 6.17.0. All additive: no
