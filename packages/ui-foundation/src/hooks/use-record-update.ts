@@ -29,9 +29,10 @@
 // - **A version check, when the record has one** (`withVersion`). Each
 //   request carries the version of the record it was built on (its
 //   `updatedAt`), and the server answers 409 when another writer saved
-//   since: nothing is written, the save rejects with an AppError of kind
-//   `conflict`, and the record is fetched again so the screen shows what
-//   the other writer saved. Without `withVersion` nothing is sent and
+//   since: nothing is written, the record is fetched again so the screen
+//   shows what the other writer saved, and once it's cached the save
+//   rejects with an AppError of kind `conflict`. A "Keep Mine" pressed the
+//   moment the conflict shows is built on that newer version. Without `withVersion` nothing is sent and
 //   nothing is checked, as before.
 //
 // Editing in place uses the same save with `optimistic: false` and
@@ -243,17 +244,21 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
       render(state)
       return { entry }
     },
-    onError: (error, change, context) => {
+    onError: async (error, change, context) => {
       const state = map.get(key)
       if (state && context) {
         // What was sent: the change built on the record it was sent against.
         const record = state.confirmed
         const sent = record ? resolve(change, record) : typeof change === 'function' ? undefined : change
         settle(state, context.entry)
-        // Another writer saved since: show what they saved (the detail;
-        // the lists refetch once the last save settles, in settle).
-        if (error.kind === 'conflict') void queryClient.invalidateQueries({ queryKey: detailKey })
         if (toastOnError) toast.error(`Couldn't update ${record ? name(record) : 'this record'}: ${refusalReason(error, sent)}`)
+        // Another writer saved since: show what they saved (the detail;
+        // the lists refetch once the last save settles, in settle). The
+        // save rejects only once it's cached, so a Keep Mine pressed the
+        // moment the conflict shows is built on the newer version: sent
+        // sooner, its onMutate would cancel this refetch and send the old
+        // one. cancelRefetch: false joins a refetch already running.
+        if (error.kind === 'conflict') await queryClient.invalidateQueries({ queryKey: detailKey }, { cancelRefetch: false })
       }
       return onError?.(error, change)
     },

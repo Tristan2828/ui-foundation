@@ -1159,6 +1159,34 @@ test.describe('widget view: two writers', () => {
     await expect(description.getByText(/changed elsewhere/)).toHaveCount(0)
   })
 
+  // The refetch after a 409 is slow (held here, so it's certain): "Keep
+  // Mine" waits for the newer version instead of saving on the old one,
+  // which the server would refuse again and lose what was typed.
+  test('"Keep Mine" saves on the newer version even when it is slow to arrive', async ({ page }) => {
+    const answers: number[] = []
+    page.on('response', (response) => {
+      if (response.request().method() === 'PATCH' && response.request().headers()['x-requested-with']) answers.push(response.status())
+    })
+    await openWidget(page)
+    await saveElsewhere(page)
+    // Every read of the widget from now on is held for 1.5 s.
+    await page.evaluate(() => {
+      const { worker, http } = window.__msw
+      worker.use(http.get('*/api/widgets/:id', () => new Promise<undefined>((resolve) => setTimeout(resolve, 1500))))
+    })
+    await typeMine(page, ' Mine.')
+    const description = page.getByRole('region', { name: 'Description' })
+    // Pressed the moment it's offered.
+    await description.getByRole('button', { name: 'Keep Mine' }).click({ timeout: 5000 })
+
+    // Saved on the newer version: not a second 409.
+    await expect.poll(() => answers, { timeout: 5000 }).toEqual([409, 200])
+    await descriptionSaved(page)
+    const saved = await stored(page)
+    expect(saved).toContain('USB receiver. Mine.')
+    expect(saved).toContain(THEIRS)
+  })
+
   test('"Show Saved" drops what was typed and shows the other writer\'s text; nothing is sent', async ({ page }) => {
     await openWidget(page)
     await saveElsewhere(page)

@@ -2,7 +2,7 @@
 // each save carries the version of the record it was built on, a burst of
 // saves chains through the versions the server hands back (never a
 // conflict with this tab's own save), and a 409 refetches the record.
-import { MutationObserver, QueryClient } from '@tanstack/react-query'
+import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import type { AppError } from '../src/api/contracts'
 import { recordUpdateMutationOptions, type RecordUpdateOptions } from '../src/hooks/use-record-update'
@@ -86,7 +86,26 @@ describe('useRecordUpdate with a version', () => {
     server.elsewhere('One, from the phone')
     await expect(save({ text: 'One two' })).rejects.toMatchObject({ kind: 'conflict' })
     expect(server.record.text).toBe('One, from the phone')
-    expect(refetch).toHaveBeenCalledWith({ queryKey: detailKey })
+    expect(refetch).toHaveBeenCalledWith({ queryKey: detailKey }, { cancelRefetch: false })
+  })
+
+  it('a conflict rejects only once the newer version is cached, so Keep Mine at once saves on it', async () => {
+    const { client, server, save } = setup(versioned)
+    // The view's query, its read slow to answer.
+    const view = new QueryObserver(client, {
+      queryKey: detailKey,
+      queryFn: () => new Promise<Note>((done) => setTimeout(() => done({ ...server.record }), 50)),
+      staleTime: Infinity,
+    })
+    const unsubscribe = view.subscribe(() => undefined)
+    server.elsewhere('One, from the phone')
+    await expect(save({ text: 'One two' })).rejects.toMatchObject({ kind: 'conflict' })
+    expect(client.getQueryData<Note>(detailKey)?.updatedAt).toBe(server.record.updatedAt)
+    // Keep Mine, pressed the moment the conflict shows.
+    await save({ text: 'One two' })
+    expect(server.bodies.map((body) => body.baseUpdatedAt)).toEqual(['v0', 'v1-elsewhere'])
+    expect(server.record.text).toBe('One two')
+    unsubscribe()
   })
 
   it('without withVersion nothing is sent, so the same save overwrites (negative control)', async () => {

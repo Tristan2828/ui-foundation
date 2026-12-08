@@ -7,6 +7,39 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.18.1 — Keep Mine after a conflict saves on the newer version
+
+npm package and `ui-foundation-backend` 6.18.1 (the backend is unchanged
+but for the version). Nothing to change in an app but the version.
+
+- **`useRecordUpdate` with `withVersion` waits for the newer version on a
+  conflict.** After a 409 (AppError kind `conflict`) the hook refetched the
+  record's detail but didn't wait for it, and the save rejected at once.
+  A field's Keep Mine pressed before that refetch landed started the next
+  save, whose `onMutate` cancelled the refetch, so it was sent on the old
+  `updatedAt`: a second 409, and what was typed wasn't saved. The save now
+  rejects only once the newer record is cached (the refetch joined with
+  `cancelRefetch: false`, a refetch already running isn't restarted), so
+  Keep Mine is built on it. A refusal's toast still shows at once. The
+  edit form's check (`useFormVersion`) already held Keep Mine until its
+  refetch answered, and is unchanged.
+- **An app's own workaround can go:** an `onError` passed to
+  `useRecordUpdate` that awaits `refetchQueries` or `invalidateQueries` on
+  the detail after a conflict, so the conflict reaches the field with the
+  latest version, does what the hook now does itself. Remove it when
+  taking this version (leaving it in is harmless: it joins the same
+  refetch).
+- **Tests:** `tests/record-update-version.test.ts` (a conflict rejects only
+  once the newer version is cached, and a save at once after it carries
+  that version); the template's `e2e/widget-edit-in-place.spec.ts` "Keep
+  Mine saves on the newer version even when it is slow to arrive", which
+  holds the widget's GET for 1.5 s and presses Keep Mine the moment it
+  shows. Without the fix it failed 5 of 5 (a second 409); with it, 20 of
+  20 (`--repeat-each 10`, desktop and phone).
+
+To take it: update both packages; drop any conflict-refetch `onError`
+workaround.
+
 ## 6.18.0 — A group of views in More Views, items at its foot, and a node after the pills
 
 npm package and `ui-foundation-backend` 6.18.0 (the backend is unchanged
