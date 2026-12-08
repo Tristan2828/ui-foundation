@@ -3,7 +3,10 @@
 fetch(url), search(query, group), list(entity, filters), create(entity, fields),
 update(url, fields), edit_text(url, field, old/new or append) for the long
 texts an entity names in `text_edits` (4.71), and, for entities that delete
-softly only (issue #137), delete(url) and restore(url). Never a delete that can't be undone. Every answer is text a chat can read;
+softly only (issue #137), delete(url) and restore(url). Never a delete that can't be undone.
+history(entity, id) reads a record's changes back from `audit_log`, for the
+entities that set `history` (the app's check of who may read them).
+Every answer is text a chat can read;
 a refusal (an unknown record, a field the API would reject) is raised as
 `ToolError` and goes back as a tool result marked as an error, with the
 field errors in words, so the chat can fix its call and try again.
@@ -29,6 +32,7 @@ import json
 import re
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import timezone
 from typing import Any
 from urllib.parse import urlparse
 
@@ -46,6 +50,7 @@ from foundation_backend.versions import VersionConflict
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
+HISTORY_LIMIT = 50
 SEARCH_PER_ENTITY = 5
 _RECORD_ID = re.compile(r"^\d+$")
 
@@ -536,6 +541,66 @@ async def tool_restore(session: AsyncSession, caller: Caller, args: dict[str, An
     return f"Restored {entity.singular} {_address(entity, record_id)}.\n\n{text}"
 
 
+def _history_entity(name: Any) -> McpEntity:
+    if isinstance(name, str) and name in ENTITIES and ENTITIES[name].history is not None:
+        return ENTITIES[name]
+    with_history = ", ".join(e.name for e in ENTITIES.values() if e.history is not None)
+    raise ToolError(f"entity must be one with a history: {with_history}.")
+
+
+def _json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _change_line(entity: McpEntity, change: audit.Change) -> str:
+    """One change as a line: when (UTC), who, which chat, what."""
+    at = change.at if change.at.tzinfo is not None else change.at.replace(tzinfo=timezone.utc)
+    who = change.user_name or "someone"
+    if change.client_id is not None:
+        who += f" via {change.chat_name or 'an AI chat'}"
+    head = f"- {at.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} {who}"
+    if change.action == "update":
+        before = change.before or {}
+        keys = list(dict.fromkeys([*before, *change.after]))
+        parts = [f"{key}: {_json(before.get(key))} → {_json(change.after.get(key))}" for key in keys]
+        return f"{head} updated: " + "; ".join(parts)
+    verb = {"create": "created", "delete": "deleted", "restore": "restored"}.get(change.action, change.action)
+    # The record's summary keys only, never the whole record the row holds.
+    shown = [f"{key}: {_json(change.after[key])}" for key in entity.summary if key in change.after]
+    return f"{head} {verb} it" + (f" ({'; '.join(shown)})" if shown else "")
+
+
+async def tool_history(session: AsyncSession, caller: Caller, args: dict[str, Any]) -> str:
+    """A record's changes, newest first: who, when, which chat, the changed
+    fields before and after. The entity's own check says who may read them."""
+    entity = _history_entity(args.get("entity"))
+    assert entity.history is not None
+    if args.get("id") is None:
+        raise ToolError("id must be the record's id, a whole number.")
+    record_id = _int(args.get("id"), "id", 0, 1, 2**63 - 1)
+    limit = _int(args.get("limit"), "limit", DEFAULT_LIMIT, 1, HISTORY_LIMIT)
+    before_id = args.get("beforeId")
+    if before_id is not None:
+        before_id = _int(before_id, "beforeId", 0, 1, 2**63 - 1)
+    address = _address(entity, record_id)
+    try:
+        await entity.history(session, caller.user, record_id)
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            raise ToolError(f"No {entity.singular} at {address}.") from exc
+        detail = exc.detail if isinstance(exc.detail, str) else "not allowed"
+        raise ToolError(f"The history of {address} can't be read: {detail}") from exc
+    changes = await audit.read_history(session, entity.name, record_id, limit=limit, before_id=before_id)
+    _shown(entity)
+    if not changes:
+        older = " before that change" if before_id is not None else ""
+        return f"No changes to {address} are logged{older}."
+    lines = [f"Changes to {address}, newest first (times in UTC):", *(_change_line(entity, c) for c in changes)]
+    if len(changes) == limit:
+        lines.append(f"There may be older changes: call history again with beforeId {changes[-1].id}.")
+    return "\n".join(lines)
+
+
 # ------------------------------------------------------------ definitions
 
 
@@ -637,6 +702,7 @@ def _build_definitions() -> list[dict[str, Any]]:
     changeable = [e for e in ENTITIES.values() if e.update is not None and e.update_schema is not None]
     deletable = [e for e in ENTITIES.values() if e.delete is not None and e.restore is not None]
     filterable = [e for e in ENTITIES.values() if e.filters is not None]
+    with_history = [e for e in ENTITIES.values() if e.history is not None]
     editable = [e for e in changeable if e.text_edits]
     read_only = {"readOnlyHint": True, "openWorldHint": False}
     write = {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False}
@@ -684,6 +750,40 @@ def _build_definitions() -> list[dict[str, Any]]:
             "annotations": {**read_only, "title": "List records"},
         },
     ]
+    if with_history:
+        tools.append(
+            {
+                "name": "history",
+                "title": "Read a record's history",
+                "description": (
+                    "Who changed a record and when: its logged changes, newest first, each with the time (UTC), "
+                    "the person, the chat if a chat made it, and each changed field's value before and after. "
+                    "Entities with a history: "
+                    + ", ".join(e.name for e in with_history)
+                    + "."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "entity": {"type": "string", "enum": [e.name for e in with_history]},
+                        "id": {"type": "integer", "minimum": 1, "description": "The record's id (the number in its address)."},
+                        "limit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": HISTORY_LIMIT,
+                            "description": f"Default {DEFAULT_LIMIT}.",
+                        },
+                        "beforeId": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "description": "For older changes: the beforeId the last answer gave.",
+                        },
+                    },
+                    "required": ["entity", "id"],
+                },
+                "annotations": {**read_only, "title": "Read a record's history"},
+            }
+        )
     if creatable:
         tools.append(
             {
@@ -820,6 +920,7 @@ HANDLERS = {
     "fetch": tool_fetch,
     "search": tool_search,
     "list": tool_list,
+    "history": tool_history,
     "create": tool_create,
     "update": tool_update,
     "edit_text": tool_edit_text,

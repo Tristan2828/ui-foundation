@@ -8,6 +8,7 @@ tests/test_mcp.py, through its own entities.
 
 from collections.abc import Iterator
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -15,10 +16,10 @@ from fastapi import HTTPException
 from pydantic import Field
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from foundation_backend import mcp, mcp_tools
+from foundation_backend import audit, mcp, mcp_tools
 from foundation_backend.mcp import ListArgs, McpEntity, check_entities, register_entities
 from foundation_backend.mcp_tools import Caller, ToolError, call_tool, tool_definitions
-from foundation_backend.models import User
+from foundation_backend.models import OAuthClient, User
 from foundation_backend.routers import mcp as mcp_router
 from foundation_backend.schemas import CamelModel
 
@@ -557,3 +558,128 @@ async def test_the_definitions_are_built_once_per_registry(
     mcp.ENTITIES["memos"] = replace(MEMO, text_edits=())
     assert "edit_text" not in {tool["name"] for tool in tool_definitions()}
     assert len(builds) == 4
+
+
+# ---------------------------------------------------------------- history
+
+
+async def _readable(_session: AsyncSession, _user: User, record_id: int) -> None:
+    """The app's check: notes 1 and 2 exist, note 3 is someone else's."""
+    if record_id == 3:
+        raise HTTPException(status_code=403, detail="That note is someone else's.")
+    if record_id not in (1, 2):
+        raise HTTPException(status_code=404)
+
+
+HISTORIED = replace(NOTE, history=_readable)
+
+
+async def _log_note_changes(session: AsyncSession) -> None:
+    """Note 1's changes, oldest first: created in the app, renamed by a
+    chat, pinned by a chat since removed, unpinned by an account since
+    removed, deleted. And one change to note 2."""
+    now = datetime(2026, 12, 5, 14, 3, tzinfo=timezone.utc)
+    session.add(OAuthClient(client_id="desk", client_name="Claude", redirect_uris="[]", created_at=now))
+    session.add(User(id=2, email="gone@example.com", name="Gone", password_hash="unused"))
+    await session.commit()
+    rows = [
+        (1, None, "create", None, {"id": 1, "title": "Shop", "pinned": False}),
+        (1, "desk", "update", {"title": "Shop"}, {"title": "Shopping"}),
+        (1, "vanished", "update", {"pinned": False}, {"pinned": True}),
+        (2, None, "update", {"pinned": True, "title": "Shopping"}, {"pinned": False, "title": "Shopping list"}),
+        (1, None, "delete", {"id": 1, "title": "Shopping list", "pinned": False}, {"id": 1, "title": "Shopping list", "pinned": False}),
+    ]
+    for minutes, (user_id, client_id, action, before, after) in enumerate(rows):
+        row = audit._row(user_id=user_id, client_id=client_id, action=action, entity="notes", record_id=1, before=before, after=after)
+        row.at = now + timedelta(minutes=minutes)
+        session.add(row)
+    other = audit._row(user_id=1, client_id=None, action="update", entity="notes", record_id=2, before={"pinned": False}, after={"pinned": True})
+    other.at = now
+    session.add(other)
+    await session.commit()
+    gone = await session.get(User, 2)
+    assert gone is not None
+    await session.delete(gone)
+    await session.commit()
+
+
+def test_history_is_listed_only_when_an_entity_sets_it_and_is_read_only() -> None:
+    register_entities({"notes": NOTE})
+    assert "history" not in {tool["name"] for tool in tool_definitions()}
+    assert "call history" not in mcp.server_instructions()
+    register_entities({"notes": HISTORIED, "memos": MEMO})
+    history = next(tool for tool in tool_definitions() if tool["name"] == "history")
+    assert history["annotations"]["readOnlyHint"] is True
+    assert history["annotations"].get("destructiveHint") is not True
+    # Only the entities with a history.
+    assert history["inputSchema"]["properties"]["entity"]["enum"] == ["notes"]
+    assert history["inputSchema"]["properties"]["limit"]["maximum"] == 50
+    assert history["inputSchema"]["required"] == ["entity", "id"]
+    assert "To answer who changed a record or when, call history." in mcp.server_instructions()
+
+
+async def test_history_is_a_records_changes_newest_first_with_who_and_which_chat(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"notes": HISTORIED})
+    await _log_note_changes(session)
+    answer = await call_tool(session, caller, "history", {"entity": "notes", "id": 1})
+    assert answer == "\n".join(
+        [
+            "Changes to /notes/1, newest first (times in UTC):",
+            # A delete names the summary keys only, not the whole record.
+            "- 2026-12-05T14:07:00Z Test User deleted it (pinned: false)",
+            # A removed account is someone.
+            '- 2026-12-05T14:06:00Z someone updated: pinned: true → false; title: "Shopping" → "Shopping list"',
+            # A chat that's gone is an AI chat.
+            "- 2026-12-05T14:05:00Z Test User via an AI chat updated: pinned: false → true",
+            '- 2026-12-05T14:04:00Z Test User via Claude updated: title: "Shop" → "Shopping"',
+            "- 2026-12-05T14:03:00Z Test User created it (pinned: false)",
+        ]
+    )
+
+
+async def test_history_pages_with_before_id(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"notes": HISTORIED})
+    await _log_note_changes(session)
+    first = await call_tool(session, caller, "history", {"entity": "notes", "id": 1, "limit": 2})
+    assert first is not None
+    lines = first.splitlines()
+    assert len(lines) == 4 and "deleted it" in lines[1] and "someone updated" in lines[2]
+    last = lines[-1]
+    assert last.startswith("There may be older changes: call history again with beforeId ")
+    before_id = int(last.rsplit(" ", 1)[-1].rstrip("."))
+    rest = await call_tool(session, caller, "history", {"entity": "notes", "id": 1, "limit": 2, "beforeId": before_id})
+    assert rest is not None and "via an AI chat" in rest and "via Claude" in rest and "created it" not in rest
+    # The last page has no beforeId line, and past the oldest there's nothing.
+    end = await call_tool(session, caller, "history", {"entity": "notes", "id": 1, "limit": 4, "beforeId": before_id})
+    assert end is not None and end.splitlines()[-1].endswith("created it (pinned: false)")
+    oldest_id = (await audit.read_history(session, "notes", 1, limit=50))[-1].id
+    assert await call_tool(session, caller, "history", {"entity": "notes", "id": 1, "beforeId": oldest_id}) == (
+        "No changes to /notes/1 are logged before that change."
+    )
+    assert await call_tool(session, caller, "history", {"entity": "notes", "id": 2}) == (
+        "Changes to /notes/2, newest first (times in UTC):\n- 2026-12-05T14:03:00Z Test User updated: pinned: false → true"
+    )
+
+
+async def test_history_is_refused_as_get_is_when_the_entitys_check_raises(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"notes": HISTORIED, "memos": MEMO})
+    await _log_note_changes(session)
+    with pytest.raises(ToolError, match=r"^No note at /notes/9\.$"):
+        await call_tool(session, caller, "history", {"entity": "notes", "id": 9})
+    with pytest.raises(ToolError, match="can't be read: That note is someone else's."):
+        await call_tool(session, caller, "history", {"entity": "notes", "id": 3})
+    # An entity with no history isn't one the tool takes.
+    with pytest.raises(ToolError, match="entity must be one with a history: notes."):
+        await call_tool(session, caller, "history", {"entity": "memos", "id": 1})
+    with pytest.raises(ToolError, match="id must be"):
+        await call_tool(session, caller, "history", {"entity": "notes"})
+    with pytest.raises(ToolError, match="limit must be a whole number from 1 to 50"):
+        await call_tool(session, caller, "history", {"entity": "notes", "id": 1, "limit": 51})
+    # No history anywhere: no tool.
+    register_entities({"notes": NOTE})
+    assert await call_tool(session, caller, "history", {"entity": "notes", "id": 1}) is None
+
+
+async def test_a_record_with_no_logged_changes_says_so(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"notes": HISTORIED})
+    assert await call_tool(session, caller, "history", {"entity": "notes", "id": 2}) == "No changes to /notes/2 are logged."

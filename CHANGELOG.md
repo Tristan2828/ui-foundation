@@ -7,6 +7,71 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.17.0 — A record's history, on screen and from a chat
+
+npm package and `ui-foundation-backend` 6.17.0. All additive: no
+migration, nothing to change in an app but the version, and each piece is
+opt-in. The audit log (`audit_log`, 6.0) can now be read back without SQL:
+a `ChangeHistory` for a record's page, and a `history` tool for AI chats.
+
+- **`ChangeHistory`** (`@tristan2828/ui-foundation`): a record's changes on
+  a `Timeline`, newest first, folded after five. Each change: who, in
+  semibold ("Someone" once the account is removed), "via <chat>" muted
+  when an AI chat made it ("via an AI chat" once the chat is gone), then a
+  line per changed value: its label muted, the old value struck through,
+  "→", the new one ("None" muted for an empty value). A `long` key (notes)
+  reads "Changed" with Show for its before and after. A create, delete or
+  restore is one line: "added the game", "deleted the game", "restored the
+  game". Dates read "Today", "Dec 5", "Nov 28, 2025", the time on hover.
+  Props: `changes` (`ChangeHistoryItem[]`: `id`, `at`, `action`, `byName`,
+  `viaChat`, `chatName`, `before`, `after`), `noun` ("the game"),
+  `describe(key)` (a key's `label`, its value's `format` and `long`, or
+  null to leave it out; an update with nothing left isn't drawn),
+  `footnote` ("Showing the newest 200."), `emptyText` (default "No changes
+  logged yet"), `label` and `now`. The types are `ChangeHistoryItem` and
+  `ChangeHistoryKey` (`RecordChange` was already `useRecordUpdate`'s).
+- **`TimelineItem.dateTitle`**: more of the date on hover, the `<time>`'s
+  `title`.
+- **`McpEntity.history`** (`ui-foundation-backend`): the app's check of
+  who may read a record's history, `async (session, user, record_id) ->
+  None`, raising an `HTTPException` (404 for a record that was never
+  there). Set on any entity, it adds the read-only **`history` tool**:
+  `entity` (those with a check), `id`, `limit` (default 20, at most 50),
+  `beforeId` for older changes. It answers one change a line, newest
+  first: the time in UTC, the person ("someone" once the account is gone),
+  "via <chat>" or "via an AI chat", and for an update each changed key's
+  value before and after as JSON; a create, delete or restore names the
+  entity's `summary` keys only. A check that raises is the tool's refusal,
+  as `fetch`'s 404 is. The built-in instructions gain "To answer who
+  changed a record or when, call history."
+- **The template:** widgets set `history` (`_widget_history`: the owner,
+  a deleted widget included); `tests/test_mcp.py` reads a widget's
+  changes back through the tool and is refused another user's.
+- **Docs:** `add-an-entity.md` "The record view" (a History tab, last),
+  "Log the entity's writes" and "What a chat is told about an entity";
+  `design-language.md` "Parts of the page standards"; the template's
+  `docs/deploy.md` "The log".
+- **Tests:** the package's `test_mcp_tools.py` (listed only when an entity
+  sets `history`, read-only; a record's changes newest first with who and
+  which chat, a removed account and a gone chat; `beforeId` pages; refused
+  as `get` is when the check raises); `tests/change-history.test.tsx`
+  (each action's words, a chat's change, a removed account, None, a long
+  value behind Show, keys left out, the dates, more than five behind Show
+  All, empty); `e2e/change-history.spec.ts` (Show and Hide, Show All, the
+  time on hover, the phone layout); axe on its three fixtures in both
+  themes (`e2e/fixtures-visual.spec.ts`).
+
+To take it:
+
+1. Update both packages.
+2. **A chat's `history` tool:** set `history` on each `McpEntity` that
+   should answer it, a function that raises 404 (or 403) for a record the
+   user may not read (add-an-entity.md "What a chat is told about an
+   entity").
+3. **A screen:** a route of the app's own that calls `read_history` and
+   returns the rows; the gateway maps them to `ChangeHistoryItem`, and the
+   record's page draws `<ChangeHistory>` in a History tab, last.
+
 ## 6.16.0 — A job's run keeps who started it and with which parameters
 
 npm package and `ui-foundation-backend` 6.16.0. `foundation_backend.jobs`

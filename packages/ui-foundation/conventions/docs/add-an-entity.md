@@ -38,20 +38,20 @@
   - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 892–903
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 905–951
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 953–967
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 969–1483
-  - [The record view](#the-record-view) · lines 1112–1299
-  - [Forms](#forms) · lines 1301–1387
-  - [Dialogs](#dialogs) · lines 1389–1422
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1424–1483
-- [What not to copy](#what-not-to-copy) · lines 1485–1512
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1514–1531
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1533–1593
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1595–1633
-- [Deleting](#deleting) · lines 1635–1665
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1667–1686
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1688–1697
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1700–1747
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1749–1782
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 969–1490
+  - [The record view](#the-record-view) · lines 1112–1306
+  - [Forms](#forms) · lines 1308–1394
+  - [Dialogs](#dialogs) · lines 1396–1429
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1431–1490
+- [What not to copy](#what-not-to-copy) · lines 1492–1519
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1521–1538
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1540–1600
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1602–1643
+- [Deleting](#deleting) · lines 1645–1675
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1677–1696
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1698–1707
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1710–1770
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1772–1805
 
 <!-- /index -->
 
@@ -1294,6 +1294,13 @@ A record uses the parts it has, in this order:
   never an editor put in a field's value.
 - **A big record's own parts** (a drawing, a player, a checklist of
   documents) are sections in the view, not a screen of their own.
+- **Its history** (who changed what, and when), where the plan asks for
+  it, is a History tab, last: a `ChangeHistory` fed by a route of the
+  app's own that reads `read_history` (below, "Log the entity's
+  writes"), loaded only once the tab is open. The app passes `noun`
+  ("the game") and `describe`, each key's label and its value's words
+  from the page's own formatters; a key it returns null for (bookkeeping,
+  a person's own values) isn't shown. Its error stays inside the tab.
 
 Edit and its form page stay only for a field the view can't edit in
 place yet; the plan says which, and the gap is raised for the package.
@@ -1629,6 +1636,9 @@ with the write or not at all, and a refused write (a 409, a 422) has none.
   to the response for the changed keys.
 - **Reading it back** is `read_history(session, "<entity>", record_id)`, a
   function, not a route: who may see a record's history is the app's rule.
+  A screen draws it with `ChangeHistory` (above, "The record view"); a
+  chat reads it with the `history` tool once the entity's `McpEntity`
+  sets `history` (below, "What a chat is told about an entity").
 - **Copy:** `backend/app/routers/widgets.py` (every write),
   `backend/app/mcp_entities.py`, `backend/tests/test_write_log.py`.
 
@@ -1699,7 +1709,7 @@ entity with no group is searched only when no group is given.
 
 ## What a chat is told about an entity
 
-Four more things an app sets for AI chats, each in
+Five more things an app sets for AI chats, each in
 `backend/app/mcp_entities.py`:
 
 - **`description`** on the `McpEntity`: what the entity is, in a sentence
@@ -1722,13 +1732,26 @@ Four more things an app sets for AI chats, each in
   field of `update_schema` (no enum, format or pattern) allowed 5,000
   characters or more, or with no `max_length`, that isn't `script_only`;
   and on a `text_edits` field shorter than that.
+- **`history`**: the app's check of who may read a record's history,
+  `async def check(session, user, record_id) -> None`, which raises an
+  `HTTPException` (404 for a record that was never there, a deleted one
+  readable or not as the app's rule says). Set on an entity, it adds the
+  read-only `history` tool: `entity` and `id`, `limit` (default 20, at
+  most 50) and `beforeId` for older changes. Its answer is one change a
+  line, newest first: the time in UTC, the person ("someone" once the
+  account is gone), "via <chat>" ("via an AI chat" once the chat is
+  gone), and each changed key's value before and after as JSON; a
+  create, delete or restore names the entity's `summary` keys only. The
+  instructions then say to call it to answer who changed a record.
+  Copy: `_widget_history` in the template's `mcp_entities.py`.
 - **The server's instructions** a chat gets when it connects:
   `register_entities(ENTITIES, instructions="…")` (or
   `register_instructions("…")`) adds the app's own words after the
   built-in ones; `register_instructions("…", replace=True)` sends only
   the app's. The built-in ones are written from the entities: which can
   be deleted (soft only, with restore; "Nothing can be deleted" only when
-  none can) and which texts `edit_text` changes.
+  none can), which texts `edit_text` changes, and `history` when an
+  entity has one.
 - **An answer note**, `register_answer_note(note)`: a function given the
   caller, the tool's name, its arguments and the entities whose records
   the answer shows, which returns text appended to the answer after a

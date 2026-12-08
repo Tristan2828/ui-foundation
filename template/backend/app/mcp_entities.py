@@ -20,6 +20,7 @@ Adding an entity: one `McpEntity` below (docs/foundation/add-an-entity.md).
 
 from typing import Any
 
+from fastapi import HTTPException
 from pydantic import ConfigDict
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -90,6 +91,15 @@ async def _restore_widget(session: AsyncSession, user: User, record_id: int) -> 
     return await widgets_router.restore_widget(record_id, user, session, Audit(session, user))
 
 
+async def _widget_history(session: AsyncSession, user: User, record_id: int) -> None:
+    """Who may read a widget's history (the history tool): its owner, a
+    deleted widget's too ("who deleted it?"). Someone else's widget is 404,
+    as everywhere."""
+    widget = await session.get(Widget, record_id)
+    if widget is None or widget.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Widget not found")
+
+
 async def _get_category(session: AsyncSession, _: User, record_id: int) -> WidgetCategory | None:
     return await session.get(WidgetCategory, record_id)
 
@@ -127,6 +137,8 @@ ENTITIES: dict[str, McpEntity] = {
             description="A thing in the catalogue: its status, price, category and tags",
             # A chat changes part of the description (edit_text) instead of resending it.
             text_edits=("description",),
+            # A chat reads who changed a widget and when (the history tool).
+            history=_widget_history,
         ),
         McpEntity(
             name="widget-categories",

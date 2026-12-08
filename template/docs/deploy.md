@@ -410,6 +410,9 @@ address below answers 404.
   own transaction; a chat's row for the record it acted on is written
   right after the change is saved, so a database failing between the two
   would leave that change unlogged.
+  A chat reads one widget's history itself with the `history` tool
+  (`McpEntity.history`; add-an-entity.md "What a chat is told about an
+  entity"), so "who changed this, and when?" needs no SQL.
 - **Ending a connection:** `DELETE FROM oauth_grants WHERE user_id = …`
   (or one `client_id`) ends it at once; the chat has to be approved again.
   A chat can also call `POST /oauth/revoke`. Access tokens last

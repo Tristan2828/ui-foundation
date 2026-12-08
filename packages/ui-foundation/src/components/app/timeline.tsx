@@ -7,7 +7,7 @@
 //
 // Items are given newest first, as the app sorts them. An entry has its
 // date (`date`, already formatted; `dateTime` the machine-readable day
-// for the <time>), an optional `kind` ("Visit", "Note") as a muted line
+// for the <time>, `dateTitle` more of it on hover), an optional `kind` ("Visit", "Note") as a muted line
 // under the body, the `body` (text, or markup such as <Markdown inline>),
 // and `edit`: the entry's own control (an edit button, a menu), at its
 // end. Under 24rem of the timeline's own width (a phone, a narrow
@@ -25,6 +25,8 @@ export type TimelineItem = {
   date: string
   /** The date for machines ('2026-11-02'), on the <time> element. */
   dateTime?: string
+  /** More of the date on hover ("Nov 2, 2026, 2:03 PM"): the <time>'s title. */
+  dateTitle?: string
   /** What sort of entry: "Visit", "Call", "Note". A muted line under the body. */
   kind?: string
   body: ReactNode
@@ -66,7 +68,13 @@ export function Timeline({ items, initial = 5, label, emptyText = 'Nothing yet',
             className="grid grid-cols-[5.5rem_1rem_minmax(0,1fr)] gap-x-2 @max-[24rem]:grid-cols-[1rem_minmax(0,1fr)]"
           >
             <div className="col-start-1 row-start-1 pt-px text-right type-caption tabular-nums text-muted-foreground @max-[24rem]:col-start-2 @max-[24rem]:text-left">
-              {item.dateTime ? <time dateTime={item.dateTime}>{item.date}</time> : item.date}
+              {item.dateTime ? (
+                <time dateTime={item.dateTime} title={item.dateTitle}>
+                  {item.date}
+                </time>
+              ) : (
+                item.date
+              )}
             </div>
             <div aria-hidden="true" className="col-start-2 row-start-1 flex flex-col items-center @max-[24rem]:col-start-1 @max-[24rem]:row-span-2">
               <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />

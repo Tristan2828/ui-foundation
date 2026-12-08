@@ -293,6 +293,12 @@ export {
 export { PaletteSetting, RowsSetting, type PaletteSettingProps, type RowsSettingProps } from '@/components/app/look-settings'
 export { Timeline, type TimelineItem, type TimelineProps } from '@/components/app/timeline'
 export {
+  ChangeHistory,
+  type ChangeHistoryItem,
+  type ChangeHistoryKey,
+  type ChangeHistoryProps,
+} from '@/components/app/change-history'
+export {
   EqualItems,
   type EqualItem,
   type EqualItemField,
