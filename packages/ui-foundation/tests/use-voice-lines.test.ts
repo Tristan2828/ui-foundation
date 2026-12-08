@@ -3,7 +3,7 @@
 import { setupServer } from 'msw/node'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { loadVoiceLines, voiceLineList, VOICE_BATCH, type VoiceLinesEnvironment } from '../src/hooks/use-voice-lines'
-import { authHandlers, getMockVoiceLines, mockVoiceLineId, resetMockAuth, resetMockVoice, voiceHandlers } from '../src/mocks'
+import { authHandlers, getMockVoiceLines, mockVoiceClip, mockVoiceClipText, mockVoiceLineId, resetMockAuth, resetMockVoice, voiceHandlers } from '../src/mocks'
 
 function fakeVoice(refuse: string[] = []) {
   const loaded = new Set<string>()
@@ -86,7 +86,16 @@ describe('voice mocks', () => {
     expect(clip.headers.get('content-type')).toBe('audio/wav')
     const bytes = new Uint8Array(await clip.arrayBuffer())
     expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe('RIFF')
-    expect(bytes.length).toBe(44 + 2205 * 2)
+    // The samples, then the line as the WAV's comment: "Get ready" and its NUL, 10 bytes.
+    expect(bytes.length).toBe(44 + 2205 * 2 + 8 + 4 + 8 + 10)
+    expect(mockVoiceClipText(bytes.buffer)).toBe('Get ready')
+  })
+
+  it('a clip with no text has no comment, and an odd-length line is padded', () => {
+    expect(mockVoiceClip().byteLength).toBe(44 + 2205 * 2)
+    expect(mockVoiceClipText(mockVoiceClip())).toBeNull()
+    expect(mockVoiceClipText(mockVoiceClip('Last one'))).toBe('Last one')
+    expect(mockVoiceClipText(mockVoiceClip('4'))).toBe('4')
   })
 
   it('refuses what isn’t lines, and a clip never rendered', async () => {

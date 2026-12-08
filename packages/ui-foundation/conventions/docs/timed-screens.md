@@ -10,7 +10,7 @@
 - [Background tabs](#background-tabs) · lines 211–277
   - [Interruptions](#interruptions) · lines 246–277
 - [Motion](#motion) · lines 279–283
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 285–441
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 285–443
 
 <!-- /index -->
 
@@ -318,9 +318,11 @@ test('running, paused and done', async ({ page }) => {
 - **Sound in tests.** Headless browsers play to nothing, so a test never
   needs sound off to pass. The voice mocks (`voiceHandlers` from
   `@tristan2828/ui-foundation/mocks`) serve every line a 100 ms tone, under
-  `mockVoiceLineId(text)`. To check a line plays as a clip, wrap
-  `AudioContext.prototype.createBufferSource` in `addInitScript` and
-  record each source's start; to check one falls back, force a 404 on
+  `mockVoiceLineId(text)`, with the line's text as the WAV's comment (a
+  `LIST`/`INFO`/`ICMT` chunk; `mockVoiceClipText` reads it). To check which
+  line plays as a clip, wrap `decodeAudioData` in `addInitScript` to read
+  the comment and keep it against the decoded buffer, and wrap
+  `createBufferSource` to record each source's buffer as it starts; to check one falls back, force a 404 on
   `GET /voice/lines/<its id>` and wrap `speechSynthesis.speak` to record
   each utterance's `text`. To run a headed test in silence, set the mute key
   before the page loads:

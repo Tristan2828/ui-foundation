@@ -33,8 +33,10 @@ interrupted the audio, and a resume cut the line off).
   silent (the lines fall back). Also `loadVoiceLines`, `voiceLineList`.
 - **The contract's `/voice/*`** (x-optional): an app that takes it copies
   the two paths and `VoiceLinesRequest`, `VoiceLine` and `VoiceLines`
-  into its `openapi.yaml` and runs `gen:api`. Mocks: `voiceHandlers`, with
-  `mockVoiceLineId`, `getMockVoiceLines`, `resetMockVoice`.
+  into its `openapi.yaml` and runs `gen:api`. Mocks: `voiceHandlers` (each
+  clip a 100 ms tone carrying its line as the WAV's comment, so a spec can
+  tell which line played), with `mockVoiceLineId`, `mockVoiceClip`,
+  `mockVoiceClipText`, `getMockVoiceLines`, `resetMockVoice`.
 - **Backend: `ui-foundation-backend[voice]`** renders a line with Kokoro
   (`kokoro-onnx`, the 8-bit model; voice `af_heart` by default) to a mono
   16-bit WAV, levelled and trimmed to its first sound, cached in
