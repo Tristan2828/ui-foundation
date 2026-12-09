@@ -112,6 +112,13 @@ routine) is built from the package's parts: `SessionView`,
 `docs/foundation/timed-screens.md`, including its Playwright recipe
 (`clock.install()` before `goto`, then `fastForward`, never `runFor`).
 
+## Controls
+A screen driven by keys or a game controller declares its controls once
+(each action with its keys and pad buttons) and uses `useControls`, never
+a `keydown` listener of its own; its legend is `ControlsLegend` from the
+same table. Follow `docs/foundation/controls.md`, and test the pad with
+`fakeGamepad` from `@tristan2828/ui-foundation/testing`.
+
 ## Reminders
 A notification at a time the user chose, with the app closed, is Web
 Push: `pwa()` in `vite.config.ts`, `AllowReminders` with
