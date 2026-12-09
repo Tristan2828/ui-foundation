@@ -108,6 +108,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { edgeFadeStyle, useEdgeFade } from '@/hooks/use-edge-fade'
 import { PrintNotes, type PrintNotesSection } from './print-notes'
 import { EditInPlaceContext, type EditInPlace, type EditInPlaceList } from './edit-in-place'
 import { EditInPlaceStore } from './edit-in-place-store'
@@ -866,6 +867,8 @@ function MainTabs({
   aside?: ReactNode
 }) {
   const { setMarker, setBar, stuck } = useStuck()
+  const [tabList, setTabList] = useState<HTMLElement | null>(null)
+  const fade = useEdgeFade(tabList)
   const countOf = (tab: ViewTab) => {
     if (!counts) return 0
     const key = Object.keys(counts).find((name) => entityViewTabSlug(name) === tab.slug)
@@ -929,12 +932,21 @@ function MainTabs({
           </p>
         )}
         {/* Wider than the column (many tabs, a phone), the list scrolls
-            sideways on its own, never the page. */}
+            sideways on its own, never the page, and fades out at each
+            edge with more past it (#628): a cut tab reads as "more this
+            way", not as "Deta". A phone has no scrollbar under it; md up
+            keeps a thin one for a mouse. The line under the tabs is the
+            wrapper's, so the fade doesn't take it with it. */}
+        <div data-slot="entity-view-tab-row" className="min-w-0 border-b border-border">
         <TabsList
+          ref={setTabList}
           variant="line"
           activateOnFocus
           aria-label={label}
-          className="h-auto w-full max-w-full justify-start gap-0 overflow-x-auto overflow-y-hidden border-b border-border p-0 md:gap-1 [scrollbar-width:thin]"
+          data-fade-start={fade.start ? '' : undefined}
+          data-fade-end={fade.end ? '' : undefined}
+          style={edgeFadeStyle(fade)}
+          className="h-auto w-full max-w-full justify-start gap-0 overflow-x-auto overflow-y-hidden p-0 md:gap-1 [scrollbar-width:thin] max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((tab) => {
             const count = countOf(tab)
@@ -966,6 +978,7 @@ function MainTabs({
             )
           })}
         </TabsList>
+        </div>
       </div>
       {aside === undefined ? (
         panels

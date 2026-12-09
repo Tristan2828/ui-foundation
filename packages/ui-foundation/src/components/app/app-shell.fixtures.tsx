@@ -35,6 +35,7 @@ import type { NavEntry } from './app-shell-nav'
 import { AppVersion } from './app-version'
 import { EntityView } from './entity-view'
 import { usePageTrail } from './page-trail-context'
+import { usePagePadding } from './page-padding-context'
 import { clearRecentRecords, rememberRecentRecord } from '@/lib/search-palette'
 
 // AppShell's sidebar, flat and with sections. Each story opens on a page
@@ -389,6 +390,17 @@ function ExampleLogo({ className, ...rest }: { className?: string; 'aria-hidden'
   )
 }
 
+// A day's list that wants the width on a phone: it asks the shell for
+// 12px at the sides instead of 24px, rather than pulling itself out.
+function CompactPage({ path }: { path: string }) {
+  usePagePadding('compact')
+  return (
+    <div data-testid="compact-page" className="rounded-lg border border-border p-3">
+      <p>Page at {path}, 12px from a phone's edges</p>
+    </div>
+  )
+}
+
 function Shell({
   nav,
   path,
@@ -405,6 +417,7 @@ function Shell({
   navLook,
   lookMenu,
   frame,
+  compact = false,
 }: {
   nav: NavEntry[]
   path: string
@@ -431,6 +444,8 @@ function Shell({
   lookMenu?: boolean
   /** AppShell's `frame`: 'bare' draws no sidebar or header, and its page logs out itself. */
   frame?: 'full' | 'bare'
+  /** The page asks for 12px at a phone's sides (usePagePadding('compact')). */
+  compact?: boolean
 }) {
   // Once, before the palette can read them.
   useState(() => seedRecent(recent))
@@ -466,7 +481,7 @@ function Shell({
                 { path: 'finance/accounts/:id/statements/:statement', element: <StatementPage /> },
               ]
             : []),
-          { path: '*', element: <p>Page at {path}</p> },
+          { path: '*', element: compact ? <CompactPage path={path} /> : <p>Page at {path}</p> },
         ],
       },
       { path: '/login', element: <LoginPage /> },
@@ -719,3 +734,7 @@ export const Bare: Story = {
     version: { commit: '3655449abc', pr: 139, repoUrl: 'https://github.com/example/app' },
   },
 }
+
+// A page that asks for 12px at a phone's sides (usePagePadding), with the
+// bottom bar's room below it unchanged.
+export const CompactPadding: Story = { args: { nav: FLAT, path: '/projects/7', compact: true, bottomBar: BOTTOM_BAR } }

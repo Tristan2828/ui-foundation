@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, forceMswOverride, test, waitForMswReady } from '@tristan2828/ui-foundation/testing'
+import { clickRowAction } from './list-row'
 
 // Editing in place on the widget view (cell pattern 18): Name, Status,
 // Price and Extra Categories turn into the form's own control where
@@ -872,7 +873,8 @@ test.describe('widget view: the checklist edited in place', () => {
     expect(bodies).toHaveLength(1)
   })
 
-  test("move and remove: the form's buttons, each one save, the caret following the item", async ({ page }) => {
+  test("move and remove: the form's buttons, each one save, the caret following the item", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a laptop: the row's buttons; a phone's ⋯ menu is the next test")
     const bodies = patchBodies(page)
     await openWidget(page)
     await checklist(page).getByRole('button', { name: 'Move item 2 up' }).click()
@@ -884,6 +886,23 @@ test.describe('widget view: the checklist edited in place', () => {
     await expect(items(page)).toHaveText(['Charge the battery'])
     await expect(checklist(page).getByRole('button', { name: 'Remove item 1' })).toBeFocused()
 
+    expect(bodies).toEqual([
+      { checklist: [item('Pair the receiver'), item('Charge the battery', true)] },
+      { checklist: [item('Charge the battery', true)] },
+    ])
+  })
+
+  test("move and remove on a phone: the row's ⋯ menu, each one save", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a phone: the row's buttons are a ⋯ menu below md")
+    const bodies = patchBodies(page)
+    await openWidget(page)
+    await expect(checklist(page).getByRole('button', { name: 'Move item 2 up' })).toBeHidden()
+    await checklist(page).getByRole('button', { name: 'Actions for item 2' }).click()
+    await page.getByRole('menuitem', { name: 'Move Up' }).click()
+    await expect(items(page)).toHaveText(['Pair the receiver', 'Charge the battery'])
+    await checklist(page).getByRole('button', { name: 'Actions for item 1' }).click()
+    await page.getByRole('menuitem', { name: 'Remove' }).click()
+    await expect(items(page)).toHaveText(['Charge the battery'])
     expect(bodies).toEqual([
       { checklist: [item('Pair the receiver'), item('Charge the battery', true)] },
       { checklist: [item('Charge the battery', true)] },
@@ -907,7 +926,7 @@ test.describe('widget view: the checklist edited in place', () => {
     })
 
     // A move: the order stays, the reason under the list.
-    await checklist(page).getByRole('button', { name: 'Move item 2 up' }).click()
+    await clickRowAction(checklist(page), 'Move item 2 up')
     await expect(checklist(page).getByRole('alert')).toHaveText('That item is already on the list')
     await expect(items(page)).toHaveText(['Charge the battery', 'Pair the receiver'])
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
@@ -1029,9 +1048,9 @@ test.describe('widget view: the pairings edited in place (a reference in each it
   test("move and remove: the form's buttons, each one save of the whole list", async ({ page }) => {
     const bodies = patchBodies(page)
     await openWidget(page)
-    await pairings(page).getByRole('button', { name: 'Move pairing 2 up' }).click()
+    await clickRowAction(pairings(page), 'Move pairing 2 up')
     await expect(items(page)).toHaveText(['Furniture', 'Stationery · Desk sets'])
-    await pairings(page).getByRole('button', { name: 'Remove pairing 1' }).click()
+    await clickRowAction(pairings(page), 'Remove pairing 1')
     await expect(items(page)).toHaveText(['Stationery · Desk sets'])
     expect(bodies).toEqual([{ pairings: [SAVED[1], SAVED[0]] }, { pairings: [SAVED[0]] }])
   })
