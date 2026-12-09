@@ -44,6 +44,7 @@ doesn't turn it on changes nothing but the version.
 To take it: update both packages. To turn it on: copy the migration,
 re-export `ReadKey` from `app/models.py`, set `READ_KEYS_ENABLED=true`
 and make a key (`docs/consuming.md`).
+
 ## 6.19.0 — A phone's record tabs, list rows and page padding
 
 npm package and `ui-foundation-backend` 6.19.0 (the backend is unchanged
