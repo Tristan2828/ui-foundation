@@ -141,3 +141,35 @@ export const Levels: StoryObj = {
     </div>
   ),
 }
+
+// The latest value at its target, and a point under it, on short plots:
+// the target's label moves to the line's left end, away from the latest
+// value's, so the two never meet. A share held against a goal.
+const pct = (y: number) => `${y}%`
+const SHARES: LineChartPoint[] = [
+  { x: '2026-05-01', y: 52 },
+  { x: '2026-06-01', y: 55 },
+  { x: '2026-07-01', y: 54 },
+  { x: '2026-08-01', y: 58 },
+  { x: '2026-09-01', y: 57 },
+  { x: '2026-10-01', y: 60 },
+]
+const NEAR = SHARES.map((point, index) => (index === SHARES.length - 1 ? { ...point, y: 58 } : point))
+
+export const NearTarget: StoryObj = {
+  name: 'Near target',
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <h1 className="type-page-title text-foreground">Shares held</h1>
+      <OnCard title="At the target">
+        <LineChart label="Share at its target" points={SHARES} target={{ y: 60, label: 'Target' }} mark="last" formatY={pct} formatX={day} height={96} />
+      </OnCard>
+      <OnCard title="Just under the target">
+        <LineChart label="Share near its target" points={NEAR} target={{ y: 60, label: 'Target' }} mark="last" formatY={pct} formatX={day} height={96} />
+      </OnCard>
+      <OnCard title="Far from the target">
+        <LineChart label="Share far from its target" points={SHARES.map(({ x, y }) => ({ x, y: y - 30 }))} target={{ y: 60, label: 'Target' }} mark="last" formatY={pct} formatX={day} height={96} />
+      </OnCard>
+    </div>
+  ),
+}

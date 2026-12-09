@@ -5,7 +5,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { LineChart } from '../src/components/app/line-chart'
-import { chartLayout, steppedPlaces } from '../src/lib/line-chart-layout'
+import { chartLayout, labelPlaces, steppedPlaces } from '../src/lib/line-chart-layout'
 
 const DAYS = [
   { x: '2026-10-01', y: 120 },
@@ -70,6 +70,54 @@ describe('chartLayout with levels', () => {
       { x: 1, y: 0.2 },
       { x: 1, y: 0.6 },
     ])
+  })
+})
+
+describe('labelPlaces', () => {
+  // A 96px plot whose latest value (marked, at the right edge) is at or
+  // within a few points of its target.
+  const near = (latest: number, target = 60, height = 96) => {
+    const points = [50, 55, 52, latest].map((y, index) => ({ x: index, y }))
+    const layout = chartLayout(points, target, 'last')
+    return labelPlaces({ height, targetY: layout.targetY, dot: layout.places[layout.markIndex!], markBelow: false })
+  }
+
+  it('moves the target label to the left end when the latest value is at the target', () => {
+    expect(near(60).target.side).toBe('left')
+  })
+
+  it('moves it when the latest value is within a few points of the target, above or under', () => {
+    for (const latest of [57, 58, 59, 61, 62]) expect(near(latest).target.side).toBe('left')
+  })
+
+  it('keeps it at the right when the latest value is far from the target', () => {
+    expect(near(30).target.side).toBe('right')
+    expect(near(60, 60, 400).target.side).toBe('left')
+    expect(near(52, 60, 400).target.side).toBe('right')
+  })
+
+  it('puts a word under its line or dot when the plot has no room above it', () => {
+    const top = near(60, 60)
+    // 60 is the highest value: its line is a few px from the plot's top.
+    expect(top.target.below).toBe(true)
+    expect(top.markBelow).toBe(true)
+  })
+
+  it('keeps the words over their lines where there is room', () => {
+    const roomy = near(30, 45, 200)
+    expect(roomy.target).toEqual({ side: 'right', below: false })
+    expect(roomy.markBelow).toBe(false)
+  })
+
+  it('keeps the target at the right when the mark that meets it is on the left half', () => {
+    expect(labelPlaces({ height: 96, targetY: 0.5, dot: { x: 0.2, y: 0.5 }, markBelow: false }).target.side).toBe('right')
+  })
+
+  it('without a target, only places the mark', () => {
+    expect(labelPlaces({ height: 96, dot: { x: 1, y: 0.95 }, markBelow: true })).toEqual({
+      target: { side: 'right', below: false },
+      markBelow: false,
+    })
   })
 })
 
