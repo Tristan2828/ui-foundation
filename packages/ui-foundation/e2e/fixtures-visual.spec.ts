@@ -159,6 +159,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   // facts in the column, every status kind on the page, a card and a table,
   // a tiny record's card dialog, and choice fields two to a row.
   { id: 'app-entityview--details-tab', mustShow: 'Packing' },
+  // More tabs than a phone's row holds, the row faded at its edge.
+  { id: 'app-entityview--many-tabs', mustShow: 'Shelf bracket' },
   { id: 'app-entityview--details-in-the-column', mustShow: 'No follow-ups' },
   { id: 'app-statusmark--all-kinds', mustShow: 'Renew the permit' },
   { id: 'app-recorddialog--card', mustShow: 'Display Order' },
@@ -396,6 +398,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'patterns-scales--default', mustShow: 'On a card' },
   { id: 'app-appshell--sections', mustShow: 'Page at /projects/categories/2' },
   { id: 'app-appshell--flat', mustShow: 'Page at /projects/7' },
+  // A page asking for 12px at a phone's sides (usePagePadding).
+  { id: 'app-appshell--compact-padding', mustShow: "12px from a phone's edges" },
   // Sections that fold, open and folded.
   { id: 'app-appshell--collapsible', mustShow: 'Page at /projects/categories/2' },
   { id: 'app-appshell--version', mustShow: 'Version 3655449 · PR #139' },

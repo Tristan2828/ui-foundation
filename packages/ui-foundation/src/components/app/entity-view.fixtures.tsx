@@ -414,6 +414,37 @@ function DetailsTabInRouter() {
 
 export const DetailsTab: StoryObj = { name: 'Details tab', render: () => <DetailsTabInRouter /> }
 
+// More tabs than a phone's row holds (a print: Notes, Models, Photos,
+// Changes, Details): the row scrolls on its own, with no scrollbar on a
+// phone, and fades out at each edge with more past it (#628). Measured in
+// e2e/entity-view-tab-fade.spec.ts.
+
+function ManyTabsRecord() {
+  const sections: EntityViewSection[] = [
+    { title: 'Summary', placement: 'rail', fields: [{ label: 'Material', value: 'PETG' }] },
+    { title: 'Notes', tab: 'Notes', content: <Markdown>{NOTES}</Markdown> },
+    { title: 'Models', tab: 'Models', content: <p>Four designs considered.</p> },
+    { title: 'Photos', tab: 'Photos', content: <p>Two photos of the shelf.</p> },
+    { title: 'Changes', tab: 'Changes', content: <p>Mar 1: printed the bracket.</p> },
+  ]
+  return (
+    <EntityView
+      isLoading={false}
+      back={{ to: '/', label: 'Prints' }}
+      title="Shelf bracket"
+      tabCounts={{ Models: 4, Photos: 2, Changes: 3 }}
+      sections={sections}
+    />
+  )
+}
+
+function ManyTabsInRouter() {
+  const [router] = useState(() => createMemoryRouter([{ path: '/', element: <ManyTabsRecord /> }]))
+  return <RouterProvider router={router} />
+}
+
+export const ManyTabs: StoryObj = { name: 'Many tabs', render: () => <ManyTabsInRouter /> }
+
 // --- The facts rail (A1) --------------------------------------------
 // `factsRail`: where the view has 60rem, the sections of short facts
 // (`facts`, placed `rail`) sit in a 300px column beside the open tab's

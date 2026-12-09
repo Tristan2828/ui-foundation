@@ -16,42 +16,42 @@
   - Step 8: Add Playwright specs for all three screens · lines 256–336
   - Step 9: Register the nav entry and route names · lines 337–350
   - Step 10: `npm run verify`. · lines 351–352
-- [Step 6 in detail](#step-6-in-detail) · lines 354–967
+- [Step 6 in detail](#step-6-in-detail) · lines 354–970
   - [A `reference`](#a-reference) · lines 359–361
   - [A `single choice`](#a-single-choice) · lines 363–369
   - [A `date-time`](#a-date-time) · lines 371–374
   - [A `yes/no`](#a-yesno) · lines 376–383
   - [A `multi choice`](#a-multi-choice) · lines 385–392
   - [A `multi reference`](#a-multi-reference) · lines 394–406
-  - [Sub-records](#sub-records) · lines 408–424
-  - [A `computed` field](#a-computed-field) · lines 426–435
-  - [A `date`](#a-date) · lines 437–460
-  - [A `month-day`](#a-month-day) · lines 462–482
-  - [A `recurrence`](#a-recurrence) · lines 484–505
-  - [An image on a record](#an-image-on-a-record) · lines 507–559
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 561–620
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 622–637
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 639–647
-  - [The view](#the-view) · lines 649–767
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 769–830
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 832–890
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 892–903
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 905–951
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 953–967
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 969–1490
-  - [The record view](#the-record-view) · lines 1112–1306
-  - [Forms](#forms) · lines 1308–1394
-  - [Dialogs](#dialogs) · lines 1396–1429
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1431–1490
-- [What not to copy](#what-not-to-copy) · lines 1492–1519
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1521–1538
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1540–1600
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1602–1643
-- [Deleting](#deleting) · lines 1645–1675
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1677–1696
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1698–1707
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1710–1770
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1772–1805
+  - [Sub-records](#sub-records) · lines 408–427
+  - [A `computed` field](#a-computed-field) · lines 429–438
+  - [A `date`](#a-date) · lines 440–463
+  - [A `month-day`](#a-month-day) · lines 465–485
+  - [A `recurrence`](#a-recurrence) · lines 487–508
+  - [An image on a record](#an-image-on-a-record) · lines 510–562
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 564–623
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 625–640
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 642–650
+  - [The view](#the-view) · lines 652–770
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 772–833
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 835–893
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 895–906
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 908–954
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 956–970
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 972–1493
+  - [The record view](#the-record-view) · lines 1115–1309
+  - [Forms](#forms) · lines 1311–1397
+  - [Dialogs](#dialogs) · lines 1399–1432
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1434–1493
+- [What not to copy](#what-not-to-copy) · lines 1495–1522
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1524–1541
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1543–1603
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1605–1646
+- [Deleting](#deleting) · lines 1648–1678
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1680–1699
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1701–1710
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1713–1773
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1775–1808
 
 <!-- /index -->
 
@@ -420,7 +420,10 @@ time, and `invalid={(i) => !!errors.<list>?.[i]}` so an item the save
 refuses opens to show why. A list whose items repeat with small changes
 passes ``onDuplicate={(i) => insert(i + 1, { ...getValues(`<list>.${i}`)
 })}``, leaving out any saved id; the copy lands after its original and
-opens. Then a summary in the table, never the items (an item with a
+opens. On a phone each row shows its item and one ⋯ button whose menu
+holds Move Up, Move Down, Duplicate and Remove, so a long item keeps the
+row's width; from 48rem up the buttons sit beside it. Then a summary in
+the table, never the items (an item with a
 `reference` field copies Pairings, below).
 
 ### A `computed` field

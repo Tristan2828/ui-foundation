@@ -22,7 +22,7 @@ test('without summary or onDuplicate, every item shows its fields as before', as
   const list = page.getByRole('list', { name: 'Checklist' })
   await expect(page.getByRole('textbox', { name: 'Item 1 text' })).toHaveValue('Spare cables')
   await expect(page.getByRole('textbox', { name: 'Item 2 text' })).toHaveValue('Rain jacket')
-  await expect(list.locator('[aria-expanded]')).toHaveCount(0)
+  await expect(list.locator('[aria-expanded]:not([data-slot="list-editor-row-menu"])')).toHaveCount(0)
   await expect(list.getByRole('button', { name: /^Duplicate/ })).toHaveCount(0)
   await expect(list.getByRole('button', { name: 'Remove item 2', exact: true })).toBeEnabled()
 
@@ -154,4 +154,46 @@ test('Duplicate inserts the copy after its original and opens it, until the max'
 
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByTestId('workout-saved')).toContainText('"weight":55')
+})
+
+// On a phone (#628) each row shows the item and one ⋯ button whose menu
+// holds Move Up, Move Down and Remove, so a long item keeps the row's width;
+// from md up the buttons sit beside it.
+test.describe('a phone row', () => {
+  async function phone(page: Page) {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto(stories.default)
+    await expect(page.getByRole('heading', { level: 1, name: 'Pack for the trip' })).toBeVisible()
+  }
+  const actions = (page: Page, n: number) => page.getByRole('button', { name: `Actions for item ${n}`, exact: true })
+
+  test('390px: one ⋯ per row, no row buttons, and the item takes the width', async ({ page }) => {
+    await phone(page)
+    const list = page.getByRole('list', { name: 'Checklist' })
+    await expect(actions(page, 1)).toBeVisible()
+    await expect(list.getByRole('button', { name: /^(Move|Remove)/ })).toHaveCount(0)
+    const row = (await list.getByRole('listitem').first().boundingBox())!
+    const box = (await page.getByRole('textbox', { name: 'Item 1 text' }).boundingBox())!
+    // Only the ⋯ (32px) and its gap beside the item.
+    expect(row.width - box.width).toBeLessThanOrEqual(40)
+  })
+
+  test('390px: the menu moves and removes', async ({ page }) => {
+    await phone(page)
+    await actions(page, 1).click()
+    await expect(page.getByRole('menuitem', { name: 'Move Up' })).toBeDisabled()
+    await page.getByRole('menuitem', { name: 'Move Down' }).click()
+    await expect(page.getByRole('textbox', { name: 'Item 1 text' })).toHaveValue('Rain jacket')
+    await expect(page.getByRole('textbox', { name: 'Item 2 text' })).toHaveValue('Spare cables')
+    await actions(page, 2).click()
+    await page.getByRole('menuitem', { name: 'Remove' }).click()
+    await expect(page.getByRole('textbox', { name: 'Item 2 text' })).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: 'Item 1 text' })).toHaveValue('Rain jacket')
+  })
+
+  test('1280px: the row buttons beside the item, no ⋯', async ({ page }) => {
+    await open(page, 'default', 'Pack for the trip')
+    await expect(page.getByRole('button', { name: 'Move item 1 down', exact: true })).toBeVisible()
+    await expect(actions(page, 1)).toBeHidden()
+  })
 })
