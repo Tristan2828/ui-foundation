@@ -29,7 +29,7 @@
 // for one point, and the chart.
 import { cn } from 'cn'
 import { Skeleton } from '@/components/ui/skeleton'
-import { chartLayout, steppedPlaces, type LineChartMark, type LineChartPoint } from '@/lib/line-chart-layout'
+import { chartLayout, labelPlaces, steppedPlaces, type LineChartMark, type LineChartPoint } from '@/lib/line-chart-layout'
 
 export type { LineChartMark, LineChartPoint } from '@/lib/line-chart-layout'
 
@@ -131,6 +131,7 @@ export function LineChart({
   const marked = layout.markIndex === undefined ? undefined : layout.places[layout.markIndex]
   const single = points.length === 1 ? layout.places[0] : undefined
   const dot = marked ?? single
+  const words = labelPlaces({ height, targetY: target ? layout.targetY : undefined, dot, markBelow: mark === 'min' })
   const describe = (index: number) => `${formatY(points[index].y)} on ${formatX(points[index].x)}`
   const summary = [
     points.length === 1 ? `One point: ${describe(0)}` : `From ${describe(0)} to ${describe(points.length - 1)}`,
@@ -193,7 +194,14 @@ export function LineChart({
               />
             </svg>
             <span
-              className={cn('absolute right-0 -translate-y-full type-caption text-success-text tabular-nums', PLATE)}
+              data-slot="line-chart-target-label"
+              data-side={words.target.side}
+              className={cn(
+                'absolute type-caption whitespace-nowrap text-success-text tabular-nums',
+                PLATE,
+                words.target.side === 'left' ? 'left-0' : 'right-0',
+                !words.target.below && '-translate-y-full',
+              )}
               style={{ top: percent(layout.targetY) }}
             >
               {target.label} {formatY(target.y)}
@@ -239,12 +247,14 @@ export function LineChart({
               style={{ left: percent(dot.x), top: percent(dot.y) }}
             />
             <span
+              data-slot="line-chart-mark-label"
               className={cn(
-                'absolute type-caption font-medium text-foreground tabular-nums',
+                'absolute type-caption font-medium whitespace-nowrap text-foreground tabular-nums',
                 PLATE,
                 besides(dot.x),
-                // Under the lowest point, where the line isn't; over any other.
-                mark === 'min' ? 'mt-1' : '-translate-y-full -mt-1',
+                // Under the lowest point, where the line isn't; over any other,
+                // unless the plot's edge leaves no room (labelPlaces).
+                words.markBelow ? 'mt-1' : '-translate-y-full -mt-1',
               )}
               style={{ left: percent(dot.x), top: percent(dot.y) }}
             >

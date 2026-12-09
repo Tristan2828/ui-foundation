@@ -441,6 +441,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   // A value over time against a target, every state.
   { id: 'app-linechart--default', mustShow: 'Standing desk' },
   { id: 'app-linechart--all-states', mustShow: 'No points yet' },
+  // The target's label kept clear of the latest value's on short plots.
+  { id: 'app-linechart--near-target', mustShow: 'Shares held' },
   // Several series on one plot with the legend, and dashed projections against a target.
   { id: 'app-multilinechart--default', mustShow: 'Owed' },
   { id: 'app-multilinechart--projections', mustShow: 'Low (4%)' },
@@ -561,6 +563,7 @@ const GLYPH_STORIES: {
   // A chart's line (info-text) and target (success-text) on a card.
   { id: 'app-linechart--default' },
   { id: 'app-linechart--all-states' },
+  { id: 'app-linechart--near-target' },
   // Every series and legend swatch of MultiLineChart, solid and dashed, in its tone.
   { id: 'app-multilinechart--default' },
   { id: 'app-multilinechart--projections' },

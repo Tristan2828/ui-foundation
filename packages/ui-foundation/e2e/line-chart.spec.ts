@@ -87,6 +87,40 @@ test('a projection: the line carries on dashed from its last point to the right 
   await expect(figure.locator('figcaption')).toContainText('Projected $128,000.00 on 2030')
 })
 
+// A short plot (96px) whose latest value is at or just under its target:
+// the target's label and the latest value's never overlap, and neither
+// leaves the plot. Far from the target, the target's label keeps the right.
+for (const width of [1280, 390]) {
+  test(`at ${width}px, the target's label and the latest value's stay apart on a 96px plot`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(story('near-target'))
+    const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    for (const name of ['Share at its target', 'Share near its target']) {
+      const figure = page.getByRole('figure', { name })
+      const plot = (await figure.locator('[aria-hidden="true"]').first().boundingBox())!
+      expect(plot.height).toBeCloseTo(96, 0)
+      const target = figure.locator('[data-slot="line-chart-target-label"]')
+      await expect(target).toHaveText('Target 60%')
+      await expect(target).toHaveAttribute('data-side', 'left')
+      const targetBox = (await target.boundingBox())!
+      const markBox = (await figure.locator('[data-slot="line-chart-mark-label"]').boundingBox())!
+      const dotBox = (await figure.locator('[data-slot="line-chart-mark"]').boundingBox())!
+      expect(overlap(targetBox, markBox)).toBe(false)
+      expect(overlap(targetBox, dotBox)).toBe(false)
+      for (const box of [targetBox, markBox]) {
+        expect(box.x).toBeGreaterThanOrEqual(plot.x - 1)
+        expect(box.x + box.width).toBeLessThanOrEqual(plot.x + plot.width + 1)
+        expect(box.y).toBeGreaterThanOrEqual(plot.y - 1)
+        expect(box.y + box.height).toBeLessThanOrEqual(plot.y + plot.height + 1)
+      }
+    }
+    await expect(
+      page.getByRole('figure', { name: 'Share far from its target' }).locator('[data-slot="line-chart-target-label"]'),
+    ).toHaveAttribute('data-side', 'right')
+  })
+}
+
 const multi = (name: string) => `http://localhost:6180/story.html?id=app-multilinechart--${name}`
 
 test('several series: a line each across the plot, a legend naming each with its latest value', async ({ page }) => {

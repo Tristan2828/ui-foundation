@@ -151,3 +151,56 @@ export function stackedLayout(xs: readonly LineChartPoint['x'][], values: readon
   })
   return { across, bands, totals, domain: { min: 0, max } }
 }
+
+export type LabelPlaces = {
+  /** The target's label: at which end of its line, and over or under it. */
+  target: { side: 'left' | 'right'; below: boolean }
+  /** The marked point's value: under the dot rather than over it. */
+  markBelow: boolean
+}
+
+// A caption's line at its tallest density, and the room between a dot and
+// its value, in px.
+const LABEL_PX = 20
+const GAP_PX = 4
+const DOT_PX = 10
+
+// Where LineChart's two words go so neither leaves the plot nor covers the
+// other. Each sits over its line or dot, under it where there's no room
+// above (a lowest point's value under it, over it where there's no room
+// below). The target's label is at the line's right end, unless the
+// marked dot and its value reach its height: then it goes to the end away
+// from the dot. `height` is the plot's in px; places are fractions of it.
+export function labelPlaces({
+  height,
+  targetY,
+  dot,
+  markBelow: wantBelow,
+}: {
+  height: number
+  targetY?: number
+  dot?: { x: number; y: number }
+  markBelow: boolean
+}): LabelPlaces {
+  let markBelow = wantBelow
+  if (dot) {
+    const roomAbove = dot.y * height >= LABEL_PX + GAP_PX
+    const roomBelow = (1 - dot.y) * height >= LABEL_PX + GAP_PX
+    if (markBelow && !roomBelow && roomAbove) markBelow = false
+    else if (!markBelow && !roomAbove && roomBelow) markBelow = true
+  }
+  if (targetY === undefined) return { target: { side: 'right', below: false }, markBelow }
+
+  const lineAt = targetY * height
+  const below = lineAt < LABEL_PX && height - lineAt >= LABEL_PX
+  const targetSpan = below ? [lineAt, lineAt + LABEL_PX] : [lineAt - LABEL_PX, lineAt]
+  let side: 'left' | 'right' = 'right'
+  if (dot) {
+    const at = dot.y * height
+    const word = markBelow ? [at + GAP_PX, at + GAP_PX + LABEL_PX] : [at - GAP_PX - LABEL_PX, at - GAP_PX]
+    const markSpan = [Math.min(word[0], at - DOT_PX / 2), Math.max(word[1], at + DOT_PX / 2)]
+    const meet = markSpan[0] < targetSpan[1] && targetSpan[0] < markSpan[1]
+    if (meet && dot.x > 0.5) side = 'left'
+  }
+  return { target: { side, below }, markBelow }
+}
