@@ -38,6 +38,48 @@ history has every removed row).
   hand-rolling, gateway boundaries, the dependency allowlist). Every
   design-language addition ships with axe contrast coverage in both themes.
 
+## Next: the December 2026 review
+
+Not deferred: these are to do now, in this order, one PR per step. The
+findings behind each step, with files and lines, and the full plan are in
+[`REVIEW-2026-12.md`](REVIEW-2026-12.md). A step is removed here and there
+when its PR merges. A session with no named task takes the first step
+left. Step 1's settings half waits on the developer
+([`BLOCKERS.md`](BLOCKERS.md)); its workflow half doesn't.
+
+1. **Guard the release**: `release.yml` publishes from any branch when
+   run by hand.
+2. **Close the CI skips**: a change to the root `.claude/` merges with no
+   check run; a retargeted PR keeps its green checks; `verify:backend`
+   isn't pinned to CI.
+3. **`useRecordUpdate` keeps to its record**: a save in flight is
+   re-pointed when the screen changes record.
+4. **The upgrade recipe and the playbook cover the backend**: apps are
+   told `npm install`, `sync`, `verify`, and 6.x minors need migrations.
+5. **Sign-up and the limits behind it**: register is unthrottled, a
+   success clears the IP's failures, any account runs any job.
+6. **Error reports carry no row values**: Postgres's `DETAIL:` line gets
+   through `scrub`.
+7. **Jobs and reminders**: a job's lock leaks on a database error.
+8. **Schedules**: a rule that never falls walks to the year 9999; "until"
+   loses its year.
+9. **The Markdown merge**: indented blocks and footnotes make a note
+   uneditable; paste keeps a `javascript:` link that starts with a digit.
+10. **Dependencies**: five open alerts, three Dependabot PRs waiting, no
+    Python lock.
+11. **The safety net**: the axe sweep passes on a missing fixture; CI
+    never sends Postgres a request.
+12. **The session and the transport**: a changed user doesn't clear the
+    cache; an unreadable 2xx reads as data.
+13. **Editing in place and tables**: leaving during a save drops the
+    navigation; a refetch error replaces loaded data.
+14. **The template**: the date picker shows the day before east of UTC;
+    the by-ids lookup stops at 20; no Restore.
+15. **Shell, pickers and charts**.
+16. **OAuth and the remaining auth lows**.
+17. **The docs as a control surface**: this file is too long for one
+    read; `BLOCKERS.md` holds answered items.
+
 ## Deferred
 
 | Item | Revisit when |
