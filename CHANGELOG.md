@@ -7,6 +7,44 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.20.0 — Read keys: another app's server reads as a user
+
+npm package and `ui-foundation-backend` 6.20.0 (the npm package is
+unchanged but for the version). Off by default and additive: an app that
+doesn't turn it on changes nothing but the version.
+
+- **Read keys** (`foundation_backend.read_keys`): a key another app's
+  server sends as `Authorization: Bearer rk_…` to read this app's API as
+  one of its users, behind `READ_KEYS_ENABLED` (default off; off, a Bearer
+  header is ignored). `get_current_user` takes one when no session cookie
+  is sent. The rules, each with its test (`tests/test_read_keys.py`):
+  `GET` and `HEAD` act as the key's user; any other method with a good key
+  is a 403, "Read keys can only read"; a wrong or revoked key, or one of a
+  disabled account, is a 401; `/auth/*`, `/mcp`, `/oauth/*` and
+  `/.well-known/*` (with or without `/api`) never take a key; a session
+  cookie wins over a key. `last_used_at` is written at most once a minute.
+- **Only the hash is stored:** `python -m
+  foundation_backend.scripts.create_read_key <email> <label>` prints
+  `rk_` and 32 random bytes (URL-safe base64) once and keeps its sha256;
+  a label is used once, revoked keys included, and a disabled account gets
+  none. `revoke_read_key <label>` ends one.
+- **Wrong keys count in the sign-in limits**: each is a failure from the
+  client's IP, as a wrong password is (`login_limits.record_failure` and
+  `refuse_if_limited` take `account=None` for the IP's limit only). Over
+  the limit, keys and passwords from that IP get the 429; a good key
+  doesn't clear the count.
+- **Table** `read_keys` (`ReadKey`, in `read_keys_models`, on
+  `SQLModel.metadata` only once imported): reference migration
+  `0021_read_keys.py`, the template's `0024`, every column commented.
+  `remove_user` deletes an account's keys.
+- **Docs:** the template's `docs/deploy.md` "Read keys", the backend
+  README, `docs/consuming.md` "Read keys: another app's server reading
+  this one (6.20)".
+
+To take it: update both packages. To turn it on: copy the migration,
+re-export `ReadKey` from `app/models.py`, set `READ_KEYS_ENABLED=true`
+and make a key (`docs/consuming.md`).
+
 ## 6.19.0 — A phone's record tabs, list rows and page padding
 
 npm package and `ui-foundation-backend` 6.19.0 (the backend is unchanged
