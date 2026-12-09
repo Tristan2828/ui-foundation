@@ -16,7 +16,7 @@
   - Step 8: Add Playwright specs for all three screens · lines 256–336
   - Step 9: Register the nav entry and route names · lines 337–350
   - Step 10: `npm run verify`. · lines 351–352
-- [Step 6 in detail](#step-6-in-detail) · lines 354–970
+- [Step 6 in detail](#step-6-in-detail) · lines 354–975
   - [A `reference`](#a-reference) · lines 359–361
   - [A `single choice`](#a-single-choice) · lines 363–369
   - [A `date-time`](#a-date-time) · lines 371–374
@@ -32,26 +32,26 @@
   - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 564–623
   - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 625–640
   - [Keep column definitions stable](#keep-column-definitions-stable) · lines 642–650
-  - [The view](#the-view) · lines 652–770
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 772–833
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 835–893
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 895–906
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 908–954
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 956–970
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 972–1493
-  - [The record view](#the-record-view) · lines 1115–1309
-  - [Forms](#forms) · lines 1311–1397
-  - [Dialogs](#dialogs) · lines 1399–1432
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1434–1493
-- [What not to copy](#what-not-to-copy) · lines 1495–1522
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1524–1541
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1543–1603
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1605–1646
-- [Deleting](#deleting) · lines 1648–1678
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1680–1699
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1701–1710
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1713–1773
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1775–1808
+  - [The view](#the-view) · lines 652–775
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 777–838
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 840–898
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 900–911
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 913–959
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 961–975
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 977–1498
+  - [The record view](#the-record-view) · lines 1120–1314
+  - [Forms](#forms) · lines 1316–1402
+  - [Dialogs](#dialogs) · lines 1404–1437
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1439–1498
+- [What not to copy](#what-not-to-copy) · lines 1500–1527
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1529–1546
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1548–1608
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1610–1651
+- [Deleting](#deleting) · lines 1653–1683
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1685–1704
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1706–1715
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1718–1778
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1780–1813
 
 <!-- /index -->
 
@@ -715,6 +715,11 @@ plan's "View screen" section lists:
   date): `<KeyStats stats={[{ label, value, hint? }]} />`, under the
   header, as wide as its numbers, so on a phone it comes before
   the sections. Three to five; more belong in a section.
+- **A value against named marks** (a reading against its thresholds, a
+  price against a target), where the plan names one: a `MarkedScale` in
+  a section, with the marks and band the plan gives and the page's own
+  `format` for the value (design-language.md "A value against named
+  marks"). Never a hand-drawn bar or a row of numbers.
 - **A notice** (`notice`), only when the plan names a state that
   decides what you do with the record (held, overdue, archived and
   read-only): a `<Notice tone=…>` saying what it means and what to do,

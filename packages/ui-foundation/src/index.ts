@@ -322,6 +322,7 @@ export { isStale } from '@/lib/freshness'
 export { PartEmpty, type PartEmptyAction, type PartEmptyProps, type PartEmptyState } from '@/components/app/part-empty'
 export { SourceCredit, type Source, type SourceCreditProps } from '@/components/app/source-credit'
 export { ProgressRing, type ProgressRingProps } from '@/components/app/progress-ring'
+export { MarkedScale, type MarkedScaleMark, type MarkedScaleProps } from '@/components/app/marked-scale'
 export {
   LineChart,
   type LineChartMark,

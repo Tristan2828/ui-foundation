@@ -3,54 +3,55 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 63–155
-- [Glow](#glow) · lines 157–176
-- [Semantic tones](#semantic-tones) · lines 178–206
-- [The three badge styles](#the-three-badge-styles) · lines 208–225
-- [Status marks](#status-marks) · lines 227–270
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 272–301
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 303–314
-- [Logos and brand marks](#logos-and-brand-marks) · lines 316–356
-- [Emoji](#emoji) · lines 358–398
-- [Categorical colour](#categorical-colour) · lines 400–465
-- [Heat scale](#heat-scale) · lines 467–519
-- [Depth ramps](#depth-ramps) · lines 521–588
-- [A stored colour](#a-stored-colour) · lines 590–637
-- [Shapes and sizes](#shapes-and-sizes) · lines 639–660
-- [Typography](#typography) · lines 662–849
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 696–728
-  - [Written text (notes)](#written-text-notes) · lines 730–849
-- [Density](#density) · lines 851–980
-  - [Rows on this device](#rows-on-this-device) · lines 924–952
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 954–980
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 982–1099
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1101–1173
-- [Notices](#notices) · lines 1175–1202
-- [A value over time](#a-value-over-time) · lines 1204–1334
-  - [Several values over time](#several-values-over-time) · lines 1253–1291
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1293–1334
-- [A list as a board](#a-list-as-a-board) · lines 1336–1446
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1389–1446
-- [A list as cards](#a-list-as-cards) · lines 1448–1495
-- [Images full screen](#images-full-screen) · lines 1497–1543
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1545–1581
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1583–1629
-- [A few equal things](#a-few-equal-things) · lines 1631–1746
-- [An overview page](#an-overview-page) · lines 1748–1813
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1815–1879
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1881–1972
-- [Picking at random](#picking-at-random) · lines 1974–2005
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2007–2074
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2076–2095
-- [A quick add line](#a-quick-add-line) · lines 2097–2125
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2127–2151
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2153–2179
-- [A month calendar](#a-month-calendar) · lines 2181–2214
-- [A settings page](#a-settings-page) · lines 2216–2273
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2275–2344
-- [A bare shell](#a-bare-shell) · lines 2346–2380
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2382–2448
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2414–2448
+- [Palettes](#palettes) · lines 64–156
+- [Glow](#glow) · lines 158–177
+- [Semantic tones](#semantic-tones) · lines 179–207
+- [The three badge styles](#the-three-badge-styles) · lines 209–226
+- [Status marks](#status-marks) · lines 228–271
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 273–302
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 304–315
+- [Logos and brand marks](#logos-and-brand-marks) · lines 317–357
+- [Emoji](#emoji) · lines 359–399
+- [Categorical colour](#categorical-colour) · lines 401–466
+- [Heat scale](#heat-scale) · lines 468–520
+- [Depth ramps](#depth-ramps) · lines 522–589
+- [A stored colour](#a-stored-colour) · lines 591–638
+- [Shapes and sizes](#shapes-and-sizes) · lines 640–661
+- [Typography](#typography) · lines 663–850
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 697–729
+  - [Written text (notes)](#written-text-notes) · lines 731–850
+- [Density](#density) · lines 852–981
+  - [Rows on this device](#rows-on-this-device) · lines 925–953
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 955–981
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 983–1100
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1102–1174
+- [Notices](#notices) · lines 1176–1203
+- [A value over time](#a-value-over-time) · lines 1205–1335
+  - [Several values over time](#several-values-over-time) · lines 1254–1292
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1294–1335
+- [A list as a board](#a-list-as-a-board) · lines 1337–1447
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1390–1447
+- [A list as cards](#a-list-as-cards) · lines 1449–1496
+- [Images full screen](#images-full-screen) · lines 1498–1544
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1546–1582
+- [A value against named marks](#a-value-against-named-marks) · lines 1584–1633
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1635–1681
+- [A few equal things](#a-few-equal-things) · lines 1683–1798
+- [An overview page](#an-overview-page) · lines 1800–1865
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1867–1931
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1933–2024
+- [Picking at random](#picking-at-random) · lines 2026–2057
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2059–2126
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2128–2147
+- [A quick add line](#a-quick-add-line) · lines 2149–2177
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2179–2203
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2205–2231
+- [A month calendar](#a-month-calendar) · lines 2233–2266
+- [A settings page](#a-settings-page) · lines 2268–2325
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2327–2396
+- [A bare shell](#a-bare-shell) · lines 2398–2432
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2434–2500
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2466–2500
 
 <!-- /index -->
 
@@ -1579,6 +1580,57 @@ row under the header, across the page at every width.
   more is a section's label/value rows.
 - **`subtitle`** is the line under the title: what the record is for,
   in muted body type, editable in place like any value.
+
+## A value against named marks
+
+`MarkedScale` shows where one value sits on a scale with named points
+along it: a reading against its thresholds (a temperature against the
+points where something starts), a price against a target, a level
+against its limits. For a value over time it's `LineChart` ("A value
+over time"); for done of total, `ProgressRing`.
+
+```tsx
+<MarkedScale
+  label="Room temperature"
+  min={10}
+  max={30}
+  value={reading?.celsius ?? null}
+  band={{ low: 19, high: 23, label: 'Comfortable' }}
+  marks={[{ value: 16, label: 'Heating on' }, { value: 26, label: 'Cooling on' }]}
+  format={(c) => `${c}°C`}
+/>
+```
+
+- **Drawn in fixed tokens:** the track in `muted`, the `band` (a span
+  of the scale, such as the range to be in) as an outline in `primary`,
+  the pin in `foreground` with its value over it, and under each mark a
+  tick in `muted-foreground` and a label, its value with its name under
+  it. Don't restyle them; a scale that needs another meaning (a zone
+  that's bad to be in) is a request for the foundation.
+- **Labels never collide.** Two labels that would touch both drop to
+  their value alone, and under 480px (the scale's own width, so a narrow
+  card counts as a phone) every label is its value alone. A value that
+  would still overlap the one before it is left out, its tick kept. The
+  end labels stay inside the scale's box. Every mark is still read, from
+  the list below.
+- **`format` is the value in words** for the pin, every mark and what a
+  screen reader hears: give it the same formatter the page uses for that
+  value elsewhere (units included). It defaults to the number in the
+  reader's locale.
+- **A screen reader gets a meter:** `role="meter"` named by `label`,
+  with the range and the value, and the value in words with the marks
+  either side ("21.5°C, between 16°C Heating on and 26°C Cooling on";
+  "at" a mark it sits on, "below" or "above" past the ends). The marks,
+  and the band by its `label`, are a visually hidden list beside it.
+- **Past an end**, the pin stops at the end and the words say the value
+  as it is. A mark outside `min`…`max` isn't drawn: pick a scale that
+  holds them.
+- **No value** (`null`, nothing read yet) draws the scale with no pin,
+  read as an image named by `label` and `emptyText` ("Room temperature:
+  No value"; `emptyText` defaults to "No value"). Loading and errors are
+  the widget's or section's around it.
+- A handful of marks. More than will fit as values on a phone belong in
+  a table.
 
 ## Parts of the page standards
 

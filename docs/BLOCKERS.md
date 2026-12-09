@@ -10,6 +10,26 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
+  parts and the tokens, not these). Went ahead with each:
+  - A mark's label is two lines, its value over its name; dropping to
+    the value removes the name's line. One line ("16°C Heating on")
+    instead would collide sooner and drop names on more scales.
+  - "Under 480px" is the scale's own width (a container query), so a
+    narrow card on a laptop drops names too. The window's width instead
+    would keep names in a narrow card, where they collide and drop anyway.
+  - A value that would still overlap the one before it (marks very
+    close, or many on a phone) is left out, its tick kept and still read
+    from the hidden list. Overlapping values instead would stay on screen
+    but unreadable.
+  - Two optional props past the spec's: `band.label` names the band in
+    the hidden list (default "Band"), and `emptyText` is what no value
+    reads as (default "No value"). With no value it is an image named
+    "label: emptyText", since a meter must have a value.
+  - The value is shown over the pin in caption type, semibold.
+  - The track is `muted`, as the spec says: in the light theme it is
+    faint on a card. `border` instead would read more clearly.
+
 - **Quick Jot's own decisions** (from its plan; the app is its own repo,
   so they're recorded here). Went ahead with each:
   - Name and folder `quick-jot` in `C:\Repos`. Renaming means the

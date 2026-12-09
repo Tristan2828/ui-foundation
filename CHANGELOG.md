@@ -7,6 +7,38 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.22.0 — MarkedScale: a value on a scale with named marks
+
+npm package and `ui-foundation-backend` 6.22.0 (the backend is unchanged
+but for the version). Additive: nothing to change in an app but the
+version.
+
+- **`MarkedScale`** (new export, with `MarkedScaleProps` and
+  `MarkedScaleMark`): where one value sits on a horizontal scale with
+  named marks, such as a reading against its thresholds or a price
+  against a target. Props `min`, `max`, `value` (`null` draws no pin),
+  `band` (`{ low, high, label? }`, an outlined span), `marks`
+  (`{ value, label }`), `label` (its accessible name), `format` (a value
+  in words) and `emptyText`. Drawn in tokens only: the track `muted`, the
+  band outlined in `primary`, the pin `foreground` with its value over
+  it, a `muted-foreground` tick and a label (value, then name) under each
+  mark. Labels that would collide drop to their value; under 480px (the
+  scale's own width) every label is its value; a value that would still
+  overlap is left out, its tick kept.
+- **Read as a meter:** `role="meter"` with `aria-valuemin`,
+  `aria-valuemax`, `aria-valuenow` (clamped to the scale) and an
+  `aria-valuetext` naming the marks either side ("21.5°C, between 16°C
+  Heating on and 26°C Cooling on"). The marks and the band are a visually
+  hidden list beside it. No value is an image named by `label` and
+  `emptyText` ("Room temperature: No value").
+- **Docs:** design-language.md "A value against named marks";
+  add-an-entity.md's record view patterns name it.
+- **Tests:** `tests/marked-scale.test.tsx`, `e2e/marked-scale.spec.ts`
+  (laptop and phone widths, axe in light and dark), and its two stories
+  in `fixtures-visual.spec.ts` (axe in both themes and every palette, the
+  token-colour check).
+
+To take it: update both packages.
 ## 6.21.0 — Keys and a game controller as one input layer
 
 npm package and `ui-foundation-backend` 6.21.0 (the backend is unchanged
