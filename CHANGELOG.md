@@ -7,6 +7,30 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.22.1 — LineChart's target label keeps clear of the marked value
+
+npm package and `ui-foundation-backend` 6.22.1 (the backend is unchanged
+but for the version). Nothing to change in an app but the version.
+
+- **`LineChart` no longer draws its target's label over the marked
+  value.** With a `target` and a `mark` (most often `mark="last"`) whose
+  point sat at or near the target, the two labels were drawn on top of
+  each other at the plot's right edge, worst on a short plot
+  (`height={96}`). When the marked dot or its value would meet the
+  target's label, the label now moves to the end of its line away from
+  the dot (the left end for a dot on the right half). No new props.
+- **Neither label leaves the plot at a short height:** the target's label
+  goes under its line, and the marked value under its dot (or over it, for
+  `mark="min"`), when the plot's edge leaves no room on the usual side.
+- Neither label wraps onto a second line (`whitespace-nowrap`), so its height is known.
+- The placing rule is `labelPlaces` in `src/lib/line-chart-layout.ts`
+  (not exported), unit tested in `tests/line-chart.test.tsx` (the latest
+  value at the target and within a few points of it, on a 96px plot). A
+  new story, "Near target", is in `fixtures-visual.spec.ts` (axe in both
+  themes and every palette, the glyph check), and `e2e/line-chart.spec.ts`
+  checks at 1280px and 390px that the two labels and the dot never
+  overlap and stay inside the plot.
+
 ## 6.22.0 — MarkedScale: a value on a scale with named marks
 
 npm package and `ui-foundation-backend` 6.22.0 (the backend is unchanged

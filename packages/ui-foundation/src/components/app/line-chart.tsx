@@ -8,7 +8,10 @@
 // <svg> drawing in currentColor, so the package's glyph check measures it
 // like any icon. The plot stretches to its box (preserveAspectRatio
 // "none", strokes that don't scale), and the dots and words on it are
-// HTML placed by percentage, so nothing is squashed at any width.
+// HTML placed by percentage, so nothing is squashed at any width. The
+// target's label and the marked value keep clear of each other and of
+// the plot's edges at any height (labelPlaces): the target's label moves
+// to the far end of its line when the marked point is at or near it.
 //
 // The picture is for the eye: a screen reader gets the figure's name,
 // a summary (first, last, lowest, highest, the target) and a table of

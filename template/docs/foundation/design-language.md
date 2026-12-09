@@ -26,32 +26,32 @@
 - [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 983–1100
 - [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1102–1174
 - [Notices](#notices) · lines 1176–1203
-- [A value over time](#a-value-over-time) · lines 1205–1335
-  - [Several values over time](#several-values-over-time) · lines 1254–1292
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1294–1335
-- [A list as a board](#a-list-as-a-board) · lines 1337–1447
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1390–1447
-- [A list as cards](#a-list-as-cards) · lines 1449–1496
-- [Images full screen](#images-full-screen) · lines 1498–1544
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1546–1582
-- [A value against named marks](#a-value-against-named-marks) · lines 1584–1633
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1635–1681
-- [A few equal things](#a-few-equal-things) · lines 1683–1798
-- [An overview page](#an-overview-page) · lines 1800–1865
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1867–1931
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1933–2024
-- [Picking at random](#picking-at-random) · lines 2026–2057
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2059–2126
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2128–2147
-- [A quick add line](#a-quick-add-line) · lines 2149–2177
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2179–2203
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2205–2231
-- [A month calendar](#a-month-calendar) · lines 2233–2266
-- [A settings page](#a-settings-page) · lines 2268–2325
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2327–2396
-- [A bare shell](#a-bare-shell) · lines 2398–2432
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2434–2500
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2466–2500
+- [A value over time](#a-value-over-time) · lines 1205–1340
+  - [Several values over time](#several-values-over-time) · lines 1259–1297
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1299–1340
+- [A list as a board](#a-list-as-a-board) · lines 1342–1452
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1395–1452
+- [A list as cards](#a-list-as-cards) · lines 1454–1501
+- [Images full screen](#images-full-screen) · lines 1503–1549
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1551–1587
+- [A value against named marks](#a-value-against-named-marks) · lines 1589–1638
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1640–1686
+- [A few equal things](#a-few-equal-things) · lines 1688–1803
+- [An overview page](#an-overview-page) · lines 1805–1870
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1872–1936
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1938–2029
+- [Picking at random](#picking-at-random) · lines 2031–2062
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2064–2131
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2133–2152
+- [A quick add line](#a-quick-add-line) · lines 2154–2182
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2184–2208
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2210–2236
+- [A month calendar](#a-month-calendar) · lines 2238–2271
+- [A settings page](#a-settings-page) · lines 2273–2330
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2332–2401
+- [A bare shell](#a-bare-shell) · lines 2403–2437
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2439–2505
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2471–2505
 
 <!-- /index -->
 
@@ -1230,6 +1230,11 @@ or `'last'`) with its value.
   cross) is a request for the foundation.
 - **It owns its states:** a skeleton at `height` while loading, one
   quiet line with no points (`emptyMessage`), a dot for one point.
+- **Its words keep clear of each other at any height:** the target's
+  label sits over its line at the right end and the marked value over
+  its dot, each under instead where the plot's edge leaves no room. When
+  the marked point is at or near the target, the target's label moves to
+  the end of its line away from the dot. Nothing to set.
 - **A screen reader gets the values, not the picture:** the figure is
   named by `label`, with a summary (first, last, lowest, highest, the
   target) and a table of every point. Give it the same `formatY` and
