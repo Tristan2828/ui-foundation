@@ -46,6 +46,10 @@ type CompositeStory = { id: string; mustShow: string; waitFor?: string }
 const COMPOSITE_STORIES: CompositeStory[] = [
   // Every Button variant: the link one reads in --link, never the accent.
   { id: 'ui-button--variants', mustShow: 'Secondary' },
+  // A value against named marks: the track, band, pin, ticks and labels,
+  // full and dropped to their values, and the empty scale.
+  { id: 'app-markedscale--on-a-card', mustShow: 'Heating on' },
+  { id: 'app-markedscale--edges', mustShow: 'Crowded marks' },
   // The dialogs and feedback standard: every toast tone held open,
   // a delete's confirm, and an action's error, a job's lines and the
   // offline bar together.
