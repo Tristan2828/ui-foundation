@@ -19,6 +19,7 @@ import type { MswOverride } from '../mocks/override'
 import { waitForTransitions } from './transitions'
 
 export type { MswHandle, MswOverride } from '../mocks/override'
+export { fakeGamepad, type FakeGamepad, type FakeGamepadOptions, type FakeStick } from './gamepad'
 export { expect }
 
 // This module runs in Node (Playwright), but the package builds without

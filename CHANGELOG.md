@@ -7,6 +7,53 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.21.0 — Keys and a game controller as one input layer
+
+npm package and `ui-foundation-backend` 6.21.0 (the backend is unchanged
+but for the version). Additive: nothing to change in an app but the
+version, unless it has its own `kbd.tsx` (below).
+
+- **`useControls({ controls, onAction, enabled?, sticks? })`**: a screen
+  declares its actions once, each with its `keys`, its pad `buttons`
+  (named by place: `south`, `l1`, `left`, `lsLeft`…), `repeat` and the
+  legend's `does`, and `onAction(action, source)` says what it means now.
+  Keys: one capture-phase `keydown` listener; a press with Alt or Meta,
+  in a field or `contenteditable`, or Space and Enter on a button, link or
+  switch is left alone; `Ctrl+` bindings; a held key fires only a control
+  with `repeat`; `false` from `onAction` keeps the key's default. The pad:
+  the Gamepad API's `standard` pads, read each animation frame only while
+  one is connected; a press fires once, a held `repeat` button again
+  after 400 ms then every 130 ms; a stick direction is down past 0.6 and
+  up under 0.4; what is down when reading starts (enable, connect, the tab
+  shown again) fires nothing until let go, so the press that shows a pad
+  to the page only connects it. Returns `{ pad }`: `none`, `connected` or
+  `unsupported`. The rules are `createControls`, tested in
+  `tests/use-controls.test.ts`.
+- **`legendRows(controls)`** and **`keyLabel(binding)`**: the legend from
+  the same table, controls with the same `does` in one row, the keys as
+  keycaps say them (`←`, `PgUp`, `Esc`, `Ctrl+←`).
+- **`ControlsLegend`** (`rows`, `showButtons`, `letters?`): the rows as a
+  `<dl>`, keycaps, the pad's glyphs once one is connected, what each does.
+- **`PadGlyph`** and **`PadGlyphs`**: a pad button as a mark the size of
+  a keycap in `currentColor`, in Xbox letters (default) or Nintendo's;
+  D-pad directions as one cross and a stick's as one ring.
+- **`Kbd`** (`@tristan2828/ui-foundation/ui/kbd`): shadcn's keycap, with
+  its text in `text-foreground` (shadcn's muted text measured 4.34:1 on
+  `bg-muted`).
+- **`fakeGamepad(page, { mapping?, id? })`** in
+  `@tristan2828/ui-foundation/testing`: a stand-in pad behind
+  `navigator.getGamepads()`, with `connect`, `disconnect`, `hold`,
+  `release`, `tilt` and `press`. With a paused fake clock: `hold`,
+  `clock.fastForward(50)`, `release`, `clock.fastForward(50)`.
+- **Docs:** `docs/foundation/controls.md` (new), a `useControls` row in
+  `timed-screens.md`'s parts, and a "Controls" section in `AGENTS.md`.
+
+How an app adopts it: update both packages and run `npx ui-foundation
+sync`. An app with its own `src/components/ui/kbd.tsx` deletes it and
+imports `Kbd` from `@tristan2828/ui-foundation/ui/kbd` (lint refuses the
+app's copy once the package ships it). A screen with a `keydown` listener
+of its own moves to `useControls` when it is next worked on.
+
 ## 6.20.0 — Read keys: another app's server reads as a user
 
 npm package and `ui-foundation-backend` 6.20.0 (the npm package is

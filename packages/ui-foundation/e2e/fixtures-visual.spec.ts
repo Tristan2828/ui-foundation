@@ -15,6 +15,7 @@ const PRIMITIVES = [
   'checkbox',
   'empty',
   'input',
+  'kbd',
   'progress',
   'separator',
   'sheet',
@@ -77,6 +78,10 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-pagelinks--trail', mustShow: 'Five levels deep, narrow' },
   { id: 'app-richtexteditor--features', mustShow: 'characters over the limit' },
   { id: 'app-stagecircle--default', mustShow: 'In progress' },
+  // A controls legend (keycaps, what each does) and every pad glyph in
+  // both letter sets, on the page and on a dark stage.
+  { id: 'app-controls--controls', mustShow: 'Back to zero' },
+  { id: 'app-controls--glyphs', mustShow: 'On the dark stage' },
   { id: 'app-banners--default', mustShow: 'Dev data:' },
   { id: 'patterns-cellpatterns--pressed-icon-in-a-cell', mustShow: 'Bookshelf' },
   { id: 'patterns-cellpatterns--icons-with-one-tooltip', mustShow: 'Standing mat' },

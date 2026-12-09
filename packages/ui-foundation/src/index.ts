@@ -512,6 +512,23 @@ export {
 } from '@/hooks/use-session-clock'
 export { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 export { useMuted } from '@/hooks/use-muted'
+// Keys and a game controller as one input layer (docs/foundation/controls.md)
+export {
+  useControls,
+  keyLabel,
+  legendRows,
+  type Control,
+  type ControlHandler,
+  type ControlSource,
+  type ControlSticks,
+  type LegendRow,
+  type PadButton,
+  type PadState,
+  type StickHandler,
+  type UseControlsOptions,
+} from '@/hooks/use-controls'
+export { ControlsLegend, type ControlsLegendProps } from '@/components/app/controls-legend'
+export { PadGlyph, PadGlyphs, type PadGlyphProps, type PadGlyphsProps, type PadLetters } from '@/components/app/pad-glyph'
 export { usePalette, type PaletteState } from '@/hooks/use-palette'
 export {
   LIGHT_PALETTE_LABELS,

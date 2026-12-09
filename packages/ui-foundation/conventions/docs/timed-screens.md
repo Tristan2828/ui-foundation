@@ -3,14 +3,14 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The view](#the-view) · lines 37–109
-  - [The dark stage](#the-dark-stage) · lines 74–109
-- [The clock](#the-clock) · lines 111–141
-- [Sound](#sound) · lines 143–209
-- [Background tabs](#background-tabs) · lines 211–277
-  - [Interruptions](#interruptions) · lines 246–277
-- [Motion](#motion) · lines 279–283
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 285–443
+- [The view](#the-view) · lines 38–110
+  - [The dark stage](#the-dark-stage) · lines 75–110
+- [The clock](#the-clock) · lines 112–142
+- [Sound](#sound) · lines 144–210
+- [Background tabs](#background-tabs) · lines 212–278
+  - [Interruptions](#interruptions) · lines 247–278
+- [Motion](#motion) · lines 280–284
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 286–444
 
 <!-- /index -->
 
@@ -28,6 +28,7 @@ package has the parts, so a screen like this is assembled, not rebuilt:
 | `canVibrate` | Whether this browser can vibrate, to offer a Vibrate setting only where it works |
 | `useMuted` | A mute toggle remembered on this device |
 | `usePrefersReducedMotion` | Whether to swap movement for a fade |
+| `useControls` | The screen's keys and a game controller as one set of actions, with the legend from the same table: [`controls.md`](controls.md) |
 
 All of them are imported from `@tristan2828/ui-foundation`. In the
 foundation repo, the package's fixtures have the whole thing working
