@@ -27,7 +27,10 @@ version, unless a page pulls itself out on a phone (below).
   buttons sit beside the item as before. `EditableList`, built on it,
   gets the same. A test that counts every `[aria-expanded]` in a list may
   now also find the (hidden) ⋯ trigger: its `data-slot` is
-  `list-editor-row-menu`.
+  `list-editor-row-menu`. **To take it:** an e2e test that clicks a row's
+  button ("Move item 2 up") at a phone's width now opens "Actions for
+  item 2" and picks Move Up from the menu; the template's
+  `e2e/list-row.ts` (`clickRowAction`) does either by what's on screen.
 - **`usePagePadding('compact')`**: a page asks `AppShell` for 12px at a
   phone's sides instead of 24px while it's on screen; from md up, and at
   the top and bottom (the bottom bar's room too), nothing changes. It

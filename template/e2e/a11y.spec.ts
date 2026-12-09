@@ -9,6 +9,7 @@ import {
   waitForMswReady,
 } from '@tristan2828/ui-foundation/testing'
 import { NAV_ITEMS } from '../src/nav'
+import { clickRowAction } from './list-row'
 
 // Every page in the sidebar is checked, in light and dark mode, one test
 // per page from the app's own nav (and one test that the sidebar links
@@ -180,7 +181,7 @@ test.describe('a11y: editing in place on the view', () => {
           const { worker, http, HttpResponse } = window.__msw
           worker.use(http.patch('*/api/widgets/:id', () => HttpResponse.json({ detail: 'Database is down' }, { status: 500 })))
         })
-        await checklist.getByRole('button', { name: 'Move item 2 up' }).click()
+        await clickRowAction(checklist, 'Move item 2 up')
         await expect(checklist.getByRole('alert')).toBeVisible()
         await test.step('change refused', () => expectNoAxeViolations(page))
       })
