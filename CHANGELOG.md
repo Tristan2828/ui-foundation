@@ -39,6 +39,7 @@ version.
   token-colour check).
 
 To take it: update both packages.
+
 ## 6.21.0 — Keys and a game controller as one input layer
 
 npm package and `ui-foundation-backend` 6.21.0 (the backend is unchanged
