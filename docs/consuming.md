@@ -301,6 +301,29 @@ then the app's choice, route by route.
 6. `npm run verify` and `npm run verify:backend`, and
    `scripts/check-backend-postgres.sh` where Docker is.
 
+## Read keys: another app's server reading this one (6.20)
+
+Optional: only an app another app's server reads from needs this. An app
+that doesn't turn it on needs no migration and no change.
+
+1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
+   version), then `npx ui-foundation sync`.
+2. **The migration:** copy `foundation_backend/migrations/0021_read_keys.py`
+   into `backend/migrations/versions/`, renumbered after the app's last
+   revision (the template carries it as `0024`). It creates `read_keys`
+   with its `COMMENT ON`s. Add `ReadKey as ReadKey` to the app's
+   `app/models.py` re-export of `foundation_backend.models`, so the table
+   is on its metadata.
+3. **Turn it on:** `READ_KEYS_ENABLED=true` in the app's environment (its
+   compose file or `.env`), then make a key with `python -m
+   foundation_backend.scripts.create_read_key <email> <label>` and give it
+   to the reading app. The template's `docs/deploy.md` "Read keys" has the
+   rules and the table of answers; copy it into the app's.
+4. **The reading app** sends `Authorization: Bearer <key>` on `GET`s to
+   the app's API, best over a private network.
+5. `npm run verify:backend`, and `scripts/check-backend-postgres.sh` where
+   Docker is.
+
 ## A job's run keeps who started it (6.16)
 
 6.16 adds two columns to `job_runs`, so **every app with the table** runs

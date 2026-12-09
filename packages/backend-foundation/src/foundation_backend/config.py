@@ -179,6 +179,13 @@ MCP_REFRESH_TOKEN_TTL_DAYS: int = int(os.environ.get("MCP_REFRESH_TOKEN_TTL_DAYS
 MCP_MAX_CLIENTS: int = int(os.environ.get("MCP_MAX_CLIENTS", "50"))
 MCP_REQUESTS_PER_MINUTE: int = int(os.environ.get("MCP_REQUESTS_PER_MINUTE", "120"))
 
+# Read keys (foundation_backend.read_keys, the app's docs/deploy.md "Read
+# keys"): another app's server reading this one's API as a user, with
+# `Authorization: Bearer rk_…`, GET and HEAD only. Off by default: with it
+# off, a Bearer header is ignored and only a session cookie signs a request
+# in. On needs the read_keys table (reference migration 0021).
+READ_KEYS_ENABLED: bool = os.environ.get("READ_KEYS_ENABLED", "false").lower() == "true"
+
 # Scheduled jobs (foundation_backend.jobs, the app's docs/deploy.md "Scheduled jobs"): whether
 # this process runs the registered jobs on their schedules. On by default
 # with APP_ENV=production, off otherwise, so a dev server or a test runs a

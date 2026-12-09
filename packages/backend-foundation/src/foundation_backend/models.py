@@ -13,7 +13,8 @@ Web Push's `PushSubscription` (push_models.py) and the package's
 only for an app that uses them, by importing push or that model, so an
 app without push, or with reminders in its own table, gets no table it
 didn't ask for from `create_all` or autogenerate. Both still import from
-here, loaded on first use.
+here, loaded on first use. Read keys' `ReadKey` (read_keys_models.py) is
+apart the same way.
 """
 
 from datetime import datetime
@@ -25,6 +26,7 @@ from sqlmodel import Field, SQLModel
 if TYPE_CHECKING:
     from foundation_backend.push_models import PushSubscription as PushSubscription
     from foundation_backend.reminders_models import Reminder as Reminder
+    from foundation_backend.read_keys_models import ReadKey as ReadKey
 
 
 class User(SQLModel, table=True):
@@ -218,6 +220,7 @@ class JobRunRecord(SQLModel, table=True):
 _LAZY = {
     "PushSubscription": "foundation_backend.push_models",
     "Reminder": "foundation_backend.reminders_models",
+    "ReadKey": "foundation_backend.read_keys_models",
 }
 
 

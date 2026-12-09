@@ -4,8 +4,9 @@ worker processes. Stdlib only.
 
 The check runs before the password is checked, so an answer over the
 limit says nothing about the password. A wrong TOTP code counts as a
-failure too. A session starting clears that account's and that IP's
-failures; a right password alone doesn't when the account has a second
+failure too. A wrong read key (read_keys.py) counts against its
+IP as a wrong password does; it names no account. A session starting
+clears that account's and that IP's failures; a right password alone doesn't when the account has a second
 step, or a known password would reset the count for guessing codes.
 
 The per-account limit lets anyone lock an account out for its window by
@@ -64,12 +65,15 @@ def _limits() -> list[tuple[str, int, int]]:
     ]
 
 
-async def retry_after(session: AsyncSession, ip: str, account: str) -> int | None:
-    """Seconds until another attempt is allowed, or None if it is now."""
+async def retry_after(session: AsyncSession, ip: str, account: str | None) -> int | None:
+    """Seconds until another attempt is allowed, or None if it is now.
+    With no account (a read key, which names none), the IP's limit only."""
     now = datetime.now(timezone.utc)
     keys = {IP: ip, ACCOUNT: account}
     wait = 0.0
     for kind, limit, window in _limits():
+        if keys[kind] is None:
+            continue
         # Compared here, not in SQL: SQLite stores these without a zone.
         result = await session.exec(
             select(LoginFailure.failed_at).where(LoginFailure.kind == kind, LoginFailure.key == keys[kind])
@@ -84,7 +88,7 @@ async def retry_after(session: AsyncSession, ip: str, account: str) -> int | Non
     return max(1, math.ceil(wait)) if wait > 0 else None
 
 
-async def refuse_if_limited(session: AsyncSession, ip: str, account: str) -> None:
+async def refuse_if_limited(session: AsyncSession, ip: str, account: str | None) -> None:
     wait = await retry_after(session, ip, account)
     if wait is None:
         return
@@ -96,14 +100,15 @@ async def refuse_if_limited(session: AsyncSession, ip: str, account: str) -> Non
     )
 
 
-async def record_failure(session: AsyncSession, ip: str, account: str) -> None:
+async def record_failure(session: AsyncSession, ip: str, account: str | None) -> None:
     """Adds one failure for each key and prunes what no window still needs.
-    Commits."""
+    With no account (a wrong read key), the IP's failure only. Commits."""
     now = datetime.now(timezone.utc)
     oldest_needed = now - timedelta(seconds=max(window for _, _, window in _limits()))
     await session.exec(delete(LoginFailure).where(col(LoginFailure.failed_at) < oldest_needed))
     session.add(LoginFailure(kind=IP, key=ip, failed_at=now))
-    session.add(LoginFailure(kind=ACCOUNT, key=account, failed_at=now))
+    if account is not None:
+        session.add(LoginFailure(kind=ACCOUNT, key=account, failed_at=now))
     await session.commit()
 
 

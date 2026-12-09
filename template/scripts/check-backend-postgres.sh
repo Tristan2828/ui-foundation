@@ -48,6 +48,8 @@ export DATA_LABEL=local
 # can walk the whole sign-in and every tool.
 export MCP_ENABLED=true
 export MCP_PUBLIC_URL=http://localhost:8000
+# Read keys too, so the live check below reads with one.
+export READ_KEYS_ENABLED=true
 
 echo "check-backend-postgres: npm run verify"
 npm run verify || fail "npm run verify failed"
@@ -293,6 +295,24 @@ audit_rows=$(psql_value "SELECT count(*) FROM audit_log WHERE client_id IS NOT N
 [ "$audit_rows" -ge 2 ] || fail "the audit log should hold the MCP create and update, found: $audit_rows"
 app_rows=$(psql_value "SELECT count(*) FROM audit_log WHERE client_id IS NULL AND entity = 'widgets'")
 [ "$app_rows" -ge 1 ] || fail "the audit log should hold the widget writes made in the app, found: $app_rows"
+# Read keys: read_keys.created_at, last_used_at and revoked_at are
+# timestamp columns written through the ORM, which SQLite-backed pytest
+# can't check. A key made by the script reads as the fresh user, never
+# writes or opens /auth/*, and stops once revoked.
+echo "check-backend-postgres: a read key reads, never writes, and stops when revoked against real Postgres (6.20.0)"
+READ_KEY=$(cd backend && "../$PY" -m foundation_backend.scripts.create_read_key "$FRESH_EMAIL" "Postgres check" | grep '^rk_') ||
+  fail "create_read_key printed no key"
+key_read=$(curl -s -o "$WIDGET_BODY" -w '%{http_code}' -H "Authorization: Bearer $READ_KEY" "http://localhost:8000/api/widgets/$widget_id")
+[ "$key_read" = "200" ] || fail "GET with a read key returned $key_read, expected 200 — got: $(cat "$WIDGET_BODY")"
+[ "$(psql_value "SELECT count(*) FROM read_keys WHERE last_used_at IS NOT NULL")" = "1" ] || fail "the read key's last_used_at wasn't written"
+key_write=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H "Authorization: Bearer $READ_KEY" -H 'Content-Type: application/json'   -d '{"inStock":true}' "http://localhost:8000/api/widgets/$widget_id")
+[ "$key_write" = "403" ] || fail "PATCH with a read key returned $key_write, expected 403"
+key_me=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_KEY" http://localhost:8000/api/auth/me)
+[ "$key_me" = "401" ] || fail "GET /api/auth/me with a read key returned $key_me, expected 401"
+(cd backend && "../$PY" -m foundation_backend.scripts.revoke_read_key "Postgres check" >/dev/null) || fail "revoke_read_key failed"
+key_revoked=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_KEY" "http://localhost:8000/api/widgets/$widget_id")
+[ "$key_revoked" = "401" ] || fail "GET with a revoked read key returned $key_revoked, expected 401"
+[ "$(psql_value "SELECT count(*) FROM read_keys WHERE key_hash = '$READ_KEY'")" = "0" ] || fail "the read key itself is stored"
 rm -f "$COOKIE_JAR" "$WIDGETS_BODY" "$WIDGET_BODY"
 
 echo "check-backend-postgres: VITE_API=real npx playwright test (MSW-independent specs only)"

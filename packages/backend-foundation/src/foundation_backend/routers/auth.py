@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse
 from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from foundation_backend import login_limits, totp
+from foundation_backend import config, login_limits, totp
 from foundation_backend.config import (
     COOKIE_SECURE,
     PENDING_LOGIN_MAX_TRIES,
@@ -85,6 +85,13 @@ async def get_current_user(
     session: AsyncSession = Depends(get_session),
 ) -> User:
     if session_id is None:
+        # A read key, from another app's server (read_keys.py): only with
+        # READ_KEYS_ENABLED, and only when no cookie was sent.
+        token = _read_key_token(request) if config.READ_KEYS_ENABLED else None
+        if token is not None:
+            from foundation_backend.read_keys import user_for_key
+
+            return await user_for_key(request, token, session)
         raise HTTPException(status_code=401, detail="Not authenticated")
 
     stmt = select(UserSession).where(UserSession.token_hash == hash_token(session_id))
@@ -107,6 +114,15 @@ async def get_current_user(
     # For error reporting: a 500 later in this request names the user by id.
     request.state.user_id = user.id
     return user
+
+
+def _read_key_token(request: Request) -> str | None:
+    """The Bearer token a read key would be, or None. Imported from
+    read_keys on first use, so an app without read keys never puts their
+    table on its metadata."""
+    from foundation_backend.read_keys import bearer_token
+
+    return bearer_token(request)
 
 
 def _is_expired(user_session: UserSession | PendingLogin) -> bool:

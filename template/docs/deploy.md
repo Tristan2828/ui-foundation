@@ -342,6 +342,51 @@ foreign keys to `users.id` the `ON DELETE` it means. The template has none
 for `widgets.owner_id`, so its accounts with widgets are disabled, not
 removed, until it registers a handler.
 
+## Read keys
+
+A read key lets **another app's server read this app's API as one of its
+users**: it sends `Authorization: Bearer rk_…` on its requests instead of
+a session cookie. A key reads and never writes, and it never signs in. Off
+until the app sets `READ_KEYS_ENABLED=true`; with it off a Bearer header is
+ignored.
+
+Make one for the account whose records the other app reads, labelled with
+what it's for:
+
+```bash
+cd backend && .venv/Scripts/python -m foundation_backend.scripts.create_read_key <email> "<label>"
+```
+
+It prints the key once: put it straight into the other app's settings
+(a secret, never in a repo). Only its sha256 is kept (`read_keys`), so it
+can't be shown again; a lost key is revoked and a new one made. A label is
+used once, revoked keys included. End a key with:
+
+```bash
+cd backend && .venv/Scripts/python -m foundation_backend.scripts.revoke_read_key "<label>"
+```
+
+What a key gets, enforced in `get_current_user`:
+
+| Request | Answer |
+|---|---|
+| `GET` or `HEAD` with a good key, no session cookie | As its user. `read_keys.last_used_at` is written, at most once a minute |
+| Any other method with a good key | 403, "Read keys can only read" |
+| A wrong or revoked key, or one of a disabled account | 401, as no session is |
+| `/auth/*`, `/mcp`, `/oauth/*`, `/.well-known/*` (with or without `/api`) | 401: a key never signs in or opens AI chats' sign-in |
+| A session cookie as well | The cookie decides, as if no key were sent |
+
+**Wrong keys count in the sign-in limits** ("Sign-in limits"): each one is
+a failure from the client's IP, as a wrong password is, and over
+`LOGIN_MAX_FAILURES_PER_IP` that IP gets a 429 for keys and passwords
+alike until the window frees. A key names no account, so the per-account
+limit isn't touched. A good key doesn't clear the count.
+
+The other app reaches this one best over a private network (the two
+containers on one Docker network), not through a public tunnel, so the
+key never crosses the internet. `remove_user` deletes an account's keys;
+`disable_user` leaves them, refused while the account is disabled.
+
 ## AI chats (MCP)
 
 Off by default. With **`MCP_ENABLED=true`** the backend lets an AI chat

@@ -8,7 +8,7 @@ From then on:
 
 - `POST /auth/login` answers the same 401 as a wrong password, after the
   same hash, and counts toward the sign-in limits;
-- `get_current_user` refuses a session of the account, and an MCP access
+- `get_current_user` refuses a session or a read key of the account, and an MCP access
   token, a refresh token or a code of its are refused too;
 - the reminders job passes over its reminders, and `push.send_push` sends
   it nothing (its devices are kept).
@@ -19,7 +19,7 @@ clears the stamp; the person signs in again.
 
 **Removing deletes the row**, for when the person's rows should go too.
 The package deletes its own per-account rows (sessions, pending sign-ins,
-recovery codes, OAuth codes and connections, push devices; the package's
+recovery codes, OAuth codes and connections, push devices, read keys; the package's
 `reminders` go by their `ON DELETE CASCADE`); the app decides about its
 own. It registers a handler that
 reassigns, anonymises or deletes them, run in the same transaction just
@@ -73,6 +73,7 @@ _PACKAGE_ROWS: tuple[str, ...] = (
     "oauth_codes",
     "oauth_grants",
     "push_subscriptions",
+    "read_keys",
 )
 
 
