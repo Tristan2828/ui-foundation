@@ -32,6 +32,12 @@ import { versionHref, versionLabel, type AppShellVersion } from '@/components/ap
 import { ErrorState } from '@/components/app/error-state'
 import { PageTrail, type PageCrumb } from '@/components/app/page-trail'
 import { PageTrailContext, type PageTrailSlot } from '@/components/app/page-trail-context'
+import {
+  PAGE_PADDING_CLASS,
+  PagePaddingContext,
+  type PagePadding,
+  type PagePaddingSlot,
+} from '@/components/app/page-padding-context'
 import { SearchPalette, type AppShellSearch, type SearchPaletteHandle } from '@/components/app/search-palette'
 import type { IconComponent } from '@/components/app/icon-component'
 import { useErrorReporter } from '@/error-reporting/error-reporting-context'
@@ -705,6 +711,15 @@ export function AppShell({
     (owner: object) => setPageTrail((current) => (current?.owner === owner ? null : current)),
     [],
   )
+  // The padding a page asked for (usePagePadding), at a phone's sides.
+  const [pagePadding, setPagePadding] = useState<{ owner: object; padding: PagePadding } | null>(null)
+  const setPadding = useCallback((owner: object, padding: PagePadding) => setPagePadding({ owner, padding }), [])
+  const clearPadding = useCallback(
+    (owner: object) => setPagePadding((current) => (current?.owner === owner ? null : current)),
+    [],
+  )
+  const paddingSlot = useMemo<PagePaddingSlot>(() => ({ set: setPadding, clear: clearPadding }), [setPadding, clearPadding])
+  const sidePadding = PAGE_PADDING_CLASS[pagePadding?.padding ?? 'normal']
   // The header's palette, for the bottom bar's Search.
   const paletteRef = useRef<SearchPaletteHandle>(null)
   const trailSlot = useMemo<PageTrailSlot>(() => ({ set, clear }), [set, clear])
@@ -754,8 +769,10 @@ export function AppShell({
               says so and a view draws its own. */}
           <div data-slot="app-shell-column" data-frame="bare" className="flex min-h-svh w-full min-w-0 flex-col bg-background">
             <OfflineNotice />
-            <main data-slot="app-shell-main" className="min-w-0 flex-1 p-6">
-              <Outlet />
+            <main data-slot="app-shell-main" className={cn('min-w-0 flex-1 p-6', sidePadding)}>
+              <PagePaddingContext.Provider value={paddingSlot}>
+                <Outlet />
+              </PagePaddingContext.Provider>
             </main>
           </div>
         </LogOutContext.Provider>
@@ -878,8 +895,10 @@ export function AppShell({
           {/* "You're offline", over every page while the server can't be reached. */}
           <OfflineNotice />
           <SidebarInset className="min-w-0">
-            <div className={cn('flex-1 p-6', hasBar && BOTTOM_BAR_PADDING)}>
-              <Outlet />
+            <div data-slot="app-shell-page" className={cn('flex-1 p-6', sidePadding, hasBar && BOTTOM_BAR_PADDING)}>
+              <PagePaddingContext.Provider value={paddingSlot}>
+                <Outlet />
+              </PagePaddingContext.Provider>
             </div>
           </SidebarInset>
         </div>

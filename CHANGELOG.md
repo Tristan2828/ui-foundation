@@ -44,6 +44,36 @@ doesn't turn it on changes nothing but the version.
 To take it: update both packages. To turn it on: copy the migration,
 re-export `ReadKey` from `app/models.py`, set `READ_KEYS_ENABLED=true`
 and make a key (`docs/consuming.md`).
+## 6.19.0 — A phone's record tabs, list rows and page padding
+
+npm package and `ui-foundation-backend` 6.19.0 (the backend is unchanged
+but for the version). Additive: nothing to change in an app but the
+version, unless a page pulls itself out on a phone (below).
+
+- **EntityView's tabs fade at the edge.** A tab row wider than its box (a
+  print's five tabs at 390px: 374px of tabs in 342px) scrolled with a
+  scrollbar under it and cut a tab mid-word ("Deta"). The row still
+  scrolls in its own box, never the page, but has no scrollbar on a phone
+  and fades out at each edge with more past it (`useEdgeFade`, inside);
+  the line under the tabs stays whole. From md up a thin scrollbar stays
+  for a mouse. Tabs that fit don't fade.
+- **ListEditor's rows on a phone.** Below md each row shows its item and
+  one ⋯ button ("Actions for item 2") whose menu holds Move Up, Move Down,
+  Duplicate (with `onDuplicate`) and Remove, so a long item keeps the
+  row's width instead of wrapping beside four buttons. From md up the
+  buttons sit beside the item as before. `EditableList`, built on it,
+  gets the same. A test that counts every `[aria-expanded]` in a list may
+  now also find the (hidden) ⋯ trigger: its `data-slot` is
+  `list-editor-row-menu`. **To take it:** an e2e test that clicks a row's
+  button ("Move item 2 up") at a phone's width now opens "Actions for
+  item 2" and picks Move Up from the menu; the template's
+  `e2e/list-row.ts` (`clickRowAction`) does either by what's on screen.
+- **`usePagePadding('compact')`**: a page asks `AppShell` for 12px at a
+  phone's sides instead of 24px while it's on screen; from md up, and at
+  the top and bottom (the bottom bar's room too), nothing changes. It
+  returns whether there is a shell to ask. **To take it:** a page that
+  pulls itself out on a phone with `max-md:-mx-3` drops that class and
+  calls `usePagePadding('compact')`; it looks the same.
 
 ## 6.18.1 — Keep Mine after a conflict saves on the newer version
 

@@ -16,12 +16,24 @@
 // whose items repeat with small changes. Without either, every item shows
 // its fields, as before.
 //
+// On a phone the row buttons would crowd the item (a long name wrapping
+// to three lines), so below md each row has one ⋯ button instead, whose
+// menu holds the same Move Up, Move Down, Duplicate and Remove. From md
+// up the buttons sit beside the item as they always have.
+//
 // Editing a list in place on a view (editable-list.tsx) is built on it
 // too, so the rows and their buttons match the form's: there, `add` is the
 // in-place Add box, and `disabled` holds the buttons while a change saves.
 import { useState, type ReactNode } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, CopyIcon, EllipsisIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { followOpenItem, isItemOpen } from './list-editor-rows'
 
@@ -116,50 +128,94 @@ export function ListEditor({
     onDuplicate?.(index)
   }
 
+  // The row's buttons: beside the item from md up, one ⋯ menu on a phone.
+  // Both are drawn and CSS shows one, so nothing jumps while the width is
+  // found; the hidden one is out of the accessibility tree too.
   const rowButtons = (index: number, name: string) => (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Move ${name} up`}
-        disabled={disabled || index === 0}
-        onClick={() => onMove(index, index - 1)}
-      >
-        <ArrowUpIcon />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Move ${name} down`}
-        disabled={disabled || index === items.length - 1}
-        onClick={() => onMove(index, index + 1)}
-      >
-        <ArrowDownIcon />
-      </Button>
-      {onDuplicate && (
+      <div data-slot="list-editor-row-buttons" className="flex items-start gap-1 max-md:hidden">
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={`Duplicate ${name}`}
-          disabled={disabled || atMax}
-          onClick={() => duplicate(index)}
+          aria-label={`Move ${name} up`}
+          disabled={disabled || index === 0}
+          onClick={() => onMove(index, index - 1)}
         >
-          <CopyIcon />
+          <ArrowUpIcon />
         </Button>
-      )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Remove ${name}`}
-        disabled={disabled}
-        onClick={() => onRemove(index)}
-      >
-        <Trash2Icon />
-      </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Move ${name} down`}
+          disabled={disabled || index === items.length - 1}
+          onClick={() => onMove(index, index + 1)}
+        >
+          <ArrowDownIcon />
+        </Button>
+        {onDuplicate && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Duplicate ${name}`}
+            disabled={disabled || atMax}
+            onClick={() => duplicate(index)}
+          >
+            <CopyIcon />
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Remove ${name}`}
+          disabled={disabled}
+          onClick={() => onRemove(index)}
+        >
+          <Trash2Icon />
+        </Button>
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Actions for ${name}`}
+              title="Actions"
+              disabled={disabled}
+              data-slot="list-editor-row-menu"
+              className="md:hidden"
+            />
+          }
+        >
+          <EllipsisIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem disabled={index === 0} onClick={() => onMove(index, index - 1)}>
+            <ArrowUpIcon aria-hidden="true" />
+            Move Up
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={index === items.length - 1} onClick={() => onMove(index, index + 1)}>
+            <ArrowDownIcon aria-hidden="true" />
+            Move Down
+          </DropdownMenuItem>
+          {onDuplicate && (
+            <DropdownMenuItem disabled={atMax} onClick={() => duplicate(index)}>
+              <CopyIcon aria-hidden="true" />
+              Duplicate
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={() => onRemove(index)}>
+            <Trash2Icon aria-hidden="true" />
+            Remove
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>
   )
 

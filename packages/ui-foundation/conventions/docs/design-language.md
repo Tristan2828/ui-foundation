@@ -38,19 +38,19 @@
 - [A few equal things](#a-few-equal-things) · lines 1631–1746
 - [An overview page](#an-overview-page) · lines 1748–1813
 - [A record's header and empty values](#a-records-header-and-empty-values) · lines 1815–1879
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1881–1968
-- [Picking at random](#picking-at-random) · lines 1970–2001
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2003–2070
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2072–2091
-- [A quick add line](#a-quick-add-line) · lines 2093–2121
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2123–2147
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2149–2175
-- [A month calendar](#a-month-calendar) · lines 2177–2210
-- [A settings page](#a-settings-page) · lines 2212–2269
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2271–2334
-- [A bare shell](#a-bare-shell) · lines 2336–2370
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2372–2438
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2404–2438
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1881–1972
+- [Picking at random](#picking-at-random) · lines 1974–2005
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2007–2074
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2076–2095
+- [A quick add line](#a-quick-add-line) · lines 2097–2125
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2127–2151
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2153–2179
+- [A month calendar](#a-month-calendar) · lines 2181–2214
+- [A settings page](#a-settings-page) · lines 2216–2273
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2275–2344
+- [A bare shell](#a-bare-shell) · lines 2346–2380
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2382–2448
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2414–2448
 
 <!-- /index -->
 
@@ -1903,7 +1903,11 @@ of the title.
   give it, the open one marked in `--primary-text` ("The theme colour as
   text" above), as a page's own line tabs (`TabsList variant="line"`)
   are. A tab's count is `tabCounts`. Short tab names, one or two words;
-  no icons in them.
+  no icons in them. **More tabs than the row holds** (five on a phone,
+  say) scroll sideways in the row's own box, never the page, with no
+  scrollbar under them on a phone, and the row fades out at each edge
+  with more past it, so a cut tab reads as "more this way", never as a
+  cut word ("Deta"). The line under the tabs stays whole.
 - **The tab bar sticks** to the top of whatever scrolls; a page with a
   bar of its own pinned to the top passes `tabsStickyTop` (any CSS
   length). The address holds the selected tab (`?tab=used-in`,
@@ -2321,6 +2325,12 @@ const bottomBar: BottomBarItem[] = [
   entry's ("Finance › Accounts" for one of Finance's pages, "Home" on
   the hub). It replaces a page's own back link; the bar sits outside
   `<main>`, so the page's links are still the only ones in it.
+- **A page's padding on a phone** (`usePagePadding('compact')`): the
+  shell pads every page 24px at a phone's sides; a page whose rows want
+  the width (a day's list) asks for 12px instead while it's on screen,
+  never pulling itself out with a negative margin (`max-md:-mx-3`). From
+  48rem up it is 24px like every page, and the top, the bottom and the
+  bottom bar's room don't change. Most pages ask nothing.
 - **Search in the bar** (`search={{ placeholder, findRecords, recent }}`):
   a box from 48rem up, a search button on a phone (the bar's instead,
   where it has Search), and the shortcut (Ctrl K, ⌘K on a Mac) open a palette of the nav's pages, the records
