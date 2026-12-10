@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 342–355
   - Step 10: Build the backend side · lines 356–370
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 371–375
-- [Step 6 in detail](#step-6-in-detail) · lines 377–998
+- [Step 6 in detail](#step-6-in-detail) · lines 377–1006
   - [A `reference`](#a-reference) · lines 382–384
   - [A `single choice`](#a-single-choice) · lines 386–392
   - [A `date-time`](#a-date-time) · lines 394–397
@@ -33,26 +33,26 @@
   - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 587–646
   - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 648–663
   - [Keep column definitions stable](#keep-column-definitions-stable) · lines 665–673
-  - [The view](#the-view) · lines 675–798
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 800–861
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 863–921
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 923–934
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 936–982
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 984–998
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1000–1521
-  - [The record view](#the-record-view) · lines 1143–1337
-  - [Forms](#forms) · lines 1339–1425
-  - [Dialogs](#dialogs) · lines 1427–1460
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1462–1521
-- [What not to copy](#what-not-to-copy) · lines 1523–1550
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1552–1569
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1571–1631
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1633–1674
-- [Deleting](#deleting) · lines 1676–1711
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1713–1732
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1734–1743
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1746–1806
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1808–1841
+  - [The view](#the-view) · lines 675–806
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 808–869
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 871–929
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 931–942
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 944–990
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 992–1006
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1008–1529
+  - [The record view](#the-record-view) · lines 1151–1345
+  - [Forms](#forms) · lines 1347–1433
+  - [Dialogs](#dialogs) · lines 1435–1468
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1470–1529
+- [What not to copy](#what-not-to-copy) · lines 1531–1558
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1560–1577
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1579–1639
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1641–1682
+- [Deleting](#deleting) · lines 1684–1719
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1721–1740
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1742–1751
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1754–1814
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1816–1849
 
 <!-- /index -->
 
@@ -737,7 +737,15 @@ plan's "View screen" section lists:
   read before anything else (done of total, time left, the next
   date): `<KeyStats stats={[{ label, value, hint? }]} />`, under the
   header, as wide as its numbers, so on a phone it comes before
-  the sections. Three to five; more belong in a section.
+  the sections. Three to five; more belong in a section. `value` is the
+  figure as its cell formats it (`formatMoney(x)`, `formatDay(d)`, a
+  count) with nothing around it: the strip sets the type and the
+  tabular figures. A figure edited in place takes `edit` in place of
+  `value` (`{ label, edit: inPlace.number(…) }`), as a rail fact does,
+  and the strip draws it and its empty dash. Pass the view
+  `stripFigures` (how many figures) and `strip={<KeyStats … />}`, so the
+  loading skeleton keeps the strip's place; a strip fed by its own query
+  passes `loading` while that query is out.
 - **A value against named marks** (a reading against its thresholds, a
   price against a target), where the plan names one: a `MarkedScale` in
   a section, with the marks and band the plan gives and the page's own
@@ -1161,7 +1169,7 @@ A record uses the parts it has, in this order:
   notes is an icon of EntityView's own.
 - **Strip**: the record's key numbers and ratings (`strip`, a
   `KeyStats`, as wide as its numbers), each edited in place
-  where it's shown. An inline `EditableValue` there keeps its pencil's room
+  where it's shown (a stat's `edit`). An inline `EditableValue` there keeps its pencil's room
   at rest, so nothing moves on hover; an app's own wrapping row of
   inline values passes `keepPencilRoom` for the same.
 - **Sections** (no right rail): one column. The label/value facts
