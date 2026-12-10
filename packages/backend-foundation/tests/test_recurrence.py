@@ -1,4 +1,4 @@
-"""foundation_backend.recurrence (#326): rules, next occurrences in a zone,
+"""foundation_backend.recurrence: rules, next occurrences in a zone,
 the steps of a repeating reminder, and the send-reminders job on rows
 that repeat.
 
@@ -12,6 +12,7 @@ package (`pip install tzdata` in the venv); CI's Linux has one.
 import json
 import random
 import time as clock
+from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
@@ -30,6 +31,7 @@ from foundation_backend.recurrence import (
     Nagging,
     OccurrenceState,
     Recurrence,
+    RuleParts,
     as_utc,
     as_weekdays,
     done,
@@ -121,8 +123,9 @@ def test_the_walk_stops_at_once_on_a_rule_that_never_falls() -> None:
     with pytest.raises(ValidationError, match="never falls"):
         rule("FREQ=DAILY;INTERVAL=7;BYDAY=MO", zone="UTC")
     assert clock.perf_counter() - began < 0.3
+    # Every 12 months in February, from a March: every month it lands on is a March.
     with pytest.raises(ValidationError, match="never falls"):
-        rule("FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29", start="2025-01-01")
+        rule("FREQ=MONTHLY;INTERVAL=12;BYMONTH=2", start="2025-03-01")
 
 
 def test_the_walk_starts_near_after_not_at_a_start_long_ago() -> None:
@@ -152,7 +155,11 @@ _DU_FREQ = {"DAILY": du.DAILY, "WEEKLY": du.WEEKLY, "MONTHLY": du.MONTHLY, "YEAR
 
 def test_the_walk_falls_on_the_days_dateutil_gives_for_300_random_rules() -> None:
     """python-dateutil's rrule, RFC 5545's reference engine, as the
-    reference for the walk: random rules, from a random day on."""
+    reference for the walk: random rules, from a random day on. dateutil
+    skips a month without a rule's month day; the walk falls on its last
+    day. So the reference adds those days: the rule's own days with
+    BYMONTHDAY=-1, in the months shorter than its longest positive month
+    day."""
     chance = random.Random(7)
     compared = 0
     while compared < 300:
@@ -177,21 +184,30 @@ def test_the_walk_falls_on_the_days_dateutil_gives_for_300_random_rules() -> Non
         except ValidationError:
             continue
         parts = recurrence.parts
-        reference = du.rrule(
-            _DU_FREQ[parts.freq],
-            dtstart=datetime.combine(start, time()),
-            interval=parts.interval,
-            byweekday=[du.weekday(day, nth) if nth is not None else du.weekday(day) for nth, day in parts.by_day] or None,
-            bymonthday=list(parts.by_month_day) or None,
-            bymonth=list(parts.by_month) or None,
-            wkst=parts.week_start or 0,
-            until=datetime.combine(start + timedelta(days=6 * 365), time()),
-        )
-        every: list[date] = []
-        for moment in reference:
-            every.append(moment.date())
-            if len(every) == 30:
-                break
+
+        def reference_days(month_days: list[int] | None, parts: RuleParts = parts, start: date = start) -> list[date]:
+            reference = du.rrule(
+                _DU_FREQ[parts.freq],
+                dtstart=datetime.combine(start, time()),
+                interval=parts.interval,
+                byweekday=[du.weekday(day, nth) if nth is not None else du.weekday(day) for nth, day in parts.by_day] or None,
+                bymonthday=month_days,
+                bymonth=list(parts.by_month) or None,
+                wkst=parts.week_start or 0,
+                until=datetime.combine(start + timedelta(days=6 * 365), time()),
+            )
+            found: list[date] = []
+            for moment in reference:
+                found.append(moment.date())
+                if len(found) == 30:
+                    break
+            return found
+
+        every = reference_days(list(parts.by_month_day) or None)
+        longest = max((0, *parts.by_month_day))
+        if longest > 28:
+            last_days = [day for day in reference_days([-1]) if monthrange(day.year, day.month)[1] < longest]
+            every = sorted({*every, *last_days})[:30]
         if len(every) < 2:
             continue
         after = chance.choice(every[:-1])
@@ -304,7 +320,7 @@ def test_a_rule_it_cant_read_is_refused_saying_why(text: str, message: str) -> N
         ({"timeZone": "Mars/Olympus_Mons"}, "Unknown time zone"),
         ({"rule": "FREQ=DAILY;COUNT=3", "fromCompletion": True}, "COUNT can't go with fromCompletion"),
         ({"rule": "FREQ=DAILY;UNTIL=20261001"}, "UNTIL is before the start"),
-        ({"rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30"}, "never falls on a day"),
+        ({"rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-30"}, "never falls on a day"),
     ],
 )
 def test_a_recurrence_that_cant_be_is_refused(value: dict[str, Any], message: str) -> None:
@@ -342,21 +358,29 @@ def test_dst_keeps_the_local_time_both_ways() -> None:
     assert occurrences(spring, at("2027-03-13T12:00:00Z"), 1)[0].astimezone(ZoneInfo("America/Chicago")).hour == 3
 
 
-def test_month_ends_skip_a_month_without_the_day_and_minus_one_is_the_last() -> None:
+def test_a_month_without_the_day_falls_on_its_last_and_minus_one_is_the_last() -> None:
     thirty_first = rule("FREQ=MONTHLY;BYMONTHDAY=31", start="2027-01-01", zone="UTC")
     days = [each.date() for each in occurrences(thirty_first, at("2027-01-01T00:00:00Z"), 4)]
-    assert days == [date(2027, 1, 31), date(2027, 3, 31), date(2027, 5, 31), date(2027, 7, 31)]
+    assert days == [date(2027, 1, 31), date(2027, 2, 28), date(2027, 3, 31), date(2027, 4, 30)]
+    from_january = rule("FREQ=MONTHLY", start="2028-01-31", zone="UTC")
+    days = [each.date() for each in occurrences(from_january, at("2028-01-31T12:00:00Z"), 2)]
+    assert days == [date(2028, 2, 29), date(2028, 3, 31)]
+    # A negative one past a month's start is still no day that month.
+    from_end = rule("FREQ=MONTHLY;BYMONTHDAY=-31", start="2027-01-01", zone="UTC")
+    assert next_after(from_end, at("2027-01-02T00:00:00Z")) == at("2027-03-01T09:00:00Z")
     last = rule("FREQ=MONTHLY;BYMONTHDAY=-1", start="2028-01-05", zone="UTC")
     days = [each.date() for each in occurrences(last, at("2028-01-01T00:00:00Z"), 3)]
     assert days == [date(2028, 1, 31), date(2028, 2, 29), date(2028, 3, 31)]
 
 
-def test_feb_29_comes_only_in_leap_years() -> None:
+def test_feb_29_falls_on_feb_28_in_a_common_year() -> None:
     leap = rule("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29", start="2025-01-01", zone="UTC")
-    assert [each.year for each in occurrences(leap, at("2025-01-01T00:00:00Z"), 3)] == [2028, 2032, 2036]
+    days = [each.date() for each in occurrences(leap, at("2025-01-01T00:00:00Z"), 4)]
+    assert days == [date(2025, 2, 28), date(2026, 2, 28), date(2027, 2, 28), date(2028, 2, 29)]
     # A yearly rule started on Feb 29 is the same rule.
     from_the_day = rule("FREQ=YEARLY", start="2028-02-29", zone="UTC")
-    assert [each.year for each in occurrences(from_the_day, at("2028-03-01T00:00:00Z"), 2)] == [2032, 2036]
+    days = [each.date() for each in occurrences(from_the_day, at("2028-03-01T00:00:00Z"), 2)]
+    assert days == [date(2029, 2, 28), date(2030, 2, 28)]
 
 
 def test_count_and_until_end_the_rule() -> None:

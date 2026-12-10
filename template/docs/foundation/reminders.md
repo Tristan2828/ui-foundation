@@ -9,9 +9,9 @@
 - [The app's own icon](#the-apps-own-icon) · lines 156–186
 - [Home-screen shortcuts](#home-screen-shortcuts) · lines 188–204
 - [A reminder is the app's own row](#a-reminder-is-the-apps-own-row) · lines 206–261
-- [Repeating reminders](#repeating-reminders) · lines 263–342
-- [A Done button on the notification](#a-done-button-on-the-notification) · lines 344–387
-- [Testing](#testing) · lines 389–405
+- [Repeating reminders](#repeating-reminders) · lines 263–346
+- [A Done button on the notification](#a-done-button-on-the-notification) · lines 348–391
+- [Testing](#testing) · lines 393–409
 
 <!-- /index -->
 
@@ -279,7 +279,11 @@ the same rules and agree on every next occurrence.
   WKST (below).
   `start` is the first day it can fall on; each of `times` is an
   occurrence on every day the rule falls on, read in `timeZone`. A day a
-  month lacks is skipped (the 31st, Feb 29), as in RFC 5545. A rule
+  month lacks falls on that month's last day, where RFC 5545 skips the
+  month: monthly on the 31st (or from a 31 January start) falls on 28
+  February (29 in a leap year), then 31 March; yearly on Feb 29 falls on
+  Feb 28 in a common year. A day counted from the end (`-31`) still
+  skips a month too short for it. A rule
   must fall within 28 years of its start, and one that then goes 28
   years without a day is taken as ended: its next is none.
 - **Which day a week starts on (WKST)**: weeks start on Monday

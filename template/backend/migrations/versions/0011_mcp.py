@@ -1,4 +1,4 @@
-"""AI chats through MCP (issue #132).
+"""AI chats through MCP.
 
 - oauth_clients: chats that registered themselves (RFC 7591).
 - oauth_codes: authorization codes, single use, hashed.

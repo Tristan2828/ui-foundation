@@ -6,8 +6,8 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { MARKDOWN_FIXTURES } from '../src/components/app/rich-text-editor.fixtures'
 
-// RichTextEditor reports an edit a pause after typing stops (300 ms, F6
-// of the 2026-11-17 review): what it saved is read after that pause.
+// RichTextEditor reports an edit a pause after typing stops (300 ms):
+// what it saved is read after that pause.
 const afterPause = (page: Page) => page.waitForTimeout(400)
 
 // The rich-text editor's promise, in a real browser on the real editor:
@@ -40,11 +40,16 @@ const PAST_FOCUS_MS = 300
 // block, then the end of the document. ProseMirror settles the selection
 // a moment after it takes focus; a key pressed inside that moment (no
 // person is that fast) can be undone by it, so focus settles first.
+// Ctrl+End moves the browser's caret; the editor reads it into its own
+// selection when the page's `selectionchange` task runs, which on a busy
+// machine can come after the next key or paste, so those land where the
+// tap was. Firing it here makes the editor read the caret now.
 async function caretAtEnd(page: Page, name: string) {
   await editor(page, name).locator(':scope > *').last().click()
   await expect(editor(page, name)).toBeFocused()
   await page.waitForTimeout(100)
   await page.keyboard.press('ControlOrMeta+End')
+  await editor(page, name).evaluate((element) => element.ownerDocument.dispatchEvent(new Event('selectionchange')))
 }
 
 test.describe('rich-text round trip', () => {
@@ -1329,9 +1334,13 @@ const photo = (name = 'photo.png', size?: number): FileSpec => ({ name, type: 'i
 
 // A paste of files (and any text/html with them), as a screenshot or a
 // copied image arrives.
+// The paste goes in at the editor's own selection: as in caretAtEnd, the
+// paste first has the editor read the browser's caret, in the same task,
+// so a caret a key just moved isn't left behind ("h![](…)ere").
 async function pasteFiles(page: Page, name: string, files: FileSpec[], data: Record<string, string> = {}) {
   await editor(page, name).evaluate(
     (element, { files, data }) => {
+      element.ownerDocument.dispatchEvent(new Event('selectionchange'))
       const transfer = new DataTransfer()
       for (const file of files) transfer.items.add(new File([new Uint8Array(file.bytes)], file.name, { type: file.type }))
       for (const [type, value] of Object.entries(data)) transfer.setData(type, value)
@@ -1412,7 +1421,7 @@ test.describe('image upload', () => {
     await expect(page.locator('[data-fixture="uploads"]').getByRole('status', { name: 'Uploads' })).toHaveText('Uploading 2 images…')
     await expect(editor(page, 'uploads')).toBeFocused()
     await expect(editor(page, 'uploads').locator('img[src^="blob:"]')).toHaveCount(2)
-    await afterPause(page)
+    await expect(saved(page, 'uploads')).toHaveText(/!\[\]\(blob:[\s\S]*!\[\]\(blob:/)
     expect((await saved(page, 'uploads').textContent())!.match(/!\[\]\(blob:/g)).toHaveLength(2)
   })
 
@@ -1546,11 +1555,9 @@ test.describe('image upload', () => {
     await page.keyboard.press('Enter')
     await pasteFiles(page, 'uploads', [], pastedPicture)
     await expect(editor(page, 'uploads').locator('img[src^="blob:"]')).toHaveCount(1)
-    await afterPause(page)
-    const markdown = (await saved(page, 'uploads').textContent())!
-    expect(markdown).toContain('A picture:')
-    expect(markdown).toMatch(/!\[\]\(blob:/)
-    expect(markdown).not.toContain('data:')
+    // The save follows a pause after the edit: wait for the image in it.
+    await expect(saved(page, 'uploads')).toHaveText(/A picture:[\s\S]*!\[\]\(blob:/)
+    expect(await saved(page, 'uploads').textContent()).not.toContain('data:')
   })
 
   test('without `upload`, a `data:` image in pasted HTML is left out and said so; its words paste', async ({ page }) => {
@@ -1558,10 +1565,8 @@ test.describe('image upload', () => {
     await page.keyboard.press('Enter')
     await pasteFiles(page, 'noUpload', [], pastedPicture)
     await expect(page.getByText("Images can't be added here.")).toBeVisible()
-    await afterPause(page)
-    const markdown = (await saved(page, 'noUpload').textContent())!
-    expect(markdown).toContain('A picture:')
-    expect(markdown).not.toContain('data:')
+    await expect(saved(page, 'noUpload')).toContainText('A picture:')
+    expect(await saved(page, 'noUpload').textContent()).not.toContain('data:')
     // Negative control: an image at a web address is kept as written.
     await pasteFiles(page, 'noUpload', [], { 'text/html': '<p><img src="https://example.com/a.png" alt="web"></p>' })
     await expect(saved(page, 'noUpload')).toContainText('![web](https://example.com/a.png')
@@ -2232,8 +2237,8 @@ test.describe('full screen', () => {
   })
 })
 
-// How it behaves as you type (the RichTextEditor review's typing
-// findings), on the RichTextEditor Typing story: each editor's Markdown
+// How it behaves as you type (the typing
+// behaviours), on the RichTextEditor Typing story: each editor's Markdown
 // beside it, as on the others.
 test.describe('typing', () => {
   const TYPING = 'http://localhost:6180/story.html?id=app-richtexteditor-typing--typing'
@@ -2407,7 +2412,7 @@ test.describe('typing', () => {
     await expect(saved(page, 'nested')).toHaveText('- one\n- two\n')
   })
 
-  // The review's section 5: Tab and Shift+Tab.
+  // Tab and Shift+Tab.
   test('Tab and Shift+Tab move a list item and stay in the text; in code they indent', async ({ page }) => {
     await caretAfter(page, 'nested', 'one')
     await page.keyboard.press('Tab')
@@ -3136,6 +3141,11 @@ test.describe('buttons left off', () => {
   })
 
   test('"/image" still picks pictures, which go in where the "/" was', async ({ page }) => {
+    // Playwright turns on catching the file picker when the first
+    // 'filechooser' listener is added, without waiting for the browser to
+    // agree; a key pressed straight after can open the real picker
+    // instead, which never reports. Listening a few awaits early is enough.
+    const chooser = page.waitForEvent('filechooser')
     await editor(page, 'note').getByText('A note: paste, drop or /image.').click()
     await expect(editor(page, 'note')).toBeFocused()
     await page.waitForTimeout(PAST_FOCUS_MS)
@@ -3143,7 +3153,6 @@ test.describe('buttons left off', () => {
     await page.keyboard.press('Enter')
     await page.keyboard.type('/image')
     await expect(page.getByRole('option', { name: 'Image' })).toBeVisible()
-    const chooser = page.waitForEvent('filechooser')
     await page.keyboard.press('Enter')
     const picker = await chooser
     await picker.setFiles([{ name: 'slash.png', mimeType: 'image/png', buffer: Buffer.from(pngBytes()) }])

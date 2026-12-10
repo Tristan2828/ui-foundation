@@ -1,4 +1,4 @@
-"""Rename categories to widget_categories (3.9.0).
+"""Rename categories to widget_categories.
 
 The demo's reference entity was a plain Category: the schema, the
 /categories path and this table. An app whose own entity is a Category

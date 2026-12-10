@@ -1,4 +1,4 @@
-// mergeMarkdown's cost on a long note (F6 of the 2026-11-17 review): an
+// mergeMarkdown's cost on a long note (a perf budget): an
 // editor merges the same original and baseline against every edit, so
 // those two are read once per mount, and a merge reads only the text now
 // and what it would save (the guard). A long text that differs from one
@@ -76,7 +76,7 @@ describe('mergeMarkdown on a long note', () => {
       mergeMarkdown(NOTE, NOTE, current)
       times.push(performance.now() - start)
     }
-    // About 37 ms on a laptop (2026-11-18). 200 ms leaves room for a slow
+    // About 37 ms on a laptop. 200 ms leaves room for a slow
     // CI runner and catches a merge that grows worse than linear; the
     // parse counts above are the exact check on the cache.
     expect(median(times)).toBeLessThan(200)
@@ -105,7 +105,7 @@ describe('mergeMarkdown on a 157,000-character note', () => {
       times.push(performance.now() - start)
     }
     expect(mergeStats.parses).toBe(0)
-    // About 10 ms on a laptop (2026-12-04), where a whole parse of the note
+    // About 10 ms on a laptop, where a whole parse of the note
     // is over 500 ms: 200 ms catches a merge that reads the whole note.
     expect(median(times)).toBeLessThan(200)
   })
@@ -126,7 +126,7 @@ describe('mergeMarkdown on a 157,000-character note written since the editor ope
       expect(mergeMarkdown('', '', current)).toBe(current)
       times.push(performance.now() - start)
     }
-    // About 10 ms on a laptop (2026-12-04); a whole parse of the note is
+    // About 10 ms on a laptop; a whole parse of the note is
     // over 500 ms. Placing each written block by a search over the others
     // costs about 25 ms here, too close to tell apart on a CI runner: the
     // browser's budget catches that (e2e/rich-text-perf.spec.ts "typed at

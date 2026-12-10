@@ -1,4 +1,4 @@
-"""Error reporting (error_reporting.py, POST /client-errors, issue #126):
+"""Error reporting (error_reporting.py, POST /client-errors):
 a 500 sends one Sentry envelope to the DSN, nothing is sent without one,
 and a report never carries what it mustn't."""
 

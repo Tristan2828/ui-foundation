@@ -1,4 +1,4 @@
-// A record's dated history (record standard R7): updates, changes, a
+// A record's dated history: updates, changes, a
 // care log. Dates line up in a tabular column on the left, a dot and a
 // thin line between, the entry on the right, so it reads as a history
 // instead of a stack of paragraphs. The newest `initial` (5) show, then

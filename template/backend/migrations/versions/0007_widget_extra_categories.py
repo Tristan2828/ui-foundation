@@ -1,4 +1,4 @@
-"""Widget extra categories — the multi-reference field (3.5.0).
+"""Widget extra categories — the multi-reference field.
 
 A join table, one row per (widget, category), the same shape as 0004's
 widget_tags with a foreign key in place of the enum. Deleting a widget or

@@ -1,9 +1,9 @@
-"""The MCP tools (issue #132), generated from `ENTITIES` (app/mcp_entities.py).
+"""The MCP tools, generated from `ENTITIES` (app/mcp_entities.py).
 
 fetch(url), search(query, group), list(entity, filters), create(entity, fields),
 update(url, fields), edit_text(url, field, old/new or append) for the long
-texts an entity names in `text_edits` (4.71), and, for entities that delete
-softly only (issue #137), delete(url) and restore(url). Never a delete that can't be undone.
+texts an entity names in `text_edits`, and, for entities that delete
+softly only, delete(url) and restore(url). Never a delete that can't be undone.
 history(entity, id) reads a record's changes back from `audit_log`, for the
 entities that set `history` (the app's check of who may read them).
 Every answer is text a chat can read;
@@ -22,7 +22,7 @@ A field the entity marks `script_only` (set by an importer, never a chat) is
 read like any other, but refused by create and update and left out of their
 descriptions.
 
-An app's answer note (`register_answer_note`, 4.71) is appended to every
+An app's answer note (`register_answer_note`) is appended to every
 answer, given the entities the answer showed (`_shown`).
 """
 

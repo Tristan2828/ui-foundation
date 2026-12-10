@@ -43,9 +43,9 @@ import {
   EditableValue,
   EntityView,
   Markdown,
-  StatusMark,
   editInPlace,
   formEdits,
+  useListReturnPath,
   type EditInPlace,
   type EditInPlaceList,
   type EntityViewSection,
@@ -67,11 +67,10 @@ import {
   WidgetPriceInput,
   WidgetStatusSelect,
 } from './widget-fields'
-import { CHECKLIST_STATE_BADGE_VARIANT, STATUS_KIND, dateFormatter, priceFormatter } from './widget-format'
+import { CHECKLIST_STATE_BADGE_VARIANT, WIDGET_STATUS, dateFormatter, priceFormatter } from './widget-format'
 import { ChecklistDoneCount, ChecklistItem, WidgetInStockSwitch } from './widget-quick-actions'
 import {
   CHECKLIST_STATE_LABELS,
-  WIDGET_STATUS_LABELS,
   WIDGET_TAG_LABELS,
   formValuesToWidgetUpdate,
   widgetFormSchema,
@@ -178,7 +177,7 @@ function widgetEdits(
     // Notes, as rich text, edited where they're read (`inline`): no click
     // to open, the caret goes where you click, and it saves as it's typed
     // (a pause after typing stops). Ctrl/Cmd+Enter or Esc saves now; Enter
-    // is a new line. Notes are inline by default (the developer, 2026-11-17).
+    // is a new line. Notes are inline by default.
     description: form.edit('description', {
       kind: 'long-text',
       inline: true,
@@ -368,6 +367,10 @@ export function WidgetViewRoute() {
   const widgetId = Number(params.id)
   const widgetQuery = useWidgetQuery(widgetId)
   const widget = widgetQuery.data
+  // The list as it was left in this tab (its search, filters, sort and
+  // page), for the back arrow and after a delete; '/widgets' when it
+  // hasn't been shown.
+  const listPath = useListReturnPath('/widgets')
 
   // Names for every category this widget links to, in one lookup by id:
   // its own references and every pairing's.
@@ -392,7 +395,7 @@ export function WidgetViewRoute() {
         isLoading={widgetQuery.isLoading}
         error={widgetQuery.error}
         onRetry={() => widgetQuery.refetch()}
-        back={{ to: '/widgets', label: 'Widgets' }}
+        back={{ to: listPath, label: 'Widgets' }}
         title={widget?.name}
         titleEdit={edits && { label: 'Name', ...edits.name }}
         badges={
@@ -401,7 +404,7 @@ export function WidgetViewRoute() {
             <>
               {/* Edited in place: the badge turns into the form's Status picker. */}
               <EditableValue label="Status" edit={edits.status} layout="inline">
-                <StatusMark kind={STATUS_KIND[widget.status]}>{WIDGET_STATUS_LABELS[widget.status]}</StatusMark>
+                {WIDGET_STATUS.mark(widget.status)}
               </EditableValue>
               {/* Computed by the server, so it follows a tick once the save answers. */}
               <Badge variant={CHECKLIST_STATE_BADGE_VARIANT[widget.checklistState]}>
@@ -419,7 +422,7 @@ export function WidgetViewRoute() {
                 <PencilIcon />
                 Edit
               </Button>
-              <DeleteWidgetAction widget={widget} onDeleted={() => navigate('/widgets')} />
+              <DeleteWidgetAction widget={widget} onDeleted={() => navigate(listPath)} />
             </>
           )
         }

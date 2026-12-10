@@ -1,4 +1,4 @@
-"""Failed sign-in limits and TOTP sign-in (4.0.0, issues #124 and #125).
+"""Failed sign-in limits and TOTP sign-in.
 
 - login_failures: one row per failed sign-in, counted per client IP and
   per account (app/login_limits.py).

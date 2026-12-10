@@ -145,7 +145,7 @@ describe('rules', () => {
     [{ timeZone: 'Mars/Olympus_Mons' }, 'Unknown time zone'],
     [{ rule: 'FREQ=DAILY;COUNT=3', fromCompletion: true }, "can't go with repeating from completion"],
     [{ rule: 'FREQ=DAILY;UNTIL=20261001' }, 'ends before it starts'],
-    [{ rule: 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30' }, 'never falls on a day'],
+    [{ rule: 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-30' }, 'never falls on a day'],
   ] as const)('refuses a recurrence that cannot be: %j', (change, message) => {
     expect(recurrenceProblem(rule('FREQ=DAILY', change as Partial<Recurrence>))).toContain(message)
   })
@@ -172,10 +172,24 @@ describe('times in a zone', () => {
 
   it('finds a rule years after its start', () => {
     const leap = rule('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29', { timeZone: 'UTC', start: '2026-01-01' })
-    expect(nextOccurrences(leap, new Date('2041-01-01T00:00:00Z'), 2).map(iso)).toEqual([
+    expect(nextOccurrences(leap, new Date('2041-01-01T00:00:00Z'), 4).map(iso)).toEqual([
+      '2041-02-28T09:00:00Z',
+      '2042-02-28T09:00:00Z',
+      '2043-02-28T09:00:00Z',
       '2044-02-29T09:00:00Z',
-      '2048-02-29T09:00:00Z',
     ])
+  })
+
+  it('puts a month day past a month\'s end on its last day, where RFC 5545 skips the month', () => {
+    const fromJanuary = rule('FREQ=MONTHLY', { timeZone: 'UTC', start: '2027-01-31' })
+    expect(nextOccurrences(fromJanuary, new Date('2027-01-31T12:00:00Z'), 3).map(iso)).toEqual([
+      '2027-02-28T09:00:00Z',
+      '2027-03-31T09:00:00Z',
+      '2027-04-30T09:00:00Z',
+    ])
+    // A negative one past a month's start is still no day that month.
+    const fromEnd = rule('FREQ=MONTHLY;BYMONTHDAY=-31', { timeZone: 'UTC', start: '2027-01-01' })
+    expect(nextOccurrences(fromEnd, new Date('2027-01-02T00:00:00Z'), 1).map(iso)).toEqual(['2027-03-01T09:00:00Z'])
   })
 })
 
@@ -195,8 +209,8 @@ describe('the walk', () => {
     const next = timed(() => nextOccurrence(never, new Date('2026-11-01T00:00:00Z')))
     expect(next.result).toBeNull()
     expect(next.ms).toBeLessThan(150)
-    // A leap day every 4 years from the year after a leap year: never.
-    expect(recurrenceProblem(rule('FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29', { start: '2025-01-01' }))).toContain('never falls')
+    // Every 12 months in February, from a March: every month it lands on is a March.
+    expect(recurrenceProblem(rule('FREQ=MONTHLY;INTERVAL=12;BYMONTH=2', { start: '2025-03-01' }))).toContain('never falls')
   })
 
   it('starts near `after`, not at a start long ago', () => {
@@ -223,7 +237,10 @@ describe('the walk', () => {
   })
 
   // npm's rrule (RFC 5545's rules, as python-dateutil has them) as the
-  // reference for the walk: random rules, from a random day on.
+  // reference for the walk: random rules, from a random day on. rrule skips
+  // a month without a rule's month day; the walk falls on its last day. So
+  // the reference adds those days: the rule's own days with BYMONTHDAY=-1,
+  // in the months shorter than its longest positive month day.
   const rrule = (Reflect.get(rruleModule, 'default') as typeof rruleModule | undefined) ?? rruleModule
   it('falls on the days rrule gives, for 300 random rules', () => {
     let seed = 7
@@ -250,7 +267,7 @@ describe('the walk', () => {
       if (recurrenceProblem(value)) continue
       const parts = parseRule(value.rule)
       const until = new Date(Date.parse(`${start}T00:00:00Z`) + 6 * 365 * 86_400_000)
-      const reference = new rrule.RRule({
+      const options = {
         freq: freqs[parts.freq],
         interval: parts.interval,
         dtstart: new Date(`${start}T00:00:00Z`),
@@ -259,8 +276,16 @@ describe('the walk', () => {
         bymonth: parts.byMonth.length ? parts.byMonth : null,
         wkst: parts.weekStart ?? 0,
         until,
-      })
-      const all = reference.all((_, count) => count < 30).map((moment) => moment.toISOString().slice(0, 10))
+      }
+      const daysOf = (more: { bymonthday?: number[] } = {}) =>
+        new rrule.RRule({ ...options, ...more }).all((_, count) => count < 30).map((moment) => moment.toISOString().slice(0, 10))
+      let all = daysOf()
+      const longest = Math.max(0, ...parts.byMonthDay)
+      if (longest > 28) {
+        const monthLength = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate()
+        const lastDays = daysOf({ bymonthday: [-1] }).filter((day) => monthLength(day) < longest)
+        all = [...new Set([...all, ...lastDays])].sort().slice(0, 30)
+      }
       if (all.length < 2) continue
       const after = all[random(all.length - 1)]
       const want = all.filter((day) => day > after)

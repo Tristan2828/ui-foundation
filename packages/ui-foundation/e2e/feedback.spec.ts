@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
-// The dialogs and feedback standard in a real browser: DeleteAction
-// (D1), the toaster's place and lifetimes (D5), an action's error beside
-// it (D6), the skeleton's delay (D7), a job's progress (D8) and the
-// offline bar (D9). Axe in both themes and the icons' 3:1 are
+// The dialogs and feedback standard in a real browser: DeleteAction,
+// the toaster's place and lifetimes, an action's error beside
+// it, the skeleton's delay, a job's progress and the
+// offline bar. Axe in both themes and the icons' 3:1 are
 // e2e/fixtures-visual.spec.ts's.
 const story = (id: string) => `http://localhost:6180/story.html?id=${id}`
 

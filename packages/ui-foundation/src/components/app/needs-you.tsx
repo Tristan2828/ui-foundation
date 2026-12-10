@@ -1,4 +1,4 @@
-// What waits on you (overview standard O2): one list at the top of an
+// What waits on you: one list at the top of an
 // overview, in the warning tone, each line a link to where it's fixed
 // ("Balances are three months old", "2 deals at their target"). It
 // collects what each part already says about itself, so the page's first

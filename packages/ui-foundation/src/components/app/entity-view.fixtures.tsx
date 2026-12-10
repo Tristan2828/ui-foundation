@@ -488,7 +488,7 @@ export const DetailsTab: StoryObj = { name: 'Details tab', render: () => <Detail
 
 // More tabs than a phone's row holds (a print: Notes, Models, Photos,
 // Changes, Details): the row scrolls on its own, with no scrollbar on a
-// phone, and fades out at each edge with more past it (#628). Measured in
+// phone, and fades out at each edge with more past it. Measured in
 // e2e/entity-view-tab-fade.spec.ts.
 
 function ManyTabsRecord() {
@@ -517,7 +517,7 @@ function ManyTabsInRouter() {
 
 export const ManyTabs: StoryObj = { name: 'Many tabs', render: () => <ManyTabsInRouter /> }
 
-// --- The facts rail (A1) --------------------------------------------
+// --- The facts rail --------------------------------------------
 // `factsRail`: where the view has 60rem, the sections of short facts
 // (`facts`, placed `rail`) sit in a 300px column beside the open tab's
 // content (the strip above both) and leave Details. FactsRail

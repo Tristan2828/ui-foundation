@@ -1,4 +1,4 @@
-// A part with nothing in it yet (overview standard O5): the card stays,
+// A part with nothing in it yet: the card stays,
 // with "Nothing here yet" and one way to start ("Add the first line"), as
 // an empty list does. The foundation's Empty at card size: no big
 // illustration, a dashed border, the message and one outline button.

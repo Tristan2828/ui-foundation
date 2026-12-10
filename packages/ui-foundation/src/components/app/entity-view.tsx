@@ -50,8 +50,7 @@
 // (`detailsTab`); a record with no other tab shows them in the column. A
 // section placed `rail` *with* a `tab` is a narrow box beside that tab's
 // sections (on a phone, under them): short facts only, never free text.
-// `column`: one column, `placement` ignored. `rail` (legacy; consuming.md
-// "4.98"): a narrow column on the right that stays in view while the main
+// `column`: one column, `placement` ignored. `rail` (legacy; see consuming.md): a narrow column on the right that stays in view while the main
 // column scrolls, one column below the width two need (`mobileOrder`). The
 // DOM is in that order at every width, so reading and tab order match the
 // screen: beside each other, the columns' places come from the grid, not
@@ -156,7 +155,7 @@ export type EntityViewSection = (
       /** The section's heading. */
       title: string
       /**
-       * Short facts only (A1): each a typed kind (a status, short
+       * Short facts only: each a typed kind (a status, short
        * text, badges, a count, a link, a short-named record), never free
        * markup. Placed `rail` with no `tab`, the section goes in the facts
        * rail beside the tabs where the view has room (`factsRail`), else
@@ -213,7 +212,7 @@ export type EntityViewPlacement = 'main' | 'rail'
  * `tabs` (the default): one column, at most max-w-4xl wide, the
  * short facts (sections placed `rail`) in a Details tab after the record's
  * other tabs. `column`: one column, `placement` ignored. `rail` (legacy;
- * consuming.md "4.98"): the content
+ * see consuming.md): the content
  * area's whole width, with the sections placed `rail` in a narrow column
  * on the right (one column on a narrow screen, rail first).
  */
@@ -226,9 +225,9 @@ export type EntityViewLayout = 'tabs' | 'column' | 'rail'
 export type EntityViewMobileOrder = 'rail-first' | 'main-first'
 
 /**
- * How a rail section's fields lay out: `stacked` (the default), each label
- * above its value; `beside`, the label to the left of its value, stacked
- * where the rail's list is narrower than 18rem (a small phone).
+ * How a rail section's fields lay out: `beside` (the default), the label
+ * to the left of its value, stacked where the rail's list is narrower than
+ * 18rem (a small phone); `stacked`, each label above its value.
  */
 export type EntityViewRailFields = 'stacked' | 'beside'
 
@@ -353,7 +352,7 @@ export type EntityViewProps = {
   /** The rail's landmark name (its `<aside>`). Defaults to the title + " details". */
   railLabel?: string
   /**
-   * The facts rail (record standard A1), in the `tabs` layout:
+   * The facts rail, in the `tabs` layout:
    * where the view has room (60rem beside it at Regular, more at the large
    * Text Sizes: a laptop's page, a record dialog), the sections of short
    * facts (`facts`, placed `rail`, no `tab`) go in a column
@@ -545,7 +544,7 @@ function ViewSection({
   railFields?: EntityViewRailFields
   /** In a tab's own narrow side column (`TAB_SIDE`): never the wide rows. */
   side?: boolean
-  /** In the facts rail (A1): its rows side by side in the rail's narrow card. */
+  /** In the facts rail: its rows side by side in the rail's narrow card. */
   factsRail?: boolean
   /**
    * In a small card dialog (RecordDialogRoute `look="card"`, record
@@ -628,7 +627,7 @@ const RAIL_LAYOUT = {
   sticky: '@4xl/view:data-[fits]:sticky @4xl/view:data-[fits]:top-6',
 }
 
-// The facts rail (A1): the record's column at its usual reading width
+// The facts rail: the record's column at its usual reading width
 // (max-w-4xl) and the rail beside it (`--facts-rail-width`: 300px, 375px
 // at Large and 420px at Extra Large, so the page grows by the rail's
 // extra width at those sizes). The strip stays above both, at
@@ -881,7 +880,7 @@ function MainTabs({
   counts?: Readonly<Record<string, number>>
   stickyTop?: string
   /**
-   * The facts rail (A1), when the tabs are the record's first content: it
+   * The facts rail, when the tabs are the record's first content: it
    * sits beside the open tab, level with its first section, and the tab
    * bar keeps to the column.
    */
@@ -932,8 +931,8 @@ function MainTabs({
       {/* Sticks as the record scrolls under it (3B); stuck, the record's
           name shows above the tabs. The page's own background, so what
           scrolls under it doesn't show through. Stuck, it grows by the
-          name's line, the gap and pt-2, and gives the same back below
-          (#366): the bar is in the flow, so without that everything under
+          name's line, the gap and pt-2, and gives the same back below:
+          the bar is in the flow, so without that everything under
           it moved down as it stuck, under a click already in progress. */}
       <div
         ref={setBar}
@@ -954,7 +953,7 @@ function MainTabs({
         )}
         {/* Wider than the column (many tabs, a phone), the list scrolls
             sideways on its own, never the page, and fades out at each
-            edge with more past it (#628): a cut tab reads as "more this
+            edge with more past it: a cut tab reads as "more this
             way", not as "Deta". A phone has no scrollbar under it; md up
             keeps a thin one for a mouse. The line under the tabs is the
             wrapper's, so the fade doesn't take it with it. */}
@@ -1096,7 +1095,7 @@ export function EntityView({
   // In the shell, the trail goes up in its bar; a dialog leaves the bar
   // to the list under it.
   const inShell = usePageTrail(dialog ? null : trail)
-  // The facts rail (A1): only in the tabs layout, never in a card dialog.
+  // The facts rail: only in the tabs layout, never in a card dialog.
   const [setRoot, wide] = useWideParent<HTMLDivElement>(factsRail && layout === 'tabs' && dialog?.look !== 'card')
 
   if (failed) {
@@ -1219,7 +1218,7 @@ export function EntityView({
     body =
       factsAside !== false && !factsInTabs ? (
         // The cards (and any tabs after them) on the left, the facts beside
-        // them from the first card (A1).
+        // them from the first card.
         <div data-slot="entity-view-with-facts" className={FACTS_RAIL.columns}>
           <div className={cn(FACTS_RAIL.main, 'col-start-1 row-start-1')}>{column}</div>
           {factsAside}
@@ -1268,7 +1267,7 @@ export function EntityView({
         {/* The title keeps at least 16rem beside the actions, which wrap
             under one another (right-aligned) rather than squeeze it: at
             36px buttons a record with many actions (eight) took the whole
-            row and left the title 0px wide, a letter per line (4.63.2). */}
+            row and left the title 0px wide, a letter per line. */}
         <div className={cn('flex min-w-0 flex-1 items-start gap-3', !card && 'sm:min-w-64 sm:gap-4')}>
         {leading && (
           <div data-slot="entity-view-leading" className="flex shrink-0 items-center">

@@ -1,6 +1,6 @@
 """The package's reminders table, `reminders` in the default schema
 (foundation_backend.reminders, the send-reminders job). Apart from
-models.py (#247), so it reaches `SQLModel.metadata` only for an app that
+models.py, so it reaches `SQLModel.metadata` only for an app that
 uses it: importing this module, or running the job without a model of
 the app's own, puts it there.
 

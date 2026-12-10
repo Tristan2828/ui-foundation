@@ -1,5 +1,4 @@
-// Edits a control holds back until they're needed (RichTextEditor, F6 of
-// the 2026-11-17 review). Turning a long note back into Markdown that
+// Edits a control holds back until they're needed (RichTextEditor). Turning a long note back into Markdown that
 // keeps every untouched block as written (mergeMarkdown) costs time in
 // proportion to the note, so the editor does it a short pause after
 // typing stops, not on every key. Anything about to read a control's

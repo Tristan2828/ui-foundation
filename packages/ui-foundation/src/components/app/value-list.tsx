@@ -1,4 +1,4 @@
-// Several values in one cell (list standard L8): a row's tags, areas or
+// Several values in one cell: a row's tags, areas or
 // icons, kept to `max` (two) on one line, the rest folded into "+N"
 // with every value in its tooltip. A column holding values of any count
 // stays narrow, instead of one busy row widening it for the rest.

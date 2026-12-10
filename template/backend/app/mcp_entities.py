@@ -1,6 +1,6 @@
-"""The entities an AI chat can reach through MCP (issue #132), described
+"""The entities an AI chat can reach through MCP, described
 once, the way EntityView and EntityForm describe them on screen. The tools
-(foundation_backend.mcp_tools, #230) are generated from `ENTITIES`; they
+(foundation_backend.mcp_tools) are generated from `ENTITIES`; they
 hold no entity names of their own. `McpEntity` says what each field
 means.
 
@@ -10,7 +10,7 @@ read is scoped to the signed-in user the same way. A write function is
 handed `Audit(session, user)`, the log its route would get from
 `get_audit`; the chat tools keep a chat's write to one row per record. An entity with no
 `create` or `update` is read-only to chats. A chat can delete only an entity
-that deletes softly (`delete` and `restore` below, issue #137): the record is
+that deletes softly (`delete` and `restore` below): the record is
 marked, not removed, and `restore` brings it back. An entity that deletes for
 good gets no delete tool, so a chat that read planted instructions can't
 destroy data a backup alone would return.

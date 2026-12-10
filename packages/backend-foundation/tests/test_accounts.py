@@ -1,4 +1,4 @@
-"""Retiring an account (#472): accounts.disable_user / enable_user /
+"""Retiring an account: accounts.disable_user / enable_user /
 remove_user, and the sign-in, sessions, AI chats' tokens, reminders and
 push that respect the disabled flag."""
 
