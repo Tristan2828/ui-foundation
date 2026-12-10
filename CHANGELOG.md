@@ -115,7 +115,7 @@ dependency updates.
   1.65.2), cn 0.5.2 and the rest of the npm group; cryptography 51.0.1
   (`ui-foundation-backend[push]` accepts `>=50.0.2,<51.1`), the pip group
   and stubs; the Actions group; Postgres 19 in the template's compose
-  file and CI. `@milkdown/kit` stays on 7.23.
+  file and CI. `@milkdown/kit` is pinned to exactly 7.23.0: 7.23.1 writes a lone `~` as `\~` in an edited paragraph.
 
 ### How an app adopts it
 

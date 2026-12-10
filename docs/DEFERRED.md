@@ -87,7 +87,7 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [Issue #462's 0.4 s merge and `ARCHITECTURE.md`'s 10 ms disagree](deferred/issue-462s-0-4-s-merge-and-architecture-mds-10-ms-disagree.md) |
 | [The foundation's own e2e specs still build `AxeBuilder` in default mode](deferred/the-foundations-own-e2e-specs-still-build-axebuilder-in.md) |
 | [Tags the comment cleanup missed, from before 4.131](deferred/tags-the-comment-cleanup-missed-from-before-4-131.md) |
-| [Milkdown 7.24 (held at 7.23.x since 6.8.0)](deferred/milkdown-7-24-held-at-7-23-x-since-6-8-0.md) |
+| [Milkdown 7.24 (held at 7.23.x since 6.8.0; exactly 7.23.0 since 6.27.0)](deferred/milkdown-7-24-held-at-7-23-x-since-6-8-0.md) |
 | [A table under a folded heading can fail axe's scrollable-region-focusable](deferred/a-table-under-a-folded-heading-can-fail-axes-scrollable.md) |
 | [Nothing stops a spec building axe from `@axe-core/playwright` directly](deferred/nothing-stops-a-spec-building-axe-from-axe-core-playwright.md) |
 | [Some of the foundation's own specs still click a paragraph's middle, then press `End`](deferred/some-of-the-foundations-own-specs-still-click-a-paragraphs.md) |
