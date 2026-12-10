@@ -123,7 +123,7 @@ import {
   type PageSpan,
 } from './rich-text-page-links'
 import { escapePassedThrough, passEscapeThrough } from './escape-passthrough'
-import { GFM_OPTIONS } from '@/lib/markdown-gfm'
+import { GFM_OPTIONS, textKeepingLoneTilde } from '@/lib/markdown-gfm'
 import { calloutHandler, remarkCalloutNodes, type CalloutKind } from '@/lib/markdown-callout'
 import { formatTableWidths, remarkTableWidths } from '@/lib/markdown-table-widths'
 import { DEFAULT_HIGHLIGHT, highlightHandler, isHighlightColor, remarkHighlightNodes, type HighlightColor } from '@/lib/markdown-highlight'
@@ -934,7 +934,13 @@ export default function MilkdownEditor({
         ctx.update(remarkStringifyOptionsCtx, (options) => ({
           ...options,
           ...markdownStyle(original),
-          handlers: { ...options.handlers, callout: calloutHandler as never, highlight: highlightHandler as never },
+          handlers: {
+            ...options.handlers,
+            callout: calloutHandler as never,
+            highlight: highlightHandler as never,
+            // A lone `~` is written as typed, never `\~` (src/lib/markdown-gfm.ts).
+            text: textKeepingLoneTilde as never,
+          },
         }))
         // GFM read as the renderer reads it: only `~~` strikes through (src/lib/markdown-gfm.ts).
         ctx.set(remarkGFMPlugin.options.key, GFM_OPTIONS)
