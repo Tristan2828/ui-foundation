@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
 import { PencilIcon } from 'lucide-react'
+import { useState } from 'react'
+import type { AppError } from '@/api/contracts'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Timeline, type TimelineItem } from './timeline'
@@ -70,3 +72,44 @@ export const FewEntries: StoryObj = {
     </div>
   ),
 }
+
+// Its loading and error states: three skeleton rows in its own grid, at a
+// card's width and a narrow one, then ErrorState with Try Again. Load
+// swaps the skeleton for the entries, for e2e/timeline.spec.ts to check
+// that nothing moves.
+const FAILED: AppError = { kind: 'network', message: "Couldn't reach the server." }
+
+function StatesStory() {
+  const [loaded, setLoaded] = useState(false)
+  const [retries, setRetries] = useState(0)
+  return (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <Button variant="outline" size="sm" className="self-start" onClick={() => setLoaded(true)}>
+        Load
+      </Button>
+      <Card data-testid="timeline-loading">
+        <CardHeader>Changes</CardHeader>
+        <CardContent>
+          <Timeline label="Changes" items={loaded ? ITEMS : []} isLoading={!loaded} />
+        </CardContent>
+      </Card>
+      <Card data-testid="timeline-loading-narrow" className="w-[20rem]">
+        <CardHeader>Changes</CardHeader>
+        <CardContent>
+          <Timeline label="Narrow changes" items={loaded ? ITEMS : []} isLoading={!loaded} initial={3} />
+        </CardContent>
+      </Card>
+      <Card data-testid="timeline-error">
+        <CardHeader>Updates</CardHeader>
+        <CardContent>
+          <Timeline label="Updates" items={[]} error={FAILED} onRetry={() => setRetries((count) => count + 1)} />
+          <p className="type-caption text-muted-foreground" data-testid="timeline-retries">
+            Retries: {retries}
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+export const States: StoryObj = { render: () => <StatesStory /> }

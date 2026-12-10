@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 363–376
   - Step 10: Build the backend side · lines 377–391
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1023
+- [Step 6 in detail](#step-6-in-detail) · lines 398–1036
   - [A `reference`](#a-reference) · lines 403–405
   - [A `single choice`](#a-single-choice) · lines 407–413
   - [A `date-time`](#a-date-time) · lines 415–418
@@ -33,26 +33,26 @@
   - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 608–667
   - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 669–684
   - [Keep column definitions stable](#keep-column-definitions-stable) · lines 686–698
-  - [The view](#the-view) · lines 700–823
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 825–886
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 888–946
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 948–959
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 961–1007
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1009–1023
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1025–1546
-  - [The record view](#the-record-view) · lines 1168–1362
-  - [Forms](#forms) · lines 1364–1450
-  - [Dialogs](#dialogs) · lines 1452–1485
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1487–1546
-- [What not to copy](#what-not-to-copy) · lines 1548–1575
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1577–1594
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1596–1656
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1658–1699
-- [Deleting](#deleting) · lines 1701–1736
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1738–1757
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1759–1768
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1771–1831
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1833–1866
+  - [The view](#the-view) · lines 700–836
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 838–899
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 901–959
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 961–972
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 974–1020
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1022–1036
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1038–1577
+  - [The record view](#the-record-view) · lines 1181–1377
+  - [Forms](#forms) · lines 1379–1467
+  - [Dialogs](#dialogs) · lines 1469–1502
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1504–1577
+- [What not to copy](#what-not-to-copy) · lines 1579–1606
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1608–1625
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1627–1693
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1695–1736
+- [Deleting](#deleting) · lines 1738–1773
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1775–1794
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1796–1805
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1808–1868
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1870–1903
 
 <!-- /index -->
 
@@ -762,7 +762,20 @@ plan's "View screen" section lists:
   read before anything else (done of total, time left, the next
   date): `<KeyStats stats={[{ label, value, hint? }]} />`, under the
   header, as wide as its numbers, so on a phone it comes before
-  the sections. Three to five; more belong in a section.
+  the sections. Three to five; more belong in a section. `value` is the
+  figure as its cell formats it (`formatMoney(x)`, `formatDay(d)`, a
+  count) with nothing around it: the strip sets the type and the
+  tabular figures. A figure edited in place takes `edit` in place of
+  `value` (`{ label, edit: inPlace.number(…) }`), as a rail fact does,
+  and the strip draws it and its empty dash. Pass the view
+  `stripFigures` (how many figures) and `strip={<KeyStats … />}`, so the
+  loading skeleton keeps the strip's place; a strip fed by its own query
+  passes `loading` while that query is out.
+- **A value over time** (a price checked daily, a weight, a balance),
+  where the plan names one: a `LineChart` in a section, with the page's
+  own `formatX` and `formatY` and a `mark`; several series or parts of a
+  whole are its siblings (design-language.md "Which chart"). Never a
+  hand-drawn chart or a table of dates in its place.
 - **A value against named marks** (a reading against its thresholds, a
   price against a target), where the plan names one: a `MarkedScale` in
   a section, with the marks and band the plan gives and the page's own
@@ -1186,13 +1199,15 @@ A record uses the parts it has, in this order:
   notes is an icon of EntityView's own.
 - **Strip**: the record's key numbers and ratings (`strip`, a
   `KeyStats`, as wide as its numbers), each edited in place
-  where it's shown. An inline `EditableValue` there keeps its pencil's room
+  where it's shown (a stat's `edit`). An inline `EditableValue` there keeps its pencil's room
   at rest, so nothing moves on hover; an app's own wrapping row of
   inline values passes `keepPencilRoom` for the same.
 - **Sections** (no right rail): one column. The label/value facts
   are placed `rail`, which makes them the last tab, Details, on a record
   with tabs, and keeps them in the column on one without; the long text
-  (notes, a body) is folded by its toggle headings (`foldKey`;
+  (notes, a body) is folded by its toggle headings (`foldKey`, built
+  with `foldKeyFor(app, entity, id, field)` and the same on the
+  `<Markdown>`, its editor and its Outline;
   `## Safety {toggle="true"}`, the only headings that fold) with an
   Outline for a long one and Print Notes (`print`). A small box of short
   facts may sit beside the one tab it explains (placed `rail` with that
@@ -1226,7 +1241,7 @@ A record uses the parts it has, in this order:
 
   ```tsx
   { title: 'Facts', placement: 'rail', facts: [
-    { label: 'Status', kind: 'status', status: STATUS_KINDS[record.status], word: STATUS_LABELS[record.status] },
+    { label: 'Status', ...TASK_STATUSES.fact(record.status) },
     { label: 'By', kind: 'text', text: formatDay(record.due) },
     { label: 'Areas', kind: 'badges', items: record.areas.map(areaLabel) },
     { label: 'Flags', kind: 'badges', items: [{ label: 'Pinned', icon: PinIcon, tone: 'info' }] },
@@ -1262,7 +1277,7 @@ A record uses the parts it has, in this order:
     `facts`:
 
     ```tsx
-    { label: 'Status', recordStatus: true, kind: 'status', status: STATUS_KINDS[record.status], word: STATUS_LABELS[record.status],
+    { label: 'Status', recordStatus: true, ...TASK_STATUSES.fact(record.status),
       // Editable in place:
       edit: inPlace.select({ ... }),
       // Or, changed only by an action (closing records a date and a reason):
@@ -1413,7 +1428,9 @@ shape:
   `{ value: 'done', label: 'Done', kind: 'done' }` draws the kind's icon
   in its colour before the word, the same as the record's `StatusMark`
   (`icon` overrides the kind's icon; an `icon` with no `kind` stays
-  uncoloured). Map the enum to kinds once and use that map for both.
+  uncoloured). Declare the enum's kinds and words once with
+  `defineStatuses` (design-language "Status marks") and take the
+  options from it: `options: TASK_STATUSES.options`.
   A status of five or more is an `OptionSelect` with the same `kind` on
   each option: the kind's icon in its colour before the words, on
   the trigger and on each item in its list (`inPlace.select` passes them
@@ -1504,13 +1521,27 @@ sight.** What happened where the person is looking says so there.
 | The server can't be reached | `OfflineNotice` across the top (`AppShell` has it) |
 
 - **One delete: `DeleteAction`.** `name`, `kind` (`soft` or `hard`),
-  `onDelete`, and for a soft one `onRestore`. Its confirm asks "Delete
-  <name>?" and says "It goes to Deleted, and Restore brings it back." or
-  "This can't be undone."; the button is the filled destructive one; a
-  failed delete keeps the dialog open with the reason. A row's delete is
-  the same component (`size="sm"`), or `trigger={null}` with
-  `open`/`onOpenChange`, opened by a `DataTable` `rowActions` entry's
-  `onSelect` (a row's ⋯ menu). `verb="Retire"` for a retire.
+  and the record's mutations: `id`, `remove` and, for a soft one,
+  `restore` (each a `useMutation` result; DeleteAction calls
+  `mutateAsync(id)` and awaits it, so Undo still works once the page or
+  the row has gone). `onDelete` and `onRestore` stay for anything else
+  (a delete with a reason). Its confirm asks "Delete <name>?"; the
+  button is the filled destructive one; a failed delete keeps the dialog
+  open with the reason. `verb="Retire"` for a retire.
+- **The confirm's sentence is built from facts, never written.** By
+  `kind`: "It goes to Deleted, and Restore brings it back." or "This
+  can't be undone."; a soft delete on a list with no Deleted view
+  (`deletedView={false}`) says "You can undo this right after." instead.
+  `keeps="Its items stay."` comes first, `instead="archive it"` last
+  ("To keep it, archive it instead."). `description` replaces the lot:
+  only for something these can't say.
+- **A row's delete** in a table's ⋯ menu is a `rowActions` entry with
+  `delete` in place of `onSelect`, DeleteAction's props for that row
+  (`name` is the row's `rowName` unless given): `{ label: 'Delete', icon:
+  Trash2Icon, tone: 'destructive', delete: { kind: 'soft', id: row.id,
+  remove, restore } }`. The table opens the confirm; no `open` state or
+  wrapper of your own. A row's own icon is the same component
+  (`size="sm"`).
   Never a delete without a confirm, never a hand-written dialog. Its icon
   is named "Delete <name>", so several on one page (a record's,
   each of its rows') are told apart; its tooltip says "Delete". A test
@@ -1643,6 +1674,12 @@ through MCP) needs a version, or the last save wins. The fix is optimistic concu
   `version.saved(record)` in `onSuccess`, so its next save builds on it.
   Keep Mine sends the whole form, so a field they changed and the form
   didn't goes back to the form's value.
+- **An app's own dialog** that saves a record with a version (one
+  `FormDialog` doesn't hold) uses the same Notice, never its own copy:
+  `<FormConflictNotice show={conflict !== null} pending={saving}
+  onShowSaved={…} onKeepMine={…} />`, rendered every time (`show` says
+  when it has something to say), so its own status region is already
+  there and the refusal is read out when it appears.
 - **A chat** gets the same check through the entity's `McpEntity.update`:
   the `update` tool tells it to send the `updatedAt` it read as
   `baseUpdatedAt`, and a 409 comes back as a refusal that says to fetch
@@ -1719,7 +1756,7 @@ soft one; copy it.
   - *Contract, gateway, mocks:* `restore<Entity>` in `openapi.yaml`, the
     gateway's `restore<Entity>`, a `useRestore<Entity>Mutation`, and mocks
     that move the record aside (`deletedWidgets` in `src/mocks/data.ts`).
-  - *Screens:* `DeleteAction kind="soft"` with `onRestore`
+  - *Screens:* `DeleteAction kind="soft"` with `restore`
     (`delete-widget-action.tsx`; "Toasts and feedback"). The list has a
     **Deleted** saved view (a `deleted` filter sent as `deleted=true`),
     where the confirm's "Restore brings it back" happens: no `opens`, the

@@ -11,7 +11,9 @@
 // - URLs go through react-markdown's default urlTransform, which drops
 //   `javascript:` and other unsafe protocols. A link left with no URL
 //   renders as its text.
-// - Links open in a new tab, so following one never leaves the record.
+// - Links open in a new tab, so following one never leaves the record;
+//   with `appLinks`, one into the app itself (`/tasks/3`) opens in this
+//   tab through the router (src/lib/app-link.ts).
 //
 // Headings start at <h3> by default: the page owns the <h1> (the
 // record's title) and each section its <h2>, so a `# Heading` in the text
@@ -72,6 +74,9 @@
 // they still read (src/lib/markdown-inline.ts). A link's click and Enter
 // stay its own: they never reach a row or card it sits in.
 //
+// A range (`2–3×/day`, `10-12`) never wraps at its dash
+// (src/lib/markdown-ranges.ts); the text is unchanged.
+//
 // A task item (`- [ ] to do`) shows its box as a glyph with its state in
 // words: read-only text has nothing to tick. With `onTasksChange`, each box
 // is a real checkbox, named for its item's words, that ticks or unticks the
@@ -79,15 +84,18 @@
 // only that item's `[ ]` or `[x]` changes.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
+import { Link, useInRouterContext } from 'react-router'
 import type { PluggableList } from 'unified'
-import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { ChevronDownIcon, ExternalLinkIcon, SquareCheckIcon, SquareIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { foldStore, useFolds } from '@/hooks/fold-store'
 import { CALLOUT_KINDS, remarkCallouts, type CalloutKind } from '@/lib/markdown-callout'
+import { appAddress } from '@/lib/app-link'
 import { rehypeFold, toggleFold } from '@/lib/markdown-fold'
+import { remarkGfmPlugin } from '@/lib/markdown-gfm'
 import { rehypeInline } from '@/lib/markdown-inline'
+import { rehypeRanges } from '@/lib/markdown-ranges'
 import { isHighlightColor, remarkHighlights } from '@/lib/markdown-highlight'
 import { rehypeTables } from '@/lib/markdown-table'
 import { remarkTableWidths } from '@/lib/markdown-table-widths'
@@ -115,7 +123,7 @@ import { PageLinkView } from './page-link'
 import { usePrinting } from './print-context'
 import { headerTexts, TABLE_SCROLL_FOCUS, watchTableScroll } from './prose-table-scroll'
 
-const REMARK_PLUGINS = [remarkGfm, remarkCallouts, remarkHighlights, remarkToggleHeadings, remarkTableWidths]
+const REMARK_PLUGINS: PluggableList = [remarkGfmPlugin, remarkCallouts, remarkHighlights, remarkToggleHeadings, remarkTableWidths]
 
 const HIGHLIGHT_WASH = {
   amber: 'bg-highlight-amber',
@@ -229,14 +237,45 @@ function fencedCode(pre: HastNode | undefined): { language: string | null; code:
   return { language: language ? language.slice('language-'.length) : null, code: text(code) }
 }
 
+// Says links into the app open in this tab: given only with `appLinks`.
+const AppLinksContext = createContext(false)
+
+// A link into the app (`appLinks` and an address on its own site): this
+// tab, through the router when there is one, with no new-tab icon. Its
+// click and Enter are stopped from reaching a row or card when `stop`.
+function AppLink({ to, stop, children, ...rest }: Omit<ComponentProps<'a'>, 'href'> & { to: string; stop?: boolean }) {
+  const inRouter = useInRouterContext()
+  const keep = stop
+    ? {
+        onClick: (event: React.MouseEvent) => event.stopPropagation(),
+        onKeyDown: (event: React.KeyboardEvent) => {
+          if (event.key === 'Enter' || event.key === ' ') event.stopPropagation()
+        },
+      }
+    : {}
+  return inRouter ? (
+    <Link {...rest} {...keep} to={to} data-app-link="" className={PROSE.link}>
+      {children}
+    </Link>
+  ) : (
+    <a {...rest} {...keep} href={to} data-app-link="" className={PROSE.link}>
+      {children}
+    </a>
+  )
+}
+
 // A link: a page link when the app says its address is one of its pages,
-// else an ordinary one, opening in a new tab.
+// one into the app in this tab with `appLinks`, else an ordinary one,
+// opening in a new tab.
 function MarkdownLink(props: ComponentProps<'a'> & { node?: unknown }) {
   const resolve = useContext(PageLinkContext)
+  const appLinks = useContext(AppLinksContext)
   const { href, children, ...rest } = omitNode(props)
   if (!href) return <span>{children}</span>
   const info = resolve?.(href)
   if (info) return <PageLinkView href={href} info={info} words={itemText(props.node as HastNode | undefined)}>{children}</PageLinkView>
+  const inApp = appLinks ? appAddress(href) : null
+  if (inApp !== null) return <AppLink {...rest} to={inApp}>{children}</AppLink>
   return (
     <a
       {...rest}
@@ -261,12 +300,16 @@ function MarkdownParagraph(props: ComponentProps<'p'> & { node?: unknown }) {
   return <p {...rest} />
 }
 
-// A link in `inline` text: an ordinary link, opening in a new tab, whose
+// A link in `inline` text: an ordinary link, opening in a new tab (one
+// into the app in this tab, with `appLinks`), whose
 // click and Enter never reach what the text sits in (a row that opens
 // its record, a card), so following it doesn't also open the row.
 function InlineLink(props: ComponentProps<'a'> & { node?: unknown }) {
+  const appLinks = useContext(AppLinksContext)
   const { href, children, ...rest } = omitNode(props)
   if (!href) return <>{children}</>
+  const inApp = appLinks ? appAddress(href) : null
+  if (inApp !== null) return <AppLink {...rest} to={inApp} stop>{children}</AppLink>
   return (
     <a
       {...rest}
@@ -296,7 +339,7 @@ const INLINE_COMPONENTS: Components = {
   a: InlineLink,
   code: (props) => <code {...omitNode(props)} className="font-mono text-[0.9em] leading-[0]" />,
 }
-const INLINE_REHYPE: PluggableList = [rehypeInline]
+const INLINE_REHYPE: PluggableList = [rehypeInline, rehypeRanges]
 
 // Folds a section by its heading's id: given only with `foldKey`.
 const FoldContext = createContext<((id: string) => void) | null>(null)
@@ -477,7 +520,7 @@ export type MarkdownProps = {
    * (`## Safety {toggle="true"}`) at its top level gets a button that
    * folds what's under it (to the next heading of its level or higher).
    * A plain heading never folds. What's folded is remembered on this device under this key
-   * (name it for the app and the record: `"my-app:task:84:notes"`), and
+   * (name it for the app and the record with `foldKeyFor('my-app', 'task', 84, 'notes')`), and
    * shared with a RichTextEditor or NotesOutline given the same key.
    * Find in page reaching folded text opens its section (Chromium,
    * Firefox; Safari's find skips folded text). The text is never
@@ -519,6 +562,15 @@ export type MarkdownProps = {
    */
   pageLink?: PageLinkResolver
   /**
+   * Opens a link into the app itself in this tab: an address on the
+   * app's own site (a path such as `/tasks/3`, or the page's own origin)
+   * goes through the router's `Link` (a plain link outside a router),
+   * with no new-tab icon. A link out of the app still opens in a new tab;
+   * a page link (`pageLink`) is unchanged. Block and `inline` alike.
+   * Default `false`: every link that isn't a page link opens in a new tab.
+   */
+  appLinks?: boolean
+  /**
    * For a one-line value (a table cell, a card's line, a summary): a
    * `<span>` of one run of words, in the font and colour of wherever it
    * sits, with no block margins, so a row it's in keeps its height. Bold,
@@ -535,16 +587,23 @@ export type MarkdownProps = {
 
 const BLOCK_ONLY = ['headingLevel', 'headingFrom', 'foldKey', 'foldable', 'onTasksChange', 'tableLook', 'pageLink'] as const
 
-export function Markdown({ inline = false, ...props }: MarkdownProps) {
-  if (!inline) return <BlockMarkdown {...props} />
+export function Markdown({ inline = false, appLinks = false, ...props }: MarkdownProps) {
+  if (!inline)
+    return (
+      <AppLinksContext.Provider value={appLinks}>
+        <BlockMarkdown {...props} />
+      </AppLinksContext.Provider>
+    )
   const { children, className, ...rest } = props
   // The block text's own props mean nothing on one line: none reach the span.
   for (const key of BLOCK_ONLY) delete (rest as Record<string, unknown>)[key]
   return (
     <span data-slot="markdown" data-inline="" {...(rest as ComponentProps<'span'>)} className={cn('min-w-0 break-words', className)}>
-      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={INLINE_REHYPE} components={INLINE_COMPONENTS}>
-        {children}
-      </ReactMarkdown>
+      <AppLinksContext.Provider value={appLinks}>
+        <ReactMarkdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={INLINE_REHYPE} components={INLINE_COMPONENTS}>
+          {children}
+        </ReactMarkdown>
+      </AppLinksContext.Provider>
     </span>
   )
 }
@@ -570,7 +629,7 @@ function BlockMarkdown({
   const components = useMemo(() => componentsFor(headingLevel, textTop), [headingLevel, textTop])
   const [folded, setFolded] = useFolds(foldKey)
   const rehypePlugins = useMemo<PluggableList>(
-    () => (foldKey === undefined ? [rehypeTables] : [rehypeTables, [rehypeFold, { folded }]]),
+    () => (foldKey === undefined ? [rehypeTables, rehypeRanges] : [rehypeTables, [rehypeFold, { folded }], rehypeRanges]),
     [foldKey, folded],
   )
   const toggle = useCallback((id: string) => setFolded(toggleFold(folded, id)), [folded, setFolded])

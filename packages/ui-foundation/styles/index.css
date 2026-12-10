@@ -533,7 +533,7 @@
     --warning-text: var(--amber-800);
     --info-text: var(--blue-800);
     --status-done-text: var(--teal-800);
-    --status-ended-text: var(--rose-700);
+    --status-ended-text: var(--plum-700);
     --link: var(--blue-700);
     --primary-text: var(--gray-950);
     --highlight-amber: oklch(0.9 0.1 75);

@@ -99,8 +99,21 @@ test.describe('keepAwake', () => {
 
   const log = (page: Page) => page.evaluate(() => (window as unknown as { __wakeLog: string[] }).__wakeLog)
 
-  test('held while open, asked for again when the tab returns, released on close', async ({ page }) => {
+  test('follows the run (keepAwake={running}): none before Start, released when it ends', async ({ page }) => {
+    await page.clock.install()
     await open(page)
+    await page.clock.runFor(1000)
+    expect(await log(page)).toEqual([])
+    await view(page).getByRole('button', { name: 'Start' }).click()
+    await expect.poll(() => log(page)).toEqual(['request'])
+    await page.clock.fastForward('01:05')
+    await expect(status(page)).toHaveText('Done')
+    await expect.poll(() => log(page)).toEqual(['request', 'release'])
+  })
+
+  test('held while running, asked for again when the tab returns, released on close', async ({ page }) => {
+    await open(page)
+    await view(page).getByRole('button', { name: 'Start' }).click()
     await expect.poll(() => log(page)).toEqual(['request'])
 
     // Hidden: the browser drops the lock. Visible again: asked for again.
@@ -115,6 +128,21 @@ test.describe('keepAwake', () => {
     await page.keyboard.press('Escape')
     await expect.poll(() => log(page)).toEqual(['request', 'release', 'request', 'release'])
   })
+})
+
+// align="center": the run sits in the middle of the stage with no className.
+test('the stage centres its content', async ({ page }) => {
+  await open(page)
+  // Layout boxes (the breathing circle's scale would skew a bounding box).
+  const [above, below] = await view(page)
+    .locator('[data-slot=session-stage]')
+    .evaluate((stage: HTMLElement) => {
+      const first = stage.firstElementChild as HTMLElement
+      const last = stage.lastElementChild as HTMLElement
+      return [first.offsetTop, stage.clientHeight - (last.offsetTop + last.offsetHeight)]
+    })
+  expect(above).toBeGreaterThan(40)
+  expect(Math.abs(above - below)).toBeLessThan(2)
 })
 
 test.describe('the Full screen control', () => {
@@ -395,5 +423,95 @@ test.describe('the dark stage', () => {
     await expect(view(page)).not.toHaveAttribute('data-look', 'dark')
     expect(await colour(page, '', 'background-color')).toBe(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
     await expect(view(page).locator('[data-slot=session-stage]')).not.toHaveAttribute('data-glow')
+  })
+})
+
+// chrome="auto" (app/SessionView's Reader story): a reader's header steps
+// aside after a pause, comes back on movement, a tap, a key or focus, and
+// Esc closes the view either way.
+test.describe('a header that steps aside', () => {
+  const READER = 'http://localhost:6180/story.html?id=app-sessionview--reader'
+  const reader = (page: Page) => page.getByRole('dialog', { name: 'The Lighthouse Keeper' })
+  const header = (page: Page) => reader(page).locator('header')
+
+  async function openReader(page: Page) {
+    await page.clock.install()
+    await page.goto(READER)
+    await expect(reader(page)).toBeVisible()
+  }
+
+  test('shown on open, gone after a pause, back on the pointer moving, a tap or a key', async ({ page }) => {
+    await openReader(page)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'shown')
+    await expect(reader(page)).toBeFocused()
+    await page.clock.runFor(3100)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'hidden')
+    await expect(header(page)).toHaveCSS('opacity', '0')
+    // Still named for screen readers while it's out of sight.
+    await expect(reader(page)).toHaveAccessibleName('The Lighthouse Keeper')
+
+    await page.mouse.move(200, 400)
+    await page.mouse.move(220, 420)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'shown')
+    await page.clock.runFor(3100)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'hidden')
+
+    await page.mouse.click(5, 400)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'shown')
+    await page.clock.runFor(3100)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'hidden')
+
+    await page.keyboard.press('Shift')
+    await expect(header(page)).toHaveAttribute('data-chrome', 'shown')
+  })
+
+  test('lies over the content: the page is centred in the whole view', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openReader(page)
+    const figure = (await reader(page).locator('figure').boundingBox())!
+    const buttons = (await reader(page).getByRole('button', { name: 'Next Page' }).boundingBox())!
+    const above = figure.y
+    const below = 800 - (buttons.y + buttons.height)
+    expect(Math.abs(above - below)).toBeLessThan(2)
+  })
+
+  test('focus reaching it shows it, and it stays while focus is in it', async ({ page }) => {
+    await openReader(page)
+    await page.clock.runFor(3100)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'hidden')
+    await page.keyboard.press('Tab')
+    await expect(reader(page).getByRole('button', { name: 'Full Screen' })).toBeFocused()
+    await page.clock.runFor(10_000)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'shown')
+    await expect(header(page)).toHaveCSS('opacity', '1')
+
+    // Focus leaving for the page lets it go after the pause.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(reader(page).getByRole('button', { name: 'Next Page' })).toBeFocused()
+    await page.clock.runFor(3100)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'hidden')
+  })
+
+  test('Esc closes the view while the header is out of sight', async ({ page }) => {
+    await openReader(page)
+    await page.clock.runFor(3100)
+    await expect(header(page)).toHaveAttribute('data-chrome', 'hidden')
+    await page.keyboard.press('Escape')
+    await expect(reader(page)).toBeHidden()
+  })
+
+  test('under reduced motion it shows and hides without a fade', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openReader(page)
+    await expect(header(page)).toHaveCSS('transition-property', 'none')
+  })
+
+  test('without chrome="auto" the header always shows', async ({ page }) => {
+    await page.clock.install()
+    await open(page)
+    await page.clock.runFor(10_000)
+    await expect(view(page).locator('header')).not.toHaveAttribute('data-chrome', /./)
+    await expect(view(page).getByRole('button', { name: 'Close' })).toBeVisible()
   })
 })
