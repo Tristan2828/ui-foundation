@@ -116,7 +116,8 @@ Two changes are breaking, so they wait for a major:
 **Recommendation:** update the `DEFERRED.md` row to say its condition
 has come and add the `factsRail` default to it, so both go out in the
 next major with upgrade steps. Don't make a major for them alone.
-**Fable · high.**
+**Fable · high.** **Outcome:** the `DEFERRED.md` row "`EntityView
+layout="rail"` is kept beside the new default", updated.
 
 ## How This Was Done
 
