@@ -1,4 +1,4 @@
-"""The MCP tools against the package alone (#230): an app's entities are
+"""The MCP tools against the package alone: an app's entities are
 registered (`register_entities`), checked, and the tools are generated
 from them and call their functions. A stand-in entity here, kept in a
 list, with no table of its own; the OAuth sign-in and /mcp over HTTP, and

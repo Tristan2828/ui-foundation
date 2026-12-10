@@ -3,19 +3,18 @@
 // (docs/foundation/add-an-entity.md).
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy'
 import { Link } from 'react-router'
-import { StatusMark } from '@tristan2828/ui-foundation'
 import { Badge } from '@tristan2828/ui-foundation/ui/badge'
 import type { components } from '@/api/schema'
 import { CategoryName } from './category-names'
 import { InStockToggle } from './in-stock-toggle'
 import {
   CHECKLIST_STATE_BADGE_VARIANT,
-  STATUS_KIND,
+  WIDGET_STATUS,
   checklistDoneCount,
   dateFormatter,
   priceFormatter,
 } from './widget-format'
-import { CHECKLIST_STATE_LABELS, WIDGET_STATUS_LABELS, WIDGET_TAG_LABELS } from './widget-schema'
+import { CHECKLIST_STATE_LABELS, WIDGET_TAG_LABELS } from './widget-schema'
 
 type Widget = components['schemas']['Widget']
 type WidgetStatus = components['schemas']['WidgetStatus']
@@ -65,7 +64,7 @@ export function buildWidgetsColumns({ deleted = false }: { deleted?: boolean } =
       enableSorting: true,
       cell: ({ getValue }) => {
         const status = getValue() as WidgetStatus
-        return <StatusMark kind={STATUS_KIND[status]}>{WIDGET_STATUS_LABELS[status]}</StatusMark>
+        return WIDGET_STATUS.mark(status)
       },
     },
     {

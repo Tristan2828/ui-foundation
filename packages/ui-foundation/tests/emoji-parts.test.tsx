@@ -1,4 +1,4 @@
-// The parts that draw an emoji beside the words that name them (4.145):
+// The parts that draw an emoji beside the words that name them:
 // a hub row's `lead` and a calendar entry's `emoji`, each Noto's picture,
 // decorative, the words left as they were. The rail's Emoji fact is
 // facts-rail.test.tsx's.

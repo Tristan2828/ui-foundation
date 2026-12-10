@@ -1,4 +1,4 @@
-"""OAuth 2.1 for AI chats (issue #132), the authorization the MCP spec
+"""OAuth 2.1 for AI chats, the authorization the MCP spec
 describes and custom connectors require. Stdlib and FastAPI only. Off
 unless MCP_ENABLED: every route here answers 404 then.
 
@@ -47,7 +47,7 @@ SCOPE = "mcp"
 UNUSED_CLIENT_DAYS = 1
 # Once the cap is reached, sooner: a real chat sends its person to approve
 # within moments of registering, so one unapproved this long was abandoned
-# (or is one of a burst sent to fill the cap, issue #491).
+# (or is one of a burst sent to fill the cap).
 UNUSED_CLIENT_AT_CAP_MINUTES = 15
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 _CHALLENGE_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
@@ -210,7 +210,7 @@ async def register(request: Request, session: AsyncSession = Depends(get_session
 
     # Drop chats that registered and were never approved, then cap the rest.
     # At the cap, the unapproved go after minutes rather than a day, so a
-    # burst of anonymous registrations can't keep a real chat out (#491).
+    # burst of anonymous registrations can't keep a real chat out.
     await _drop_unapproved(session, _now() - timedelta(days=UNUSED_CLIENT_DAYS))
     if await _client_count(session) >= config.MCP_MAX_CLIENTS:
         await _drop_unapproved(session, _now() - timedelta(minutes=UNUSED_CLIENT_AT_CAP_MINUTES))

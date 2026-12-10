@@ -1,4 +1,4 @@
-"""Scheduled jobs (issue #136): work that runs every so often inside the
+"""Scheduled jobs: work that runs every so often inside the
 app's own process, such as pulling from an outside service or a nightly
 cleanup.
 

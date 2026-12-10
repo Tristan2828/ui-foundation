@@ -42,7 +42,7 @@ describe('the rows', () => {
     expect(isRowsName('large')).toBe(false)
   })
 
-  // 8px around the line and a 40px header, the size before 4.63; declared
+  // 8px around the line and a 40px header, the old size; declared
   // before the data-density blocks, so a density on the same element wins.
   it('regular sets the table tokens, ahead of data-density', () => {
     const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')

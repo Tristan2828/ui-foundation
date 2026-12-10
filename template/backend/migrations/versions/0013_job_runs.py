@@ -1,4 +1,4 @@
-"""Scheduled jobs' runs (issue #136).
+"""Scheduled jobs' runs.
 
 job_runs: one row per run of a job registered with app/jobs.py's
 register_job, including the runs a process skipped because another was

@@ -264,8 +264,8 @@ is the decision, not the style** — see
 **A record's status** is not this pattern: it's a
 `StatusMark` (an icon, a colour and the word, one of six kinds; see
 [`design-language.md` "Status marks"](design-language.md#status-marks)),
-`<StatusMark kind={STATUS_KIND[status]}>{STATUS_LABELS[status]}</StatusMark>`
-in the cell. A tone badge stays for the other status-like values (a
+`STATUSES.mark(status)` in the cell, from the enum's `defineStatuses`
+table. A tone badge stays for the other status-like values (a
 computed progress, a source's health).
 
 An **ordered** status (a lifecycle every record moves through toward
@@ -717,7 +717,7 @@ export function FocusToggle({ item }: { item: Item }) {
 ## 16. Title linking to the record's view
 
 The column that names a record (its name or title), when the entity has a
-view (`/<entity>/:id`). Widget's Name column is the reference
+view (`/<entities>/:id`). Widget's Name column is the reference
 (`src/routes/widgets/widgets-columns.tsx`).
 
 ```tsx

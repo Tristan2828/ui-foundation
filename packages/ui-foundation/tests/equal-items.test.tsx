@@ -1,4 +1,4 @@
-// EqualItems (record standard R10): what each look draws for the same
+// EqualItems: what each look draws for the same
 // items, by markup. Featured's toggles from the keyboard, and each look at
 // a phone's width, are e2e/equal-items.spec.ts; axe and the glyph check
 // e2e/fixtures-visual.spec.ts.

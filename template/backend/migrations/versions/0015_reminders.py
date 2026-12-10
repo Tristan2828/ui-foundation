@@ -1,4 +1,4 @@
-"""Reminders (issue #167).
+"""Reminders.
 
 reminders: a notification a user asked for at a time of day, on chosen
 days, in their own time zone. The send-reminders job (app/reminders.py)

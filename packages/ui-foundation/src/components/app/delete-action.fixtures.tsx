@@ -8,7 +8,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { DataTable } from './data-table'
 import { DeleteAction, type DeleteMutation } from './delete-action'
 
-// DeleteAction (D1) on made-up books: a soft delete from a row's icon (the
+// DeleteAction on made-up books: a soft delete from a row's icon (the
 // toast's Undo puts the row back), a hard delete in words, a Retire, one
 // the server refuses until the second try, and an open confirm for axe in
 // both themes (e2e/fixtures-visual.spec.ts). A remove that asks a reason, refused once, shows what reached `onDelete`. e2e/feedback.spec.ts

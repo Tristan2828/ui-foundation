@@ -1,4 +1,4 @@
-"""AI chats' OAuth sign-in (issue #132): the template's 0011_mcp.py
+"""AI chats' OAuth sign-in: the template's 0011_mcp.py
 without mcp_audit_log, which belongs to the app's MCP tools, not to the
 package.
 

@@ -1,4 +1,4 @@
-"""What an AI chat can reach through MCP (issues #132, #230): `McpEntity`,
+"""What an AI chat can reach through MCP: `McpEntity`,
 one per entity an app hands to chats, and the registry the tools
 (mcp_tools.py) are generated from. An app describes its entities in its
 own `app/mcp_entities.py` and calls `register_entities` once, at import.
@@ -7,12 +7,12 @@ Each entry points at the entity's own router functions, so a chat's create
 and update go through exactly the validation the API applies, and every
 read is scoped to the signed-in user the same way. An entity with no
 `create` or `update` is read-only to chats. A chat can delete only an entity
-that deletes softly (`delete` and `restore`, issue #137): the record is
+that deletes softly (`delete` and `restore`): the record is
 marked, not removed, and `restore` brings it back. An entity that deletes for
 good gets no delete tool, so a chat that read planted instructions can't
 destroy data a backup alone would return.
 
-Beyond the entities (4.71), an app can add to the server's instructions
+Beyond the entities, an app can add to the server's instructions
 (`register_instructions`, or `register_entities(..., instructions=...)`)
 and append a note to the tools' answers (`register_answer_note`).
 """

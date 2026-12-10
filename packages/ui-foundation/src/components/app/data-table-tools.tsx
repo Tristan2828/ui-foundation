@@ -1,7 +1,7 @@
 // DataTable's tools from the list and record page standards, each drawn by
-// data-table.tsx: the saved views' pills (L3), the Columns menu (L5), a
-// row's actions (L9), the row list a phone gets (L11) and a capped list's
-// View all (R8). Kept here so data-table.tsx stays about the table.
+// data-table.tsx: the saved views' pills, the Columns menu, a
+// row's actions, the row list a phone gets and a capped list's
+// View all. Kept here so data-table.tsx stays about the table.
 import { useState, type ReactNode } from 'react'
 import type { Navigator } from 'react-router'
 import { ChevronDownIcon, Columns3Icon, EllipsisIcon } from 'lucide-react'
@@ -29,7 +29,7 @@ import { PILL_CLASS, PillGroup } from './pill-filter'
 import { groupMenuViews, splitViews } from './split-views'
 import { togglePick, type ColumnsPick } from './table-columns'
 
-// --- L3: saved views ----------------------------------------------------------
+// --- saved views ----------------------------------------------------------
 
 /**
  * A saved view as DataTable's `views` reads it: useTableUrlState's
@@ -245,7 +245,7 @@ function MoreViewsSection({
   )
 }
 
-// --- L5: the Columns menu -----------------------------------------------------
+// --- the Columns menu -----------------------------------------------------
 
 export type DataTableColumnsMenu = {
   /**
@@ -313,7 +313,7 @@ export function ColumnsMenu({ label = 'Columns', ...props }: ColumnsMenuProps & 
   )
 }
 
-// --- L9: row actions ----------------------------------------------------------
+// --- row actions ----------------------------------------------------------
 
 /**
  * A row's Delete that confirms: DeleteAction's props, opened from the
@@ -440,7 +440,7 @@ export function RowActions({ actions, rowLabel }: { actions: readonly DataTableR
   )
 }
 
-// --- L11: a row list on a phone -----------------------------------------------
+// --- a row list on a phone -----------------------------------------------
 
 /** What a row shows in the row list a phone gets (DataTable `phoneRow`). */
 export type DataTablePhoneRow<TData> = {
@@ -560,7 +560,7 @@ export function PhoneRowsSkeleton() {
   )
 }
 
-// --- R8: a capped list's View all ---------------------------------------------
+// --- a capped list's View all ---------------------------------------------
 
 /** Where a capped list's whole list is (DataTable `viewAll`). */
 export type DataTableViewAll = {

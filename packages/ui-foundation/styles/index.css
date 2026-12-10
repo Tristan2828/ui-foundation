@@ -432,7 +432,7 @@
 .prose-table th {
   text-align: start;
 }
-/* The rich-text editor on a touch screen (review F11): rows 40px tall, so
+/* The rich-text editor on a touch screen: rows 40px tall, so
    a row grip's 40px tap area stays in its own row. */
 @media (pointer: coarse) {
   [data-slot="rich-text-editor"] .prose-table :is(td, th) {

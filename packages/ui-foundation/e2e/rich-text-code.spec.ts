@@ -323,7 +323,7 @@ test.describe('a wide code block, read', () => {
 test.describe('the code language picker on a phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'the phone project only')
 
-  // The review's floor for anything tapped.
+  // The floor for anything tapped.
   const TAP = 40
   const bar = (page: Page) => page.locator('[data-slot=rich-text-keyboard-bar]').getByRole('toolbar', { name: 'Formatting' })
 

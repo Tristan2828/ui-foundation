@@ -15,13 +15,13 @@
 // and the bar asks "Changed elsewhere": Keep Mine or Show Saved
 // (docs/foundation/add-an-entity.md "Saves that don't overwrite").
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarIcon } from 'lucide-react'
 import { type FormEvent, useMemo, useState } from 'react'
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import {
   type AppError,
+  DateField,
   EntityForm,
   ErrorState,
   FormField,
@@ -29,8 +29,6 @@ import {
   MultiChoice,
   useFormVersion,
 } from '@tristan2828/ui-foundation'
-import { Button } from '@tristan2828/ui-foundation/ui/button'
-import { Calendar } from '@tristan2828/ui-foundation/ui/calendar'
 import {
   Combobox,
   ComboboxContent,
@@ -41,7 +39,6 @@ import {
 } from '@tristan2828/ui-foundation/ui/combobox'
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@tristan2828/ui-foundation/ui/field'
 import { Input } from '@tristan2828/ui-foundation/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@tristan2828/ui-foundation/ui/popover'
 import { Skeleton } from '@tristan2828/ui-foundation/ui/skeleton'
 import { Switch } from '@tristan2828/ui-foundation/ui/switch'
 import type { components } from '@/api/schema'
@@ -68,12 +65,6 @@ import {
 } from './widget-schema'
 
 type Widget = components['schemas']['Widget']
-
-const pickerDateFormatter = new Intl.DateTimeFormat(undefined, {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-})
 
 function WidgetFormSkeleton() {
   return (
@@ -104,7 +95,6 @@ export function WidgetFormRoute() {
 
   const [submitError, setSubmitError] = useState<AppError | null>(null)
   const [descriptionProblem, setDescriptionProblem] = useState<string | null>(null)
-  const [availableFromOpen, setAvailableFromOpen] = useState(false)
 
   const form = useForm<WidgetFormValues>({
     resolver: zodResolver(widgetFormSchema),
@@ -281,49 +271,27 @@ export function WidgetFormRoute() {
         <FieldError errors={[form.formState.errors.status]} />
       </Field>
 
-      {/* A date picker of its own: `kind="date"` keeps it beside another date on a phone.
-          A pick closes it, as DateField's does: left open it covers the fields below, and a
-          press meant for one of them picks another day. */}
-      <Field size="m" kind="date" data-invalid={!!form.formState.errors.availableFrom}>
-        <FieldLabel htmlFor="widget-available-from" required>
-          Available From
-        </FieldLabel>
-        <Controller
-          control={form.control}
-          name="availableFrom"
-          render={({ field }) => (
-            <Popover open={availableFromOpen} onOpenChange={setAvailableFromOpen}>
-              <PopoverTrigger
-                render={
-                  <Button
-                    id="widget-available-from"
-                    type="button"
-                    variant="outline"
-                    aria-invalid={!!form.formState.errors.availableFrom}
-                    className="w-full justify-start font-normal"
-                  />
-                }
-              >
-                <CalendarIcon className="size-4" />
-                {field.value ? pickerDateFormatter.format(field.value) : 'Pick a date'}
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  // Picking the chosen day again keeps it, never unsets it.
-                  required
-                  selected={field.value}
-                  onSelect={(date: Date) => {
-                    field.onChange(date)
-                    setAvailableFromOpen(false)
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          )}
-        />
-        <FieldError errors={[form.formState.errors.availableFrom]} />
-      </Field>
+      {/* A day ahead: the foundation's DateField, typed or picked, with
+          Today, Tomorrow, This Weekend and Next Week over its calendar
+          (quickPicks). Bound by name, as Name is. */}
+      <FormField<WidgetFormValues, 'availableFrom'>
+        name="availableFrom"
+        label="Available From"
+        required
+        size="m"
+        id="widget-available-from"
+      >
+        {({ field, id, invalid, aria }) => (
+          <DateField
+            id={id}
+            value={field.value}
+            onChange={field.onChange}
+            invalid={invalid}
+            aria-describedby={aria['aria-describedby']}
+            quickPicks
+          />
+        )}
+      </FormField>
 
       <FormField<WidgetFormValues, 'price'> name="price" label="Price" required size="s" id="widget-price">
         {({ field, id, invalid }) => (
@@ -402,8 +370,7 @@ export function WidgetFormRoute() {
         <ListEditor
           aria-label="Checklist"
           items={checklist.fields}
-          itemName={(index) => `item ${index + 1}`}
-          addLabel="Add Item"
+          itemNoun="item"
           emptyText="No items yet."
           max={50}
           onAdd={() => checklist.append({ text: '', done: false })}
@@ -441,8 +408,7 @@ export function WidgetFormRoute() {
         <ListEditor
           aria-label="Pairings"
           items={pairings.fields}
-          itemName={(index) => `pairing ${index + 1}`}
-          addLabel="Add Pairing"
+          itemNoun="pairing"
           emptyText="No pairings yet."
           max={20}
           onAdd={() => pairings.append({ categoryId: undefined as unknown as number, note: '' })}

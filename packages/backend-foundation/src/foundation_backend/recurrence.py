@@ -1,4 +1,4 @@
-"""Repeating schedules (#326): one rule, stored RRULE-shaped (RFC 5545),
+"""Repeating schedules: one rule, stored RRULE-shaped (RFC 5545),
 the next occurrences after a moment, and the steps a reminder takes
 through them. The package's `src/lib/recurrence.ts` is the same rules in
 the browser; both read `tests/fixtures/recurrence-cases.json` in the npm
@@ -12,7 +12,7 @@ openapi/foundation.yaml, camelCase on the wire):
   INTERVAL, BYDAY (with an nth for MONTHLY and YEARLY: `2TU`, `-1FR`),
   BYMONTHDAY (1 to 31, -1 the last day), BYMONTH, UNTIL (a date,
   `YYYYMMDD`, the last day it can fall on), COUNT and WKST (the day a
-  week starts on, 4.119; Monday when left out). Nothing else.
+  week starts on; Monday when left out). Nothing else.
 - `start`: the first day it can fall on (DTSTART's date).
 - `times`: one or more times of day, `"HH:MM"`, each a separate
   occurrence on every day the rule falls on.
@@ -26,9 +26,13 @@ package's), with no time and no zone, so the walk never meets a DST
 change; each day's times then become instants in the zone. A time a DST
 change skips (02:30 the night clocks spring forward) is read an hour on;
 a time it repeats (01:30 the night they fall back) is the first of the
-two. A day a month doesn't have is skipped, as RFC 5545 says: the 31st
-falls only in months with 31 days, Feb 29 only in leap years, and -1 is
-every month's last day. COUNT counts occurrences, each time of each day.
+two. A day a month doesn't have falls on that month's last day, where
+RFC 5545 would skip the month: the 31st falls on the 30th in a 30-day
+month and on February's last day, Feb 29 on Feb 28 in a common year. That
+holds for every positive month day, the start's (a MONTHLY or YEARLY rule
+without day parts) or BYMONTHDAY's; a negative one past the start of a
+month (-31 in February) still skips it, and -1 is every month's last day.
+COUNT counts occurrences, each time of each day.
 
 `fromCompletion` (`every!`) takes the rule's days counted from the day
 it was done instead of from `start`: "every! 3 days" done on the 10th is
@@ -252,12 +256,21 @@ _LAST_DAY = date.max.toordinal()
 
 
 def month_days_never_fall(parts: RuleParts) -> bool:
-    """Whether no month the rule allows has any of its month days (the 30th
-    of February): such a rule never falls."""
+    """Whether no month the rule allows has any of its month days: such a
+    rule never falls. A positive day always falls (past a month's end, on
+    its last day), so only negative ones can: the 30th to last day of
+    February."""
     if not parts.by_month_day:
         return False
     months = parts.by_month or tuple(range(1, 13))
-    return not any(abs(day) <= _MONTH_LENGTHS[month - 1] for month in months for day in parts.by_month_day)
+    return not any(day > 0 or -day <= _MONTH_LENGTHS[month - 1] for month in months for day in parts.by_month_day)
+
+
+def _falls_on_month_day(day: int, date_of_month: int, length: int) -> bool:
+    """Whether month day `day` (1 to 31, or -1 to -31 from the end) is
+    `date_of_month` in a month of `length` days. A positive day past the
+    month's end is its last day; a negative one past its start is no day."""
+    return min(day, length) == date_of_month if day > 0 else length + day + 1 == date_of_month
 
 
 def _month_bounds(year: int, month: int) -> tuple[int, int]:
@@ -269,10 +282,11 @@ def _month_bounds(year: int, month: int) -> tuple[int, int]:
 def _days(parts: RuleParts, start: date, begin_at: date | None = None) -> Iterator[date]:
     """The days a rule falls on from `start`, through UNTIL, as RFC 5545
     (and python-dateutil, which the tests check this walk against) expands
-    them. The rule steps from the start's day, week (from WKST), month or
-    year by its interval; each step's days are those its BY parts give (or
-    the start's weekday, day of the month, month, as the RFC takes them
-    when the rule leaves them out).
+    them, but for a month day past a month's end, which falls on its last
+    day (`_falls_on_month_day`). The rule steps from the start's day, week
+    (from WKST), month or year by its interval; each step's days are those
+    its BY parts give (or the start's weekday, day of the month, month, as
+    the RFC takes them when the rule leaves them out).
 
     `begin_at` starts the walk at the step holding that day instead of at
     the start: the days before it aren't looked at. The walk stops on its
@@ -301,7 +315,7 @@ def _days(parts: RuleParts, start: date, begin_at: date | None = None) -> Iterat
             return False
         if month_days:
             length = monthrange(day.year, day.month)[1]
-            if not any((each if each > 0 else length + each + 1) == day.day for each in month_days):
+            if not any(_falls_on_month_day(each, day.day, length) for each in month_days):
                 return False
         weekday = day.weekday()
         if weekdays is not None:

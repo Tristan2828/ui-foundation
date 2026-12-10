@@ -1,5 +1,5 @@
 // A record's label/value rows, shared by EntityView's fields cards and
-// EqualItems (record standard R10), so a fact reads the same wherever a
+// EqualItems, so a fact reads the same wherever a
 // record shows it.
 //
 // Label beside value from `sm` up, once the list itself is 24rem wide;

@@ -247,7 +247,7 @@ async def login(
     verified = await run_in_threadpool(verify_password, body.password, stored)
     # A disabled account answers exactly as a wrong password does, after the
     # same hash and counted the same, so neither the answer nor its time
-    # says the account exists (#472).
+    # says the account exists.
     if not verified or user is None or user.disabled_at is not None:
         await login_limits.record_failure(session, ip, account)
         # Deliberately generic — never confirm whether the email exists.
