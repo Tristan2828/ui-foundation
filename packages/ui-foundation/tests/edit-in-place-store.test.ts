@@ -725,6 +725,66 @@ describe('leaving the page while autosaving', () => {
     release()
     expect(store.editing).toBe(false)
   })
+
+  it('a click-to-edit save in flight: leaving waits for it rather than asking, and goes once it lands', async () => {
+    const store = new EditInPlaceStore()
+    const name = field(store, 'name', { value: 'Mouse' })
+    await store.start('name')
+    store.change('name', 'Keyboard')
+    const saved = store.commit('name')
+    expect(store.dirty).toBe(true)
+    expect(store.savesOnLeave).toBe(true)
+    const leaving = store.saveAll()
+    name.calls[0].resolve()
+    expect(await saved).toBe(true)
+    expect(await leaving).toBe(true)
+    expect(store.dirty).toBe(false)
+  })
+
+  it('a click-to-edit save in flight that fails: leaving then asks, the draft kept', async () => {
+    const store = new EditInPlaceStore()
+    const name = field(store, 'name', { value: 'Mouse' })
+    await store.start('name')
+    store.change('name', 'Keyboard')
+    void store.commit('name')
+    const leaving = store.saveAll()
+    name.calls[0].reject(UNPROCESSABLE)
+    expect(await leaving).toBe(false)
+    expect(store.savesOnLeave).toBe(false)
+    expect(store.state('name')).toMatchObject({ status: 'open', draft: 'Keyboard' })
+  })
+})
+
+describe('cancel on an autosaving field', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('saves what is left rather than dropping it: nothing reverts', async () => {
+    vi.useFakeTimers()
+    const store = new EditInPlaceStore({ autosaveDelay: 1000 })
+    const notes = field(store, 'notes', { value: 'One', autosave: true })
+    await store.start('notes')
+    store.change('notes', 'One two')
+    store.cancel('notes')
+    expect(notes.calls[0]?.value).toBe('One two')
+    notes.calls[0].resolve()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(store.state('notes').status).toBe('closed')
+    expect(store.dirty).toBe(false)
+  })
+
+  it('discard still drops it, sending nothing', async () => {
+    vi.useFakeTimers()
+    const store = new EditInPlaceStore({ autosaveDelay: 1000 })
+    const notes = field(store, 'notes', { value: 'One', autosave: true })
+    await store.start('notes')
+    store.change('notes', 'One two')
+    store.discard()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(notes.save).not.toHaveBeenCalled()
+    expect(store.state('notes').status).toBe('closed')
+  })
 })
 
 describe('a value changing under a field that does not save itself', () => {

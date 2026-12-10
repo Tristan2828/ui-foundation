@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // FormDialog (app/FormDialog stories) in a real browser: 640px on a
 // laptop and the whole screen on a phone, the title and buttons pinned

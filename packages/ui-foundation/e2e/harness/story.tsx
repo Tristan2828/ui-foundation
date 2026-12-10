@@ -12,7 +12,12 @@ const fixture = fixtures.find((candidate) => candidate.id === params.get('id'))
 const root = document.getElementById('root')!
 
 if (!fixture) {
-  root.textContent = `No fixture with the id "${params.get('id')}". See the index page.`
+  // Logged as an error too, so a spec that opens an id the registry doesn't
+  // have (a renamed export) fails on it (`e2e/test.ts`) instead of
+  // checking an empty page.
+  const message = `No fixture with the id "${params.get('id')}". See the index page.`
+  root.textContent = message
+  console.error(message)
 } else {
   document.title = `${fixture.title} / ${fixture.name}`
   const { Component } = fixture

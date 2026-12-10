@@ -44,7 +44,7 @@ import {
   XIcon,
 } from 'lucide-react'
 import type { AppError } from '@/api/contracts'
-import { ErrorState } from '@/components/app/error-state'
+import { ErrorState, RefreshErrorNotice } from '@/components/app/error-state'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -180,6 +180,12 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   sorting: SortingState
   onSortingChange: (sorting: SortingState) => void
   isLoading: boolean
+  /**
+   * The query's error. With no rows to show it's the error state, with
+   * `onRetry`; under rows already shown (a background refetch that failed)
+   * the rows stay, a value being edited in one with them, and the error
+   * shows above them.
+   */
   error?: AppError | null
   onRetry?: () => void
   emptyTitle: string
@@ -308,7 +314,8 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   opens?: DataTableOpens<TData>
   /**
    * A record read beside the list without leaving it. Clicking a row (its
-   * title link too; a modified click still opens the link) or Enter on it
+   * title link too: the row's first link, to a page of this app; a
+   * modified click still opens it, and any other link is followed) or Enter on it
    * selects it and opens this panel: beside the table on a wide screen
    * (64rem and up), a bottom sheet below that. ↑ and ↓ move the selection
    * while the list has focus; Escape or Close closes it. Everything in
@@ -355,7 +362,8 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * each of `cells` under the column with that id, in its alignment. The
    * values come from the server, for every row the filters match, never
    * summed from the page on the client. Shown only with rows: never while
-   * loading, on error or empty. Leave undefined (or null, before the data
+   * loading, on the error state or empty (a failed refetch under rows
+   * keeps them, and this row with them). Leave undefined (or null, before the data
    * has come) for no row.
    */
   totals?: DataTableTotals | null
@@ -536,6 +544,24 @@ function linksTo(link: Element, to: string): boolean {
   const target = new URL(to, link.href)
   const href = new URL(link.href)
   return href.origin === target.origin && href.pathname === target.pathname && href.search === target.search
+}
+
+// A group's React key: its own key, so a group keeps its rows' DOM (and
+// whatever is open in them) when another appears before it. A value the
+// sort splits into two runs gets a count after the second.
+function runKey(runs: readonly { key: string }[], index: number): string {
+  const key = runs[index]!.key
+  let earlier = 0
+  for (let i = 0; i < index; i++) if (runs[i]!.key === key) earlier++
+  return earlier === 0 ? key : `${key}#${earlier}`
+}
+
+// A panel row's title link: the row's first link, to a page of this app
+// (same origin, opened in this tab, not a download).
+function isTitleLink(link: Element, row: Element): boolean {
+  if (!(link instanceof HTMLAnchorElement) || row.querySelector('a[href]') !== link) return false
+  if (link.hasAttribute('download') || (link.target !== '' && link.target !== '_self')) return false
+  return new URL(link.href).origin === window.location.origin
 }
 
 /** One of DataTable's card layouts (`layouts`). */
@@ -1414,6 +1440,9 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       columnVisibility,
     },
     manualSorting: true,
+    // One sort at a time (the API's `sort` is one field): Shift+click sorts
+    // by that column alone, as a plain click does.
+    enableMultiSort: false,
     ...(enableSortingRemoval === undefined ? {} : { enableSortingRemoval }),
     manualPagination: true,
     pageCount,
@@ -1431,13 +1460,18 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   // or a stale ?page= link. The server still reports rows (total > 0), so
   // this is not "empty": go to the real last page instead of showing
   // "No widgets yet" with data one click away.
-  const isPastLastPage = !isLoading && !error && data.length === 0 && total > 0 && page > pageCount
+  // A refetch that failed under rows already shown: the rows stay (a value
+  // being edited in one with them), the error above them. With no rows to
+  // keep, it's the error state.
+  const refreshError = error && !isLoading && data.length > 0 ? error : null
+  const failed = refreshError ? null : error
+  const isPastLastPage = !isLoading && !failed && data.length === 0 && total > 0 && page > pageCount
   useEffect(() => {
     if (isPastLastPage) onPageChange(pageCount)
   }, [isPastLastPage, pageCount, onPageChange])
 
-  const isEmpty = !isLoading && !error && data.length === 0 && !isPastLastPage
-  const isSuccessView = !error && !isLoading && !isPastLastPage && !isEmpty
+  const isEmpty = !isLoading && !failed && data.length === 0 && !isPastLastPage
+  const isSuccessView = !failed && !isLoading && !isPastLastPage && !isEmpty
 
   // `width="content"`: the width the table last had loaded, kept while it
   // shows another state.
@@ -1536,6 +1570,9 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       // picks the row) or the record `opens` names (the title, again).
       const ownLink = !onRowClickProp && opensTo && row ? linksTo(control, opensTo.to(row.original)) : false
       if (onRowClickProp || (openRecord && !ownLink)) return
+      // The panel's row: only its title link picks it. Any other link (an
+      // email, another site, another record) is followed as a link.
+      if (!openRow && !isTitleLink(control, event.currentTarget)) return
       // In the capture phase, so react-router's Link sees it prevented and
       // doesn't navigate.
       event.preventDefault()
@@ -1822,8 +1859,8 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
     ) : null
 
   // Loading, empty or failed: in place of the rows.
-  const stateView = error ? (
-    <ErrorState error={error} onRetry={onRetry} />
+  const stateView = failed ? (
+    <ErrorState error={failed} onRetry={onRetry} />
   ) : isLoading || isPastLastPage ? (
     cardLayout ? (
       <CardsSkeleton layout={cardLayout} />
@@ -1888,7 +1925,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                     const isFolded = folded.has(run.key)
                     return (
                       <section
-                        key={`${runIndex}:${run.key}`}
+                        key={runKey(runs, runIndex)}
                         data-slot="table-group"
                         data-folded={isFolded || undefined}
                         className="flex flex-col gap-2"
@@ -2021,7 +2058,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                     // (scope="rowgroup"), so a screen reader names a cell's
                     // group the way it names its column.
                     <TableBody
-                      key={`${runIndex}:${run.key}`}
+                      key={runKey(runs, runIndex)}
                       data-slot="table-group"
                       data-folded={isFolded || undefined}
                       className={cn(!striped && UNSTRIPED_BODY_CLASS)}
@@ -2162,6 +2199,13 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
           </div>
     ) : null
 
+  // Always there, so a failed refetch that appears later is announced.
+  const refreshStatus = (
+    <div role="status" data-slot="data-table-refresh" className={cn('empty:hidden', framed && !stateView && !cardLayout && 'px-3 pt-3')}>
+      {refreshError && <RefreshErrorNotice error={refreshError} onRetry={onRetry} />}
+    </div>
+  )
+
   // `width="content"`'s last width, kept while another state shows.
   const lastWidthStyle =
     fitsColumns && !isSuccessView && lastWidth !== null
@@ -2207,6 +2251,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
               showPhoneRows && !stateView && FRAMED_PHONE_ROWS_CLASS,
             )}
           >
+            {refreshStatus}
             {stateView ?? rowsView}
           </div>
           {stateView ? null : pagination}
@@ -2238,6 +2283,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
         className={cn('flex flex-col gap-4', fitsColumns && CONTENT_WIDTH_CLASS)}
         style={lastWidthStyle}
       >
+        {refreshStatus}
         {stateView ?? (
           <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside}>
             {rowsView}
@@ -2382,7 +2428,7 @@ function Cards<TData extends Record<string, unknown>>({
             const isFolded = folded.has(run.key)
             return (
               <section
-                key={`${runIndex}:${run.key}`}
+                key={runKey(runs, runIndex)}
                 data-slot="table-group"
                 data-folded={isFolded || undefined}
                 className="flex flex-col gap-3"

@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // notify.done's Open link
 // (src/components/app/notify-open.fixtures.tsx): a book added from a page of

@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The record's status in the facts rail: a `recordStatus` fact leads the rail and Details,
 // with its action and hint (tooltip or inline line), badges with icons, and a strip edited in place.

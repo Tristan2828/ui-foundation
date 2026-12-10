@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // AppShell's sidebar (app/AppShell stories), in a real browser: sections
 // render as labelled groups inside the Primary nav, a flat nav keeps its one

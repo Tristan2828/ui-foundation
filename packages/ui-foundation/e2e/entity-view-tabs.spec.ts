@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EntityView's opt-ins in a real browser: tabs over the main column
 // (app/EntityView Tabs, Tabs column), the `leading` mark left of

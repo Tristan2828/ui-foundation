@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A rating in the facts rail: `kind: 'rating'` draws a score out
 // of five as stars (the default) or hearts (RatingScore), a quality level

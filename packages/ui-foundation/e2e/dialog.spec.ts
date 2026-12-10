@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // DialogContent's `size` and `dirty` (ui/Dialog stories), in a real
 // browser: the three widths on a laptop, a confirm as a bottom sheet and a

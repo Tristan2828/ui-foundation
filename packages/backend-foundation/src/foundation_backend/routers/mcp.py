@@ -112,6 +112,9 @@ async def _handle(message: Any, caller: Caller, session: AsyncSession) -> dict[s
             # tool, the chat reads the error's class and message. Whatever it
             # changed is rolled back, and it is reported like any 500.
             await session.rollback()
+            # The rollback expired the user the request loaded; a later
+            # message of the batch reads it again.
+            await session.refresh(caller.user)
             report_error(
                 exc,
                 ErrorContext(source="server", route="/mcp", method="POST", status=500, user_id=caller.user_id, tags={"mcp_tool": name}),
@@ -137,16 +140,20 @@ async def mcp_endpoint(request: Request, session: AsyncSession = Depends(get_ses
     version = request.headers.get("mcp-protocol-version")
     if version is not None and version not in PROTOCOL_VERSIONS:
         raise HTTPException(status_code=400, detail=f"Unsupported MCP-Protocol-Version {version!r}.")
-    wait = rate_window.hit("mcp", str(grant.id), config.MCP_REQUESTS_PER_MINUTE, 60)
-    if wait is not None:
-        raise HTTPException(status_code=429, detail="Too many requests.", headers={"Retry-After": str(wait)})
-
     body = await request.body()
     if len(body) > MAX_BODY_BYTES:
         raise HTTPException(status_code=413, detail="Request too large.")
     try:
-        payload = json.loads(body)
+        payload: Any = json.loads(body)
+        parsed = True
     except ValueError:
+        payload, parsed = None, False
+    # Each message of a batch counts, as it would sent on its own.
+    cost = max(1, len(payload)) if isinstance(payload, list) else 1
+    wait = rate_window.hit("mcp", str(grant.id), config.MCP_REQUESTS_PER_MINUTE, 60, cost=cost)
+    if wait is not None:
+        raise HTTPException(status_code=429, detail="Too many requests.", headers={"Retry-After": str(wait)})
+    if not parsed:
         return JSONResponse(_rpc_error(None, -32700, "Parse error."), status_code=400)
 
     caller = Caller(user=user, client_id=grant.client_id)

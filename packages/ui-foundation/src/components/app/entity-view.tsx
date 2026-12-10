@@ -90,11 +90,11 @@
 // (`emptyText`), and `emptyFields="fold"` folds each fields card's empty
 // ones behind an "N empty" toggle, still edited in place once opened.
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, UNSAFE_LocationContext as LocationContext, useLocation, useNavigate, type Location } from 'react-router'
 import { ArrowLeftIcon, ChevronDownIcon, SearchXIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
-import { ErrorState } from '@/components/app/error-state'
+import { ErrorState, RefreshErrorNotice } from '@/components/app/error-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
@@ -390,7 +390,13 @@ export type EntityViewProps = {
    */
   emptyText?: string
   isLoading: boolean
-  /** A `notfound` error (including another user's record) shows "Not found" and a way back, never a retry. */
+  /**
+   * The query's error. A `notfound` (including another user's record)
+   * shows "Not found" and a way back, never a retry. Any other, before the
+   * record has loaded, is the error state; after (a background refetch
+   * that failed), the record stays as it is, an open field and its draft
+   * with it, and the error shows above it with `onRetry`.
+   */
   error?: AppError | null
   onRetry?: () => void
   /**
@@ -1059,15 +1065,24 @@ export function EntityView({
     () => store.editing,
     () => store.editing,
   )
-  useDocumentTitle(isLoading || error || documentTitle === false ? undefined : (documentTitle ?? title))
-  const trail = recordTrail(back, isLoading || error ? undefined : (title ?? (documentTitle || undefined)))
+  // Loaded once at this address: a refetch that fails after that keeps the
+  // record on screen (an open draft with it), the error above it. Read
+  // through the router's context, so a view outside a router still renders.
+  const here = (useContext(LocationContext) as { location: Location } | null)?.location.pathname ?? ''
+  const [loadedAt, setLoadedAt] = useState<string | null>(null)
+  if (!isLoading && !error && loadedAt !== here) setLoadedAt(here)
+  if (isLoading && loadedAt !== null) setLoadedAt(null)
+  const refreshError = error && error.kind !== 'notfound' && loadedAt === here ? error : null
+  const failed = refreshError ? null : error
+  useDocumentTitle(isLoading || failed || documentTitle === false ? undefined : (documentTitle ?? title))
+  const trail = recordTrail(back, isLoading || failed ? undefined : (title ?? (documentTitle || undefined)))
   // In the shell, the trail goes up in its bar; a dialog leaves the bar
   // to the list under it.
   const inShell = usePageTrail(dialog ? null : trail)
   // The facts rail (A1): only in the tabs layout, never in a card dialog.
   const [setRoot, wide] = useWideParent<HTMLDivElement>(factsRail && layout === 'tabs' && dialog?.look !== 'card')
 
-  if (error?.kind === 'notfound') {
+  if (failed?.kind === 'notfound') {
     // A record that doesn't exist and one that belongs to another user are
     // the same plain 404, so this never says which. Retrying can't help.
     return (
@@ -1077,7 +1092,7 @@ export function EntityView({
             <SearchXIcon />
           </EmptyMedia>
           <EmptyTitle>Not found</EmptyTitle>
-          <EmptyDescription>{error.message}</EmptyDescription>
+          <EmptyDescription>{failed.message}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           {dialog ? (
@@ -1094,7 +1109,7 @@ export function EntityView({
     )
   }
 
-  if (error) return <ErrorState error={error} onRetry={onRetry} />
+  if (failed) return <ErrorState error={failed} onRetry={onRetry} />
 
   if (isLoading) return <EntityViewSkeleton layout={layout} mobileOrder={mobileOrder} />
 
@@ -1317,7 +1332,8 @@ export function EntityView({
       {/* Always rendered, so a notice that appears or changes later (a
           tick elsewhere on the page clears it) is announced; one there
           from the start is read in its place. Empty, it takes no gap. */}
-      <div role="status" data-slot="entity-view-notice" className="empty:hidden">
+      <div role="status" data-slot="entity-view-notice" className="flex flex-col gap-3 empty:hidden">
+        {refreshError && <RefreshErrorNotice error={refreshError} onRetry={onRetry} />}
         {notice}
       </div>
 

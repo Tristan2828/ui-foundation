@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EntityView's two layouts (app/EntityView stories), in a real browser:
 // the rail beside the main column on wide screens, one column in the order

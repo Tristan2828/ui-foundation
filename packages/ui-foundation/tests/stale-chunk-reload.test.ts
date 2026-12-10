@@ -81,3 +81,35 @@ describe('createStaleChunkReload', () => {
     expect(t.reloads).toBe(0)
   })
 })
+
+// Offline, a lazy chunk fails because nothing can be fetched, not because a
+// deploy removed it: a reload would only swap the app for the browser's
+// offline page. The failure goes to the error boundary (its retry works
+// once the connection is back), and no reload is remembered, so the next
+// failure online still reloads.
+describe('createStaleChunkReload offline', () => {
+  it('never reloads while offline, and still reloads once back online', () => {
+    const storage = fakeStorage()
+    const connection = { online: false }
+    let reloads = 0
+    const target = new EventTarget()
+    const page = createStaleChunkReload({
+      storage: () => storage,
+      reload: () => void reloads++,
+      online: () => connection.online,
+      now: () => 1_000_000,
+    })
+    page.install(target)
+    const fail = () => {
+      const event = new Event('vite:preloadError', { cancelable: true })
+      target.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(fail()).toBe(false)
+    expect(reloads).toBe(0)
+    expect(page.isReloading()).toBe(false)
+    connection.online = true
+    expect(fail()).toBe(true)
+    expect(reloads).toBe(1)
+  })
+})

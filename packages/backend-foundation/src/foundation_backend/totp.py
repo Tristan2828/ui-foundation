@@ -22,7 +22,9 @@ DIGITS = 6
 DRIFT_STEPS = 1
 RECOVERY_CODE_COUNT = 10
 
-_CODE = re.compile(r"^\d{6}$")
+# ASCII digits only: \d would match other scripts' digits too, which
+# compare_digest refuses (it takes ASCII strings only).
+_CODE = re.compile(r"[0-9]{6}")
 
 
 def generate_secret() -> str:
@@ -48,7 +50,7 @@ def current_step(now: float | None = None) -> int:
 
 
 def is_totp_code(code: str) -> bool:
-    return _CODE.match(code.strip()) is not None
+    return _CODE.fullmatch(code.strip()) is not None
 
 
 def verify(secret: str, code: str, last_step: int | None, now: float | None = None) -> int | None:

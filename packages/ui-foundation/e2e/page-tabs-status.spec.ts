@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The looks, in a real browser and every theme: a page's line tabs
 // (ui/Tabs) draw the open tab's name in --primary-text and its line in

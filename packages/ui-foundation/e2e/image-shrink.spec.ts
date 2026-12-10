@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // shrinkImage (src/lib/image-file.ts) in a real browser, which vitest
 // can't be: it needs createImageBitmap and a canvas. Through ImageField's

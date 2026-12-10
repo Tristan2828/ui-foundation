@@ -364,11 +364,14 @@ export class EditInPlaceStore {
 
   /**
    * Whether everything unsaved saves on its own, so leaving can save it
-   * first rather than ask. A problem or a conflict can't: leaving asks at once.
+   * first rather than ask: an autosaving field, or a field whose save is
+   * already in flight (leaving waits for it). A problem or a conflict
+   * can't: leaving asks at once.
    */
   get savesOnLeave(): boolean {
     return this.unsaved().every((key) => {
       const state = this.state(key)
+      if (state.status === 'saving') return true
       return this.autosaves(key) && !(state.status !== 'closed' && (state.problem || state.conflict))
     })
   }
@@ -649,12 +652,13 @@ export class EditInPlaceStore {
 
   /**
    * Saves every autosaving field that holds something unsaved, now
-   * (leaving the page). Resolves true once nothing unsaved is left.
+   * (leaving the page), and waits for any other field's save in flight.
+   * Resolves true once nothing unsaved is left.
    */
   async saveAll(): Promise<boolean> {
     flushPendingEdits()
     const keys = this.unsaved().filter((key) => this.autosaves(key))
-    const results = await Promise.all([...keys.map((key) => this.flush(key)), ...this.detached])
+    const results = await Promise.all([...keys.map((key) => this.flush(key)), ...this.saving.values(), ...this.detached])
     return results.every(Boolean) && !this.dirty
   }
 
@@ -751,12 +755,18 @@ export class EditInPlaceStore {
 
   /**
    * Esc: closes and shows the saved value again. Not while a save is in
-   * flight, and never for an always-editable field.
+   * flight, and never for an always-editable field. An autosaving field
+   * never reverts: what it holds unsaved is saved, and it closes once
+   * saved (`commit`).
    */
   cancel(key: string) {
     flushPendingEdits()
     const state = this.state(key)
-    if (state.status !== 'open' || this.always.has(key) || this.autosaving.has(key)) return
+    if (state.status !== 'open' || this.always.has(key)) return
+    if (this.autosaves(key)) {
+      void this.commit(key)
+      return
+    }
     this.clearTimer(key)
     this.set(key, CLOSED)
   }
@@ -766,10 +776,7 @@ export class EditInPlaceStore {
     // Reported now, so nothing held back lands after it's dropped.
     flushPendingEdits()
     for (const key of [...this.timers.keys()]) this.clearTimer(key)
-    if (this.openKey !== null) {
-      if (this.autosaving.has(this.openKey)) this.set(this.openKey, CLOSED)
-      else this.cancel(this.openKey)
-    }
+    if (this.openKey !== null && this.state(this.openKey).status === 'open') this.set(this.openKey, CLOSED)
     for (const key of this.always) {
       const state = this.state(key)
       if (state.status === 'open') this.set(key, { ...state, draft: state.initial, error: null, problem: null, conflict: false, overlap: false, autosave: undefined })

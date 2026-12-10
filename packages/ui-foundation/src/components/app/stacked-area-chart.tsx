@@ -97,7 +97,11 @@ export function StackedAreaChart({
   }
   // Cleaned once: what the plot, the legend, the summary and the table use.
   const values = series.map((one) =>
-    xs.map((_, i) => Math.max(0, one.values[i] ?? 0)),
+    xs.map((_, i) => {
+      // Missing, below zero or not a finite number: nothing in this band here.
+      const value = one.values[i] ?? 0;
+      return Number.isFinite(value) ? Math.max(0, value) : 0;
+    }),
   );
   const layout = stackedLayout(xs, values);
   if (

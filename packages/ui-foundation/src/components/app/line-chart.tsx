@@ -81,9 +81,12 @@ function besides(x: number) {
   return x > 0.75 ? '-translate-x-full -ml-1.5' : 'ml-1.5'
 }
 
+// A y that isn't a finite number is no value: left out, never drawn.
+const finite = (points: readonly LineChartPoint[]) => points.filter((point) => Number.isFinite(point.y))
+
 export function LineChart({
   label,
-  points,
+  points: givenPoints,
   target,
   projection,
   mark,
@@ -95,6 +98,7 @@ export function LineChart({
   emptyMessage = 'No points yet',
   className,
 }: LineChartProps) {
+  const points = finite(givenPoints)
   const formatY = formatYGiven ?? (levels ? (y: number) => levels[Math.round(y)] ?? String(y) : defaultY)
   if (isLoading) {
     return (
@@ -117,7 +121,7 @@ export function LineChart({
     )
   }
 
-  const ahead = projection?.points ?? []
+  const ahead = projection ? finite(projection.points) : []
   const steps = levels && levels.length > 0 ? levels.length : undefined
   const layout = {
     ...chartLayout([...points, ...ahead], target?.y, undefined, steps),

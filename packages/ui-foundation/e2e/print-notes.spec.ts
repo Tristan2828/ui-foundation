@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // PrintNotes on a page of the app's own (app/PrintNotes "Note"): a notes
 // app's note, always editable, printed from a Print icon on its top line.

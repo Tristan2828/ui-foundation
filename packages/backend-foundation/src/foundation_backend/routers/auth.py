@@ -25,7 +25,8 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlmodel import col, delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import col, delete, or_, select, update
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import config, login_limits, rate_window, totp
@@ -197,19 +198,32 @@ async def register(
     stmt = select(User).where(User.email == body.email)
     result = await session.exec(stmt)
     if result.first() is not None:
-        # Shaped like FastAPI's own RequestValidationError so it lands on
-        # the same 422/ValidationErrorBody path every other field error
-        # uses — a duplicate email is a validation failure, not a 409.
-        raise RequestValidationError(
-            [{"loc": ("body", "email"), "msg": "email already registered", "type": "value_error.email_exists"}]
-        )
+        raise _email_taken()
 
     user = User(email=body.email, name=body.name, password_hash=password_hash)
     session.add(user)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError:
+        # The same email registered at the same moment: the unique index
+        # refused the second, which answers as the check above does. Any
+        # other refusal is a fault, raised as it is.
+        await session.rollback()
+        if (await session.exec(select(User.id).where(User.email == body.email))).first() is None:
+            raise
+        raise _email_taken() from None
     await session.refresh(user)
 
     return await _start_session(user, response, session)
+
+
+def _email_taken() -> RequestValidationError:
+    # Shaped like FastAPI's own RequestValidationError so it lands on the
+    # same 422/ValidationErrorBody path every other field error uses — a
+    # duplicate email is a validation failure, not a 409.
+    return RequestValidationError(
+        [{"loc": ("body", "email"), "msg": "email already registered", "type": "value_error.email_exists"}]
+    )
 
 
 @router.post("/auth/login", response_model=UserOut, responses=LOGIN_RESPONSES)
@@ -300,20 +314,32 @@ async def login_totp(
     account = login_limits.account_key(user.email)
     await login_limits.refuse_if_limited(session, ip, account)
 
-    if not _accept_code(user, body.code, await _recovery_codes(user, session)):
-        pending.tries += 1
-        out_of_tries = pending.tries >= PENDING_LOGIN_MAX_TRIES
+    # Each check takes a try first, in one statement, so requests sent at
+    # once can't share a try: past the last, the sign-in is over. (On
+    # Postgres the row stays locked until this request commits.)
+    pending_id = pending.id
+    claimed = await session.exec(
+        update(PendingLogin)
+        .where(col(PendingLogin.id) == pending_id, col(PendingLogin.tries) < PENDING_LOGIN_MAX_TRIES)
+        .values(tries=col(PendingLogin.tries) + 1)
+        .execution_options(synchronize_session=False)
+    )
+    if claimed.rowcount != 1:
+        await session.rollback()
+        raise HTTPException(status_code=410, detail=SIGN_IN_TIMED_OUT)
+    tries = (await session.exec(select(PendingLogin.tries).where(PendingLogin.id == pending_id))).one()
+
+    if not await _accept_code(session, user, body.code, await _recovery_codes(user, session)):
+        out_of_tries = tries >= PENDING_LOGIN_MAX_TRIES
         if out_of_tries:
-            await session.delete(pending)
-        else:
-            session.add(pending)
-        # Counts toward the IP and account limits; commits the tries too.
+            await session.exec(delete(PendingLogin).where(col(PendingLogin.id) == pending_id))
+        # Counts toward the IP and account limits; commits the try too.
         await login_limits.record_failure(session, ip, account)
         if out_of_tries:
             raise HTTPException(status_code=410, detail=TOO_MANY_CODES)
         raise HTTPException(status_code=401, detail="That code isn't right. Check it and try again.")
 
-    await session.delete(pending)
+    await session.exec(delete(PendingLogin).where(col(PendingLogin.id) == pending_id))
     await login_limits.clear_failures(session, account)
     response.delete_cookie(PENDING_COOKIE_NAME, path=PENDING_COOKIE_PATH)
     return await _start_session(user, response, session)
@@ -339,21 +365,35 @@ async def _recovery_codes(user: User, session: AsyncSession) -> list[RecoveryCod
     return list(result.all())
 
 
-def _accept_code(user: User, code: str, recovery_codes: list[RecoveryCode]) -> bool:
+async def _accept_code(session: AsyncSession, user: User, code: str, recovery_codes: list[RecoveryCode]) -> bool:
     """A TOTP code for a step not used before, or an unused recovery code.
-    Marks it used on the objects; the caller's commit saves that."""
-    assert user.totp_secret is not None
+    Marks it used in the same statement that checks it is still unused, so
+    two requests sent at once can't both use it; the caller commits."""
+    assert user.totp_secret is not None and user.id is not None
     if totp.is_totp_code(code):
         step = totp.verify(user.totp_secret, code, user.totp_last_step)
         if step is None:
             return False
-        user.totp_last_step = step
-        return True
+        marked = await session.exec(
+            update(User)
+            .where(
+                col(User.id) == user.id,
+                or_(col(User.totp_last_step).is_(None), col(User.totp_last_step) < step),
+            )
+            .values(totp_last_step=step)
+            .execution_options(synchronize_session=False)
+        )
+        return marked.rowcount == 1
     code_hash = totp.hash_recovery_code(code)
     for recovery in recovery_codes:
         if recovery.used_at is None and hmac.compare_digest(recovery.code_hash, code_hash):
-            recovery.used_at = datetime.now(timezone.utc)
-            return True
+            marked = await session.exec(
+                update(RecoveryCode)
+                .where(col(RecoveryCode.id) == recovery.id, col(RecoveryCode.used_at).is_(None))
+                .values(used_at=datetime.now(timezone.utc))
+                .execution_options(synchronize_session=False)
+            )
+            return marked.rowcount == 1
     return False
 
 

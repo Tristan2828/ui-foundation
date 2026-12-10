@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A list's header as wide as its framed table (the list standard's
 // C3): with the ListHeader passed as DataTable's `pageHeader`, the header,

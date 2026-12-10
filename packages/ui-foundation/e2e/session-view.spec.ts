@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // SessionView and a timed screen's parts (app/SessionView's Timer story),
 // in a real browser: a modal named by its title that holds focus and
@@ -378,6 +379,14 @@ test.describe('the dark stage', () => {
     })
     expect(lit).toBe(successText)
     expect(await colour(page, '[role=timer]', 'text-shadow')).not.toBe('none')
+  })
+
+  test("under an app's palette, the dark view wears the palette, not the plain dark theme", async ({ page }) => {
+    await page.goto('http://localhost:6180/story.html?id=app-sessionview--dark-stage&theme=dark&palette=graphite-amber')
+    await expect(view(page)).toHaveAttribute('data-look', 'dark')
+    const tokens = (el: Element) =>
+      ['--background', '--primary', '--link', '--border'].map((name) => getComputedStyle(el).getPropertyValue(name))
+    expect(await view(page).evaluate(tokens)).toEqual(await page.locator('html').evaluate(tokens))
   })
 
   test('without dark, the view keeps the app theme', async ({ page }) => {

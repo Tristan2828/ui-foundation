@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // ImageViewer (app/ImageViewer stories), in a real browser: a modal over
 // the whole viewport named by its title, stepped by its buttons, the arrow
@@ -193,4 +194,12 @@ test('one image: no counter and no steps', async ({ page }) => {
   await expect(viewer(page).locator('[aria-live]')).toHaveText('Green hills under a pale sky and a yellow sun')
   await page.keyboard.press('ArrowRight')
   await expect(shown(page)).toHaveAttribute('alt', 'Green hills under a pale sky and a yellow sun')
+})
+
+test("under an app's palette, the dark stage wears the palette, not the plain dark theme", async ({ page }) => {
+  await page.goto(`${story('default')}&theme=dark&palette=graphite-green`)
+  await expect(viewer(page)).toBeVisible()
+  const tokens = (el: Element) =>
+    ['--background', '--primary', '--link', '--border'].map((name) => getComputedStyle(el).getPropertyValue(name))
+  expect(await viewer(page).evaluate(tokens)).toEqual(await page.locator('html').evaluate(tokens))
 })

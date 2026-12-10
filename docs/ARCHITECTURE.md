@@ -262,8 +262,8 @@ copies, never run from the package
 |---|---|---|
 | `npm run verify:fast` (root) | every change | the package: codegen drift, the docs' index, `tsc -b`, ESLint, allowlist (its own `package.json` and the root's), the copy of shadcn's CSS, build, vitest. Then the template: codegen drift, `sync --check`, `check-contract`, `check-deps`, `tsc -b`, ESLint, vitest |
 | `npm run verify` (root) | before any PR; CI (`verify`, in parts: below) and on every push to `main` before a release | + the package's fixtures checks on every primitive (axe in both themes; every colour it paints resolves to a token; every icon in the design-language fixtures clears 3:1 against what's behind it, which axe doesn't measure), the rich-text editor's Markdown round trip on the real editor, and the template's Playwright suite (every screen's states, auth, `a11y.spec.ts` in light and dark, a phone-width project) |
-| `npm run verify:backend` | backend changes; CI (`verify-backend`), on PRs and on `main` | the venv against `requirements-lock.txt`, then `packages/backend-foundation`'s mypy strict and pytest (SQLite, against the package alone), then the template backend's mypy strict, pytest (SQLite; the MCP/OAuth flow in `tests/test_mcp.py`), spec conformance. In CI the job then migrates a `postgres:18` service to head and runs `check_db_comments.py` (every table and column has a `COMMENT ON`) |
-| `template/scripts/check-backend-postgres.sh` | backend changes (needs Docker) | all of the above + `check_db_comments.py` + a live server on real Postgres (its own throwaway compose project per checkout, on a free port, deleted after the run, so worktrees and dev databases don't collide) |
+| `npm run verify:backend` | backend changes; CI (`verify-backend`), on PRs and on `main` | the venv against `requirements-lock.txt`, then `packages/backend-foundation`'s mypy strict and pytest (SQLite, against the package alone), then the template backend's mypy strict, pytest (SQLite; the MCP/OAuth flow in `tests/test_mcp.py`), spec conformance. In CI the job then runs `template/scripts/check-backend-live.sh` against a `postgres:18` service: the migrations, `check_db_comments.py` (every table and column has a `COMMENT ON`), `alembic check` (the models match the migrations: a model column with no migration fails) and a live server sent requests with curl |
+| `template/scripts/check-backend-postgres.sh` | backend changes (needs Docker) | all of the above + `check-backend-live.sh` + real-mode Playwright on real Postgres (its own throwaway compose project per checkout, on a free port, deleted after the run, so worktrees and dev databases don't collide) |
 | `template/scripts/check-cloud-postgres.sh` | DB connection changes | TLS against a hosted Postgres (`CLOUD_DATABASE_URL`) |
 | `scripts/consume-test.sh --install-only` | **automatic**: the `package` workflow, on every PR (a required check on `main`) | `npm pack`, then `create-app.sh` builds an app outside the repo from the tarball (installed, not linked), and that app's full `verify` and a mock-free `build:real` must pass |
 | `scripts/consume-test.sh <Entity>`, the **Fresh UI Build** | on demand, when the playbook or a composite changes in a way that could confuse a fresh agent | a brand-new agent with no memory of this repo builds an entity in such an app from its plan; its `verify` passes |
@@ -324,6 +324,17 @@ Rules learned the hard way:
 
 - **A new check counts only after a negative control** (`AGENTS.md` "Scope
   and stopping").
+- **A spec fails on a page error.** The package's specs import `test`
+  from `e2e/test.ts`, the template's from `/testing`: both fail a test
+  whose page threw or logged a `console.error` (the browser's "Failed to
+  load resource" lines aside). The harness logs one for a fixture id it
+  doesn't have, so no spec passes on that page. A test that causes an
+  error on purpose allows it by its text (`pageErrors`).
+- **The axe sweep covers every fixture.** `fixtures-visual.spec.ts` makes
+  one test per fixture in each theme from the fixture files
+  (`e2e/fixture-list.ts`), checked against the harness's index page; a new
+  state is swept with no list to edit. The typing budget (`perf`) has no
+  retries.
 - **A Fresh UI Build PASS counts only after reading its transcript**:
   confirm the agent used the version under test and reported no
   workarounds.
@@ -380,6 +391,10 @@ foundation more useful to the apps built on it, from the apps' own code,
 the harness, the playbook and similar libraries. They write a doc in
 `docs/reviews/`, in the format of [`reviews/README.md`](reviews/README.md),
 and the ideas the developer picks become issues or `DEFERRED.md` rows.
+`/orchestrate` (Opus · medium) runs a chat as the orchestrator: worker
+sessions through `DEFERRED.md` "Next" and the foundation items on
+Homebase's Roadmap, their green PRs folded into one release PR, and the
+release confirmed and handed to Homebase.
 
 ## Decisions that still hold
 

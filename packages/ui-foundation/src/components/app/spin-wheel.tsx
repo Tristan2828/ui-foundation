@@ -9,7 +9,9 @@
 //   ease-out and stops with the pointer inside the picked slice, a little
 //   off its centre. Spinning again starts from where it stopped. While it
 //   turns the button is disabled; when it stops, `onResult(item)` and a
-//   polite live region says "Picked <label>". With reduced motion asked
+//   polite live region says "Picked <label>". The item is the slice the
+//   pointer stopped on, so `items` changed mid-spin give the slice drawn
+//   there, not the one under it when Spin was pressed. With reduced motion asked
 //   for, it doesn't turn: the result is at once.
 // - The result at rest is the app's: `result` is the id of the slice drawn
 //   picked (a solid fill), so the app can keep it, clear it, or show one
@@ -121,6 +123,11 @@ export function SpinWheel({
 
   const slices = slicesOf(items)
   const empty = items.length === 0
+  // The slices as drawn now, for a spin that ends after `items` changed.
+  const latestSlices = useRef(slices)
+  useEffect(() => {
+    latestSlices.current = slices
+  })
 
   const spin = () => {
     if (spinning || empty) return
@@ -133,8 +140,16 @@ export function SpinWheel({
     const finish = () => {
       timer.current = null
       setSpinning(false)
-      setAnnouncement(`Picked ${slice.item.label}`)
-      onResultRef.current(slice.item)
+      // The slice under the pointer at rest: the pointer is at -next on the wheel.
+      const at = ((-next % 360) + 360) % 360
+      const now = latestSlices.current
+      const landed = now.find((one) => at >= one.start && at < one.end) ?? now.at(-1)
+      if (!landed) {
+        setAnnouncement('')
+        return
+      }
+      setAnnouncement(`Picked ${landed.item.label}`)
+      onResultRef.current(landed.item)
     }
     setRotation(next)
     if (reducedMotion) {

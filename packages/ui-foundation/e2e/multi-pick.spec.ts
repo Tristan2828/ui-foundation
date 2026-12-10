@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // MultiPick, a small set's picker (app/MultiPick stories), in a real
 // browser: edited in place, every option is there on opening, each click

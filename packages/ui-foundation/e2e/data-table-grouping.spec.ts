@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // DataTable's Group menu (`groupings`) and detail panel (`detailPanel`), app/DataTable grouping stories,
 // in a real browser. Axe at rest is e2e/fixtures-visual.spec.ts's; the open panel and a folded heading are checked here.

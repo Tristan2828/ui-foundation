@@ -5,7 +5,7 @@
 
 - [The reference files](#the-reference-files) · lines 67–93
 - [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 95–135
-- [The steps](#the-steps) · lines 137–374
+- [The steps](#the-steps) · lines 137–375
   - Step 1: Add `<Entity>` to `openapi.yaml` · lines 139–145
   - Step 2: `npm run gen:api` · lines 146–147
   - Step 3: Add gateway tests in `tests/gateway/<entity>.test.ts`, derived from the spec · lines 148–156
@@ -16,43 +16,43 @@
   - Step 8: Add Playwright specs for all three screens · lines 261–341
   - Step 9: Register the nav entry and route names · lines 342–355
   - Step 10: Build the backend side · lines 356–370
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 371–374
-- [Step 6 in detail](#step-6-in-detail) · lines 376–997
-  - [A `reference`](#a-reference) · lines 381–383
-  - [A `single choice`](#a-single-choice) · lines 385–391
-  - [A `date-time`](#a-date-time) · lines 393–396
-  - [A `yes/no`](#a-yesno) · lines 398–405
-  - [A `multi choice`](#a-multi-choice) · lines 407–414
-  - [A `multi reference`](#a-multi-reference) · lines 416–428
-  - [Sub-records](#sub-records) · lines 430–449
-  - [A `computed` field](#a-computed-field) · lines 451–460
-  - [A `date`](#a-date) · lines 462–485
-  - [A `month-day`](#a-month-day) · lines 487–507
-  - [A `recurrence`](#a-recurrence) · lines 509–530
-  - [An image on a record](#an-image-on-a-record) · lines 532–584
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 586–645
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 647–662
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 664–672
-  - [The view](#the-view) · lines 674–797
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 799–860
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 862–920
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 922–933
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 935–981
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 983–997
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 999–1520
-  - [The record view](#the-record-view) · lines 1142–1336
-  - [Forms](#forms) · lines 1338–1424
-  - [Dialogs](#dialogs) · lines 1426–1459
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1461–1520
-- [What not to copy](#what-not-to-copy) · lines 1522–1549
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1551–1568
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1570–1630
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1632–1673
-- [Deleting](#deleting) · lines 1675–1710
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1712–1731
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1733–1742
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1745–1805
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1807–1840
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 371–375
+- [Step 6 in detail](#step-6-in-detail) · lines 377–998
+  - [A `reference`](#a-reference) · lines 382–384
+  - [A `single choice`](#a-single-choice) · lines 386–392
+  - [A `date-time`](#a-date-time) · lines 394–397
+  - [A `yes/no`](#a-yesno) · lines 399–406
+  - [A `multi choice`](#a-multi-choice) · lines 408–415
+  - [A `multi reference`](#a-multi-reference) · lines 417–429
+  - [Sub-records](#sub-records) · lines 431–450
+  - [A `computed` field](#a-computed-field) · lines 452–461
+  - [A `date`](#a-date) · lines 463–486
+  - [A `month-day`](#a-month-day) · lines 488–508
+  - [A `recurrence`](#a-recurrence) · lines 510–531
+  - [An image on a record](#an-image-on-a-record) · lines 533–585
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 587–646
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 648–663
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 665–673
+  - [The view](#the-view) · lines 675–798
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 800–861
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 863–921
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 923–934
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 936–982
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 984–998
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1000–1521
+  - [The record view](#the-record-view) · lines 1143–1337
+  - [Forms](#forms) · lines 1339–1425
+  - [Dialogs](#dialogs) · lines 1427–1460
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1462–1521
+- [What not to copy](#what-not-to-copy) · lines 1523–1550
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1552–1569
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1571–1631
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1633–1674
+- [Deleting](#deleting) · lines 1676–1706
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1708–1727
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1729–1738
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1741–1801
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1803–1836
 
 <!-- /index -->
 
@@ -370,7 +370,8 @@ is a filled-in example while the Widgets demo is still here).
     ([What a chat is told about an entity](#what-a-chat-is-told-about-an-entity)).
 11. **`npm run verify` and `npm run verify:backend`**, and
     `scripts/check-backend-postgres.sh` where Docker runs (it applies the
-    migration and checks the comments). Fix until they pass. Then stop
+    migration, checks the comments, and runs `alembic check`, which fails
+    on a model column the migration doesn't make). Fix until they pass. Then stop
     (AGENTS.md "Scope and Stopping").
 
 ## Step 6 in detail
@@ -1694,12 +1695,7 @@ soft one; copy it.
     gateway's `restore<Entity>`, a `useRestore<Entity>Mutation`, and mocks
     that move the record aside (`deletedWidgets` in `src/mocks/data.ts`).
   - *Screens:* `DeleteAction kind="soft"` with `onRestore`
-    (`delete-widget-action.tsx`; "Toasts and feedback"). The list has a
-    **Deleted** saved view (a `deleted` filter sent as `deleted=true`),
-    where the confirm's "Restore brings it back" happens: no `opens`, the
-    name plain text, nothing to edit in place, and one `rowActions` entry,
-    Restore, whose toast is `notify.done('Restored', name, { open })`
-    (`widgets-table.tsx`, `widgets-columns.tsx`'s `deleted`).
+    (`delete-widget-action.tsx`; "Toasts and feedback").
   - *MCP:* give the entity's `McpEntity` `delete` and `restore` (and add
     `deleted` to its filters). Chats then get `delete(url)`, marked
     destructive so the chat asks before each call, and `restore(url)`.

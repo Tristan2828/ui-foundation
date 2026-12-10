@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // DataTable's framed look and ListHeader's sibling switch, in a
 // browser: the tools end at the table's own edge, the one settings button

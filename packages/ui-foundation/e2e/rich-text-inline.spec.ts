@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Notes edited where they're read, on the RichTextEditor Inline
 // story: `editInPlace`'s `inline` over RichTextEditor's `inline` and

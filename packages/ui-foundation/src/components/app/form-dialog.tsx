@@ -12,6 +12,8 @@
 //   dialog does. After the save, `useNewRecordDialog().openRecord(to)`
 //   opens the new record over the same list.
 //
+// While `isSubmitting`, nothing closes it: Cancel is disabled, and Esc,
+// the close button and a click outside do nothing.
 // `dirty` (react-hook-form's `formState.isDirty`) makes Esc, the close
 // button, a click outside and Cancel ask "Discard your changes?" first.
 // As a list's `new` route, `dirty` also guards leaving by a link, Back or
@@ -99,7 +101,13 @@ export function FormDialog({
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={(next) => {
+      onOpenChange={(next, details) => {
+        // While it saves, nothing closes it (Esc, the close button, a
+        // click outside): the save's outcome shows here.
+        if (!next && submitting.current) {
+          details.cancel()
+          return
+        }
         if (onOpenChange) onOpenChange(next)
         else if (!next) {
           leaving.current = true
@@ -107,7 +115,7 @@ export function FormDialog({
         }
       }}
     >
-      <DialogContent size="form" dirty={dirty} data-slot="form-dialog" className={cn('gap-0 p-0', className)}>
+      <DialogContent size="form" dirty={dirty && !isSubmitting} data-slot="form-dialog" className={cn('gap-0 p-0', className)}>
         <div data-slot="form-dialog-header" className="flex flex-col gap-1 px-4 pt-4 pb-2 pr-12 md:px-6 md:pt-5 md:pr-14">
           <DialogTitle className="type-section-title">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

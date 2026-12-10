@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The page standards' gaps apps worked around: src/components/app/page-gaps.fixtures.tsx.
 const STORY = (id: string, theme: 'light' | 'dark' = 'light') => `http://localhost:6180/story.html?id=app-page-gaps--${id}&theme=${theme}`

@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 import { FOLDING_SAMPLE } from '../src/components/app/folding.fixtures'
 
 // RichTextEditor reports an edit a pause after typing stops (300 ms, F6

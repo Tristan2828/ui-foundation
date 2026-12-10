@@ -5,6 +5,7 @@ import {
   activeViewOf,
   applyUrlChanges,
   filterChanges,
+  pageFromUrl,
   paramsToUpdate,
   readFilterState,
   ruleFilterNames,
@@ -113,7 +114,7 @@ export function useTableUrlState<F extends string, M extends string = never, V e
     if (groupStorageKey !== undefined) browserStore.set(groupStorageKey, next)
   }
 
-  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1)
+  const page = pageFromUrl(params.get('page'))
 
   const fallback = defaultView === undefined ? undefined : views[defaultView]
   const state = readFilterState(params, filterNames, multiFilterNames, fallback)

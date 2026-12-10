@@ -61,11 +61,18 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<ApiRes
     return { status: response.status, body: undefined, headers: response.headers };
   }
   const html = (response.headers.get("content-type") ?? "").toLowerCase().includes("text/html");
+  // Read whole before parsing, so the two failures stay apart: a
+  // connection cut partway through the body rejects here, like a fetch
+  // that never got an answer, and only a body that arrived and isn't JSON
+  // is `not-json`.
+  const text = await response.text();
   let parsed = true;
-  const body: unknown = await response.json().catch(() => {
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
     parsed = false;
-    return undefined;
-  });
+  }
   const foreign = html ? "html" : parsed ? undefined : "not-json";
   return foreign
     ? { status: response.status, body, headers: response.headers, foreign }

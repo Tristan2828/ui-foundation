@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import { useSearchParams } from 'react-router'
+import { useHref, useLocation, useSearchParams } from 'react-router'
+import { applyUrlChanges, paramsToUpdate } from './table-url-changes'
 
 // Which of a DataTable's layouts is showing (`layouts`: the table, then the
 // app's card layouts), the way useTableUrlState keeps its page and sort:
@@ -87,6 +88,8 @@ export type TableLayoutOptions = {
  */
 export function useTableLayout({ layouts, defaultLayout = 'table', storageKey }: TableLayoutOptions) {
   const [params, setParams] = useSearchParams()
+  // This router's address, as the address bar spells it (basename included).
+  const renderedPath = useHref({ pathname: useLocation().pathname })
   const subscribe = useCallback(
     (listener: () => void) => (storageKey === undefined ? () => {} : browserStore.subscribe(storageKey, listener)),
     [storageKey],
@@ -100,16 +103,13 @@ export function useTableLayout({ layouts, defaultLayout = 'table', storageKey }:
   const setLayout = useCallback(
     (next: string) => {
       if (storageKey !== undefined) browserStore.set(storageKey, next)
-      setParams(
-        (previous) => {
-          const updated = new URLSearchParams(previous)
-          updated.set('layout', next)
-          return updated
-        },
-        { replace: true },
-      )
+      // From the address bar, not setParams' `previous` (the last render's
+      // params): another param written in the same handler (useTableUrlState's
+      // page) is kept. See paramsToUpdate.
+      const addressBar = typeof window === 'undefined' ? undefined : window.location
+      setParams(applyUrlChanges(paramsToUpdate(params, renderedPath, addressBar), { layout: next }), { replace: true })
     },
-    [setParams, storageKey],
+    [setParams, storageKey, params, renderedPath],
   )
   return { layout, setLayout }
 }

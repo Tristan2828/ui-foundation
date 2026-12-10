@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The notes editor on a phone (review F11, the looks picked 2026-11-18:
 // 1A, 2A, 3A, 4A): the toolbar is a short row pinned to the keyboard, with

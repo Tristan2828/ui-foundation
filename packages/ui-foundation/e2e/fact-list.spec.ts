@@ -1,4 +1,5 @@
-import { expect, test, type Locator } from '@playwright/test'
+import type { Locator } from '@playwright/test'
+import { expect, test } from './test'
 
 // Several items in one fact, on the harness's FactList "Links box":
 // a Related row of long linked titles with kind icons, a For row with a

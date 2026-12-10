@@ -80,6 +80,14 @@ class RegisterRequest(CamelModel):
 
     _email_lower = field_validator("email")(_normalize_email)
 
+    @field_validator("name")
+    @classmethod
+    def _no_nul(cls, v: str) -> str:
+        # Postgres text can't hold NUL: refused here, not as a 500.
+        if "\x00" in v:
+            raise ValueError("name can't contain a NUL character")
+        return v
+
 
 class ChangePasswordRequest(CamelModel):
     """POST /auth/password. The new password follows RegisterRequest's rule;

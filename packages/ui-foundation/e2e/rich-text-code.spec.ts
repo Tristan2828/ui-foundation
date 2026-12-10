@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Code blocks coloured by their language, in the real editor and in
 // <Markdown> (src/lib/code-highlight.ts, rich-text-code-block.ts,

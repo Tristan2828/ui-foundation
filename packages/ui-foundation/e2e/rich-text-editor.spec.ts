@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
@@ -2634,19 +2635,24 @@ test.describe('starting', () => {
     await expect.poll(() => saved(page, 'jot').textContent()).toBe('Quick words\n')
   })
 
-  test('a load that failed is tried again by the next editor', async ({ page }) => {
-    let fail = true
-    await page.route(EDITOR_CHUNK, (route) => (fail ? route.abort() : route.continue()))
-    await page.goto(STARTING)
-    await expect(page.locator('[data-load-failed="inlineNote"]')).toBeVisible()
-    await page.getByRole('button', { name: 'Write a Note' }).click()
-    await expect(page.locator('[data-load-failed="jot"]')).toBeVisible()
-    fail = false
-    await page.locator('[data-load-failed="jot"]').getByRole('button', { name: 'Try Again' }).click()
-    // The editor itself (not the textarea that holds keys while it loads).
-    await expect(page.locator('[data-fixture="jot"] [contenteditable=true]')).toBeVisible()
-    await expect(page.locator('[data-fixture="jot"] [contenteditable=true]')).toBeFocused()
-    await expect(page.locator('[data-load-failed]')).toHaveCount(1)
+  // The editor's chunk is refused on purpose: the browser logs the failed import.
+  test.describe(() => {
+    test.use({ pageErrors: { allow: [/Failed to fetch dynamically imported module/] } })
+
+    test('a load that failed is tried again by the next editor', async ({ page }) => {
+      let fail = true
+      await page.route(EDITOR_CHUNK, (route) => (fail ? route.abort() : route.continue()))
+      await page.goto(STARTING)
+      await expect(page.locator('[data-load-failed="inlineNote"]')).toBeVisible()
+      await page.getByRole('button', { name: 'Write a Note' }).click()
+      await expect(page.locator('[data-load-failed="jot"]')).toBeVisible()
+      fail = false
+      await page.locator('[data-load-failed="jot"]').getByRole('button', { name: 'Try Again' }).click()
+      // The editor itself (not the textarea that holds keys while it loads).
+      await expect(page.locator('[data-fixture="jot"] [contenteditable=true]')).toBeVisible()
+      await expect(page.locator('[data-fixture="jot"] [contenteditable=true]')).toBeFocused()
+      await expect(page.locator('[data-load-failed]')).toHaveCount(1)
+    })
   })
 
   test('the note keeps its height while the editor takes the place of the text', async ({ page }) => {

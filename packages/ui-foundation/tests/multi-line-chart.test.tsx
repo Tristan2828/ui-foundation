@@ -66,6 +66,27 @@ describe('<MultiLineChart>', () => {
     expect(html).toContain('No points yet')
   })
 
+  it('leaves out a point whose value is not a finite number, drawing the rest', () => {
+    const html = renderToStaticMarkup(
+      <MultiLineChart label="Net worth" series={[{ label: 'A', points: [{ x: 1, y: 2 }, { x: 2, y: Number.NaN }, { x: 3, y: 4 }] }]} />,
+    )
+    expect(html).not.toContain('NaN')
+    expect(html).toMatch(/<polyline points="0,\d[^"]* 100,\d[^"]*"/)
+  })
+
+  it("puts the target's label under its line when the plot's top leaves no room", () => {
+    const at = (y: number) =>
+      renderToStaticMarkup(
+        <MultiLineChart label="Net worth" height={96} target={{ y, label: 'Target' }} series={[{ label: 'A', points: [{ x: 1, y: 10 }, { x: 2, y: 20 }] }]} />,
+      ).match(/<span data-slot="multi-line-chart-target-label"[^>]*>/)![0]
+    // Above every value, the line is at the plot's top: the label goes under it.
+    expect(at(100)).toContain('data-below="true"')
+    expect(at(100)).not.toContain('-translate-y-full')
+    // Mid-plot, it sits over its line.
+    expect(at(15)).not.toContain('data-below')
+    expect(at(15)).toContain('-translate-y-full')
+  })
+
   it('a series of one point is a dot', () => {
     const html = renderToStaticMarkup(<MultiLineChart label="Net worth" series={[{ label: 'A', points: [{ x: 1, y: 2 }] }]} />)
     expect(html).not.toContain('<polyline')

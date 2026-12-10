@@ -2,7 +2,7 @@ import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { createServer, type ViteDevServer } from 'vite'
 
 // What an app's console shows in development (#474). The harness is a

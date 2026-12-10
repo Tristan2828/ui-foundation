@@ -10,6 +10,25 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Editing in place and tables: defaults step 13 went ahead with**
+  (the December 2026 review, "The package: tables, views and editing in
+  place"). Went ahead with each of these; none changes an export.
+  - A refetch that fails after the record or rows have loaded keeps them
+    on screen with the error above them. A `notfound` still replaces the
+    record with "Not found" (it's gone, nothing typed could save). Keeping
+    the record on a 404 too would mean an open draft stays visible over a
+    record that no longer exists.
+  - In a panel-only table, only the row's first link, if it's to a page
+    of this app, picks the row; every other link is followed. Marking the
+    title link explicitly instead would mean a new column option.
+  - Shift+click on a sort now sorts by that column alone (multi-sort is
+    off: the API's `sort` is one field). An app with an API that takes
+    several would need a new prop to turn it back on.
+  - Not done: two URL-state tables on one route still share `page` and
+    `sort`. Fixing it needs a new `useTableUrlState` option (a prefix for
+    its params), built when an app has two such tables on one page.
+  - Not done: the review's two P findings (a table in a record dialog
+    dropping the dialog; the search box's caret). Neither was reproduced.
 - **Release guards only the developer can set** (the December 2026
   review, [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "Fix first" 1).
   Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.
@@ -38,6 +57,15 @@ This is the only place a question for the developer goes, never a PR
   Keeping such releases minor instead would rely on the synced upgrade
   recipe alone (it now has every app read each skipped `CHANGELOG.md`
   entry and copy the migrations it names).
+
+- **`/testing`'s `test` fails on page errors by default** (plan step 11,
+  [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "The safety net"). Went ahead
+  with `pageErrors: 'fail'` as the default, like `mswBypass`: an app's
+  test whose page throws or logs a `console.error` turns red on the
+  upgrade, and the app fixes the error or allows it by its text
+  (`test.use({ pageErrors: { allow: [/…/] } })`). Defaulting to `'allow'`
+  instead would keep the release quietly additive, but no existing app
+  would get the check until it opts in.
 
 - **Saves waiting when another save of the record hits a conflict**
   (plan step 3, `useRecordUpdate` with `withVersion`). Went ahead with:
@@ -89,6 +117,34 @@ This is the only place a question for the developer goes, never a PR
   loses the rest of its message too. Cutting only at a line's start
   instead would keep those messages whole, but a driver that puts the
   detail on the same line would leak its row values again.
+
+- **OAuth and the auth lows: what went ahead, and what waits for a
+  major** (the same review, plan step 16). Went ahead with:
+  - A refresh token is `<chain>.<random>`, and `oauth_grants.previous_refresh_hash`
+    now holds the chain's hash, so any earlier token of a connection ends
+    it. No migration, but the column's database comment (migration 0011)
+    still describes the old meaning until a later migration rewrites it.
+    A new column instead would be a migration apps copy, so a major.
+  - `/oauth/authorize` never redirects a malformed request: it shows a
+    page. RFC 6749 says to redirect most of those errors to the chat;
+    keeping that would keep the open redirect, since registration is
+    open (RFC 9700 4.11.2 allows the page).
+  - Cross-site writes carrying the sign-in cookie are refused by
+    `SecurityHeadersMiddleware`, read from `Sec-Fetch-Site`, not `Origin`:
+    no host to compare, so a proxy that rewrites `Host` can't break it.
+    A browser without the header (none current) gets SameSite=Lax alone.
+    An app whose pages are on another origin than its API needs
+    `cross_site_writes=True`.
+  - `set_password.py`'s cap is `PASSWORD_MAX_LENGTH`, the API's.
+
+  Blocked until a major, each breaking for apps:
+  - The `__Host-` cookie prefix: renaming `session_id` signs every user
+    out once, needs `Secure` (so `COOKIE_SECURE=true` even on local
+    http), and breaks an app's tests that set the cookie by name.
+  - `form-action 'self'` in the app's default policy: every app's
+    `backend/tests/test_security_headers.py` fails until it updates
+    `e2e/content-security-policy.txt`. The OAuth pages have it now; an
+    app can opt in today with `csp_extra={"form-action": ["'self'"]}`.
 
 - **Dependencies' own decisions** (the same review, plan step 10). Went
   ahead with each:
@@ -202,3 +258,34 @@ This is the only place a question for the developer goes, never a PR
   RichTextEditor's lazy load. A handle (`ref.current.focus()`) instead
   would mean a `ref` prop on RichTextEditor and the editor's view reached
   through it.
+
+- **Signing out drops this device's push subscription; an expiry
+  doesn't** (the same review, plan step 12). Went ahead with each:
+  - Only a deliberate Log Out unsubscribes the browser and removes the
+    device from the account. When a session expires and someone else
+    signs in on the device, the first person's subscription stays and
+    their reminders still arrive there. Dropping it on every session
+    change instead would mean a person's own phone silently stops getting
+    reminders after an ordinary expiry, until they turn them on again.
+  - A 2xx whose body is empty or not JSON is now a network error. An
+    app endpoint that answers 200 or 201 with no body must answer 204
+    instead (named in the release's `CHANGELOG.md` entry).
+  - The session's rules are in `src/auth/session.ts`, beside
+    `auth-provider.tsx`, so they're unit tested in node; the lint rule
+    that keeps other code away from `auth-provider` covers it too. One
+    file instead would mean exporting a function from a component file
+    (fast refresh's lint rule) and no unit test.
+
+- **Step 15's lows left for later** (the December 2026 review, "The
+  package: shell, dates, pickers, charts"). Went ahead with plan step 15
+  fixing the non-finite y, the multi-line chart's target label and
+  SpinWheel's mid-spin result, and leaving these, each more than a small
+  fix: the emoji field's ~1,900 tab stops (a roving tab stop through the
+  grid), the TS and Python recurrence engines' `COUNT` digits and `times`
+  cap (a decision on one rule for both, in both packages),
+  `performance.now()` during device sleep (needs a phone to test), and
+  localStorage keys per app and per user (a key change every app's saved
+  choices move across). Also left: "Every month" done on 31 January is
+  next due 31 March, which is RFC-faithful; changing it is a decision on
+  what the rule means. Fixing any of these instead would mean a row in
+  `DEFERRED.md` or its own step.

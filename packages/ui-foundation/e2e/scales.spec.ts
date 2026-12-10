@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // ProgressRing, StepBar and RatingStar (patterns/Scales): each is one
 // image to a screen reader, named in words. Axe, the token check and the

@@ -138,7 +138,9 @@ export function StepName({
 }
 
 // Whether the row is wider than its box, followed as either changes size.
-function useOverflows(rowRef: RefObject<HTMLElement | null>) {
+// `count` is the steps': the row is drawn only once there are some, and a
+// step added or taken away changes what it holds.
+function useOverflows(rowRef: RefObject<HTMLElement | null>, count: number) {
   const [overflows, setOverflows] = useState(false)
   useEffect(() => {
     const row = rowRef.current
@@ -149,7 +151,7 @@ function useOverflows(rowRef: RefObject<HTMLElement | null>) {
     const observer = new ResizeObserver(check)
     observer.observe(row)
     return () => observer.disconnect()
-  }, [rowRef])
+  }, [rowRef, count])
   return overflows
 }
 
@@ -178,7 +180,7 @@ export function StepTrack({ steps, label, caption, emptyText = 'Nothing yet', cl
   const rowRef = useRef<HTMLOListElement>(null)
   const currentId = steps.find((step) => step.step === 'current')?.id
   useKeepStepInView(rowRef, '[data-slot="step-track-step"][aria-current]', currentId)
-  const overflows = useOverflows(rowRef)
+  const overflows = useOverflows(rowRef, steps.length)
   if (steps.length === 0) {
     return (
       <p data-slot="step-track" data-state="empty" className={cn('type-body text-muted-foreground', className)}>

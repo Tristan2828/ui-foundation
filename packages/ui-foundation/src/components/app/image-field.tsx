@@ -46,7 +46,7 @@ export type ImageFieldProps = {
   invalid?: boolean
   /** Saving: the image shows, nothing can be changed. */
   readOnly?: boolean
-  /** Told when an upload starts and ends, so a form can hold its submit meanwhile. */
+  /** Told when an upload starts and ends, so a form can hold its submit meanwhile; told `false` if the field goes away mid-upload. */
   onBusyChange?: (busy: boolean) => void
   className?: string
   /** The field's name, on its group of controls: this, or `aria-labelledby` (the label's id). */
@@ -85,22 +85,29 @@ export function ImageField({
   const [uploaded, setUploaded] = useState<{ id: string; thumbUrl: string } | null>(null)
   // A thumbnail that didn't load shows as the image glyph instead.
   const [broken, setBroken] = useState<string | null>(null)
+  const latestBusy = useRef(onBusyChange)
+  useEffect(() => {
+    latestBusy.current = onBusyChange
+  })
+  // Whether the app was last told busy: a field taken away mid-upload
+  // tells it not busy, so a form waiting on it isn't held for good.
+  const toldBusy = useRef(false)
+  const changeBusy = (next: boolean) => {
+    setBusy(next)
+    toldBusy.current = next
+    latestBusy.current?.(next)
+  }
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
     return () => {
       mounted.current = false
+      if (toldBusy.current) {
+        toldBusy.current = false
+        latestBusy.current?.(false)
+      }
     }
   }, [])
-
-  const latestBusy = useRef(onBusyChange)
-  useEffect(() => {
-    latestBusy.current = onBusyChange
-  })
-  const changeBusy = (next: boolean) => {
-    setBusy(next)
-    latestBusy.current?.(next)
-  }
 
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1)
   const src = value === null ? null : uploaded?.id === value ? uploaded.thumbUrl : (thumbUrl ?? null)

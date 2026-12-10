@@ -45,7 +45,6 @@ import { ReportRoutePattern } from '@/error-reporting/error-reporting-provider'
 import { useShellDocumentTitle } from '@/hooks/use-document-title'
 import { usePalette } from '@/hooks/use-palette'
 import { useRows } from '@/hooks/use-rows'
-import { clearRecentRecords } from '@/lib/search-palette'
 import { isPaletteName, PALETTE_LABELS, paletteColour, PALETTES, type PaletteName, type PalettePart } from '@/lib/palettes'
 import { isRowsName, ROWS, ROWS_LABELS } from '@/lib/rows'
 import { cn } from 'cn'
@@ -725,9 +724,6 @@ export function AppShell({
   const trailSlot = useMemo<PageTrailSlot>(() => ({ set, clear }), [set, clear])
   const logOut = useCallback(() => {
     setIsLoggingOut(true)
-    // The records opened lately are this person's: the next to sign in on
-    // this device doesn't see them.
-    clearRecentRecords()
     // A failed request still ends the session on screen (AuthProvider), so
     // this stays a deliberate logout: a clean /login, never the previous
     // user's page as `from`.
