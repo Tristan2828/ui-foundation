@@ -32,8 +32,17 @@
 //   since: nothing is written, the record is fetched again so the screen
 //   shows what the other writer saved, and once it's cached the save
 //   rejects with an AppError of kind `conflict`. A "Keep Mine" pressed the
-//   moment the conflict shows is built on that newer version. Without `withVersion` nothing is sent and
-//   nothing is checked, as before.
+//   moment the conflict shows is built on that newer version, even with
+//   other saves of the record still waiting: those were made on the version
+//   refused, so they are sent on it and the server decides. Without
+//   `withVersion` nothing is sent and nothing is checked.
+// - **A save stays with its record.** Each record's saves have their own
+//   mutation key, so a screen that changes record (the same route, a new
+//   id) leaves a save in flight or waiting with the record it was made on:
+//   it is sent there, and its answer or refusal lands there.
+// - **The saved record isn't overwritten by an older read.** A refetch of
+//   the detail that started while the save was out is cancelled before the
+//   saved record is written.
 //
 // Editing in place uses the same save with `optimistic: false` and
 // `toastOnError: false`: nothing changes on screen until the server
@@ -119,7 +128,10 @@ export type RecordUpdateOptions<TRecord extends { id: RecordId }, TUpdate extend
 }
 
 // Not optimistic: waits its turn and is sent the same way, but isn't shown.
-type Entry<TRecord, TUpdate> = { change: RecordChange<TRecord, TUpdate>; optimistic: boolean }
+// `base`: the record a change waiting when another save of the record hit
+// a conflict is sent on, the version it was made on rather than the newer
+// one, so it can't overwrite the other writer unseen.
+type Entry<TRecord, TUpdate> = { change: RecordChange<TRecord, TUpdate>; optimistic: boolean; base?: TRecord }
 
 // Per record (by detail key) while any of its saves is in flight: the
 // server's latest record, and the changes not yet answered, oldest first.
@@ -181,6 +193,19 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
     return undefined
   }
 
+  // The record as a refetch that just landed left it: the detail, else a
+  // list's copy, from a query not still waiting for its refetch.
+  function refetched(): TRecord | undefined {
+    const detail = queryClient.getQueryState<TRecord>(detailKey)
+    if (detail?.data && !detail.isInvalidated) return detail.data
+    for (const query of queryClient.getQueryCache().findAll(lists)) {
+      if (query.state.isInvalidated) continue
+      const item = (query.state.data as Page<TRecord> | undefined)?.items.find((record) => record.id === id)
+      if (item) return item
+    }
+    return undefined
+  }
+
   // Writes confirmed + pending changes to the detail (when it's cached)
   // and to every list page holding the record.
   function render(state: RecordState<TRecord, TUpdate>) {
@@ -210,8 +235,16 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
     // One save of this record at a time: the next waits for the last
     // one's answer, so its request is built on the server's latest record.
     scope: { id: `record-update:${key}` },
+    // Per record, so when the hook's id changes (a route that isn't keyed
+    // by it) TanStack's observer lets go of a save still pending instead of
+    // handing it the new record's options: it finishes with this record's.
+    mutationKey: ['record-update', detailKey],
     mutationFn: (change) => {
-      const confirmed = map.get(key)?.confirmed ?? cached()
+      const state = map.get(key)
+      // Saves of a record run in order, so the oldest waiting entry with
+      // this change is the one being sent.
+      const entry = state?.pending.find((waiting) => waiting.change === change)
+      const confirmed = entry?.base ?? state?.confirmed ?? cached()
       if (confirmed) {
         const built = resolve(change, confirmed)
         return update(id, withVersion ? withVersion(built, confirmed) : built)
@@ -248,23 +281,40 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
       const state = map.get(key)
       if (state && context) {
         // What was sent: the change built on the record it was sent against.
-        const record = state.confirmed
+        const record = context.entry.base ?? state.confirmed
         const sent = record ? resolve(change, record) : typeof change === 'function' ? undefined : change
         settle(state, context.entry)
         if (toastOnError) toast.error(`Couldn't update ${record ? name(record) : 'this record'}: ${refusalReason(error, sent)}`)
-        // Another writer saved since: show what they saved (the detail;
-        // the lists refetch once the last save settles, in settle). The
-        // save rejects only once it's cached, so a Keep Mine pressed the
-        // moment the conflict shows is built on the newer version: sent
-        // sooner, its onMutate would cancel this refetch and send the old
-        // one. cancelRefetch: false joins a refetch already running.
-        if (error.kind === 'conflict') await queryClient.invalidateQueries({ queryKey: detailKey }, { cancelRefetch: false })
+        // Another writer saved since: show what they saved. The save
+        // rejects only once the detail and the lists have it, so a Keep
+        // Mine pressed the moment the conflict shows is built on the newer
+        // version: sent sooner, its onMutate would cancel these refetches
+        // and send the old one. cancelRefetch: false joins a refetch
+        // already running (settle's, of the lists).
+        if (error.kind === 'conflict') {
+          // The saves still waiting were made on the version refused.
+          for (const waiting of state.pending) waiting.base ??= state.confirmed
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: detailKey }, { cancelRefetch: false }),
+            queryClient.invalidateQueries(lists, { cancelRefetch: false }),
+          ])
+          // With saves still waiting, the newer version is the one a Keep
+          // Mine builds on, and the screen shows it under them.
+          const latest = map.get(key) === state ? refetched() : undefined
+          if (latest) {
+            state.confirmed = latest
+            render(state)
+          }
+        }
       }
       return onError?.(error, change)
     },
-    onSuccess: (saved, change, context) => {
+    onSuccess: async (saved, change, context) => {
       const state = map.get(key)
       if (state && context) {
+        // A refetch that started while the save was out would answer with
+        // the record from before it, over the saved one.
+        await queryClient.cancelQueries({ queryKey: detailKey })
         state.confirmed = saved
         settle(state, context.entry)
       }
