@@ -245,7 +245,7 @@ test('an ordered board’s cards have no grip: a grab hand over them', async ({ 
   expect(await card(page, 'Repaint the fence').evaluate((el) => getComputedStyle(el).cursor)).toBe('grab')
 })
 
-// A column loaded by its own query (#532): its own loading and error, the
+// A column loaded by its own query: its own loading and error, the
 // others showing their cards.
 test.describe('a column of its own query', () => {
   const region = (page: Page, name: string) => page.getByRole('region', { name: new RegExp(`^${name}( \\d+)?$`) })
@@ -285,7 +285,7 @@ test.describe('a column of its own query', () => {
   })
 })
 
-// A move that saves (#533): onMove's promise.
+// A move that saves: onMove's promise.
 test.describe('a move that saves', () => {
   test('the card is busy until the save is done', async ({ page }) => {
     await page.goto(story('saving-moves'))
