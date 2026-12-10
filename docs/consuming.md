@@ -54,6 +54,29 @@ one has a changelog entry and its upgrade steps in this file.
 run, `check-contract` fails if the foundation's part of the contract
 changed, and the lint rules and types flag whatever the release changed.
 
+## Notes headings from the text (Unreleased)
+
+`<Markdown>` and `RichTextEditor` now take `headingLevel` from the text's
+own highest heading (`headingFrom="text"`, the default), so notes that
+start at `##` sit straight under their section in the outline. Text that
+starts at `#` is unchanged. Nothing looks different; only the element of
+a heading in text that starts below `#` moves up (an `<h4>` under a
+section's `<h2>` is now an `<h3>`).
+
+- **Nothing to do** for most apps. Remove `headingFrom="text"` where it's
+  passed: it's the default now.
+- **To keep the old rule** for text whose `#` has a fixed place in an
+  outline (a template whose `##` must stay `<h4>` beside other text that
+  starts at `#`), pass `headingFrom="hash"`:
+
+  ```tsx
+  <Markdown headingFrom="hash">{text}</Markdown>
+  <RichTextEditor headingFrom="hash" … />
+  ```
+
+- **Tests** that find a heading in such notes by its level
+  (`getByRole('heading', { level: 4 })`) find it one level up.
+
 ## Moving a record off the rail (4.98)
 
 The record standard (4.98) has no right rail: a record's short facts are

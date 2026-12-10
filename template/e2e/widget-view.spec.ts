@@ -246,7 +246,7 @@ test.describe('widget view', () => {
     })
     await page.goto('/widgets/1')
     const description = page.getByRole('region', { name: 'Description' })
-    // Text that starts at `##` still sits under the section's heading (headingFrom="text").
+    // Text that starts at `##` still sits under the section's heading.
     await expect(description.getByRole('heading', { level: 3, name: 'Safety' })).toBeVisible()
 
     // A toggle heading folds, and stays folded on the next visit (foldKey).

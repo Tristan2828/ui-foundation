@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 372–385
   - Step 10: Build the backend side · lines 386–400
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 401–405
-- [Step 6 in detail](#step-6-in-detail) · lines 407–1096
+- [Step 6 in detail](#step-6-in-detail) · lines 407–1101
   - [A `reference`](#a-reference) · lines 412–414
   - [A `single choice`](#a-single-choice) · lines 416–424
   - [A `date-time`](#a-date-time) · lines 426–432
@@ -34,25 +34,25 @@
   - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 717–732
   - [Keep column definitions stable](#keep-column-definitions-stable) · lines 734–746
   - [The view](#the-view) · lines 748–887
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 889–950
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 952–1019
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1021–1032
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1034–1080
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1082–1096
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1098–1679
-  - [The record view](#the-record-view) · lines 1256–1452
-  - [Forms](#forms) · lines 1454–1563
-  - [Dialogs](#dialogs) · lines 1565–1604
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1606–1679
-- [What not to copy](#what-not-to-copy) · lines 1681–1708
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1710–1727
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1729–1795
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1797–1838
-- [Deleting](#deleting) · lines 1840–1877
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1879–1898
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1900–1909
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1912–1972
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1974–2007
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 889–955
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 957–1024
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1026–1037
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1039–1085
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1087–1101
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1103–1684
+  - [The record view](#the-record-view) · lines 1261–1457
+  - [Forms](#forms) · lines 1459–1568
+  - [Dialogs](#dialogs) · lines 1570–1609
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1611–1684
+- [What not to copy](#what-not-to-copy) · lines 1686–1713
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1715–1732
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1734–1800
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1802–1843
+- [Deleting](#deleting) · lines 1845–1882
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1884–1903
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1905–1914
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1917–1977
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1979–2012
 
 <!-- /index -->
 
@@ -897,13 +897,18 @@ plan's "View screen" section lists:
   where they sit: the default (3) in an `EntityView` section,
   `headingLevel={2}` for a `RichTextEditor` on a form straight under
   the page's `<h1>`. Text that's imported or pasted from another
-  tool (often starting at `##`) also gets `headingFrom="text"`.
+  tool (often starting at `##`) needs nothing more: the text's own
+  highest heading takes `headingLevel`.
 - **A checklist kept in the text** (`- [ ] item`, `- [x] done`) is
-  ticked where it's read with `<Markdown onTasksChange={save}>`: each
-  box a checkbox named for its item, and a tick hands over the whole
-  text with only that box flipped, for the field's save
-  (`useEdit<Entity>Field`). Without the prop the boxes are pictures
-  and the text stays read-only. A list's "2/5" column counts them
+  ticked where it's read wherever the notes are edited in place (an
+  `EntityView` section with a long-text `edit`, an `EditableValue`
+  around the `<Markdown>`): each box a checkbox named for its item, and
+  a tick saves the whole text with only that box flipped, through the
+  section's own save, with nothing to wire. `tasks: false` on the
+  section keeps the boxes pictures (a checklist filled in elsewhere).
+  Notes read where nothing edits them pass the field's save
+  themselves, `<Markdown onTasksChange={save}>`; without it the boxes
+  are pictures and the text stays read-only. A list's "2/5" column counts them
   with `countTasks(text)` (`{ done, total }`; `total` 0 for none).
 - **Pages in the notes** (a record's notes linking to pages of their
   own, each a title and its own Markdown at its own URL, and a page's

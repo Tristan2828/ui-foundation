@@ -199,9 +199,9 @@ export type RichTextEditorProps = {
    */
   headingLevel?: HeadingLevel
   /**
-   * Which heading takes `headingLevel`: `'hash'` (the default), `#`;
-   * `'text'`, the text's own highest when it mounts, for notes that start
-   * at `##`, as in `<Markdown>`. A heading added above it renders at
+   * Which heading takes `headingLevel`: `'text'` (the default), the
+   * text's own highest when it mounts, so notes that start at `##` never
+   * skip a level; `'hash'`, always `#`; as in `<Markdown>`. A heading added above it renders at
    * `headingLevel` too. The Markdown saved is never rewritten.
    */
   headingFrom?: HeadingFrom

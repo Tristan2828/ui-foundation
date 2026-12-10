@@ -1354,6 +1354,81 @@ function AutosaveInRouter() {
 
 export const Autosave: StoryObj = { render: () => <AutosaveInRouter /> }
 
+// Task boxes in notes edited in place tick where they're read, saving
+// through the section's own save, with no `onTasksChange`: Packing list
+// ticks; Checklist template says `tasks: false`, so its boxes stay
+// pictures. "Refuse Next Save" makes the next save fail as a 500 would:
+// the box goes back and a toast says so. e2e/markdown-tasks.spec.ts.
+function TasksRecord() {
+  const [saved, setSaved] = useState({
+    packing: '- [x] Book the lift for Saturday morning\n- [ ] Return the spare desk keys\n- [ ] Photograph the cable setup',
+    template: '- [ ] Lights off\n- [ ] Windows shut',
+  })
+  const [refuse, setRefuse] = useState(false)
+  const longText = (field: 'packing' | 'template') =>
+    editInPlace<string>({
+      kind: 'long-text',
+      value: saved[field],
+      save: (text) =>
+        new Promise<void>((resolve, reject) =>
+          setTimeout(() => {
+            if (refuse) {
+              setRefuse(false)
+              const error: AppError = { kind: 'server', message: 'The server refused it, as a server would.' }
+              reject(error)
+              return
+            }
+            setSaved((current) => ({ ...current, [field]: text }))
+            resolve()
+          }, 200),
+        ),
+      control: (props) => (
+        <RichTextEditor
+          id={props.id}
+          defaultValue={props.value}
+          onChange={props.onChange}
+          onProblem={props.onProblem}
+          readOnly={props.disabled}
+          autoFocus
+          aria-label={props.label}
+          aria-describedby={props.describedBy}
+        />
+      ),
+    })
+  const sections: EntityViewSection[] = [
+    { title: 'Packing list', content: <Markdown>{saved.packing}</Markdown>, edit: longText('packing') },
+    { title: 'Checklist template', content: <Markdown>{saved.template}</Markdown>, edit: longText('template'), tasks: false },
+    {
+      title: 'Saved',
+      placement: 'rail',
+      fields: [
+        { label: 'Packing list', value: <span data-testid="saved-packing" className="whitespace-pre-line">{saved.packing}</span> },
+        {
+          label: 'Next save',
+          value: (
+            <Button variant="outline" size="sm" aria-pressed={refuse} onClick={() => setRefuse(true)}>
+              Refuse Next Save
+            </Button>
+          ),
+        },
+      ],
+    },
+  ]
+  return (
+    <>
+      <EntityView layout="rail" isLoading={false} back={{ to: '/', label: 'Projects' }} title="Office move" sections={sections} />
+      <Toaster />
+    </>
+  )
+}
+
+function TasksInRouter() {
+  const [router] = useState(() => createMemoryRouter([{ path: '/', element: <TasksRecord /> }]))
+  return <RouterProvider router={router} />
+}
+
+export const TasksTickWhereEdited: StoryObj = { render: () => <TasksInRouter /> }
+
 // A long note edited where it's read (`inline`), 80 paragraphs, in a
 // 900px window: the save's line and a refusal must stay in view.
 // Text with "refuse" in it is refused the way a 500 is; text with

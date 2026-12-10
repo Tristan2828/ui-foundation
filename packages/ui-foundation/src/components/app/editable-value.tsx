@@ -40,10 +40,15 @@
 //   for two seconds (`role="status"`).
 // - Each of its live regions ("Saving…", "Saved") is named "Save Status",
 //   so a test finds it by name beside the editor's own ("Uploads").
-// - `layout="inline"`: the pencil takes no room until hover or
-//   focus, so nothing gaps before what follows the value on its line.
-//   `keepPencilRoom` (and every value inside a KeyStats) keeps it
-//   at rest instead, so nothing moves on hover or focus.
+// - `layout="inline"`: the pencil takes no room, so nothing gaps before
+//   what follows the value on its line, and nothing moves on hover or
+//   focus: the pencil shows over what follows, on the value's hover tint.
+//   A touch screen, where it always shows, keeps its room instead.
+//   `keepPencilRoom` (and every value inside a KeyStats) keeps the room
+//   everywhere, so the pencil never covers what follows.
+// - Long text: the task boxes of a `<Markdown>` it shows tick where
+//   they're read, saving through `edit`'s save (`tasks={false}` keeps
+//   them pictures); a tick shows "Saved", a refusal toasts.
 // - `look="row"`: in a record's field list the row is
 //   the target (edit-row.ts): it wears the list's row hover and the pencil
 //   sits at its end; under 48rem or on a touch screen there's a chevron
@@ -67,6 +72,8 @@ import { SAVED_FOR_MS } from './edit-row'
 import { escapePassedThrough } from './escape-passthrough'
 import { EmptyText } from './empty-value'
 import { KeepPencilRoomContext } from './keep-pencil-room'
+import { MarkdownTasksSaveContext } from './markdown-tasks-save'
+import { messageOf } from '@/lib/refusal'
 import type { SaveStatusPlace } from './save-status-place'
 
 // The save line's accessible name, on every live region it uses.
@@ -137,11 +144,20 @@ export type EditableValueProps = {
    * screen), since each needs the person to act.
    */
   saveStatusPlace?: SaveStatusPlace
+  /**
+   * Long text only: whether the task boxes (`- [ ] item`) of a
+   * `<Markdown>` it shows tick where they're read, saving the whole text
+   * with that box flipped through `edit`'s own save. Default `true`;
+   * `false` keeps them pictures (a template's checklist that's filled in
+   * elsewhere).
+   */
+  tasks?: boolean
   className?: string
 }
 
-// An inline value's room for its pencil: none at rest; the pencil's 24px
-// and a 4px gap (w-7) while the value is hovered or its pencil focused.
+// An inline value's room for its pencil: none, hovered or not, so what
+// follows never moves; the pencil's 24px and a 4px gap (w-7) on a touch
+// screen, where the pencil always shows.
 // An empty value still shows something to click: the empty text.
 function ShownOrEmpty({ value, emptyLabel }: { value: ReactNode; emptyLabel?: string }) {
   const empty = value === null || value === undefined || value === false || value === ''
@@ -153,7 +169,7 @@ function InlinePencilRoom({ inline, children }: { inline: boolean; children: Rea
   return (
     <span
       data-slot="editable-value-pencil-room"
-      className="relative w-0 shrink-0 self-stretch transition-[width] duration-150 ease-out motion-reduce:transition-none group-hover/editable:w-7 group-has-[[data-edit]:focus-visible]/editable:w-7 pointer-coarse:w-7"
+      className="relative w-0 shrink-0 self-stretch pointer-coarse:w-7"
     >
       {children}
     </span>
@@ -273,6 +289,7 @@ export function EditableField({
   keepPencilRoom: keepPencilRoomProp,
   saveStatusPlace,
   emptyLabel,
+  tasks = true,
 }: EditableFieldProps) {
   const store = useStore()
   const keepRoomHere = useContext(KeepPencilRoomContext)
@@ -313,6 +330,26 @@ export function EditableField({
     const timer = window.setTimeout(() => setJustSaved(false), SAVED_FOR_MS)
     return () => window.clearTimeout(timer)
   }, [justSaved])
+
+  // Long text's task boxes, ticked where they're read: the whole text,
+  // one box flipped, through the same rule and save as the editor. A
+  // refusal toasts and rejects, so the box goes back.
+  const { kind: editKind, schema: editSchema, save: editSave } = edit
+  const saveTicked = useCallback(
+    async (markdown: string) => {
+      const parsed = editSchema ? editSchema.safeParse(markdown) : { success: true as const, data: markdown }
+      try {
+        if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Check this value.')
+        await editSave(parsed.data)
+      } catch (error) {
+        toast.error(`Couldn't save ${label}`, { description: messageOf(error) })
+        throw error
+      }
+      setJustSaved(true)
+    },
+    [editSchema, editSave, label],
+  )
+  const tasksSave = editKind === 'long-text' && tasks ? saveTicked : null
 
   const editButton = useRef<HTMLButtonElement>(null)
   // Holds a trigger (the list's Add): its button is the one the caret goes back to.
@@ -569,7 +606,9 @@ export function EditableField({
               'group-hover/editable:[&_.text-muted-foreground]:text-foreground group-has-[[data-edit]:focus-visible]/editable:[&_.text-muted-foreground]:text-foreground',
           )}
         >
-          <ShownOrEmpty value={children !== undefined ? children : edit.shown} emptyLabel={emptyLabel} />
+          <MarkdownTasksSaveContext.Provider value={tasksSave}>
+            <ShownOrEmpty value={children !== undefined ? children : edit.shown} emptyLabel={emptyLabel} />
+          </MarkdownTasksSaveContext.Provider>
           {/* Always there, so a screen reader hears "Saved" arrive. */}
           <span
             role="status"
@@ -585,14 +624,14 @@ export function EditableField({
             )}
           </span>
         </span>
-        {/* Inline: the pencil sits in a spacer that takes no room
-            at rest, so a value in a line ("Harbor Office · Tuesdays") is
-            followed by its separator with no gap. The pencil keeps its
-            24px box out of the flow, hidden just past the value over what
-            follows (the separator), so it's still a real target to click,
-            hover and Tab to. Hover or focus opens the spacer under it,
-            eased (at once with reduced motion): what follows moves over,
-            the pencil stays put. A touch screen keeps it open. Not over
+        {/* Inline: the pencil sits in a spacer that takes no room, so a
+            value in a line ("Harbor Office · Tuesdays") is followed by its
+            separator with no gap. The pencil keeps its 24px box out of the
+            flow, hidden just past the value over what follows (the
+            separator), so it's still a real target to click, hover and Tab
+            to. On hover or focus it shows there, on the value's own tint,
+            covering the start of what follows while it shows: nothing on
+            the line moves. A touch screen keeps the spacer open. Not over
             the value itself: a click on a short value would land on it. */}
         <InlinePencilRoom inline={inlineValue}>
           <Button
@@ -606,7 +645,7 @@ export function EditableField({
             className={cn(
               'shrink-0 text-muted-foreground opacity-0 focus-visible:opacity-100 pointer-coarse:opacity-100',
               row ? 'group-hover/edit-row:opacity-100 hover:bg-transparent max-md:opacity-100' : 'group-hover/editable:opacity-100',
-              inlineValue && 'absolute top-0 left-1 z-10',
+              inlineValue && 'absolute top-0 left-1 z-10 bg-muted hover:bg-muted pointer-coarse:bg-transparent',
             )}
           >
             {row ? (

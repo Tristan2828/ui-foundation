@@ -93,3 +93,38 @@ test.describe('ticking task items where they are read', () => {
     })
   }
 })
+
+// Notes edited in place (EntityView's section with a long-text `edit`):
+// the boxes tick with no onTasksChange, through the section's own save,
+// without opening the editor; `tasks: false` keeps them pictures; a
+// refused save puts the box back and toasts.
+const EDITED = 'http://localhost:6180/story.html?id=app-entityview--tasks-tick-where-edited'
+
+test.describe('task boxes in notes edited in place', () => {
+  test('tick through the section save, without opening the editor', async ({ page }) => {
+    await page.goto(EDITED)
+    const keys = page.getByRole('checkbox', { name: 'Return the spare desk keys' })
+    await keys.click()
+    await expect(keys).toBeChecked()
+    await expect(page.getByTestId('saved-packing')).toContainText('- [x] Return the spare desk keys')
+    await expect(page.locator('[contenteditable="true"]')).toHaveCount(0)
+    await expect(page.getByRole('status', { name: 'Save Status' }).filter({ hasText: 'Saved' })).toBeVisible()
+  })
+
+  test('a section with tasks: false keeps its boxes as pictures', async ({ page }) => {
+    await page.goto(EDITED)
+    await expect(page.getByRole('checkbox', { name: 'Lights off' })).toHaveCount(0)
+    await expect(page.getByText('Lights off')).toBeVisible()
+    await expect(page.getByRole('checkbox')).toHaveCount(3)
+  })
+
+  test('a refused save puts the box back and says so', async ({ page }) => {
+    await page.goto(EDITED)
+    await page.getByRole('button', { name: 'Refuse Next Save' }).click()
+    const photo = page.getByRole('checkbox', { name: 'Photograph the cable setup' })
+    await photo.click()
+    await expect(page.getByText("Couldn't save Packing list")).toBeVisible()
+    await expect(photo).not.toBeChecked()
+    await expect(page.getByTestId('saved-packing')).toContainText('- [ ] Photograph the cable setup')
+  })
+})

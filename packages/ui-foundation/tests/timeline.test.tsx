@@ -34,3 +34,22 @@ describe('Timeline states', () => {
     expect(html).not.toContain('data-state=')
   })
 })
+
+describe('Timeline edited in place', () => {
+  it('an entry with an editor gets an Edit button named for its date; at rest no form shows', () => {
+    const html = renderToStaticMarkup(
+      <Timeline label="Visits" items={[{ ...ITEMS[0], editor: () => <input aria-label="Note" /> }]} />,
+    )
+    expect(html).toContain('aria-label="Edit the Nov 2 entry"')
+    expect(html).not.toContain('aria-label="Note"')
+  })
+
+  it('add: the Add button above the entries, and above "Nothing yet" when there are none', () => {
+    const add = { label: 'Add a Visit', editor: () => null }
+    const html = renderToStaticMarkup(<Timeline label="Visits" items={ITEMS} add={add} />)
+    expect(html.indexOf('Add a Visit')).toBeLessThan(html.indexOf('Visit booked.'))
+    const empty = renderToStaticMarkup(<Timeline label="Visits" items={[]} add={add} />)
+    expect(empty).toContain('Add a Visit')
+    expect(empty).toContain('Nothing yet')
+  })
+})

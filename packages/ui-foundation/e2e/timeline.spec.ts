@@ -42,3 +42,49 @@ test('an error shows ErrorState; Try Again calls onRetry', async ({ page }) => {
   await box.getByRole('button', { name: 'Try Again' }).click()
   await expect(page.getByTestId('timeline-retries')).toHaveText('Retries: 1')
 })
+
+// Added to and edited in place: Edit turns the entry into its form where
+// it stands (its date kept), the caret into the form and back to Edit
+// after; Add opens a new entry's form at the top with its date, back to
+// Add after; one open at a time.
+const IN_PLACE = 'http://localhost:6180/story.html?id=app-timeline--edited-in-place'
+
+test('Edit opens the entry as its form in its place, date kept; Save returns to Edit', async ({ page }) => {
+  await page.goto(IN_PLACE)
+  const timeline = page.getByRole('list', { name: 'Visits' })
+  await page.getByRole('button', { name: 'Edit the Oct 11 entry' }).click()
+  const row = timeline.getByRole('listitem').nth(1)
+  await expect(row).toHaveAttribute('data-editing', 'true')
+  await expect(row.locator('time')).toHaveText('Oct 11')
+  const note = row.getByRole('textbox', { name: 'Note' })
+  await expect(note).toBeFocused()
+  await expect(note).toHaveValue('Referral sent; no appointment yet.')
+  await note.fill('Referral sent; appointment on the 20th.')
+  await row.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByTestId('timeline-saved')).toHaveText('Saved: Oct 11: Referral sent; appointment on the 20th.')
+  await expect(timeline.getByText('Referral sent; appointment on the 20th.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit the Oct 11 entry' })).toBeFocused()
+})
+
+test('Add opens a new entry at the top with its date; Cancel returns to Add; one open at a time', async ({ page }) => {
+  await page.goto(IN_PLACE)
+  const timeline = page.getByRole('list', { name: 'Visits' })
+  await page.getByRole('button', { name: 'Edit the Nov 2 entry' }).click()
+  await page.getByRole('button', { name: 'Add a Visit' }).click()
+  await expect(timeline.locator('[data-editing]')).toHaveCount(1)
+  const first = timeline.getByRole('listitem').first()
+  await expect(first).toHaveAttribute('data-editing', 'true')
+  await expect(first.locator('time')).toHaveText('Dec 10')
+  await expect(first.locator('time')).toHaveAttribute('datetime', '2026-12-10')
+  await expect(first.getByRole('textbox', { name: 'Note' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Add a Visit' })).toHaveCount(0)
+  await first.getByRole('button', { name: 'Cancel' }).click()
+  await expect(timeline.locator('[data-editing]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add a Visit' })).toBeFocused()
+
+  await page.getByRole('button', { name: 'Add a Visit' }).click()
+  await page.keyboard.type('Booked the scan.')
+  await timeline.getByRole('listitem').first().getByRole('button', { name: 'Save' }).click()
+  await expect(timeline.getByRole('listitem').first()).toContainText('Booked the scan.')
+  await expect(page.getByRole('button', { name: 'Add a Visit' })).toBeFocused()
+})
