@@ -51,7 +51,7 @@ voice = [
 dev = [
   "cryptography==50.0.2",
   "mypy==2.4.1",
-  "types-python-dateutil==2.9.0.20261104",
+  "types-python-dateutil==2.9.0.20261122",
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
   "httpx==0.28.1",
