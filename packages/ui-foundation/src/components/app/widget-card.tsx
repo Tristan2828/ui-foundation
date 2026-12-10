@@ -71,6 +71,7 @@ import { Link, type To } from 'react-router'
 import { ChevronDownIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
+import type { RetryHandler } from '@/components/app/error-kinds'
 import { ErrorState } from '@/components/app/error-state'
 import { Freshness, type FreshnessProps } from '@/components/app/freshness'
 import type { IconComponent } from '@/components/app/icon-component'
@@ -128,7 +129,7 @@ export interface WidgetCardProps<D = unknown> {
   isLoading?: boolean
   error?: AppError | null
   /** Try Again. A promise (a query's `refetch()`) shows it busy until it settles. */
-  onRetry?: () => unknown
+  onRetry?: RetryHandler
   /**
    * True once loaded with nothing to show; ignored while loading or failed.
    * Required without `query`. With it, a function of its `data`, or left

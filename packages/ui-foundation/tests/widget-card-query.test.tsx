@@ -58,7 +58,7 @@ describe('WidgetCard query', () => {
 describe('queryFlags and hasNoRows', () => {
   it('maps refetch to a retry and keeps given flags', () => {
     let calls = 0
-    const flags = queryFlags({ isLoading: false, refetch: () => calls++ }, {})
+    const flags = queryFlags({ isLoading: false, refetch: () => void calls++ }, {})
     flags.onRetry?.()
     expect(calls).toBe(1)
     expect(queryFlags({ isLoading: true, error: ERROR }, { isLoading: false, error: null })).toMatchObject({ isLoading: false, error: null })

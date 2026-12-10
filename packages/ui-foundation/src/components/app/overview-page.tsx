@@ -33,6 +33,7 @@ import { useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNo
 import type { To } from 'react-router'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
+import type { RetryHandler } from '@/components/app/error-kinds'
 import { Freshness, type FreshnessProps } from '@/components/app/freshness'
 import type { IconComponent } from '@/components/app/icon-component'
 import { NeedsYou, type NeedsYouItem } from '@/components/app/needs-you'
@@ -70,7 +71,7 @@ export type OverviewPart = {
   isLoading?: boolean
   error?: AppError | null
   /** Try Again. A promise (a query's `refetch()`) shows it busy until it settles. */
-  onRetry?: () => unknown
+  onRetry?: RetryHandler
 }
 
 /** A page outside the app, in the overview's Links section. */

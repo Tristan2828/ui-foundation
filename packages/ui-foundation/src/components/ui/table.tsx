@@ -80,12 +80,30 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   )
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+// Patched (ui-foundation): `highlighted`, the one row to look at (next up,
+// the current one), the same look DataTable's `highlightRow` gives its rows.
+// Info's wash on every cell, so it covers a zebra stripe and a pinned cell's
+// opaque background; a bar in info-text at the row's start, so it reads
+// without colour too; and muted text inside it darkened to the grey the
+// wash needs (theme.css's --table-highlight-muted-foreground). Before
+// `className`, so a look the caller sets on the row (DataTable's picked row)
+// wins over it.
+const HIGHLIGHTED_ROW_CLASS =
+  "[--muted-foreground:var(--table-highlight-muted-foreground)] [&>td]:bg-(--table-highlight) " +
+  "[&>td:first-child]:shadow-[inset_3px_0_0_0_var(--info-text)]"
+
+function TableRow({
+  className,
+  highlighted = false,
+  ...props
+}: React.ComponentProps<"tr"> & { highlighted?: boolean }) {
   return (
     <tr
       data-slot="table-row"
+      data-highlighted={highlighted || undefined}
       className={cn(
         "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        highlighted && HIGHLIGHTED_ROW_CLASS,
         className
       )}
       {...props}

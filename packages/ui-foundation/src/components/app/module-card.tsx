@@ -11,20 +11,20 @@
 // - The foot: one `action` link ("Today", "Start").
 //
 // States work like WidgetCard's, for the number only: a skeleton the
-// number's size while loading, and on an error a short line and Retry
-// inside the card, so one failing place never hides the others. The band
+// number's size while loading, and on an error the kind's title
+// (ErrorState's words) and Try Again inside the card, so one failing place never hides the others. The band
 // and the action stay usable in every state.
 //
 // ModuleStrip lays the cards out: equal columns of 170px or more that
 // wrap (six to eight across a desktop), and on a phone three columns of
 // smaller tiles with no action, each tile a whole link (the band link's
-// target stretched over the card) at least 44px tall. Retry sits above
+// target stretched over the card) at least 44px tall. Try Again sits above
 // that target. data-density="compact" tightens the band and the body.
 //
 // `mobile="row"` makes the strip one sideways-scrolling row of chips below
 // the sidebar's breakpoint (md) instead, so a hub's widgets start on the
 // first screen: each place's icon in its slot's colour, its name and its
-// number, a skeleton while that loads and a dash when it fails (Retry is
+// number, a skeleton while that loads and a dash when it fails (Try Again is
 // the card's). Each ModuleCard renders its chip beside its card, one shown
 // at each width. The row scrolls inside itself and is `relative`, so a
 // chip's sr-only text (absolutely placed) scrolls with it instead of
@@ -35,6 +35,8 @@ import { Link, type To } from 'react-router'
 import { AlertCircleIcon, ExternalLinkIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
+import { ERROR_TITLE_BY_KIND, retryHelps, type RetryHandler } from '@/components/app/error-kinds'
+import { RetryButton } from '@/components/app/error-state'
 import type { IconComponent } from '@/components/app/icon-component'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -76,7 +78,8 @@ export type ModuleCardProps = ModuleCardPlace & {
   /** True while the number loads. */
   isLoading?: boolean
   error?: AppError | null
-  onRetry?: () => void
+  /** Try Again, for the kinds a retry can fix; a promise shows it busy until it settles. */
+  onRetry?: RetryHandler
   className?: string
 }
 
@@ -273,7 +276,7 @@ export function ModuleCard({
             <p className="flex items-center gap-1.5 type-body text-foreground">
               <AlertCircleIcon aria-hidden="true" className="size-4 shrink-0 text-destructive-text" />
               <span className="min-w-0">
-                Couldn't load
+                {error && ERROR_TITLE_BY_KIND[error.kind]}
                 {error?.message && <span className="sr-only">: {error.message}</span>}
               </span>
             </p>
@@ -290,16 +293,10 @@ export function ModuleCard({
                 Sign In Again
               </Button>
             ) : (
-              onRetry && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={onRetry}
-                  aria-describedby={titleId}
-                  className="relative z-10 mt-1 self-start"
-                >
-                  Retry
-                </Button>
+              onRetry &&
+              error &&
+              retryHelps(error.kind) && (
+                <RetryButton onRetry={onRetry} aria-describedby={titleId} className="relative z-10 mt-1 self-start" />
               )
             )}
           </>

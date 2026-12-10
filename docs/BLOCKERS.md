@@ -29,6 +29,121 @@ This is the only place a question for the developer goes, never a PR
   `isLoading` and `isEmpty` became optional (they still win when given).
   A card given neither a query nor `isLoading` is loaded. Keeping them
   required instead would mean `query` couldn't stand alone.
+- **ErrorState and PartEmpty's line size** (#547, the improvement review
+  `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
+  I4). Blocked: needs a look, picked on an options page, for one quiet
+  line shared by a section's empty (`PartEmpty size="line"`) and a
+  section's failed load (`ErrorState size="line"`), before the playbook
+  can name them. The design-language fault the review found with it
+  (`empty={{ text?, action }}`) is fixed.
+- **ErrorState's kinds and wording: defaults went ahead with** (#545,
+  #549). Went ahead with each; none changes an export.
+  - `conflict` ("Changed elsewhere") keeps Try Again, with `network`,
+    `server` and `rate_limited`: on a load, a retry fetches the latest.
+    Leaving it out instead would mean a conflict offers only `back`.
+  - A dash with no room for a title (a WidgetCard's or OverviewPage's
+    tile, a ModuleCard chip) still reads "Couldn't load" to a screen
+    reader; every place with room shows the kind's title. Saying the
+    kind's title on the dash too would mean longer screen-reader text in
+    a tile.
+- **FactList: what the review's items went ahead with, and the one
+  skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
+  - Blocked: needs a look: #567 (a state on an item's mark, the mark
+    tinted or replaced by a StatusMark). The review asks for an options
+    page in both themes and every palette first; not built.
+  - The bare-link-list lint (#568): went ahead with it off by default,
+    turned on with `uiFoundation({ warnBareLinkLists: true })`, like
+    `requireTableOpens`. Run over homebase it finds 5 lists, all real
+    bare link lists (`area-related.tsx` twice, `linked-guides.tsx`,
+    `plan-route.tsx`, `area-spots.tsx`), no menus or nav; the template,
+    quick-jot and palm-datebook have none. On by default instead would
+    fail homebase's lint (`--max-warnings 0`) on upgrade until those
+    five move to FactList, and the template's `eslint.config.js` (step
+    14's) would turn it on for new apps.
+  - An empty FactList without `emptyText` still draws its empty `<ul>`,
+    as before; drawing nothing instead would change what a current app
+    shows.
+- **StatusMark: defaults the review's "needs a look" items went ahead
+  with** ([`reviews/2026-12-09-status-mark-improvements.md`](reviews/2026-12-09-status-mark-improvements.md)).
+  None changes an existing export.
+  - Ended's colour (#542): went ahead with a quiet plum (oklch hue 340:
+    `--plum-700` in light, `--plum-400` in dark, `#cf8cb8` in Graphite;
+    Palm LCD's own ended ink is unchanged). It sits CIEDE2000 20 to 30
+    from attention's red (the rose was 14 in Graphite), and stays apart
+    from planned's blue with deuteranopia and protanopia
+    (`tests/status-tones.test.ts`). Every app's ended statuses change
+    colour on upgrade. A different hue instead would mean changing those
+    three values and the test's floors; the harness's `app/StatusMark`
+    "All kinds" shows it beside the others.
+  - The icon-only mark (#544): went ahead with `iconOnly` on StatusMark
+    (the icon, its word a tooltip on hover and keyboard focus, read by a
+    screen reader; the mark takes a tab stop) and a `StatusLegend`. A
+    dot instead of the icon would mean a second look per kind that only
+    colour tells apart.
+  - One status table (#540, the review's Q1): went ahead with the
+    review's recommendation, an additive `defineStatuses` whose
+    `options`, `fact` and `mark` are what OptionSelect, ChoiceButtons,
+    `inPlace.select` and the facts rail already take; no component's
+    props changed. The template's Widget status still uses its own two
+    maps (step 14 owns the template's source); moving it to
+    `defineStatuses`, and its `widget-format.ts` comment that calls ended
+    "a muted grey", is a follow-up.
+- **Markdown improvements (the 2026-12-09 Markdown review, #579 to
+  #584): two skipped, three defaults taken.**
+  - Blocked: needs the review's Q1. `headingFrom="text"` as the default
+    (#579) changes the element of headings in text that starts below
+    `#`, so it wasn't built. The additive alternative would be a
+    `headingFrom` default an app sets once (a provider), which still
+    leaves every app to opt in.
+  - Blocked: needs a decision on #581, ticking task boxes in every
+    section with an `edit.markdown` editor. On by default is what the
+    issue asks, and changes what existing notes sections do (a box that
+    was a picture saves on a click); the review leaves "is ticking on by
+    default what a notes section wants?" to the developer, and EntityView
+    is in another lane tonight. The additive alternative would be an
+    opt-in (an `edit.markdown` option, or a section flag) that hands the
+    editor's save to the section's `<Markdown>` as `onTasksChange`.
+  - Went ahead with links into the app (#580) as an opt-in prop,
+    `appLinks` (default `false`): a path or an address on the page's own
+    origin opens in this tab through the router. Making it the default
+    instead would change what every app's relative links do.
+  - Went ahead with a range (#583) being an en dash between two
+    non-spaces, or a hyphen between two digits, kept from wrapping by a
+    `white-space: nowrap` span round the dash and its neighbours (no word
+    joiner, so a copied range is what was written). A hyphen between
+    letters (`well-known`) and an em dash still wrap. Homebase's own
+    `keepRanges` takes any dash between non-spaces; matching it instead
+    would keep long hyphenated words from wrapping in a narrow cell.
+  - Went ahead with single tildes (#584) read as words everywhere: the
+    renderer, the editor, and the helpers that find tasks, folds and
+    headings (`src/lib/markdown-gfm.ts`), and the editor's typed rule
+    strikes only on `~~`. A note that relied on `~words~` striking
+    through now shows its tildes. Keeping single tildes would keep
+    `2~3 to 5~6` struck through.
+
+- **Notice's `live` and the exported FormConflictNotice: defaults went
+  ahead with** (#592, #593). Went ahead with each; both are additive.
+  - FormConflictNotice takes `show` beside the plain props the review
+    named (`pending`, `onShowSaved`, `onKeepMine`): it's rendered every
+    time so its status region is already there when the refusal appears.
+    Mounting it only on a conflict instead would mean the first refusal
+    isn't reliably announced.
+  - `live` draws the empty region when `children` is null, undefined,
+    false or ''. A separate `show` prop on Notice instead would mean two
+    ways to say there's nothing.
+- **KeyStats' `edit` and the strip while loading: defaults went ahead
+  with** (#537, #538). Went ahead with each; all additive.
+  - `KeyStat.value` became optional: with `edit`, the edit's own
+    `shown` is drawn. Keeping it required instead would mean writing the
+    figure twice for every edited stat.
+  - The skeleton's strip is told how many figures by a number on the
+    view (`stripFigures`), and draws bars for the labels too. Passing
+    the labels instead (`stripLabels`) would show the real words while
+    loading, at the cost of a second list beside the strip's.
+  - The jump was measured as the strip's box: the skeleton's strip is
+    the loaded strip's height (within 1px, e2e). The header above it is
+    still the skeleton's own, so the page can still move by the
+    difference between the skeleton's header and the real one.
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
   place"). Went ahead with each of these; none changes an export.
@@ -174,15 +289,32 @@ This is the only place a question for the developer goes, never a PR
   - `shadcn` is now a devDependency of the package, its CSS a checked
     copy in `styles/shadcn.css`. An app that ran `npx shadcn` through the
     package's copy still has its own (the template's devDependencies), and
-    `npx shadcn@4.23.0` fetches one anyway. Keeping it a dependency would
+    `npx shadcn@4.24.1` fetches one anyway. Keeping it a dependency would
     keep `cross-spawn` and the CLI's tree in every app's production install.
   - `check-deps` refuses an alias, a git, URL or path spec and a dist-tag
     in apps too (the CLI is shared). An app with such a spec fails
     `verify:fast` after upgrading, by design. An app-only opt-out instead
     would mean a flag in the allowlist.
   - Dependabot covers npm, pip, Actions and `template/docker-compose.yml`.
-    `verify.yml`'s `postgres:18` service isn't read by Dependabot and still
+    `verify.yml`'s `postgres` service isn't read by Dependabot and still
     moves by hand with the compose file.
+
+- **December's non-major Dependabot updates: what was held back.** Went
+  ahead with each:
+  - `@milkdown/kit` stays on `~7.23.0`. 7.24.0 keeps a parsed list's
+    marker and the source of unchanged blocks when it serializes, so the
+    edit RichTextEditor's merge refuses (the `refused` fixture's mixed
+    `1)`/`10.` list) now saves, and `rich-text-editor.spec.ts` "a refused
+    edit" and the template's `widget-form.spec.ts` "refused" fail. Taking
+    7.24 means revisiting that merge and its fixtures, as a piece of work
+    of its own; it may let the editor refuse less.
+  - Postgres moved to 19 in `template/docker-compose.yml` and CI only.
+    `template/docs/home-lab-postgres.md` still says `postgres:18`: a
+    running database's major upgrade is a dump and restore, so moving
+    that doc's image would mean adding the upgrade steps beside it.
+  - `ui-foundation-backend[push]` takes `cryptography>=50.0.2,<51.1`
+    (Dependabot's widening), so an app pinned to 50 still resolves.
+    Requiring 51 instead would mean an app step to bump its own pin.
 
 - **The template's own decisions** (the same review, "The template";
   plan step 14). Went ahead with each of these; each changes what a
@@ -270,9 +402,100 @@ This is the only place a question for the developer goes, never a PR
     file instead would mean exporting a function from a component file
     (fast refresh's lint rule) and no unit test.
 
+- **SessionView's `align` and `chrome="auto"`** (the SessionView review,
+  #606 and #608). Went ahead with each:
+  - `align` is on both `SessionView` and `SessionStage`, since a stage
+    fills the view and centring the view alone doesn't centre a stage's
+    run. Only on `SessionView` instead would leave the stage centred by
+    `className`, as now.
+  - The header of a `chrome="auto"` view steps aside after 3 seconds, a
+    fixed pause, and focus starts on the view itself unless
+    `initialFocus` is given. A `chromePause` prop, or focus on the first
+    control as in a plain view, instead would mean the header held up on
+    open until focus moves.
+  - Not settled yet: the review's check, moving Homebase's comic reader
+    onto it and seeing what the reader still draws itself, is Homebase's.
+
 - **"Every month" done on 31 January is next due 31 March** (the
   December 2026 review, "The package: shell, dates, pickers, charts").
   Plan step 15 left it as it is: RFC 5545 skips a month with no 31st,
   and both engines agree. Changing it (to the month's last day, say) is a
   decision on what the rule means, in both packages. Step 15's other
   lows are `DEFERRED.md` rows.
+
+- **ListHeader improvements: what the group left** (the ListHeader
+  review, [`reviews/2026-12-09-list-header-improvements.md`](reviews/2026-12-09-list-header-improvements.md)).
+  - Blocked: #613 (the title, ⋯ and New on one row on a phone) needs a
+    look: New shrinking to its icon or the title wrapping first, picked
+    on an options page.
+  - Went ahead with the count shown for every ListHeader in a
+    DataTable's `pageHeader` that passes none (#612), in both looks, and
+    `0` for an empty list. Showing it only in the framed look, or none for
+    an empty list, instead would mean a check of `look` or of `total`
+    in the header.
+- **DataTable improvements: what the first group left** (the DataTable
+  review, [`reviews/2026-12-09-data-table-improvements.md`](reviews/2026-12-09-data-table-improvements.md)).
+  - Blocked: #601 (I6, columns hold their width while a search narrows
+    the rows) needs a look. Its direction is either of two behaviours
+    (keep the widths the loaded rows set, or give the frame a floor), to
+    be picked on an options page and confirmed on a framed homebase list.
+  - Blocked: #603's I8 (a quieter small-caps look for group headings)
+    needs a look: it's a named variant to pick by eye in both themes. Its
+    I7 half, `stickyToolbar`, is built.
+  - Went ahead with `requireStableColumns` off in the template (its
+    `eslint.config.js` is the template's own source, which another
+    session is changing). Turning it on there instead would mean adding
+    `requireStableColumns: true` beside `requireTableOpens` in
+    `template/eslint.config.js`; the template's one table passes it.
+- **Reading a value off a chart by pointer, touch or keys** (the
+  2026-12-09 charts review, #576). Blocked: needs a look. The issue says
+  so itself: the rule drawn at the point, and where the readout sits on
+  the plot's plate (over the line, at the plot's top, beside the
+  legend), on LineChart, MultiLineChart and StackedAreaChart. The
+  behaviour (one Tab stop, Left/Right/Home/End, touch that follows the
+  finger, a polite announcement, Escape back to the mark) is additive
+  once the look is picked; an options page of two or three readout
+  places in both themes would settle it.
+- **FilterBar improvements: what the group left** (the FilterBar
+  review, [`reviews/2026-12-09-filter-bar-improvements.md`](reviews/2026-12-09-filter-bar-improvements.md)).
+  - Blocked: #619 (filters make their own chips, Clear and Clear All)
+    needs its approach settled on a homebase list first, as the issue
+    says. Two questions a prototype answers that the package can't: on a
+    phone every filter sits in the Filters sheet, which isn't mounted
+    while closed, so controls that register their chips there have none
+    to show until it's opened (rendering each control a second time,
+    hidden, only to register is one way round); and a Clear built from
+    each control's own clear is one URL update per filter, which a
+    memory router drops all but the last of (`useTableUrlState`'s
+    one-update rule), so the bar would need the list's `setFilters`.
+  - Went ahead with `useTableUrlState`'s `search` returning a ready
+    binding and `searchTerm` (300 ms, `SEARCH_DEBOUNCE_MS`) (#620), and
+    `choices` dropping a value a filter doesn't know (#621), typed when
+    the arrays are `as const`. A URL holding only unknown values now
+    counts as naming no filter, so a list with a `defaultView` opens on
+    that view. Keeping the unknown value instead would mean the list
+    asks its API for it.
+- **Timeline's error state replaces its entries** (the 2026-12-09
+  Timeline review, #615). Went ahead with `error` drawing ErrorState in
+  the timeline's place and winning over `isLoading`, as `Board` does.
+  Keeping entries already loaded on screen with the error above them
+  instead (as `DataTable` does on a failed refetch) would mean the app
+  passes the error only when nothing has loaded, or a second prop.
+- **DeleteAction improvements: defaults the group went ahead with** (the
+  DeleteAction review, [`reviews/2026-12-09-delete-action-improvements.md`](reviews/2026-12-09-delete-action-improvements.md);
+  #627, #628, #629).
+  - A soft delete with `deletedView={false}` and no Undo (no `restore`
+    or `onRestore`) says "This can’t be undone.", as a hard one does.
+    A sentence of its own for that case instead would mean a fourth
+    fixed phrase.
+  - `remove` is called with the record's `id` alone, so a delete that
+    asks a `reason` still passes `onDelete`. Sending the reason to
+    `remove` instead would mean a second mutation shape (`{ id, reason }`).
+  - A row's Delete is a `rowActions` entry with `delete` in place of
+    `onSelect` (an additive union on `DataTableRowAction`), not a new
+    `rowDelete` prop on DataTable. Its confirm is drawn beside the row's
+    menu, so it closes the menu as any item does.
+  - The template's `delete-widget-action.tsx` still passes
+    `onDelete`/`onRestore` (the template's own source was off limits to
+    this change). Moving it onto `id`, `remove` and `restore` is a
+    three-line change when it's next touched.
