@@ -44,6 +44,31 @@ This is the only place a question for the developer goes, never a PR
   - An empty FactList without `emptyText` still draws its empty `<ul>`,
     as before; drawing nothing instead would change what a current app
     shows.
+- **StatusMark: defaults the review's "needs a look" items went ahead
+  with** ([`reviews/2026-12-09-status-mark-improvements.md`](reviews/2026-12-09-status-mark-improvements.md)).
+  None changes an existing export.
+  - Ended's colour (#542): went ahead with a quiet plum (oklch hue 340:
+    `--plum-700` in light, `--plum-400` in dark, `#cf8cb8` in Graphite;
+    Palm LCD's own ended ink is unchanged). It sits CIEDE2000 20 to 30
+    from attention's red (the rose was 14 in Graphite), and stays apart
+    from planned's blue with deuteranopia and protanopia
+    (`tests/status-tones.test.ts`). Every app's ended statuses change
+    colour on upgrade. A different hue instead would mean changing those
+    three values and the test's floors; the harness's `app/StatusMark`
+    "All kinds" shows it beside the others.
+  - The icon-only mark (#544): went ahead with `iconOnly` on StatusMark
+    (the icon, its word a tooltip on hover and keyboard focus, read by a
+    screen reader; the mark takes a tab stop) and a `StatusLegend`. A
+    dot instead of the icon would mean a second look per kind that only
+    colour tells apart.
+  - One status table (#540, the review's Q1): went ahead with the
+    review's recommendation, an additive `defineStatuses` whose
+    `options`, `fact` and `mark` are what OptionSelect, ChoiceButtons,
+    `inPlace.select` and the facts rail already take; no component's
+    props changed. The template's Widget status still uses its own two
+    maps (step 14 owns the template's source); moving it to
+    `defineStatuses`, and its `widget-format.ts` comment that calls ended
+    "a muted grey", is a follow-up.
 
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
