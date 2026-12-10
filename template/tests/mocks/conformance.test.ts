@@ -410,9 +410,10 @@ describe("MSW mock conformance", () => {
       body: JSON.stringify({
         name: "Five",
         categoryId: 1,
+        status: "draft",
         availableFrom: "2026-01-01T00:00:00Z",
         price: "5.00",
-        description: "",
+        description: "x",
       }),
     });
     expect(created.status).toBe(201);

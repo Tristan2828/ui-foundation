@@ -17,7 +17,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CalendarIcon } from 'lucide-react'
 import { type FormEvent, useMemo, useState } from 'react'
-import { Controller, useFieldArray, useForm } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import {
@@ -44,7 +44,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@tristan2828/ui-foundat
 import { Skeleton } from '@tristan2828/ui-foundation/ui/skeleton'
 import { Switch } from '@tristan2828/ui-foundation/ui/switch'
 import type { components } from '@/api/schema'
-import { useWidgetCategoriesQuery } from './use-widget-categories'
+import { useWidgetCategoriesByIdsQuery, useWidgetCategoriesQuery, widgetCategoryNames } from './use-widget-categories'
 import { useCreateWidgetMutation, useUpdateWidgetMutation, useWidgetQuery, withVersion } from './use-widgets'
 import {
   WidgetChecklistItemFields,
@@ -100,10 +100,6 @@ export function WidgetFormRoute() {
 
   const [categorySearch, setCategorySearch] = useState('')
   const categoriesQuery = useWidgetCategoriesQuery(categorySearch)
-  const categoriesById = useMemo(() => {
-    const entries = (categoriesQuery.data ?? []).map((c) => [c.id, c.name] as const)
-    return Object.fromEntries(entries) as Record<number, string>
-  }, [categoriesQuery.data])
 
   const [submitError, setSubmitError] = useState<AppError | null>(null)
   const [descriptionProblem, setDescriptionProblem] = useState<string | null>(null)
@@ -121,6 +117,16 @@ export function WidgetFormRoute() {
 
   // Sub-records: the items live in the form's own state and save with the
   // widget. useFieldArray's `fields` carry the stable keys ListEditor needs.
+  // The chosen category's name, looked up by its id: a search shows only
+  // its first page, so a widget's category may not be among the results,
+  // and the box would show nothing for it.
+  const categoryId = useWatch({ control: form.control, name: 'categoryId' })
+  const chosenCategoryQuery = useWidgetCategoriesByIdsQuery(categoryId == null ? [] : [categoryId])
+  const categoryNames = useMemo(
+    () => widgetCategoryNames(categoriesQuery.data, chosenCategoryQuery.data),
+    [categoriesQuery.data, chosenCategoryQuery.data],
+  )
+
   const checklist = useFieldArray({ control: form.control, name: 'checklist' })
   const pairings = useFieldArray({ control: form.control, name: 'pairings' })
 
@@ -243,7 +249,7 @@ export function WidgetFormRoute() {
               // search). Controlling inputValue would leave a categoryId set from outside (editing)
               // with no path to populate the box; uncontrolled, Base UI resolves the text itself.
               onInputValueChange={setCategorySearch}
-              itemToStringLabel={(id: number) => categoriesById[id] ?? ''}
+              itemToStringLabel={(id: number) => categoryNames.get(id) ?? ''}
               filter={null}
             >
               <ComboboxInput

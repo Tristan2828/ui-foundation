@@ -43,7 +43,7 @@ function validateWidgetInput(
   if (input.price != null && !PRICE_RE.test(String(input.price))) {
     issues.push({
       loc: ["body", "price"],
-      msg: 'string does not match regex "^\\d+\\.\\d{2}$"',
+      msg: 'string does not match regex "^\\d{1,8}\\.\\d{2}$"',
       type: "value_error.str.regex",
     });
   }

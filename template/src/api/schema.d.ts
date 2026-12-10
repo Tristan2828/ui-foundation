@@ -1047,8 +1047,9 @@ export interface operations {
             query?: {
                 /** @description Case-insensitive substring match on name. */
                 search?: string;
-                /** @description Only these categories, e.g. "ids=1&ids=3" — how a form or table gets the names of references it already holds, whether or not they match the current search. Unknown ids are left out. */
+                /** @description Only these categories, e.g. "ids=1&ids=3" — how a form or table gets the names of references it already holds, whether or not they match the current search. Unknown ids are left out. With ids, every one found is returned: `limit` doesn't apply. */
                 ids?: number[];
+                /** @description The most a search returns. Not applied with `ids`. */
                 limit?: number;
             };
             header?: never;
@@ -1057,7 +1058,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Matching categories, unpaginated (typeahead result set, not a table). */
+            /** @description Matching categories, unpaginated (typeahead result set, not a table), by name and then id. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1075,7 +1076,7 @@ export interface operations {
             query?: {
                 offset?: number;
                 limit?: number;
-                /** @description Single sort field and direction, e.g. "name:asc". */
+                /** @description Single sort field and direction, e.g. "name:asc". status and checklistState sort in their enum's order, price by amount. */
                 sort?: string;
                 status?: components["schemas"]["WidgetStatus"];
                 categoryId?: number;

@@ -187,7 +187,7 @@ paths:
           explode: true
           schema:
             type: array
-            items: { type: integer }
+            items: { type: integer, minimum: 1, maximum: 2147483647 }
             maxItems: 100
           description: >
             Only these categories, e.g. "ids=1&ids=3" — how a form or table
@@ -228,13 +228,15 @@ paths:
           schema:
             type: string
             pattern: "^(name|status|availableFrom|price|checklistState):(asc|desc)$"
-          description: 'Single sort field and direction, e.g. "name:asc".'
+          description: >
+            Single sort field and direction, e.g. "name:asc". status and
+            checklistState sort in their enum's order, price by amount.
         - name: status
           in: query
           schema: { $ref: "#/components/schemas/WidgetStatus" }
         - name: categoryId
           in: query
-          schema: { type: integer }
+          schema: { type: integer, minimum: 1, maximum: 2147483647 }
         - name: search
           in: query
           schema: { type: string }
@@ -265,7 +267,7 @@ paths:
           explode: true
           schema:
             type: array
-            items: { type: integer }
+            items: { type: integer, minimum: 1, maximum: 2147483647 }
           description: >
             Widgets linked to any of these categories through
             extraCategoryIds. Repeat the parameter once per id, e.g.
@@ -308,7 +310,7 @@ paths:
       - name: id
         in: path
         required: true
-        schema: { type: integer }
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
     get:
       operationId: getWidget
       summary: Get a single widget
@@ -362,7 +364,7 @@ paths:
       - name: id
         in: path
         required: true
-        schema: { type: integer }
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
     post:
       operationId: restoreWidget
       summary: Restore a deleted widget
@@ -424,7 +426,7 @@ paths:
       - name: id
         in: path
         required: true
-        schema: { type: integer }
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
     get:
       operationId: getFile
       summary: Get an uploaded picture's record
@@ -445,7 +447,7 @@ paths:
       - name: id
         in: path
         required: true
-        schema: { type: integer }
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
     get:
       operationId: getFileContent
       summary: The picture's bytes, what an <img> loads
@@ -913,6 +915,8 @@ components:
           description: Display label. Not one of the six forcing field types.
         categoryId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
           description: >
             Foreign key to WidgetCategory.id — forces a combobox with async search
             (Phase 4). Required: every widget belongs to a category.
@@ -962,7 +966,7 @@ components:
             present on read, true when a create leaves it out.
         extraCategoryIds:
           type: array
-          items: { type: integer }
+          items: { type: integer, minimum: 1, maximum: 2147483647 }
           uniqueItems: true
           description: >
             Multi-reference field — links to any number of WidgetCategory records
@@ -1085,6 +1089,8 @@ components:
       properties:
         categoryId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
           description: >
             The category paired with (WidgetCategory.id). Unknown is a 422
             at this item's path, never a foreign-key 500.
