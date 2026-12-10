@@ -31,31 +31,31 @@
 - [A value over time](#a-value-over-time) · lines 1352–1487
   - [Several values over time](#several-values-over-time) · lines 1406–1444
   - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1446–1487
-- [A list as a board](#a-list-as-a-board) · lines 1489–1599
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1542–1599
-- [A list as cards](#a-list-as-cards) · lines 1601–1648
-- [Images full screen](#images-full-screen) · lines 1650–1696
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1698–1748
-- [A value against named marks](#a-value-against-named-marks) · lines 1750–1799
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1801–1848
-- [A record's dated history](#a-records-dated-history) · lines 1850–1902
-- [A few equal things](#a-few-equal-things) · lines 1904–2019
-- [An overview page](#an-overview-page) · lines 2021–2088
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2090–2154
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2156–2252
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2254–2314
-- [Picking at random](#picking-at-random) · lines 2316–2347
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2349–2416
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2418–2437
-- [A quick add line](#a-quick-add-line) · lines 2439–2467
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2469–2493
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2495–2521
-- [A month calendar](#a-month-calendar) · lines 2523–2556
-- [A settings page](#a-settings-page) · lines 2558–2616
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2618–2709
-- [A bare shell](#a-bare-shell) · lines 2711–2745
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2747–2813
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2779–2813
+- [A list as a board](#a-list-as-a-board) · lines 1489–1611
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1554–1611
+- [A list as cards](#a-list-as-cards) · lines 1613–1660
+- [Images full screen](#images-full-screen) · lines 1662–1708
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1710–1760
+- [A value against named marks](#a-value-against-named-marks) · lines 1762–1811
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1813–1860
+- [A record's dated history](#a-records-dated-history) · lines 1862–1914
+- [A few equal things](#a-few-equal-things) · lines 1916–2031
+- [An overview page](#an-overview-page) · lines 2033–2100
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2102–2166
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2168–2264
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2266–2326
+- [Picking at random](#picking-at-random) · lines 2328–2359
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2361–2428
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2430–2449
+- [A quick add line](#a-quick-add-line) · lines 2451–2479
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2481–2505
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2507–2533
+- [A month calendar](#a-month-calendar) · lines 2535–2568
+- [A settings page](#a-settings-page) · lines 2570–2628
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2630–2721
+- [A bare shell](#a-bare-shell) · lines 2723–2757
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2759–2825
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2791–2825
 
 <!-- /index -->
 
@@ -1527,14 +1527,26 @@ the table's.
   are placed by `getColumn` on the record, so a move shows at once and a
   refusal puts the card back with the toast. Without `onMove` the board
   is read-only, for a computed field.
+- **Return the save's promise from `onMove`** (`mutateAsync`): the card
+  is `aria-busy` until it settles, `renderCard(item, { saving })` hands
+  the card its state for a mark, and a refusal is said in the status line
+  ("Couldn't move <name>: it's back in <column>"), the focus following the
+  card back when it had lost it. Don't keep a saving state per card
+  yourself.
 - **A column is its own query** when a list can outgrow one page: give
   it `count` (the total) and a `footer` linking the table filtered to it
-  when it holds more than it shows.
+  when it holds more than it shows. Give it its query's states too:
+  `isLoading` (skeleton cards under its heading, its count and footer
+  waiting, still taking a drop) and `error` with `onRetry` (a compact
+  `ErrorState` in the column), so one slow or failing column leaves the
+  others' cards on screen. The board's own `isLoading` and `error` are for
+  a board loaded by one query.
 - **The card is short:** the title (a link to the record, cell pattern
   16) and three or four values as glyphs, the same cells the table uses.
   An empty value is left out, not shown as a dash.
 - It owns its states: skeleton columns, `ErrorState`, and an empty
-  board; an empty column is a muted line, not an empty state. The
+  board; an empty column is a muted line, not an empty state, and a
+  board with a column still loading or failed isn't empty. The
   columns share the width, at least 16rem each, and scroll sideways with
   snap points; a phone shows one column at a time, with the edge of the
   next one showing.

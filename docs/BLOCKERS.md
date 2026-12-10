@@ -489,6 +489,17 @@ This is the only place a question for the developer goes, never a PR
   - Homebase's short bar labels (its `barLabels`) aren't in it: a page
     off `bottomBar` is drawn with its nav label. A short label per nav
     entry instead would mean a new field on `NavItem`.
+- **Board's saving mark on a card** (the Board review, #533). Went ahead
+  with `onMove` returning the save's promise (over an `isSaving`
+  predicate): the board then knows when a save settles and announces a
+  refusal. While it saves the card is `aria-busy` and `renderCard` gets
+  `{ saving }`, but the board draws no mark of its own. Blocked: needs the
+  developer's look at the mark on a card (the review's "Needs a look"):
+  where it sits and what it is (the foundation's `Saving`, a dimmed card).
+  Until then an app draws its own from `saving`.
+- **Board's columns of their own query** (#532). Went ahead with a
+  loading column taking a drop (as the review says) and a failed one not:
+  the cards it would hold are unknown. Its footer hides with its count.
 
 - **SessionView's `align` and `chrome="auto"`** (the SessionView review,
   #606 and #608). Went ahead with each:
