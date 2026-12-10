@@ -39,20 +39,20 @@
   - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 953–964
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 966–1012
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1014–1028
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1030–1555
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1030–1569
   - [The record view](#the-record-view) · lines 1173–1369
   - [Forms](#forms) · lines 1371–1459
   - [Dialogs](#dialogs) · lines 1461–1494
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1496–1555
-- [What not to copy](#what-not-to-copy) · lines 1557–1584
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1586–1603
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1605–1671
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1673–1714
-- [Deleting](#deleting) · lines 1716–1751
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1753–1772
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1774–1783
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1786–1846
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1848–1881
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1496–1569
+- [What not to copy](#what-not-to-copy) · lines 1571–1598
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1600–1617
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1619–1685
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1687–1728
+- [Deleting](#deleting) · lines 1730–1765
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1767–1786
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1788–1797
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1800–1860
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1862–1895
 
 <!-- /index -->
 
@@ -1513,13 +1513,27 @@ sight.** What happened where the person is looking says so there.
 | The server can't be reached | `OfflineNotice` across the top (`AppShell` has it) |
 
 - **One delete: `DeleteAction`.** `name`, `kind` (`soft` or `hard`),
-  `onDelete`, and for a soft one `onRestore`. Its confirm asks "Delete
-  <name>?" and says "It goes to Deleted, and Restore brings it back." or
-  "This can't be undone."; the button is the filled destructive one; a
-  failed delete keeps the dialog open with the reason. A row's delete is
-  the same component (`size="sm"`), or `trigger={null}` with
-  `open`/`onOpenChange`, opened by a `DataTable` `rowActions` entry's
-  `onSelect` (a row's ⋯ menu). `verb="Retire"` for a retire.
+  and the record's mutations: `id`, `remove` and, for a soft one,
+  `restore` (each a `useMutation` result; DeleteAction calls
+  `mutateAsync(id)` and awaits it, so Undo still works once the page or
+  the row has gone). `onDelete` and `onRestore` stay for anything else
+  (a delete with a reason). Its confirm asks "Delete <name>?"; the
+  button is the filled destructive one; a failed delete keeps the dialog
+  open with the reason. `verb="Retire"` for a retire.
+- **The confirm's sentence is built from facts, never written.** By
+  `kind`: "It goes to Deleted, and Restore brings it back." or "This
+  can't be undone."; a soft delete on a list with no Deleted view
+  (`deletedView={false}`) says "You can undo this right after." instead.
+  `keeps="Its items stay."` comes first, `instead="archive it"` last
+  ("To keep it, archive it instead."). `description` replaces the lot:
+  only for something these can't say.
+- **A row's delete** in a table's ⋯ menu is a `rowActions` entry with
+  `delete` in place of `onSelect`, DeleteAction's props for that row
+  (`name` is the row's `rowName` unless given): `{ label: 'Delete', icon:
+  Trash2Icon, tone: 'destructive', delete: { kind: 'soft', id: row.id,
+  remove, restore } }`. The table opens the confirm; no `open` state or
+  wrapper of your own. A row's own icon is the same component
+  (`size="sm"`).
   Never a delete without a confirm, never a hand-written dialog. Its icon
   is named "Delete <name>", so several on one page (a record's,
   each of its rows') are told apart; its tooltip says "Delete". A test
@@ -1734,7 +1748,7 @@ soft one; copy it.
   - *Contract, gateway, mocks:* `restore<Entity>` in `openapi.yaml`, the
     gateway's `restore<Entity>`, a `useRestore<Entity>Mutation`, and mocks
     that move the record aside (`deletedWidgets` in `src/mocks/data.ts`).
-  - *Screens:* `DeleteAction kind="soft"` with `onRestore`
+  - *Screens:* `DeleteAction kind="soft"` with `restore`
     (`delete-widget-action.tsx`; "Toasts and feedback"). The list has a
     **Deleted** saved view (a `deleted` filter sent as `deleted=true`),
     where the confirm's "Restore brings it back" happens: no `opens`, the

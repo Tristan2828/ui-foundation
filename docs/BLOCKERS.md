@@ -449,3 +449,21 @@ This is the only place a question for the developer goes, never a PR
   Keeping entries already loaded on screen with the error above them
   instead (as `DataTable` does on a failed refetch) would mean the app
   passes the error only when nothing has loaded, or a second prop.
+- **DeleteAction improvements: defaults the group went ahead with** (the
+  DeleteAction review, [`reviews/2026-12-09-delete-action-improvements.md`](reviews/2026-12-09-delete-action-improvements.md);
+  #627, #628, #629).
+  - A soft delete with `deletedView={false}` and no Undo (no `restore`
+    or `onRestore`) says "This can’t be undone.", as a hard one does.
+    A sentence of its own for that case instead would mean a fourth
+    fixed phrase.
+  - `remove` is called with the record's `id` alone, so a delete that
+    asks a `reason` still passes `onDelete`. Sending the reason to
+    `remove` instead would mean a second mutation shape (`{ id, reason }`).
+  - A row's Delete is a `rowActions` entry with `delete` in place of
+    `onSelect` (an additive union on `DataTableRowAction`), not a new
+    `rowDelete` prop on DataTable. Its confirm is drawn beside the row's
+    menu, so it closes the menu as any item does.
+  - The template's `delete-widget-action.tsx` still passes
+    `onDelete`/`onRestore` (the template's own source was off limits to
+    this change). Moving it onto `id`, `remove` and `restore` is a
+    three-line change when it's next touched.
