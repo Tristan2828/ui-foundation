@@ -30,7 +30,8 @@ export function useKeepStepInView(rowRef: RefObject<HTMLElement | null>, selecto
     const row = rowRef.current
     const step = row?.querySelector<HTMLElement>(selector)
     if (!row || !step || row.scrollWidth <= row.clientWidth) return
-    const left = step.offsetLeft - row.offsetLeft
+    // The row is `relative`, so a step's offsetLeft is already from the row's left edge.
+    const left = step.offsetLeft
     if (left < row.scrollLeft || left + step.offsetWidth > row.scrollLeft + row.clientWidth) {
       row.scrollLeft = left - (row.clientWidth - step.offsetWidth) / 2
     }

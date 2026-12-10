@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { shrinkImage, type ImageUpload } from '@/lib/image-file'
 import { EntityForm } from './entity-form'
@@ -190,3 +191,34 @@ function ShrunkPhotoForm() {
 }
 
 export const ShrunkBeforeUpload: StoryObj<typeof ImageField> = { render: () => <ShrunkPhotoForm /> }
+
+// A field taken away mid-upload (a step of a form left, a section folded):
+// the form must hear it's no longer busy, or its submit stays held.
+function RemovedMidUpload() {
+  const [shown, setShown] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const never: ImageUpload = () => new Promise(() => {})
+  return (
+    <div className="flex max-w-xl flex-col gap-3">
+      {shown && (
+        <Field>
+          <FieldLabel htmlFor="removed-photo" id="removed-photo-label">
+            Photo
+          </FieldLabel>
+          <ImageField id="removed-photo" aria-labelledby="removed-photo-label" value={null} onChange={() => {}} upload={never} onBusyChange={setBusy} />
+        </Field>
+      )}
+      <div className="flex gap-2">
+        <Button variant="outline" onClick={() => setShown(false)}>
+          Remove the Field
+        </Button>
+        <Button disabled={busy}>Save</Button>
+      </div>
+      <p className="type-caption text-muted-foreground">
+        Uploading: <output data-testid="removed-busy">{busy ? 'yes' : 'no'}</output>
+      </p>
+    </div>
+  )
+}
+
+export const RemovedMidUploadField: StoryObj<typeof ImageField> = { name: 'Removed Mid-Upload', render: () => <RemovedMidUpload /> }

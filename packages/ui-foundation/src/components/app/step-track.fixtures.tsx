@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@/fixtures/types'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { EqualItems, type EqualItem } from './equal-items'
 import { StepTrack, type StepTrackStep } from './step-track'
@@ -10,6 +11,8 @@ import { StepTrack, type StepTrackStep } from './step-track'
 // one. Then the edges: no caption, a step that needs a look, long titles,
 // seven steps (the row scrolls sideways on a phone), none, and the
 // stepper beside it with the same items, so the marks can be compared.
+// Then a track that has no steps until they load, as a list's first
+// render before its data: it must still learn that it overflows.
 // Axe, the token-colour check and the glyph check measure every one in
 // both themes and each palette (e2e/fixtures-visual.spec.ts);
 // e2e/step-track.spec.ts reads the list's names and measures it at a
@@ -105,3 +108,25 @@ export const BesideTheStepper: StoryObj = {
     </Card>
   ),
 }
+
+const TWELVE: StepTrackStep[] = Array.from({ length: 12 }, (_, i) => ({
+  id: `m${i + 1}`,
+  title: `Month ${i + 1}`,
+  step: i < 6 ? ('done' as const) : i === 6 ? ('current' as const) : undefined,
+}))
+
+function LoadingTrack() {
+  const [steps, setSteps] = useState<StepTrackStep[]>([])
+  return (
+    <div className="flex flex-col gap-4">
+      <Button variant="outline" className="self-start" onClick={() => setSteps(TWELVE)}>
+        Load Steps
+      </Button>
+      <ListCard title="A year">
+        <StepTrack label="A year, months" steps={steps} caption="Day 190" emptyText="Loading months" />
+      </ListCard>
+    </div>
+  )
+}
+
+export const StepsArrive: StoryObj = { render: () => <LoadingTrack /> }

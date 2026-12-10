@@ -46,6 +46,20 @@ describe('byDay', () => {
     expect(labels(london, '2026-10-14T23:30:00Z', '2026-10-14T22:59:00Z')).toEqual(['Today', 'Yesterday'])
   })
 
+  it('puts a plain date under its own day, west of UTC as east of it', () => {
+    // Wednesday 9 Dec 2026, 09:00 in Chicago; '2026-12-09' is UTC midnight,
+    // the evening of the 8th there, if read as an instant.
+    const now = new Date('2026-12-09T15:00:00Z')
+    for (const timeZone of ['Pacific/Honolulu', 'America/Chicago', 'UTC', 'Europe/Berlin']) {
+      const group = byDay<Item>('at', { now, timeZone })
+      expect(labels(group, '2026-12-09', '2026-12-08', '2026-12-10')).toEqual(['Today', 'Yesterday', 'Upcoming'])
+    }
+    // Monday the 7th began the week; a plain date on it is this week, not last.
+    const chicago = byDay<Item>('at', { now, timeZone: 'America/Chicago' })
+    expect(chicago({ at: '2026-12-07' }).key).toBe('this-week')
+    expect(chicago({ at: '2026-11-30' }).key).toBe('week:2026-11-30')
+  })
+
   it('puts a later date under Upcoming and a missing or broken one under No Date', () => {
     expect(labels(london, '2026-10-16T12:00:00Z', null, '', 'not a date')).toEqual([
       'Upcoming',

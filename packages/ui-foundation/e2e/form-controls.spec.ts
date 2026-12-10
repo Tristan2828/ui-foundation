@@ -100,6 +100,36 @@ test.describe('on a form', () => {
     await expect(page.getByTestId('series-value')).toHaveText('Glass Moon')
   })
 
+  test("Create waits for the search of what's typed now: never offered against an earlier search's results", async ({ page }) => {
+    await page.clock.install()
+    await page.goto(story('form'))
+    const series = page.getByRole('combobox', { name: 'Series' })
+    await series.fill('Tin')
+    await expect(page.getByRole('option', { name: 'The Tin Compass' })).toBeVisible()
+    // Typed fast: the search for the new text hasn't run yet.
+    await page.clock.pauseAt(new Date(Date.now() + 60_000))
+    await series.fill('Northwind Atlas')
+    await page.clock.runFor(100)
+    await expect(page.getByRole('option', { name: /^Create/ })).toHaveCount(0)
+    await page.clock.resume()
+    await expect(page.getByRole('option', { name: 'Northwind Atlas' })).toBeVisible()
+    await expect(page.getByRole('option', { name: /^Create/ })).toHaveCount(0)
+  })
+
+  test('a search that fails offers no Create: the record may well exist', async ({ page, context }) => {
+    await page.goto(story('form'))
+    const series = page.getByRole('combobox', { name: 'Series' })
+    await context.setOffline(true)
+    await series.fill('Northwind Atlas')
+    // The failed search leaves only Not set: no record, and no Create.
+    await expect(page.getByRole('option')).toHaveText(['Not set'])
+    await context.setOffline(false)
+    await series.fill('Northwind Atla')
+    await expect(page.getByRole('option', { name: 'Northwind Atlas' })).toBeVisible()
+    await series.fill('Glass Moon')
+    await expect(page.getByRole('option', { name: 'Create "Glass Moon"' })).toBeVisible()
+  })
+
   test('a cancelled create form picks nothing', async ({ page }) => {
     await page.goto(story('form'))
     const series = page.getByRole('combobox', { name: 'Series' })

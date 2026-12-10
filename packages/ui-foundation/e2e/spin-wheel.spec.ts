@@ -57,6 +57,16 @@ test('a spin turns with the button disabled, stops on the pick, and spins again 
   expect(await sliceUnderPointer(page)).toBe('Clear the garage')
 })
 
+test('items changed mid-spin: the result is the slice the pointer stops on', async ({ page }) => {
+  await page.goto(story('changes-mid-spin'))
+  await page.getByRole('button', { name: 'Spin' }).click()
+  await page.getByRole('button', { name: 'Remove the First Three' }).click()
+  await expect(page.getByRole('status')).toHaveText('Picked Sort the photo albums', { timeout: 5_000 })
+  await expect(page.locator('[data-picked=true] title')).toHaveText('Sort the photo albums')
+  await page.waitForTimeout(200)
+  expect(await sliceUnderPointer(page)).toBe('Sort the photo albums')
+})
+
 test('weighted and emphasised slices: a big slice is drawn bigger, a flagged one tinted', async ({ page }) => {
   await page.goto(story('weighted'))
   const area = (title: string) =>

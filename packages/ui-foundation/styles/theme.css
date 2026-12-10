@@ -1240,9 +1240,15 @@
  * Printed notes still print light: index.css's print override is more
  * specific than this block (tests: entity-view-print.spec.ts,
  * print-notes.spec.ts).
+ *
+ * A subtree that turns dark itself (SessionView's `dark`, ImageViewer's
+ * stage) re-declares .dark's tokens on its own element, so the block also
+ * matches a .dark inside a palette: the palette's colours, not .dark's.
+ * The palette's own --palette-main-* are inherited from <html>.
  */
 
-.dark[data-palette^="graphite-"] {
+.dark[data-palette^="graphite-"],
+[data-palette^="graphite-"] .dark {
   --background: var(--palette-graphite-background);
   --foreground: var(--palette-graphite-text);
   --card: var(--palette-graphite-panel);

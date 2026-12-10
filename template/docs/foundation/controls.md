@@ -84,8 +84,10 @@ that takes a key on the way up doesn't hide it.
 - A press with **Alt or Meta** down is left alone.
 - A press in an **`input`, `textarea`, `select` or `contenteditable`**
   belongs to it.
-- **Space and Enter** in a `button`, a link, a `[role="button"]` or a
-  `[role="switch"]` press that element instead.
+- **Space and Enter** in a `button`, a link, a `summary`, or an element
+  whose role takes them (`button`, `switch`, a menu's `menuitem`,
+  `menuitemcheckbox` and `menuitemradio`, `option`, `tab`, `checkbox`,
+  `radio`) press that element instead.
 - A binding with **`Ctrl+`** needs Ctrl down; one without needs it up.
   Shift isn't looked at: `?` arrives as `?`.
 - A **held key** (`event.repeat`) fires only a control with `repeat`.
