@@ -110,6 +110,27 @@ This is the only place a question for the developer goes, never a PR
     `verify.yml`'s `postgres:18` service isn't read by Dependabot and still
     moves by hand with the compose file.
 
+- **The template's own decisions** (the same review, "The template";
+  plan step 14). Went ahead with each of these; each changes what a
+  request gets back, so an app that copies them changes too.
+  - Status sorts draft, active, archived (the enum's order) on every
+    database and in the mocks. Postgres already did; SQLite and the mocks
+    were alphabetical. Alphabetical everywhere instead would mean a
+    `cast(status, String)` sort and the checklistState sort left as the
+    odd one out.
+  - An id of 0 or below, or past 2147483647, is a 422 (it was a 404, or a
+    500 on Postgres); a price past 8 digits before the point, or a NUL in
+    any stored string or in a search, is a 422 (it was saved on SQLite and
+    a 500 on Postgres). Additive for every correct client.
+  - `GET /widget-categories?ids=...` returns every id found and ignores
+    `limit`, which now applies to a search only; the gateway sends the
+    count as `limit` too and splits past 100 ids.
+  - Restore is a third saved view on the widgets list, **Deleted**, each
+    row with a Restore action (a toast "Restored X" with Open). A Deleted
+    page of its own, or a "Show Deleted" switch, instead would mean a new
+    route or a toolbar control every entity copies.
+  - The edit form's calendar opens on today's month, not the chosen
+    day's. Not in the review; left as it is.
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
   - A mark's label is two lines, its value over its name; dropping to

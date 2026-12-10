@@ -76,7 +76,7 @@ def status_order() -> ColumnElement[int]:
     Postgres would sort its native enum so, SQLite and the mocks the names
     alphabetically, unless told."""
     return case(
-        *((Widget.status == status, index) for index, status in enumerate(WidgetStatus)),
+        *((col(Widget.status) == status, index) for index, status in enumerate(WidgetStatus)),
         else_=len(WidgetStatus),
     )
 
