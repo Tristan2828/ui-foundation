@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 363–376
   - Step 10: Build the backend side · lines 377–391
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1023
+- [Step 6 in detail](#step-6-in-detail) · lines 398–1028
   - [A `reference`](#a-reference) · lines 403–405
   - [A `single choice`](#a-single-choice) · lines 407–413
   - [A `date-time`](#a-date-time) · lines 415–418
@@ -33,26 +33,26 @@
   - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 608–667
   - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 669–684
   - [Keep column definitions stable](#keep-column-definitions-stable) · lines 686–698
-  - [The view](#the-view) · lines 700–823
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 825–886
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 888–946
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 948–959
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 961–1007
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1009–1023
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1025–1550
-  - [The record view](#the-record-view) · lines 1168–1364
-  - [Forms](#forms) · lines 1366–1454
-  - [Dialogs](#dialogs) · lines 1456–1489
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1491–1550
-- [What not to copy](#what-not-to-copy) · lines 1552–1579
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1581–1598
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1600–1666
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1668–1709
-- [Deleting](#deleting) · lines 1711–1746
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1748–1767
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1769–1778
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1781–1841
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1843–1876
+  - [The view](#the-view) · lines 700–828
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 830–891
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 893–951
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 953–964
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 966–1012
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1014–1028
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1030–1555
+  - [The record view](#the-record-view) · lines 1173–1369
+  - [Forms](#forms) · lines 1371–1459
+  - [Dialogs](#dialogs) · lines 1461–1494
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1496–1555
+- [What not to copy](#what-not-to-copy) · lines 1557–1584
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1586–1603
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1605–1671
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1673–1714
+- [Deleting](#deleting) · lines 1716–1751
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1753–1772
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1774–1783
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1786–1846
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1848–1881
 
 <!-- /index -->
 
@@ -763,6 +763,11 @@ plan's "View screen" section lists:
   date): `<KeyStats stats={[{ label, value, hint? }]} />`, under the
   header, as wide as its numbers, so on a phone it comes before
   the sections. Three to five; more belong in a section.
+- **A value over time** (a price checked daily, a weight, a balance),
+  where the plan names one: a `LineChart` in a section, with the page's
+  own `formatX` and `formatY` and a `mark`; several series or parts of a
+  whole are its siblings (design-language.md "Which chart"). Never a
+  hand-drawn chart or a table of dates in its place.
 - **A value against named marks** (a reading against its thresholds, a
   price against a target), where the plan names one: a `MarkedScale` in
   a section, with the marks and band the plan gives and the page's own
