@@ -81,17 +81,6 @@ This is the only place a question for the developer goes, never a PR
     each field's control.
   - A preset passed to `preset` keeps its own value and `isEqual`; only
     its rule and save become the form's.
-  - An EditableValue whose children (or `shown`) are null, undefined,
-    false or '' now reads as `EmptyText` (new `emptyLabel` for words).
-    Before, it drew nothing. An app that wanted a blank there has nothing
-    to click, so no opt-out was added.
-- **The template's demo notes (#585): went ahead before #579 and #581
-  are decided.** The widget's description now passes the props the
-  playbook teaches today: `headingFrom="text"` (not yet the default),
-  a `foldKey` shared by the reader and the inline editor, and
-  `onTasksChange` on the reader. If #579 makes `headingFrom="text"` the
-  default, the demo drops it; if #581 makes ticking on wherever the
-  notes are edited, the demo drops `onTasksChange`.
 - **ListEditor's improvements: defaults taken, and one part left** (the
   ListEditor review, issues #570 to #573). Went ahead with each:
   - Blocked: needs the template lane free. #571 asks for the template's
@@ -121,30 +110,11 @@ This is the only place a question for the developer goes, never a PR
   section's failed load (`ErrorState size="line"`), before the playbook
   can name them. The design-language fault the review found with it
   (`empty={{ text?, action }}`) is fixed.
-- **ErrorState's kinds and wording: defaults went ahead with** (#545,
-  #549). Went ahead with each; none changes an export.
-  - `conflict` ("Changed elsewhere") keeps Try Again, with `network`,
-    `server` and `rate_limited`: on a load, a retry fetches the latest.
-    Leaving it out instead would mean a conflict offers only `back`.
-  - A dash with no room for a title (a WidgetCard's or OverviewPage's
-    tile, a ModuleCard chip) still reads "Couldn't load" to a screen
-    reader; every place with room shows the kind's title. Saying the
-    kind's title on the dash too would mean longer screen-reader text in
-    a tile.
 - **FactList: what the review's items went ahead with, and the one
   skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
   - Blocked: needs a look: #567 (a state on an item's mark, the mark
     tinted or replaced by a StatusMark). The review asks for an options
     page in both themes and every palette first; not built.
-  - The bare-link-list lint (#568): went ahead with it off by default,
-    turned on with `uiFoundation({ warnBareLinkLists: true })`, like
-    `requireTableOpens`. Run over homebase it finds 5 lists, all real
-    bare link lists (`area-related.tsx` twice, `linked-guides.tsx`,
-    `plan-route.tsx`, `area-spots.tsx`), no menus or nav; the template,
-    quick-jot and palm-datebook have none. On by default instead would
-    fail homebase's lint (`--max-warnings 0`) on upgrade until those
-    five move to FactList, and the template's `eslint.config.js` (step
-    14's) would turn it on for new apps.
   - An empty FactList without `emptyText` still draws its empty `<ul>`,
     as before; drawing nothing instead would change what a current app
     shows.
@@ -258,16 +228,6 @@ This is the only place a question for the developer goes, never a PR
   - Branch protection applied to admins too. Today a direct push, or
     `gh pr merge --admin`, skips the pull request and all three checks.
   - A ruleset on `v*` tags, so a release's tag can't be moved or added.
-- **Does the template ship with sign-up on?** (the same review, "Fix
-  first" 4.) Plan step 5 goes ahead either way: a limit on register and
-  a deploy-checklist step. Leaving `register_router` out of the template
-  instead would mean a new app has no sign-up until it adds the router,
-  the path in its contract and `LoginRoute`'s `registerPath`.
-- **A reviewer for `.github/` only?** (the same review, "Fix first" 9.)
-  A PR that edits `verify.yml` or `docs-only.sh` is judged by its own
-  copy. Plan step 2 goes ahead without one. A `CODEOWNERS` entry with a
-  required review instead would mean `main` no longer merges with no
-  reviewer for those paths.
 - **A backend migration an app must copy is now a major** (the same
   review, "Fix first" 3; plan step 4). Went ahead with the review's fix
   in `AGENTS.md` "The rules": it joins the list of breaking changes, so
