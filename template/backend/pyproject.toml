@@ -38,7 +38,7 @@ dev = [
   "types-pyyaml==6.0.12.20261113",
   # dateutil is a runtime dependency of ui-foundation-backend; mypy
   # strict needs its stubs for any app code that imports it.
-  "types-python-dateutil==2.9.0.20261104",
+  "types-python-dateutil==2.9.0.20261122",
   "aiosqlite==0.22.1",
 ]
 
