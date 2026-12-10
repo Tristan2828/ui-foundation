@@ -17,41 +17,41 @@
 - [Depth ramps](#depth-ramps) · lines 522–589
 - [A stored colour](#a-stored-colour) · lines 591–638
 - [Shapes and sizes](#shapes-and-sizes) · lines 640–661
-- [Typography](#typography) · lines 663–850
+- [Typography](#typography) · lines 663–866
   - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 697–729
-  - [Written text (notes)](#written-text-notes) · lines 731–850
-- [Density](#density) · lines 852–981
-  - [Rows on this device](#rows-on-this-device) · lines 925–953
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 955–981
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 983–1100
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1102–1174
-- [Notices](#notices) · lines 1176–1203
-- [A value over time](#a-value-over-time) · lines 1205–1340
-  - [Several values over time](#several-values-over-time) · lines 1259–1297
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1299–1340
-- [A list as a board](#a-list-as-a-board) · lines 1342–1452
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1395–1452
-- [A list as cards](#a-list-as-cards) · lines 1454–1501
-- [Images full screen](#images-full-screen) · lines 1503–1549
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1551–1587
-- [A value against named marks](#a-value-against-named-marks) · lines 1589–1638
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1640–1686
-- [A few equal things](#a-few-equal-things) · lines 1688–1803
-- [An overview page](#an-overview-page) · lines 1805–1870
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1872–1936
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1938–2029
-- [Picking at random](#picking-at-random) · lines 2031–2062
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2064–2131
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2133–2152
-- [A quick add line](#a-quick-add-line) · lines 2154–2182
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2184–2208
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2210–2236
-- [A month calendar](#a-month-calendar) · lines 2238–2271
-- [A settings page](#a-settings-page) · lines 2273–2330
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2332–2401
-- [A bare shell](#a-bare-shell) · lines 2403–2437
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2439–2505
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2471–2505
+  - [Written text (notes)](#written-text-notes) · lines 731–866
+- [Density](#density) · lines 868–997
+  - [Rows on this device](#rows-on-this-device) · lines 941–969
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 971–997
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 999–1116
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1118–1190
+- [Notices](#notices) · lines 1192–1219
+- [A value over time](#a-value-over-time) · lines 1221–1356
+  - [Several values over time](#several-values-over-time) · lines 1275–1313
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1315–1356
+- [A list as a board](#a-list-as-a-board) · lines 1358–1468
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1411–1468
+- [A list as cards](#a-list-as-cards) · lines 1470–1517
+- [Images full screen](#images-full-screen) · lines 1519–1565
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1567–1603
+- [A value against named marks](#a-value-against-named-marks) · lines 1605–1654
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1656–1702
+- [A few equal things](#a-few-equal-things) · lines 1704–1819
+- [An overview page](#an-overview-page) · lines 1821–1886
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1888–1952
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1954–2045
+- [Picking at random](#picking-at-random) · lines 2047–2078
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2080–2147
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2149–2168
+- [A quick add line](#a-quick-add-line) · lines 2170–2198
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2200–2224
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2226–2252
+- [A month calendar](#a-month-calendar) · lines 2254–2287
+- [A settings page](#a-settings-page) · lines 2289–2346
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2348–2417
+- [A bare shell](#a-bare-shell) · lines 2419–2453
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2455–2521
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2487–2521
 
 <!-- /index -->
 
@@ -763,6 +763,16 @@ puts the text's own highest heading at `headingLevel` instead, the rest
 keeping their distance from it (the editor reads it from the text it
 opens with). The text isn't rewritten.
 
+Two rules about the words themselves, in `<Markdown>` (block and
+`inline`) and the editor alike, with nothing for an app to do. A range
+never wraps at its dash: an en dash between two non-spaces (`2–3×/day`,
+`Mon–Fri`) or a hyphen between two digits (`10-12`) stays on one line
+with what's either side of it, so a narrow cell breaks at a space
+instead. A hyphen between letters and an em dash still wrap, and code is
+left alone. And only `~~words~~` strikes through: a single tilde is
+"about" or a range (`2~3 to 5~6 times` reads as written). Neither changes
+the text.
+
 A column in a written table can have a width: dragged at its right edge
 in `RichTextEditor` (the edge catches on 96, 160, 256 and 384px, 56px at
 least), a column's menu has Narrower, Wider, Fit to content and Fit all
@@ -809,6 +819,12 @@ of its kind's tone behind ordinary text, with the icon in the tone's text
 shade: note `info`, tip `success`, important category slot 2, warning
 `warning`, caution `destructive`. The package draws all of it; an app
 only renders `<Markdown>` or the editor.
+
+A link in written text opens in a new tab, with the external-link icon
+and "(opens in a new tab)" for a screen reader. Give `<Markdown>`
+`appLinks` where notes link to the app's own records (`/tasks/3`, or an
+address on the app's own origin): those open in this tab through the
+router, with no icon, while a link out of the app keeps its new tab.
 
 A page link (a link the app marks as one of its pages, `pageLink`) is the
 page icon in `--muted-foreground`, then the title in the text's own
