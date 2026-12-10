@@ -98,7 +98,7 @@ test.describe('section lines', () => {
       expect(box!.height).toBeLessThan(32)
       expect(await line.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
     }
-    await expect(page.getByRole('link', { name: 'Add a Note' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add a Note' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Try Again' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Sign In Again' })).toBeVisible()
     // The failed line names the failure; its message is read, not shown.

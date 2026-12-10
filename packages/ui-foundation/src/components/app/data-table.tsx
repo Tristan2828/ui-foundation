@@ -1205,10 +1205,11 @@ const CONTENT_WIDTH_CLASS =
 // `width="content"`: each column holds the widest it has been, so a search
 // that narrows the rows (or a page of shorter ones) leaves the columns,
 // the frame and the tools where they were. Measured from the header cells
-// after each render, as a min-width on them; a column only ever grows.
-// The widths are worked out afresh when the column set changes (the
-// Columns menu) or the window's width does, and a reload (a new mount)
-// starts again.
+// after each render, as their width (a minimum for an auto-layout
+// table's column; `min-width` on a cell does nothing); a column only ever
+// grows. The widths are worked out afresh when the column set changes
+// (the Columns menu), the window's width does or a font finishes loading,
+// and a reload (a new mount) starts again.
 function useHeldColumnWidths(
   containerRef: React.RefObject<HTMLDivElement | null>,
   enabled: boolean,
@@ -1221,13 +1222,15 @@ function useHeldColumnWidths(
     if (!enabled || !container) return
     const measured = new Map<string, number>()
     for (const cell of container.querySelectorAll<HTMLElement>('thead th[data-column-id]')) {
-      measured.set(cell.dataset.columnId!, Math.ceil(cell.getBoundingClientRect().width))
+      measured.set(cell.dataset.columnId!, cell.getBoundingClientRect().width)
     }
     setHeld((last) => {
       const widths = last.key === columnKey ? { ...last.widths } : {}
       let grew = last.key !== columnKey
       for (const [id, width] of measured) {
-        if (width > (widths[id] ?? 0)) {
+        // Half a pixel's slack, so a width given back to a cell measured
+        // a fraction off doesn't grow it on every render.
+        if (width > (widths[id] ?? 0) + 0.5) {
           widths[id] = width
           grew = true
         }
@@ -1238,13 +1241,18 @@ function useHeldColumnWidths(
   useEffect(() => {
     if (!enabled) return
     let lastWidth = window.innerWidth
-    const reset = () => {
+    const reset = () => setHeld((last) => ({ key: last.key, widths: {} }))
+    const resized = () => {
       if (window.innerWidth === lastWidth) return
       lastWidth = window.innerWidth
-      setHeld((last) => ({ key: last.key, widths: {} }))
+      reset()
     }
-    window.addEventListener('resize', reset)
-    return () => window.removeEventListener('resize', reset)
+    window.addEventListener('resize', resized)
+    document.fonts.addEventListener('loadingdone', reset)
+    return () => {
+      window.removeEventListener('resize', resized)
+      document.fonts.removeEventListener('loadingdone', reset)
+    }
   }, [enabled])
   return enabled && held.key === columnKey ? held.widths : NO_WIDTHS
 }
@@ -2235,7 +2243,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                         <TableHead
                           key={header.id}
                           data-column-id={header.column.id}
-                          style={heldWidths[header.column.id] ? { minWidth: heldWidths[header.column.id] } : undefined}
+                          style={heldWidths[header.column.id] ? { width: heldWidths[header.column.id] } : undefined}
                           className={cn(
                             !showHeader && HIDDEN_HEAD_CLASS,
                             pinFirstColumn && index === 0 && PINNED_COLUMN_CLASS,

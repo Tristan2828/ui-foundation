@@ -234,9 +234,8 @@ export function ListHeader({
             if it must, so ⋯ and New stay on its row. */}
         <h1 className="flex items-baseline gap-2 type-page-title text-foreground max-md:block max-md:min-w-0 max-md:flex-1">
           {title}
-          {shownCount !== undefined && ' '}
           {shownCount !== undefined && (
-            <span className="type-body font-normal whitespace-nowrap tabular-nums text-muted-foreground">
+            <span className="type-body font-normal whitespace-nowrap tabular-nums text-muted-foreground max-md:ml-2">
               <span className="sr-only">, </span>
               {shownCount}
             </span>
