@@ -8,6 +8,10 @@
 // `compact` is the same state for a small container (a WidgetCard): less
 // padding and the icon beside the title instead of in a box above it, so
 // one failing widget reads as that widget's problem, not the page's.
+// `line` is a record section that failed to load: one line, no box, the
+// icon and title in the error text colour, then Try Again (or Sign In
+// Again) as an extra-small outline button, the same line as PartEmpty's
+// `size="line"`. The message is read to a screen reader, not shown.
 //
 // Which kinds offer Try Again: only those a retry can fix (a lost
 // connection, a server error, too many attempts, a record changed
@@ -96,14 +100,14 @@ export function RetryButton({
   )
 }
 
-function BackButton({ back }: { back: ErrorStateBack }) {
+function BackButton({ back, size = 'sm' }: { back: ErrorStateBack; size?: 'sm' | 'xs' }) {
   const label = `Back To ${back.label}`
   return back.to !== undefined ? (
-    <Button size="sm" variant="outline" nativeButton={false} render={<Link to={back.to} />}>
+    <Button size={size} variant="outline" nativeButton={false} render={<Link to={back.to} />}>
       {label}
     </Button>
   ) : (
-    <Button size="sm" variant="outline" onClick={back.onClick}>
+    <Button size={size} variant="outline" onClick={back.onClick}>
       {label}
     </Button>
   )
@@ -124,8 +128,8 @@ export function ErrorState({
   onRetry?: RetryHandler
   /** The way out ("Back To {label}"): a link, or a button such as a dialog's close. */
   back?: ErrorStateBack
-  /** `compact` inside a small container such as a WidgetCard. */
-  size?: 'default' | 'compact'
+  /** `compact` inside a small container such as a WidgetCard; `line` for a record's section. */
+  size?: 'default' | 'compact' | 'line'
   className?: string
 }) {
   const compact = size === 'compact'
@@ -133,6 +137,32 @@ export function ErrorState({
   const retry = !signInAgain && onRetry && retryHelps(error.kind) ? onRetry : undefined
   const Icon = error.kind === 'notfound' ? SearchXIcon : AlertCircleIcon
   const iconTone = error.kind === 'notfound' ? undefined : 'text-destructive-text'
+  if (size === 'line') {
+    return (
+      <div
+        data-slot="error-line"
+        data-state={error.kind === 'notfound' ? 'notfound' : 'error'}
+        data-kind={error.kind}
+        data-size="line"
+        className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', className)}
+      >
+        <span className={cn('inline-flex items-center gap-1.5 type-body', iconTone ?? 'text-muted-foreground')}>
+          <Icon aria-hidden="true" className="size-4 shrink-0" />
+          {ERROR_TITLE_BY_KIND[error.kind]}
+          <span className="sr-only">. {error.message}</span>
+        </span>
+        {signInAgain ? (
+          <Button size="xs" variant="outline" onClick={reloadPage}>
+            <LogInIcon aria-hidden="true" />
+            Sign In Again
+          </Button>
+        ) : (
+          retry && <RetryButton onRetry={retry} size="xs" />
+        )}
+        {back && <BackButton back={back} size="xs" />}
+      </div>
+    )
+  }
   return (
     <Empty
       className={cn(compact && 'gap-3 p-4', className)}

@@ -56,6 +56,20 @@ test.describe('on a laptop', () => {
     await expect(page.locator('[data-slot="table-group-heading"]').first()).toBeVisible()
   })
 
+  test('a search that narrows the rows leaves the columns and the frame where they were', async ({ page }) => {
+    await page.goto(FRAMED)
+    const widths = () =>
+      page.locator('thead th[data-column-id]').evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().width)))
+    const before = await widths()
+    const frame = await box(page, '[data-slot="data-table-frame"]')
+    const rowCount = await page.locator('tbody tr').count()
+    await page.getByPlaceholder('Search by name').fill('ba')
+    await expect.poll(() => page.locator('tbody tr').count()).toBeLessThan(rowCount)
+    expect(await widths()).toEqual(before)
+    const after = await box(page, '[data-slot="data-table-frame"]')
+    expect(Math.abs(after.width - frame.width)).toBeLessThanOrEqual(1)
+  })
+
   test('it works from the keyboard', async ({ page }) => {
     await page.goto(FRAMED)
     const settings = page.getByRole('button', { name: 'Table Settings' })

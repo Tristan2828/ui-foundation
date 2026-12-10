@@ -39,8 +39,9 @@
 //   The app makes it optimistic (useRecordUpdate), so placing cards by
 //   `getColumn` on the record shows a move at once, and a refusal puts the
 //   card back. When `onMove` returns the save's promise, the card is
-//   `aria-busy` until it settles (`renderCard`'s `saving`, for the app's
-//   mark), and a refusal is said in the status line, the focus going back
+//   `aria-busy` with a muted "Saving…" and a spinner under its content
+//   until it settles (`renderCard` gets `saving` too, never to draw a
+//   second mark), and a refusal is said in the status line, the focus going back
 //   to the card's menu button where the card is again.
 // - States: `isLoading` (skeleton columns), `error` (ErrorState with
 //   `onRetry`), and an empty board (`emptyTitle`, `emptyDescription`,
@@ -74,6 +75,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import {
   dropPlace,
   endPlace,
@@ -175,7 +177,7 @@ export type BoardProps<T, V extends string, G extends string = string> = {
   getColumn: (item: T) => V
   /** What the Move button calls the record: "Move <name>". */
   getName: (item: T) => string
-  /** The card's content. `saving` is true while its move saves (with `onMove` returning the save's promise). */
+  /** The card's content. `saving` is true while its move saves (with `onMove` returning the save's promise); Board draws the saving line under it. */
   renderCard: (item: T, state: BoardCardState) => ReactNode
   /**
    * Saves the record's new value, and its place. Omitted: a read-only
@@ -516,7 +518,15 @@ export function Board<T, V extends string, G extends string = string>({
         className={cn('glow-edge gap-2 px-3 py-3', onMove && 'cursor-grab active:cursor-grabbing', ordering && dragId === id && 'opacity-50')}
       >
         <div className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">{renderCard(item, { saving: saving.has(id) })}</div>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            {renderCard(item, { saving: saving.has(id) })}
+            {saving.has(id) && (
+              <span data-slot="board-card-saving" className="inline-flex items-center gap-1.5 type-caption text-muted-foreground">
+                <Spinner aria-hidden="true" role="presentation" className="size-3.5" />
+                Saving…
+              </span>
+            )}
+          </div>
           {onMove && (
             <CardMenu
               id={id}

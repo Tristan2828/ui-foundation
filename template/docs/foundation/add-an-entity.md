@@ -39,20 +39,20 @@
   - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1021–1032
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1034–1080
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1082–1096
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1098–1679
-  - [The record view](#the-record-view) · lines 1256–1452
-  - [Forms](#forms) · lines 1454–1563
-  - [Dialogs](#dialogs) · lines 1565–1604
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1606–1679
-- [What not to copy](#what-not-to-copy) · lines 1681–1708
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1710–1727
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1729–1795
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1797–1838
-- [Deleting](#deleting) · lines 1840–1877
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1879–1898
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1900–1909
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1912–1972
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1974–2007
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1098–1685
+  - [The record view](#the-record-view) · lines 1256–1458
+  - [Forms](#forms) · lines 1460–1569
+  - [Dialogs](#dialogs) · lines 1571–1610
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1612–1685
+- [What not to copy](#what-not-to-copy) · lines 1687–1714
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1716–1733
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1735–1801
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1803–1844
+- [Deleting](#deleting) · lines 1846–1883
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1885–1904
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1906–1915
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1918–1978
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1980–2013
 
 <!-- /index -->
 
@@ -1288,6 +1288,12 @@ A record uses the parts it has, in this order:
   facts may sit beside the one tab it explains (placed `rail` with that
   `tab`), never free text. Every value edited in place (`edit`), a
   sub-item list included (`editInPlace({ kind: 'list' })`).
+- **A section with nothing in it, or that failed to load**: one quiet
+  line, never a box or a hand-written `<p>`. Empty is `<PartEmpty
+  size="line" text="No linked notes yet." action={{ label: 'Add a Note',
+  to }} />` (the action when there's a way to start); failed is
+  `<ErrorState size="line" error={error} onRetry={refetch} />`, which
+  keeps Try Again and Sign In Again.
 - **Tabs**, for a main column with **three or more groups of
   long content** (the steps, where it's used, the reasoning): a `tab` on
   each main section groups them under a tab list, the selected one in

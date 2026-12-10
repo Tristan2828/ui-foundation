@@ -427,3 +427,19 @@ test.describe('DataTable stickyGroupHeadings', () => {
     expect(await page.locator('[data-slot="table-group-heading"] th').first().evaluate((element) => getComputedStyle(element).position)).toBe('static')
   })
 })
+
+// `groupHeadingLook="eyebrow"` (app/DataTable group headings): the label is
+// small, uppercase, spaced and muted, its count beside it as before.
+test('the eyebrow heading look is small, uppercase and muted', async ({ page }) => {
+  await page.goto('http://localhost:6180/story.html?id=app-datatable-group-headings--eyebrow')
+  const label = page.locator('[data-slot="table-group-heading"]').first().getByText('Today', { exact: true })
+  await expect(label).toBeVisible()
+  const style = await label.evaluate((el) => {
+    const s = getComputedStyle(el)
+    return { transform: s.textTransform, size: parseFloat(s.fontSize), spacing: parseFloat(s.letterSpacing) }
+  })
+  expect(style.transform).toBe('uppercase')
+  expect(style.size).toBeLessThanOrEqual(12)
+  expect(style.spacing).toBeGreaterThan(0)
+  await expect(page.locator('[data-slot="table-group-heading"]').first()).toContainText('3 stories')
+})

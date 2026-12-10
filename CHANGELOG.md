@@ -62,6 +62,33 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+- **A record's empty or failed section is one quiet line**:
+  `PartEmpty size="line"` (the muted words, then its action as an
+  extra-small outline button) and `ErrorState size="line"` (the icon and
+  title in the error colour, then Try Again or Sign In Again). The
+  playbook's record view says a section uses them, never a box or a
+  hand-written `<p>`.
+- **DataTable's columns hold their widths** with `width="content"`: a
+  search that narrows the rows, or a page of shorter ones, leaves the
+  columns, the frame and its tools where they were. The widths are
+  worked out again when the column set or the window's width changes.
+- **`groupHeadingLook="eyebrow"`** on DataTable: a group heading small,
+  uppercase, spaced and muted, for a feed grouped by day or source.
+- **ListHeader on a phone keeps the title, ⋯ and New on one row**: New
+  is its + icon alone (its label still its accessible name) and a long
+  title wraps under itself.
+- **FilterBar puts every chip on a line under the bar** at the page's
+  width, primary filters' too, then Clear All when two or more are on
+  (`onClearAll`, or `onClear` while no primary filter is on). The chips
+  no longer sit beside the Filters button there. `SecondaryFilters`
+  takes `chips={false}` to leave its own out.
+- **Board draws a saving card's mark**: a muted spinner and "Saving…"
+  under the card's content while `onMove`'s promise is out. An app that
+  draws its own from `renderCard`'s `saving` drops it, or the card shows
+  two.
+
 ## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
 
 npm package and `ui-foundation-backend` 6.29.1. Nothing an app runs

@@ -18,6 +18,10 @@
 // (Show Deleted). On a phone the switch takes its own line under the
 // title and scrolls sideways if it must.
 //
+// On a phone the title, ⋯ and New keep one row: New is its + icon alone
+// (its label still its accessible name) and a title too long even then
+// wraps under itself, the buttons staying at the top right.
+//
 // `secondaryAction` is one more button, beside New and before it, for a
 // list's second most common action ("Refresh Now", "Add from Catalog"): an
 // outline button, so New stays the primary. On a phone it folds into ⋯,
@@ -47,6 +51,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+
+const NEW_PHONE_CLASS = 'max-md:w-8 max-md:px-0'
 
 export type ListHeaderLink = { label: string; to: To; icon?: IconComponent }
 export type ListHeaderAction = {
@@ -224,17 +230,20 @@ export function ListHeader({
   return (
     <div data-slot="list-header" className={cn('flex flex-col', className)}>
       <div className={cn('flex flex-wrap justify-between gap-x-4 gap-y-2', hinted ? 'items-start' : 'items-center')}>
-        <h1 className="flex items-baseline gap-2 type-page-title text-foreground">
+        {/* On a phone the title takes the room the buttons leave, wrapping
+            if it must, so ⋯ and New stay on its row. */}
+        <h1 className="flex items-baseline gap-2 type-page-title text-foreground max-md:block max-md:min-w-0 max-md:flex-1">
           {title}
+          {shownCount !== undefined && ' '}
           {shownCount !== undefined && (
-            <span className="type-body font-normal tabular-nums text-muted-foreground">
+            <span className="type-body font-normal whitespace-nowrap tabular-nums text-muted-foreground">
               <span className="sr-only">, </span>
               {shownCount}
             </span>
           )}
         </h1>
         {siblings.length > 1 && <SiblingSwitch siblings={siblings} label={siblingsLabel ?? `${title} Lists`} />}
-        <div className={cn('ml-auto flex flex-wrap gap-2', hinted ? 'items-start' : 'items-center')}>
+        <div className={cn('ml-auto flex flex-wrap gap-2 max-md:shrink-0 max-md:flex-nowrap', hinted ? 'items-start' : 'items-center')}>
           {outLink && (
             <Button size="sm" variant="outline" nativeButton={false} render={<Link to={outLink.to} />}>
               {outLink.icon && <outLink.icon aria-hidden="true" />}
@@ -316,16 +325,18 @@ export function ListHeader({
             ) : (
               <span className="contents max-md:hidden">{secondaryButton}</span>
             ))}
+          {/* On a phone New is its + alone, square like ⋯, its label
+              still its accessible name. */}
           {newAction &&
             (newAction.to !== undefined ? (
-              <Button size="sm" nativeButton={false} render={<Link to={newAction.to} />}>
+              <Button size="sm" className={NEW_PHONE_CLASS} nativeButton={false} render={<Link to={newAction.to} />}>
                 <PlusIcon aria-hidden="true" />
-                {newAction.label}
+                <span className="max-md:sr-only">{newAction.label}</span>
               </Button>
             ) : (
-              <Button size="sm" onClick={newAction.onClick}>
+              <Button size="sm" className={NEW_PHONE_CLASS} onClick={newAction.onClick}>
                 <PlusIcon aria-hidden="true" />
-                {newAction.label}
+                <span className="max-md:sr-only">{newAction.label}</span>
               </Button>
             ))}
         </div>
