@@ -244,3 +244,30 @@ describe("pageFromUrl", () => {
     }
   });
 });
+
+describe("readFilterState with choices", () => {
+  const CHOICES = { status: ["active", "paused"], tags: ["fragile", "bulky"] } as const;
+
+  it("drops a single-value filter's unknown value, keeping the known ones", () => {
+    const state = readFilterState(new URLSearchParams("status=bogus&search=mouse"), FILTERS, MULTI, undefined, CHOICES);
+    expect(state.filters.status).toBe("");
+    expect(state.filters.search).toBe("mouse");
+    expect(readFilterState(new URLSearchParams("status=paused"), FILTERS, MULTI, undefined, CHOICES).filters.status).toBe("paused");
+  });
+
+  it("leaves a multi-value filter's unknown values out of its list", () => {
+    const state = readFilterState(new URLSearchParams("tags=fragile&tags=old&tags=bulky"), FILTERS, MULTI, undefined, CHOICES);
+    expect(state.multiFilters.tags).toEqual(["fragile", "bulky"]);
+  });
+
+  it("counts a URL holding only unknown values as naming no filter, so the default view holds", () => {
+    const view = { filters: { status: "active" } };
+    const state = readFilterState(new URLSearchParams("status=bogus"), FILTERS, MULTI, view, CHOICES);
+    expect(state.atDefault).toBe(true);
+    expect(state.filters.status).toBe("active");
+  });
+
+  it("takes any value for a filter with no choices listed", () => {
+    expect(readFilterState(new URLSearchParams("status=bogus"), FILTERS, MULTI).filters.status).toBe("bogus");
+  });
+});

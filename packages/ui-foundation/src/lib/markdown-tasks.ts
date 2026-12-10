@@ -5,6 +5,7 @@
 // a `- [ ]` inside a code block, or a `[ ]` that isn't at an item's start,
 // is never a task.
 import remarkGfm from 'remark-gfm'
+import { GFM_OPTIONS } from './markdown-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 
@@ -16,7 +17,7 @@ type MdNode = {
   position?: { start: { offset?: number } }
 }
 
-const parser = unified().use(remarkParse).use(remarkGfm)
+const parser = unified().use(remarkParse).use(remarkGfm, GFM_OPTIONS)
 
 export type TaskCount = {
   /** Task items ticked (`- [x]`). */
