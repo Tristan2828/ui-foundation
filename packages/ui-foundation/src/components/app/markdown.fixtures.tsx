@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy'
 import { useState } from 'react'
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { DataTable } from './data-table'
 import { FOLDING_SAMPLE, startFolded } from './folding.fixtures'
 import { SAVED_PHOTO, WIDE_PHOTO } from './image-upload.fixtures'
@@ -361,3 +362,69 @@ function InlineStory() {
 }
 
 export const Inline: StoryObj<typeof Markdown> = { render: () => <InlineStory /> }
+
+// Ranges in narrow boxes, a dose cell's width on a phone: each line
+// breaks at a space, never after a range's dash
+// (src/lib/markdown-ranges.ts). e2e/markdown-ranges.spec.ts.
+export const Ranges: StoryObj<typeof Markdown> = {
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <div data-testid="ranges-inline" className="w-28 rounded-md border border-border p-2 type-body text-foreground">
+        <Markdown inline>{'Ibuprofen 200–400 mg 2–3×/day, pages 10-12'}</Markdown>
+      </div>
+      <div data-testid="ranges-block" className="w-28 rounded-md border border-border p-2">
+        <Markdown>{'Stretch 10–15 min, 3–4×/week, Mon–Fri.'}</Markdown>
+      </div>
+    </div>
+  ),
+}
+
+// Links into the app (`appLinks`): a path opens in this tab through the
+// router, in block text and in a clickable card's inline line, without
+// opening the card; a link out of the app keeps its new tab.
+// e2e/markdown-app-links.spec.ts.
+function TaskScreen() {
+  const location = useLocation()
+  return <p data-testid="task-screen">Task at {location.pathname}</p>
+}
+
+function AppLinksNotes({ onOpen }: { onOpen: (what: string) => void }) {
+  return (
+    <div className="flex max-w-2xl flex-col gap-4">
+      <Markdown appLinks data-testid="app-links-block">
+        {'See [task 3](/tasks/3) and [the guide](https://example.com/guide).'}
+      </Markdown>
+      <div
+        data-testid="app-links-card"
+        onClick={() => onOpen('the card')}
+        className="flex cursor-pointer flex-col gap-1 rounded-lg border border-border bg-card p-4 text-card-foreground"
+      >
+        <span className="type-caption text-muted-foreground">
+          <Markdown inline appLinks>{'Blocked by [task 7](/tasks/7)'}</Markdown>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+// What the card opened is kept outside the router, so it still shows
+// after a link has moved to another route.
+function AppLinksStory() {
+  const [opened, setOpened] = useState('nothing yet')
+  const [router] = useState(() =>
+    createMemoryRouter([
+      { path: '/', element: <AppLinksNotes onOpen={setOpened} /> },
+      { path: '/tasks/:id', element: <TaskScreen /> },
+    ]),
+  )
+  return (
+    <div className="flex flex-col gap-4">
+      <RouterProvider router={router} />
+      <p className="type-body text-foreground" data-testid="app-links-opened">
+        Opened: {opened}
+      </p>
+    </div>
+  )
+}
+
+export const AppLinks: StoryObj<typeof Markdown> = { render: () => <AppLinksStory /> }

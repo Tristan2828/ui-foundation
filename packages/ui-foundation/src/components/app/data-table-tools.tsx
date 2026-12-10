@@ -2,7 +2,7 @@
 // data-table.tsx: the saved views' pills (L3), the Columns menu (L5), a
 // row's actions (L9), the row list a phone gets (L11) and a capped list's
 // View all (R8). Kept here so data-table.tsx stays about the table.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Navigator } from 'react-router'
 import { ChevronDownIcon, Columns3Icon, EllipsisIcon } from 'lucide-react'
 import { cn } from 'cn'
@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toggleVariants } from '@/components/ui/toggle'
+import { DeleteAction, type DeleteActionProps } from './delete-action'
 import { IconAction } from './icon-action'
 import type { IconComponent } from './icon-component'
 import { navCountText } from './app-shell-nav'
@@ -314,17 +315,29 @@ export function ColumnsMenu({ label = 'Columns', ...props }: ColumnsMenuProps & 
 
 // --- L9: row actions ----------------------------------------------------------
 
+/**
+ * A row's Delete that confirms: DeleteAction's props, opened from the
+ * row's ⋯ menu (or its icon, when it's the row's only action). `name` is
+ * the row's (`rowName`) unless set.
+ */
+export type DataTableRowDelete = Omit<DeleteActionProps, 'name' | 'trigger' | 'open' | 'onOpenChange' | 'size'> & {
+  name?: string
+}
+
 /** One of a row's actions (DataTable `rowActions`). */
 export type DataTableRowAction = {
   /** What it does ("Delete"): the menu item's text, or the icon's tooltip and name when it's the only one. */
   label: string
   /** Drawn alone when it's the row's only action, beside the label in the ⋯ menu. */
   icon?: IconComponent
-  onSelect: () => void
   /** `destructive` for Delete and the like. */
   tone?: 'default' | 'destructive'
   disabled?: boolean
-}
+} & (
+  | { onSelect: () => void; delete?: never }
+  /** Opens DeleteAction's confirm for the row: `{ label: 'Delete', icon: Trash2Icon, tone: 'destructive', delete: { kind, remove, restore, id } }`. */
+  | { delete: DataTableRowDelete; onSelect?: never }
+)
 
 /**
  * A row's actions: one is its icon (or its words), two or more a ⋯ menu.
@@ -334,11 +347,31 @@ export type DataTableRowAction = {
  * DeleteAction names it), unless the label already holds the name.
  */
 export function RowActions({ actions, rowLabel }: { actions: readonly DataTableRowAction[]; rowLabel?: string }) {
+  // The Delete whose confirm is open, by its label (a menu closes on a
+  // pick, so the confirm is drawn beside the menu, not in it).
+  const [confirming, setConfirming] = useState<string | null>(null)
   if (actions.length === 0) return null
   const only = actions.length === 1 ? actions[0] : undefined
+  const confirmOf = (action: DataTableRowAction) => {
+    const props = action.delete
+    if (!props) return null
+    return (
+      <DeleteAction
+        key={`confirm-${action.label}`}
+        {...props}
+        name={props.name ?? rowLabel ?? 'this record'}
+        verb={props.verb ?? (action.label === 'Delete' ? undefined : action.label)}
+        trigger={null}
+        open={confirming === action.label}
+        onOpenChange={(open) => setConfirming(open ? action.label : null)}
+      />
+    )
+  }
+  const select = (action: DataTableRowAction) => (action.delete ? setConfirming(action.label) : action.onSelect?.())
+  const confirms = actions.map(confirmOf)
   if (only) {
     const named = rowLabel && !only.label.includes(rowLabel) ? `${only.label} ${rowLabel}` : undefined
-    return only.icon ? (
+    const button = only.icon ? (
       <IconAction
         icon={only.icon}
         label={only.label}
@@ -347,7 +380,7 @@ export function RowActions({ actions, rowLabel }: { actions: readonly DataTableR
         size="sm"
         variant="ghost"
         disabled={only.disabled}
-        onClick={only.onSelect}
+        onClick={() => select(only)}
         data-slot="data-table-row-action"
       />
     ) : (
@@ -355,7 +388,7 @@ export function RowActions({ actions, rowLabel }: { actions: readonly DataTableR
         variant="ghost"
         size="sm"
         disabled={only.disabled}
-        onClick={only.onSelect}
+        onClick={() => select(only)}
         aria-label={named}
         data-slot="data-table-row-action"
         className={cn(only.tone === 'destructive' && 'text-destructive-text')}
@@ -363,38 +396,47 @@ export function RowActions({ actions, rowLabel }: { actions: readonly DataTableR
         {only.label}
       </Button>
     )
+    return (
+      <>
+        {button}
+        {confirms}
+      </>
+    )
   }
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <IconAction
-            icon={EllipsisIcon}
-            label="Actions"
-            accessibleName={rowLabel ? `Actions for ${rowLabel}` : undefined}
-            size="sm"
-            variant="ghost"
-            data-slot="data-table-row-actions"
-          />
-        }
-      />
-      <DropdownMenuContent align="end" className="w-max min-w-44 max-w-(--available-width) whitespace-nowrap">
-        {actions.map((action) => {
-          const Icon = action.icon
-          return (
-            <DropdownMenuItem
-              key={action.label}
-              variant={action.tone === 'destructive' ? 'destructive' : 'default'}
-              disabled={action.disabled}
-              onClick={action.onSelect}
-            >
-              {Icon ? <Icon aria-hidden="true" /> : null}
-              {action.label}
-            </DropdownMenuItem>
-          )
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <IconAction
+              icon={EllipsisIcon}
+              label="Actions"
+              accessibleName={rowLabel ? `Actions for ${rowLabel}` : undefined}
+              size="sm"
+              variant="ghost"
+              data-slot="data-table-row-actions"
+            />
+          }
+        />
+        <DropdownMenuContent align="end" className="w-max min-w-44 max-w-(--available-width) whitespace-nowrap">
+          {actions.map((action) => {
+            const Icon = action.icon
+            return (
+              <DropdownMenuItem
+                key={action.label}
+                variant={action.tone === 'destructive' ? 'destructive' : 'default'}
+                disabled={action.disabled}
+                onClick={() => select(action)}
+              >
+                {Icon ? <Icon aria-hidden="true" /> : null}
+                {action.label}
+              </DropdownMenuItem>
+            )
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {confirms}
+    </>
   )
 }
 

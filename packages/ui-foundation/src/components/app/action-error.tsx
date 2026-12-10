@@ -5,11 +5,10 @@
 //
 // The live region is always there (empty, it takes no room), so an error
 // that appears is announced.
-import { cn } from 'cn'
 import type { ActionState } from '@/hooks/use-action'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { Notice } from './notice'
+import { Notice, NoticeRegion } from './notice'
 
 export type ActionErrorProps = {
   /** The action, from useAction: its error, pending state and retry. */
@@ -21,7 +20,7 @@ export type ActionErrorProps = {
 
 export function ActionError({ action, title, className }: ActionErrorProps) {
   return (
-    <div role="status" data-slot="action-error" className={cn('empty:hidden', className)}>
+    <NoticeRegion data-slot="action-error" className={className}>
       {action.error && (
         <Notice
           tone="destructive"
@@ -36,6 +35,6 @@ export function ActionError({ action, title, className }: ActionErrorProps) {
           {action.error}
         </Notice>
       )}
-    </div>
+    </NoticeRegion>
   )
 }

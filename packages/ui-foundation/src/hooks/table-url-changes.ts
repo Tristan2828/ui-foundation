@@ -145,25 +145,37 @@ export type FilterState<F extends string, M extends string> = {
 // list's plain address (no filter and no `?view=none`), its default
 // view's. So the default view's controls show what it means, the same as
 // any other view's.
+/**
+ * The values a filter may hold, by filter name (useTableUrlState's
+ * `choices`). A value the URL holds that isn't listed is dropped: read as
+ * '' for a single-value filter, left out of a multi-value one's list.
+ */
+export type FilterChoices<F extends string, M extends string> = Partial<Record<F | M, readonly string[]>>
+
 export function readFilterState<F extends string, M extends string>(
   params: URLSearchParams,
   filterNames: readonly F[],
   multiFilterNames: readonly M[],
   defaultView?: TableView<F, M>,
+  choices: FilterChoices<F, M> = {},
 ): FilterState<F, M> {
-  const named =
-    filterNames.some((name) => Boolean(params.get(name))) || multiFilterNames.some((name) => params.getAll(name).length > 0)
+  // What the URL holds, without the values a filter doesn't know.
+  const known = (name: F | M, value: string) => {
+    const allowed = choices[name]
+    return allowed === undefined || allowed.includes(value)
+  }
+  const single = (name: F) => {
+    const value = params.get(name) ?? ''
+    return value && known(name, value) ? value : ''
+  }
+  const multi = (name: M) => params.getAll(name).filter((value) => known(name, value))
+  const named = filterNames.some((name) => Boolean(single(name))) || multiFilterNames.some((name) => multi(name).length > 0)
   const atDefault = defaultView !== undefined && !named && params.get(NO_VIEW_PARAM) !== 'none'
   const own: Partial<Record<F, string>> = atDefault ? viewFilters(defaultView) : {}
   return {
-    filters: Object.fromEntries(
-      filterNames.map((name) => [name, atDefault ? (own[name] ?? '') : (params.get(name) ?? '')]),
-    ) as Record<F, string>,
+    filters: Object.fromEntries(filterNames.map((name) => [name, atDefault ? (own[name] ?? '') : single(name)])) as Record<F, string>,
     multiFilters: Object.fromEntries(
-      multiFilterNames.map((name) => [
-        name,
-        atDefault ? [...(defaultView.multiFilters?.[name] ?? [])] : params.getAll(name),
-      ]),
+      multiFilterNames.map((name) => [name, atDefault ? [...(defaultView.multiFilters?.[name] ?? [])] : multi(name)]),
     ) as Record<M, string[]>,
     atDefault,
   }
