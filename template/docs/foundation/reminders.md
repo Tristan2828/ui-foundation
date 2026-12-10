@@ -102,7 +102,7 @@ const push = usePushPermission()
   device, opening the page it was sent from (`url` to say otherwise). Its
   answer is on its own help line, with no toast: sent, "Wait N seconds
   and try again", or that the device can't be reached any more (its push
-  service said it's gone, so the backend deleted it).
+  service said it's gone or refused it for good, so the backend deleted it).
 - **`NotificationDevices`**, "Devices": the account's devices, this one
   first and marked This Device, then the newest. Each name is edited in
   place (1 to 60 characters, ✓ Saved); one saved before names reads
@@ -125,7 +125,7 @@ What the backend does:
 |---|---|---|
 | `GET /push/subscriptions` | The user's devices, newest first: `id`, `name`, `createdAt`, `endpointHash`. Never an endpoint or a key | 404 with push off |
 | `PATCH /push/subscriptions/{id}` | Renames it, trimmed | 422 under 1 or over 60 characters; 404 for another user's |
-| `POST /push/subscriptions/{id}/test` | One notification ("Test notification") to that device only, opening `url` (the app's own path) | 404 for another user's, or one its push service says is gone (deleted); 429 with `Retry-After` after 5 a minute per user; 502 when the push service refuses it otherwise |
+| `POST /push/subscriptions/{id}/test` | One notification ("Test notification") to that device only, opening `url` (the app's own path) | 404 for another user's, or one its push service says is gone or refuses for good (400, 401, 403, 404, 410: deleted); 429 with `Retry-After` after 5 a minute per user; 502 when the push service is busy, down or out of reach (kept) |
 
 - **Names**: a new device is named from its request's User-Agent, as
   "<platform>, <browser>" (`foundation_backend.push.device_name`):

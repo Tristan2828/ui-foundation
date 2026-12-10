@@ -197,6 +197,29 @@ async def test_a_scheduled_run_skips_when_another_process_just_ran_it(engine: As
     assert calls == [1]
 
 
+async def test_a_database_error_before_the_run_releases_the_lock(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Reading the last run fails once (a pool timeout, a failover): that
+    # tick is lost, the job isn't left "Already running" until a restart.
+    job = jobs.register_job("unlucky", every=timedelta(minutes=5), run=_says("ran"))
+    real = jobs._last_started
+    failures = [ConnectionError("database gone for a moment")]
+
+    async def last_started(engine: AsyncEngine, name: str) -> datetime | None:
+        if failures:
+            raise failures.pop()
+        return await real(engine, name)
+
+    monkeypatch.setattr(jobs, "_last_started", last_started)
+    with pytest.raises(ConnectionError):
+        await jobs.run_scheduled(engine, job)
+    assert not await jobs.is_running(engine, "unlucky")
+
+    row = await jobs.run_scheduled(engine, job)
+    assert (row.outcome, row.summary) == ("ok", "ran")
+
+
 async def test_runs_past_the_keep_window_are_trimmed(engine: AsyncEngine) -> None:
     job = jobs.register_job("tidy", every=timedelta(minutes=5), run=_says("ok"))
     old = datetime.now(timezone.utc) - timedelta(days=31)
