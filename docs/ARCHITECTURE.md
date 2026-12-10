@@ -586,9 +586,12 @@ everything merged since the last tag as that one version, under one
 bump (a step of a feature that isn't finished, a Dependabot update)
 releases nothing and goes out with the next bump; a Dependabot security
 fix an app needs now gets a patch bump pushed to its PR. Why: an app reads
-every release it hasn't applied. Run by hand (`gh workflow run release.yml`),
-it releases `main` as it is, for a forgotten bump: at the bumped version,
-or the next patch after the latest tag. It:
+every release it hasn't applied. The developer can run it by hand
+(`gh workflow run release.yml`, on `main`) to release `main` as it is,
+for a forgotten bump: at the bumped version, or the next patch after the
+latest tag. Run on any other ref, `decide` fails before checking anything
+out, and `publish` and `publish-py` refuse to run. An agent never runs it
+(`AGENTS.md` "The rules"). It:
 
 1. decides the version as above. Nothing is committed back.
 2. **verifies `main`** (its `verify` job calls `verify.yml`): every part
@@ -611,7 +614,7 @@ or the next patch after the latest tag. It:
    full `verify` and its backend's (`ui-foundation-backend` from PyPI),
    the one check of exactly what apps get. It writes the
    result at the top of the release notes. A failure also fails the run,
-   and GitHub emails the developer. Re-run it by hand with
+   and GitHub emails the developer, who can re-run it by hand with
    `gh workflow run release-smoke.yml -f tag=v<version>`.
 
 **Several PRs ready at once: one release PR.** Open PRs that add to the
@@ -668,8 +671,8 @@ version:
 - A version already on npm is only accepted as a re-run if its provenance
   names this commit. Otherwise `publish` fails rather than letting `tag`
   pair this commit's template with another commit's package (which happens
-  when `tag` failed after a publish). Tag that commit by hand, then re-run
-  all jobs. `publish-py` applies the same rule on PyPI, reading the commit
+  when `tag` failed after a publish). The developer then tags that commit
+  by hand and re-runs all jobs; an agent stops and says so. `publish-py` applies the same rule on PyPI, reading the commit
   from each file's PEP 740 provenance (its Sigstore certificate).
 - No npm or PyPI token exists. The trusted publishers (GitHub Actions,
   `Tristan2828/ui-foundation`, workflow `release.yml`) are the only things
