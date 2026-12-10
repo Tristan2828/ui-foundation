@@ -169,6 +169,9 @@ test.describe('widget view', () => {
     await expect(description.getByRole('listitem')).toHaveCount(2)
     const link = description.getByRole('link', { name: /setup guide/ })
     await expect(link).toHaveAttribute('href', 'https://example.com/mouse-setup')
+    // The new tab gets a stand-in page: a sandbox without the network
+    // would show chrome-error:// for the real one.
+    await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'opened' }))
     const opened = page.context().waitForEvent('page')
     await link.click()
     const tab = await opened

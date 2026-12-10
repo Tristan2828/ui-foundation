@@ -35,6 +35,21 @@ This is the only place a question for the developer goes, never a PR
     (from `WIDGET_STATUS.options`); the playbook's ChoiceButtons with each
     kind's icon, for a status of two to four, would mean a different
     control on the form and a change to its specs.
+- **The Widgets demo and the playbook differ in two more places** (found
+  by the 6.29.0 Fresh UI Build; the build agent followed the playbook,
+  as add-an-entity.md "Copy a reference file's structure" says to).
+  Blocked: needs which one is right for each.
+  - `widgets-table.tsx` passes its `ListHeader` as `pageHeader` with no
+    `look`, so the table is the plain look. add-an-entity.md step 6 says
+    the header goes to "the framed table", and its example has
+    `look="framed"`; cell-patterns.md "The framed look" calls the look
+    opt-in. Framed for every list would mean `look="framed"` on the
+    Widgets table and its specs; plain would mean dropping `look="framed"`
+    and "framed" from step 6.
+  - `widget-form.tsx` toasts "Widget created" / "Widget updated" with
+    `toast.success`; the playbook's words are `notify.done('Added', name)`,
+    "Added The Long Walk" (Messages). Following the playbook would change
+    the form and its specs.
 - **A month day a month doesn't have: defaults taken** (the developer's
   decision that monthly on the 31st falls on a short month's last day,
   in `lib/recurrence.ts` and `foundation_backend.recurrence`). Went ahead

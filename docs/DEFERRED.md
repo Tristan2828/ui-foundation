@@ -209,7 +209,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [Grouped rows: collapsing a group, grouping by more than one key, a whole group's summary](deferred/grouped-rows-collapsing-a-group-grouping-by-more-than-one.md) |
 | [A list-like table can't say which column takes the width](deferred/a-list-like-table-cant-say-which-column-takes-the-width.md) |
 | [`AppShell`'s version entry doesn't show the schema](deferred/appshells-version-entry-doesnt-show-the-schema.md) |
-| [`images.spec.ts` "the keyboard reaches Replace then Remove, and Enter opens the picker" flakes locally](deferred/images-spec-ts-the-keyboard-reaches-replace-then-remove-and.md) |
 | [Package harness specs that have flaked in local runs and pass on CI](deferred/package-harness-specs-that-have-flaked-in-local-runs-and.md) |
 | [Full local runs flake under load, and the template's two-writers specs on the phone project](deferred/full-local-runs-flake-under-load-and-the-templates-two.md) |
 | [`tests/markdown-merge-budget.test.ts` missed its 200 ms budget in full local runs](deferred/tests-markdown-merge-budget-test-ts-missed-its-200-ms.md) |
@@ -235,7 +234,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [A new app's first `npm install` writes a lock `npm ci` rejects](deferred/a-new-apps-first-npm-install-writes-a-lock-npm-ci-rejects.md) |
 | [Concurrent `check-backend-postgres.sh` runs share :8000](deferred/concurrent-check-backend-postgres-sh-runs-share-8000.md) |
 | [`check-backend-postgres.sh` needs Docker](deferred/check-backend-postgres-sh-needs-docker.md) |
-| [Tests that fail only in a cloud session, and two flaky on CI's phone run](deferred/tests-that-fail-only-in-a-cloud-session-and-two-flaky-on.md) |
 | [Apps don't get the cloud session hook](deferred/apps-dont-get-the-cloud-session-hook.md) |
 | [Phone width is asserted, not designed](deferred/phone-width-is-asserted-not-designed.md) |
 | [CI skips only docs-only changes](deferred/ci-skips-only-docs-only-changes.md) |
