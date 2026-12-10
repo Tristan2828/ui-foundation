@@ -277,6 +277,11 @@ function checkContract(specPath) {
 // declares", which is a range too.
 const REGISTRY_RANGE = /^[0-9A-Za-z.*^~<>=|+\- ]+$/
 const isRegistryRange = (spec) => typeof spec === 'string' && REGISTRY_RANGE.test(spec) && /\d/.test(spec)
+// The one exception: this package from a tarball `npm pack` built
+// (scripts/create-app.sh's FOUNDATION_TARBALL, as the repo's consume test
+// installs it), never another package and never a folder.
+const isOwnTarball = (name, spec) =>
+  name === PACKAGE.name && typeof spec === 'string' && /^file:.+\.tgz$/.test(spec)
 
 // Every version spec in `overrides`, which nests: { "a": "1", "b": { ".": "2", "c": "3" } }.
 function overrideSpecs(overrides, at = 'overrides') {
@@ -303,7 +308,7 @@ function checkDeps(allowlistPath, packagePath) {
       .filter((name) => !allowed.has(name))
       .map((name) => `"${name}" is not in ${allowlistPath}. If it is needed, write the case in docs/BLOCKERS.md and stop.`),
     ...entries
-      .filter(([, , spec]) => !isRegistryRange(spec))
+      .filter(([, name, spec]) => !isRegistryRange(spec) && !isOwnTarball(name, spec))
       .map(
         ([field, name, spec]) =>
           `${field}."${name}" is ${JSON.stringify(spec)}: give a version range from the npm registry, not an alias, a git or URL spec, a path or a tag.`,
