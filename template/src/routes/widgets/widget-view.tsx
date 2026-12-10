@@ -102,6 +102,9 @@ function PairingShown({ item }: { item: PairingValue }) {
   )
 }
 
+// The description's folds, remembered per widget: the reader and the editor share them.
+const descriptionFoldKey = (id: number) => `ui-foundation-template:widget:${id}:description`
+
 const sameIds = (a: number[], b: number[]) => [...a].sort().join() === [...b].sort().join()
 
 // The plan's "Edit in place" fields: each one's form control
@@ -188,6 +191,8 @@ function widgetEdits(
           invalid={props.invalid}
           readOnly={props.disabled}
           inline={props.inline}
+          headingFrom="text"
+          foldKey={descriptionFoldKey(widget.id)}
           aria-label={props.label}
           aria-describedby={props.describedBy}
         />
@@ -271,7 +276,11 @@ function widgetEdits(
 }
 
 // The plan's "View screen" section, in order. Labels match the form's.
-function widgetSections(widget: Widget, edits: WidgetEdits): EntityViewSection[] {
+function widgetSections(
+  widget: Widget,
+  edits: WidgetEdits,
+  saveDescription: (description: string) => Promise<unknown>,
+): EntityViewSection[] {
   return [
     {
       title: 'Details',
@@ -319,9 +328,20 @@ function widgetSections(widget: Widget, edits: WidgetEdits): EntityViewSection[]
     },
     {
       // Long text the author writes as Markdown, rendered to read, and
-      // edited in place as rich text.
+      // edited in place as rich text. Written as the playbook writes notes
+      // (add-an-entity.md "The view: long text and notes"):
+      // - headingFrom="text": text pasted from another tool often starts at
+      //   `##`; its top heading still sits under the section's.
+      // - foldKey: its toggle headings fold, remembered per widget, shared
+      //   by the reader and the editor.
+      // - onTasksChange: its task boxes (`- [ ] item`) tick where they're
+      //   read, saving the whole text with that box flipped.
       title: 'Description',
-      content: <Markdown>{widget.description}</Markdown>,
+      content: (
+        <Markdown headingFrom="text" foldKey={descriptionFoldKey(widget.id)} onTasksChange={saveDescription}>
+          {widget.description}
+        </Markdown>
+      ),
       edit: edits.description,
     },
     {
@@ -403,7 +423,7 @@ export function WidgetViewRoute() {
             </>
           )
         }
-        sections={widget && edits ? widgetSections(widget, edits) : []}
+        sections={widget && edits ? widgetSections(widget, edits, (description) => editField.mutateAsync({ description })) : []}
       />
     </CategoryNamesContext.Provider>
   )
