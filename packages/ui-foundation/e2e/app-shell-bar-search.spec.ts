@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Search on AppShell's bottom bar, at phone widths (the BottomBarSearch
 // stories): a button like its neighbours that opens the header's own

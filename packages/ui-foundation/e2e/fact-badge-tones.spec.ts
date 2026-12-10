@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A record's flags as toned badges in the facts rail
 // (src/components/app/fact-badge-tones.fixtures.tsx): "Blocked" in the

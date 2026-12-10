@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test } from '@playwright/test'
+import { listedFixtures } from './fixture-list'
+import { expect, test } from './test'
 
 // Every primitive the package ships with a story. Apps import these from
 // the package rather than installing shadcn's own, so the package answers
@@ -708,29 +709,49 @@ function analyzeStory(page: import('@playwright/test').Page) {
     .analyze()
 }
 
-test.describe('stories have zero axe violations', () => {
-  for (const name of PRIMITIVES) {
-    test(`${name} story is accessible`, async ({ page }) => {
-      await page.goto(storyUrl(name, 'light'))
-      const results = await analyzeStory(page)
-      expect(results.violations).toEqual([])
-    })
-  }
-})
+// Every fixture the harness has, in both themes, one test each: the list
+// comes from the fixture files (`fixture-list.ts`), so a new state is swept
+// the day it's added, with no list here to forget. A state named in
+// COMPOSITE_STORIES or TONE_STORY_IDS also waits for its text (and its
+// `waitFor`), so it can't pass on a page that rendered nothing yet.
+const SWEEP_EXTRAS = new Map<string, { mustShow?: string; waitFor?: string }>([
+  ...COMPOSITE_STORIES.map(({ id, mustShow, waitFor }) => [id, { mustShow, waitFor }] as const),
+  ...TONE_STORY_IDS.map((id) => [id, { mustShow: 'outline-success' }] as const),
+])
 
-test.describe('composite stories have zero axe violations in both themes', () => {
-  for (const { id, mustShow, waitFor } of COMPOSITE_STORIES) {
+// States left out of the sweep, each with why. Empty is the goal.
+const SWEEP_SKIP = new Map<string, string>([])
+
+test.describe('every fixture has zero axe violations in both themes', () => {
+  for (const { id } of listedFixtures) {
+    if (SWEEP_SKIP.has(id)) continue
+    const { mustShow, waitFor } = SWEEP_EXTRAS.get(id) ?? {}
     for (const theme of ['light', 'dark'] as const) {
       test(`${id} is accessible (${theme})`, async ({ page }) => {
         await page.goto(storyUrlById(id, theme))
         if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
-        await expect(page.getByText(mustShow).first()).toBeVisible()
+        await expect(page.getByText(/^No fixture with the id/)).toHaveCount(0)
+        if (mustShow) await expect(page.getByText(mustShow).first()).toBeVisible()
         if (waitFor) await expect(page.locator(waitFor).first()).toBeVisible()
+        // A lazy chunk (the editor, a code block's grammar) in before it's measured.
+        await page.waitForLoadState('networkidle')
         const results = await analyzeStory(page)
         expect(results.violations).toEqual([])
       })
     }
   }
+})
+
+// The sweep's list is read from the files in Node; the harness's registry
+// reads them in the browser. They must name the same states.
+test('the sweep lists every fixture the harness has, and no other', async ({ page }) => {
+  await page.goto(`${HARNESS_URL}/index.html`)
+  const links = page.locator('a[href^="story.html?id="]')
+  await expect(links.first()).toBeVisible()
+  const hrefs = await links.evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href') ?? ''))
+  const harness = hrefs.map((href) => new URLSearchParams(href.slice(href.indexOf('?'))).get('id')).sort()
+  expect(listedFixtures.map(({ id }) => id).sort()).toEqual(harness)
+  expect(new Set(harness).size).toBe(harness.length)
 })
 
 // The collapsed icon rail hides each group label with opacity and pulls it
@@ -741,23 +762,6 @@ test('collapsed sidebar: a second group label does not swallow clicks on the gro
   await page.goto(storyUrlById('ui-sidebar--collapsed-with-two-groups', 'light'))
   await page.getByRole('button', { name: 'Item two' }).click({ timeout: 5_000 })
   await expect(page.getByText('Clicked: Item two')).toBeVisible()
-})
-
-// Phase 3 and 4 both flagged dark-mode contrast for --destructive /
-// --destructive-foreground as verified only by hand-computed ratios, never
-// by a check. axe's color-contrast rule running against the rendered dark
-// DOM is that check, for this token and every other one. Kept per-story
-// (not one page-wide pass like the retired kitchen-sink test) so a
-// contrast regression in any single primitive still fails independently.
-test.describe('stories have zero axe violations in dark mode', () => {
-  for (const name of PRIMITIVES) {
-    test(`${name} story is accessible in dark mode`, async ({ page }) => {
-      await page.goto(storyUrl(name, 'dark'))
-      await expect(page.locator('html')).toHaveClass(/dark/)
-      const results = await analyzeStory(page)
-      expect(results.violations).toEqual([])
-    })
-  }
 })
 
 // Every primitive, composite and tone story again in each palette: a
@@ -833,27 +837,6 @@ for (const density of LARGE_DENSITIES) {
     }
   })
 }
-
-// The semantic tones (success / warning / destructive / info, each as a solid
-// fill, an outline and a tinted chip) are the one part of the design
-// language whose whole correctness is a contrast ratio. theme.css records
-// the measured numbers; this is what proves them against the rendered DOM,
-// in both themes, before a consuming app inherits them.
-test.describe('semantic tones meet contrast in both themes', () => {
-  for (const id of TONE_STORY_IDS) {
-    for (const theme of ['light', 'dark'] as const) {
-      test(`${id} has zero axe violations (${theme})`, async ({ page }) => {
-        await page.goto(storyUrlById(id, theme))
-        if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
-        // Guard against a silently empty story: a page that rendered
-        // nothing would pass every contrast rule trivially.
-        await expect(page.getByText('outline-success')).toBeVisible()
-        const results = await analyzeStory(page)
-        expect(results.violations).toEqual([])
-      })
-    }
-  }
-})
 
 // Every colour a shipped primitive paints must come from a token.
 //

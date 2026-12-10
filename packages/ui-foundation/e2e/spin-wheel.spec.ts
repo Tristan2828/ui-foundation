@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // SpinWheel (app/SpinWheel): a spin picks the item its `random` lands on,
 // stops with the pointer inside that slice, and says so; reduced motion

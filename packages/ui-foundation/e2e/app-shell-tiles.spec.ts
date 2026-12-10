@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The sidebar as icon tiles (AppShell's `navLook="tiles"`, app/AppShell StandardTiles stories): the grid,
 // the current module's pages, a section's own `look`, the icon rail, keyboard and phone sheets. Axe in both themes.

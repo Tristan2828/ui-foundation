@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import AxeBuilder from './axe'
 
 // StepTrack (app/StepTrack): the stepper look's steps read only.

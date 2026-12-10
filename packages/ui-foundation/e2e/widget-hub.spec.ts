@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A hub's folded summaries, accordion and Customize sheet (WidgetCard, WidgetCardGroup, WidgetLayoutSheet).
 // Axe in both themes; the token and glyph checks at rest are e2e/fixtures-visual.spec.ts's.

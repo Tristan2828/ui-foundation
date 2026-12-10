@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // ListEditor's rows that open and its Duplicate (app/ListEditor): RowsThatOpen opens one row at a time, a
 // refused item opens, Add and Duplicate open what they make; Default has no summary and no Duplicate.

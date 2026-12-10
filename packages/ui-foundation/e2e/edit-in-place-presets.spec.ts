@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The `inPlace` presets on a record's view (app/EditInPlacePresets): each
 // kind opens its own control, checks before sending, saves, and reads as

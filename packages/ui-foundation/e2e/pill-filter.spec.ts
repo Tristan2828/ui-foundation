@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // PillFilter's `lead` (app/PillFilter stories): drawn before the label,
 // decorative, the pill's name still its label.

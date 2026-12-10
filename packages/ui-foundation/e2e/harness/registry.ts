@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { createElement } from 'react'
 import type { Decorator, Meta, Parameters, StoryObj } from '@/fixtures/types'
+import { fixtureId, words } from './fixture-ids'
 
 export type Fixture = {
   id: string
@@ -11,24 +12,6 @@ export type Fixture = {
 }
 
 const modules = import.meta.glob<Record<string, unknown>>('../../src/**/*.fixtures.tsx', { eager: true })
-
-// The words of an export name: `WithLogoRail` -> `With Logo Rail`,
-// `Step2` -> `Step 2`.
-function words(text: string) {
-  return text
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
-    .replace(/([a-zA-Z])([0-9])/g, '$1 $2')
-    .replace(/([0-9])([a-zA-Z])/g, '$1 $2')
-    .replace(/[^a-zA-Z0-9]+/g, ' ')
-    .trim()
-}
-
-const slug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
 
 function build(meta: Meta, exportName: string, story: StoryObj): Fixture {
   const id = words(exportName)
@@ -45,7 +28,7 @@ function build(meta: Meta, exportName: string, story: StoryObj): Fixture {
     return Wrapped
   }, Plain)
   return {
-    id: `${slug(meta.title)}--${slug(id)}`,
+    id: fixtureId(meta.title, exportName),
     title: meta.title,
     name,
     fullscreen: parameters.layout === 'fullscreen',

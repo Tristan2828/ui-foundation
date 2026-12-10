@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A settings page (design-language.md "A settings page") in the shell: its
 // groups as routes, the cards and rows, the palette's tiles and the table

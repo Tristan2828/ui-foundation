@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EntityView's page width: data-width="wide" on an ancestor lifts
 // the record's reading cap, so on a TV the column fills the page and the

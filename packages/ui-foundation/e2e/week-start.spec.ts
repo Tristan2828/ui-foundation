@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The day a date calendar's weeks start on, everywhere one opens
 // (app/DateField's EveryCalendar and WeeksFromSunday): a form, a value

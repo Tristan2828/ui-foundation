@@ -27,8 +27,9 @@ export default defineConfig({
     // itself here (`isMobile`).
     { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: PHONE_SPECS },
     // The typing budget (CPU throttled) runs alone, once the rest are done:
-    // other specs on the machine's CPU would be measured with it.
-    { name: 'perf', testMatch: 'rich-text-perf.spec.ts', dependencies: ['chromium', 'phone'], fullyParallel: false, use: { ...devices['Desktop Chrome'] } },
+    // other specs on the machine's CPU would be measured with it. No
+    // retries: a budget that passes one run in three isn't met.
+    { name: 'perf', testMatch: 'rich-text-perf.spec.ts', dependencies: ['chromium', 'phone'], fullyParallel: false, retries: 0, use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
     // A static build, not the dev server: on-demand compilation races

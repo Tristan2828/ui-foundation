@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // WidgetCard's `collapsible`, on the Collapsible story: the chevron
 // folds a card to its header and opens it again from the keyboard, the

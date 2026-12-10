@@ -86,7 +86,7 @@ class RecoveryCode(SQLModel, table=True):
     __tablename__ = "recovery_codes"
 
     id: int | None = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", index=True)
+    user_id: int = Field(foreign_key="users.id", index=True, ondelete="CASCADE")
     # sha256 of the normalized code, never the code itself.
     code_hash: str = Field(max_length=64)
     used_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
@@ -99,7 +99,7 @@ class PendingLogin(SQLModel, table=True):
     __tablename__ = "pending_logins"
 
     id: int | None = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", index=True)
+    user_id: int = Field(foreign_key="users.id", index=True, ondelete="CASCADE")
     token_hash: str = Field(max_length=64, unique=True, index=True)
     expires_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
     tries: int = Field(default=0)

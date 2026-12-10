@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // SessionView and a timed screen's parts (app/SessionView's Timer story),
 // in a real browser: a modal named by its title that holds focus and

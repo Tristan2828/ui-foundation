@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Tables in written text, on the RichTextEditor "Tables" story: columns
 // that fit their words, the two looks, the grips' menus (insert, move,

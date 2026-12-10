@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The record extras: a `kind: 'switch'` fact toggled in place, badges edited in place keeping their
 // pencil's room, strip values with an info tip and action, and a header button's hint line.

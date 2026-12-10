@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import AxeBuilder from './axe'
 
 // MonthCalendar (app/MonthCalendar): titles in the days on a laptop,

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // Emoji and EmojiTile (app/Emoji stories): Noto's pictures load from
 // /assets/emoji-18.0/ (the emoji() plugin, in the harness's build), one

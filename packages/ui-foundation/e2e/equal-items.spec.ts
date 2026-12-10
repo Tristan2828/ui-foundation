@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // EqualItems (record standard R10, app/EqualItems): what markup tests
 // can't say. Featured's toggles work from the keyboard, several open at

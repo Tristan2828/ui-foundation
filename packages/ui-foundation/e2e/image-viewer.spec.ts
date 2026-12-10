@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // ImageViewer (app/ImageViewer stories), in a real browser: a modal over
 // the whole viewport named by its title, stepped by its buttons, the arrow

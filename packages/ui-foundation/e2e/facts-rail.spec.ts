@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EntityView's facts rail (record standard A1): beside the record's body on a laptop, folded into Details on a phone.
 // Axe in both themes and every palette is fixtures-visual.spec.ts's; the rail itself is measured here.
