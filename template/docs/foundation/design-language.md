@@ -3,56 +3,57 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 65–157
-- [Glow](#glow) · lines 159–178
-- [Semantic tones](#semantic-tones) · lines 180–208
-- [The three badge styles](#the-three-badge-styles) · lines 210–227
-- [Status marks](#status-marks) · lines 229–272
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 274–303
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 305–316
-- [Logos and brand marks](#logos-and-brand-marks) · lines 318–358
-- [Emoji](#emoji) · lines 360–400
-- [Categorical colour](#categorical-colour) · lines 402–467
-- [Heat scale](#heat-scale) · lines 469–521
-- [Depth ramps](#depth-ramps) · lines 523–590
-- [A stored colour](#a-stored-colour) · lines 592–639
-- [Shapes and sizes](#shapes-and-sizes) · lines 641–662
-- [Typography](#typography) · lines 664–851
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 698–730
-  - [Written text (notes)](#written-text-notes) · lines 732–851
-- [Density](#density) · lines 853–982
-  - [Rows on this device](#rows-on-this-device) · lines 926–954
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 956–982
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 984–1101
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1103–1175
-- [Error states](#error-states) · lines 1177–1210
-- [Notices](#notices) · lines 1212–1239
-- [A value over time](#a-value-over-time) · lines 1241–1376
-  - [Several values over time](#several-values-over-time) · lines 1295–1333
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1335–1376
-- [A list as a board](#a-list-as-a-board) · lines 1378–1488
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1431–1488
-- [A list as cards](#a-list-as-cards) · lines 1490–1537
-- [Images full screen](#images-full-screen) · lines 1539–1585
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1587–1623
-- [A value against named marks](#a-value-against-named-marks) · lines 1625–1674
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1676–1722
-- [A few equal things](#a-few-equal-things) · lines 1724–1839
-- [An overview page](#an-overview-page) · lines 1841–1906
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1908–1972
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1974–2065
-- [Picking at random](#picking-at-random) · lines 2067–2098
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2100–2167
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2169–2188
-- [A quick add line](#a-quick-add-line) · lines 2190–2218
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2220–2244
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2246–2272
-- [A month calendar](#a-month-calendar) · lines 2274–2307
-- [A settings page](#a-settings-page) · lines 2309–2366
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2368–2437
-- [A bare shell](#a-bare-shell) · lines 2439–2473
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2475–2541
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2507–2541
+- [Palettes](#palettes) · lines 66–158
+- [Glow](#glow) · lines 160–179
+- [Semantic tones](#semantic-tones) · lines 181–209
+- [The three badge styles](#the-three-badge-styles) · lines 211–228
+- [Status marks](#status-marks) · lines 230–273
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 275–304
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 306–317
+- [Logos and brand marks](#logos-and-brand-marks) · lines 319–359
+- [Emoji](#emoji) · lines 361–401
+- [Categorical colour](#categorical-colour) · lines 403–468
+- [Heat scale](#heat-scale) · lines 470–522
+- [Depth ramps](#depth-ramps) · lines 524–591
+- [A stored colour](#a-stored-colour) · lines 593–640
+- [Shapes and sizes](#shapes-and-sizes) · lines 642–663
+- [Typography](#typography) · lines 665–852
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 699–731
+  - [Written text (notes)](#written-text-notes) · lines 733–852
+- [Density](#density) · lines 854–983
+  - [Rows on this device](#rows-on-this-device) · lines 927–955
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 957–983
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 985–1102
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1104–1176
+- [Error states](#error-states) · lines 1178–1211
+- [Notices](#notices) · lines 1213–1240
+- [A value over time](#a-value-over-time) · lines 1242–1377
+  - [Several values over time](#several-values-over-time) · lines 1296–1334
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1336–1377
+- [A list as a board](#a-list-as-a-board) · lines 1379–1489
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1432–1489
+- [A list as cards](#a-list-as-cards) · lines 1491–1538
+- [Images full screen](#images-full-screen) · lines 1540–1586
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1588–1624
+- [A value against named marks](#a-value-against-named-marks) · lines 1626–1675
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1677–1723
+- [A few equal things](#a-few-equal-things) · lines 1725–1840
+- [An overview page](#an-overview-page) · lines 1842–1907
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1909–1973
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1975–2067
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2069–2129
+- [Picking at random](#picking-at-random) · lines 2131–2162
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2164–2231
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2233–2252
+- [A quick add line](#a-quick-add-line) · lines 2254–2282
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2284–2308
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2310–2336
+- [A month calendar](#a-month-calendar) · lines 2338–2371
+- [A settings page](#a-settings-page) · lines 2373–2430
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2432–2501
+- [A bare shell](#a-bare-shell) · lines 2503–2537
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2539–2605
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2571–2605
 
 <!-- /index -->
 
@@ -2020,7 +2021,8 @@ of the title.
 - **Several items in one fact**: linked records, a few tasks. A `list`
   fact (`{ label: 'Related', kind: 'list', items: [{ name, to, icon }] }`)
   draws them; an app's own box of several things uses the same
-  `FactList` and `FactListItem`. Never a bare stack of links.
+  `FactList` and `FactListItem` ("A list of things in a box" below).
+  Never a bare stack of links.
 - **The record's status** is the first fact (`recordStatus: true`, one
   per record: EntityView draws it first in the facts rail and in
   Details), edited in place there; a status that changes only through an
@@ -2063,6 +2065,68 @@ of the title.
   rows, no cards.
 - **The rail layout** (`layout="rail"`) is kept for apps not yet moved;
   a new record never uses it.
+
+## A list of things in a box
+
+Several things of one kind in a record's box (its linked records, a few
+tasks, the guides about it) are a `FactList`: each item marked by its
+kind's icon or a bullet, so where one ends and the next begins is plain
+even when a long title wraps, the wrapped line starting after the mark.
+Which shape a box takes:
+
+| What the box holds | It is |
+| --- | --- |
+| Several things of one kind, each a name (and maybe a line under it) | a `FactList` |
+| A record's own values, each with a label (Floor, Due, Owner) | facts (`kind: 'text'`, `'list'`, ...) in a section |
+| Many things with several values each, sorted or filtered | a `DataTable` |
+
+In the facts rail, a `list` fact draws one from its items
+(`{ name, to, href, icon, removed, meta }`); a box the app draws itself
+uses `FactList` and `FactListItem` directly:
+
+```tsx
+<FactList aria-label="Guides about it" emptyText="No guides yet.">
+  {guides.map((guide) => (
+    <FactListItem
+      key={guide.id}
+      icon={BookOpenIcon}
+      to={`/guides/${guide.id}`}
+      removed={guide.deletedAt !== null}
+      meta={formatDay(guide.updatedAt)}
+      end={<UnlinkButton guide={guide} />}
+    >
+      {guide.title}
+    </FactListItem>
+  ))}
+</FactList>
+```
+
+- **An item draws its own link.** `to` is a record in the app, `href`
+  a page out of it (a new tab, the external-link mark, "(opens in a new
+  tab)" for a screen reader), both in the facts' link look. `removed`
+  is a record that's gone but still named here: muted, struck through,
+  "Removed" after it, never a link to a page that 404s. Children without
+  any of them are drawn as they are, for an item that isn't a link.
+- **`icon`** is the item's kind (the record standard's 4I), muted; a
+  neutral bullet without one. One kind of thing per list, so usually one
+  icon for all of it, or none.
+- **`meta`** is a muted line under the item's words (a date, a short
+  note), inside the hanging indent. **`end`** sits at the item's end on
+  its first line (a small `icon-xs` button such as Unlink, a badge, a
+  StatusMark) and never squeezes the words: they wrap beside it.
+- **Empty:** `emptyText` is the muted line drawn in place of the list
+  when it has no items ("No guides yet."), never an empty list a screen
+  reader still announces by its name. Return nothing instead only where
+  the whole box goes with it.
+- **Name it** with `aria-label` when nothing beside it (a heading, a
+  fact's label) says what it lists.
+- **Never a bare stack of links** (a `<ul>` of `<li><Link>…</Link></li>`):
+  it has no marks, its wrapped titles run under the start of the next
+  one, and each app picks its own link class.
+  `uiFoundation({ warnBareLinkLists: true })` in `eslint.config.js`
+  warns on one; a list inside a `<nav>` or with a `role` (a menu) is
+  left alone. Reaching into a FactList's parts with `[&>div]:` classes to
+  lay an item out is a request for a prop, not a fix.
 
 ## Picking at random
 

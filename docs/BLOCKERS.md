@@ -27,6 +27,24 @@ This is the only place a question for the developer goes, never a PR
     reader; every place with room shows the kind's title. Saying the
     kind's title on the dash too would mean longer screen-reader text in
     a tile.
+- **FactList: what the review's items went ahead with, and the one
+  skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
+  - Blocked: needs a look: #567 (a state on an item's mark, the mark
+    tinted or replaced by a StatusMark). The review asks for an options
+    page in both themes and every palette first; not built.
+  - The bare-link-list lint (#568): went ahead with it off by default,
+    turned on with `uiFoundation({ warnBareLinkLists: true })`, like
+    `requireTableOpens`. Run over homebase it finds 5 lists, all real
+    bare link lists (`area-related.tsx` twice, `linked-guides.tsx`,
+    `plan-route.tsx`, `area-spots.tsx`), no menus or nav; the template,
+    quick-jot and palm-datebook have none. On by default instead would
+    fail homebase's lint (`--max-warnings 0`) on upgrade until those
+    five move to FactList, and the template's `eslint.config.js` (step
+    14's) would turn it on for new apps.
+  - An empty FactList without `emptyText` still draws its empty `<ul>`,
+    as before; drawing nothing instead would change what a current app
+    shows.
+
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
   place"). Went ahead with each of these; none changes an export.
