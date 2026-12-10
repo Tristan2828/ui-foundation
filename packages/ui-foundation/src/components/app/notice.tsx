@@ -10,9 +10,12 @@
 // tone's 3:1 on the wash in both themes. Not `role="alert"` (Alert's
 // default): a notice there when the page opens is part of the page, not
 // an interruption. Where one can appear or change after the page loads,
-// render it inside a `role="status"` region that is already there (as
-// EntityView does), so the change is announced and the first one isn't.
-import type { ReactNode } from 'react'
+// it sits in a `role="status"` region that is already there, so the
+// change is announced and the first one isn't: `live` gives a Notice its
+// own (always rendered, no room while empty, the Notice inside it only
+// when `children` has something to say), and NoticeRegion is that region
+// for several (EntityView's notices, ActionError, a form's bar).
+import type { ComponentProps, ReactNode } from 'react'
 import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -24,13 +27,33 @@ export type NoticeProps = {
   tone?: NoticeTone
   /** A short lead in bold ("On hold"), before the message. */
   title?: ReactNode
-  /** The message: one or two sentences saying what to do about it. */
+  /**
+   * The message: one or two sentences saying what to do about it. With
+   * `live`, null, false or '' draws only the empty region.
+   */
   children: ReactNode
   /** One way to act on it: a link or a small button (`<Button size="sm" variant="outline">`). */
   action?: ReactNode
   /** Another icon than the tone's own, when the state has a better one (a lock for read-only). */
   icon?: LucideIcon
+  /**
+   * For a Notice that can appear after the page loads (a refused save, a
+   * result): its own `role="status"` region, always there and taking no
+   * room while empty, so a screen reader reads the Notice out when it
+   * appears. Render it every time, with empty `children` while there's
+   * nothing to say.
+   */
+  live?: boolean
   className?: string
+}
+
+/**
+ * The `role="status"` region Notices that appear after the page loads sit
+ * in: always rendered, hidden while empty, so what appears in it is
+ * announced. For one Notice, `live` is the same thing.
+ */
+export function NoticeRegion({ className, ...props }: ComponentProps<'div'>) {
+  return <div role="status" data-slot="notice-region" {...props} className={cn('empty:hidden', className)} />
 }
 
 const TONE: Record<NoticeTone, { surface: string; icon: string; Icon: LucideIcon }> = {
@@ -52,7 +75,14 @@ const TONE: Record<NoticeTone, { surface: string; icon: string; Icon: LucideIcon
   },
 }
 
-export function Notice({ tone = 'info', title, children, action, icon, className }: NoticeProps) {
+export function Notice({ live = false, ...props }: NoticeProps) {
+  if (!live) return <NoticeBody {...props} />
+  const { children } = props
+  const says = children !== null && children !== undefined && children !== false && children !== ''
+  return <NoticeRegion>{says && <NoticeBody {...props} />}</NoticeRegion>
+}
+
+function NoticeBody({ tone = 'info', title, children, action, icon, className }: Omit<NoticeProps, 'live'>) {
   const look = TONE[tone]
   const Icon = icon ?? look.Icon
   return (

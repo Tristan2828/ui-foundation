@@ -42,10 +42,10 @@
 - [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2075–2126
 - [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2128–2202
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2148–2202
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2204–2464
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2408–2464
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2466–2500
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2502–2549
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2204–2478
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2422–2478
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2480–2514
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2516–2563
 
 <!-- /index -->
 
@@ -2214,8 +2214,12 @@ const VIEWS = {
   review: { label: 'To Review', filters: { status: 'watch' }, columns: ['name', 'status', 'notes'] },
   all: { label: 'All' },
 }
-const { filters, multiFilters, setFilter, setFilters, setMultiFilter, activeView, applyView, ... } =
-  useTableUrlState(FILTERS, MULTI, VIEWS)
+const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMultiFilter, activeView, applyView, ... } =
+  useTableUrlState(FILTERS, MULTI, VIEWS, {
+    search: { filter: 'search', placeholder: 'Search by name' },
+    choices: { status: STATUSES, rooms: ROOM_VALUES },
+  })
+// The query takes `searchTerm`, not `filters.search`: the term once typing pauses.
 
 <DataTable
   views={VIEWS} activeView={activeView} onViewChange={applyView}
@@ -2231,7 +2235,7 @@ const { filters, multiFilters, setFilter, setFilters, setMultiFilter, activeView
   }}
   toolbar={
     <FilterBar
-      search={{ value: filters.search, onChange: (value) => setFilter('search', value), placeholder: 'Search by name' }}
+      search={search}
       primary={<>
         <FilterSelect label="Status" options={STATUS_OPTIONS} value={filters.status}
           onValueChange={(value) => setFilter('status', value)} />
@@ -2248,6 +2252,16 @@ const { filters, multiFilters, setFilter, setFilters, setMultiFilter, activeView
   … />
 ```
 
+- **The search box is one line**: useTableUrlState's `search` option
+  names the filter it writes and its words, and the hook returns
+  `search`, FilterBar's `search` as it is, and `searchTerm`, that
+  filter's value once typing has paused (`SEARCH_DEBOUNCE_MS`, 300 ms),
+  for the query. No `useDebouncedValue` of your own.
+- **A filter's values are checked**: `choices` lists the values each
+  filter may hold (`as const` arrays). A value the URL holds that isn't
+  one (an old link, a hand edit) is dropped, as an unknown page size is,
+  and `filters.status` comes back typed as one of them or `''`. A filter
+  left out of `choices` takes any value (the search, a date).
 - **Saved views are pills** above the toolbar: useTableUrlState's
   views, each with its `label`, in order. Replaces a hand-written row of
   view buttons; a Deleted view goes in ListHeader's ⋯ menu as Show
