@@ -19,8 +19,15 @@ export function useFitText<T extends HTMLElement>(value: unknown, min = 0.7) {
       const room = element.clientWidth
       if (natural <= room || room === 0) return
       const full = parseFloat(getComputedStyle(element).fontSize)
-      const scale = Math.max(min, Math.floor((room / natural) * 100) / 100)
+      // A first guess from the widths, then down a step at a time while it
+      // still doesn't fit: glyph widths snap to pixels at small sizes, so
+      // text doesn't shrink exactly with its size.
+      let scale = Math.max(min, Math.floor((room / natural) * 100) / 100)
       element.style.fontSize = `${(full * scale).toFixed(2)}px`
+      while (element.scrollWidth > element.clientWidth && scale > min) {
+        scale = Math.max(min, scale - 0.02)
+        element.style.fontSize = `${(full * scale).toFixed(2)}px`
+      }
     }
     fit()
     // A web font that arrives later changes the text's width.
