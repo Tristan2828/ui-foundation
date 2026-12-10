@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
 import { useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { CalendarIcon, FileTextIcon, MessageSquareIcon } from 'lucide-react'
+import { CalendarIcon, FileTextIcon, MessageSquareIcon, UnlinkIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EntityView } from './entity-view'
 import { FactList, FactListItem } from './fact-list'
 
@@ -80,3 +82,63 @@ function InRouter() {
 }
 
 export const LinksBox: StoryObj = { name: 'Links box', render: () => <InRouter /> }
+
+// An app's own box, drawn with FactList's props alone: items that draw
+// their own links (`to`, `href`), a record that's gone (`removed`), a
+// line under an item's words (`meta`), something at an item's end (`end`:
+// an Unlink button, a badge), and an empty list's own line (`emptyText`).
+function OwnBoxes() {
+  const [linked, setLinked] = useState(['Kitchen shelves', 'A desk lamp for the second bedroom, the one by the window that gets the evening sun'])
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-6 p-4">
+      <section aria-labelledby="guides" className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground">
+        <h2 id="guides" className="type-section-title">Guides about it</h2>
+        <FactList aria-label="Guides about it">
+          <FactListItem icon={FileTextIcon} to="/guides/4" meta="Updated May 2">
+            Bleeding the radiators
+          </FactListItem>
+          <FactListItem icon={FileTextIcon} href="https://example.com/boiler-manual">
+            The boiler's manual
+          </FactListItem>
+          <FactListItem icon={FileTextIcon} removed>
+            The old wiring plan
+          </FactListItem>
+          <FactListItem icon={FileTextIcon} to="/guides/9" end={<Badge variant="outline">Draft</Badge>}>
+            Clearing the gutters, from the ladder to the downpipes and back
+          </FactListItem>
+        </FactList>
+      </section>
+      <section aria-labelledby="linked" className="flex flex-col gap-2">
+        <h2 id="linked" className="type-section-title">Linked items</h2>
+        <FactList aria-label="Linked items" emptyText="Nothing linked yet.">
+          {linked.map((name, index) => (
+            <FactListItem
+              key={name}
+              to={`/items/${index + 1}`}
+              end={
+                <Button variant="ghost" size="icon-xs" aria-label={`Unlink ${name}`} onClick={() => setLinked((all) => all.filter((n) => n !== name))}>
+                  <UnlinkIcon />
+                </Button>
+              }
+            >
+              {name}
+            </FactListItem>
+          ))}
+        </FactList>
+      </section>
+      <section aria-labelledby="prints" className="flex flex-col gap-2">
+        <h2 id="prints" className="type-section-title">Prints for it</h2>
+        <FactList aria-label="Prints for it" emptyText="No prints yet.">
+          {[]}
+        </FactList>
+      </section>
+    </div>
+  )
+}
+
+function OwnBoxesInRouter() {
+  const [router] = useState(() => createMemoryRouter([{ path: '*', element: <OwnBoxes /> }]))
+  return <RouterProvider router={router} />
+}
+
+export const OwnBox: StoryObj = { name: 'Own box', render: () => <OwnBoxesInRouter /> }

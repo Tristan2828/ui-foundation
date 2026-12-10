@@ -56,14 +56,14 @@ test.describe('at a desktop width', () => {
     expect(await tapTarget(page, '[data-slot=module-card-value]')).toBeNull()
   })
 
-  test('the states: a skeleton while loading, Retry inside a failed card', async ({ page }) => {
+  test('the states: a skeleton while loading, the kind\'s title and Try Again inside a failed card', async ({ page }) => {
     await page.goto(story('all-states'))
     const loading = page.getByRole('navigation', { name: 'Places (loading)' })
     await expect(loading.locator('[aria-busy=true]')).toHaveCount(3)
     await expect(loading.locator('[data-slot=module-card-value]')).toHaveCount(0)
     const failed = page.getByRole('navigation', { name: 'Places (error)' })
-    await expect(failed.getByText("Couldn't load")).toHaveCount(3)
-    await expect(failed.getByRole('button', { name: 'Retry' })).toHaveCount(3)
+    await expect(failed.getByText('Connection problem')).toHaveCount(3)
+    await expect(failed.getByRole('button', { name: 'Try Again' })).toHaveCount(3)
     // The band still goes to the place.
     await expect(failed.getByRole('link', { name: 'Projects', exact: true })).toBeVisible()
   })
@@ -85,11 +85,11 @@ test.describe('on a phone', () => {
     expect(await tapTarget(page, '[data-slot=module-card-value]')).toBe('a:Projects')
   })
 
-  test('Retry sits above the tile link', async ({ page }) => {
+  test('Try Again sits above the tile link', async ({ page }) => {
     await page.goto(story('all-states'))
-    const retry = page.getByRole('navigation', { name: 'Places (error)' }).getByRole('button', { name: 'Retry' }).first()
+    const retry = page.getByRole('navigation', { name: 'Places (error)' }).getByRole('button', { name: 'Try Again' }).first()
     await expect(retry).toBeVisible()
-    expect(await tapTarget(page, '[data-slot=module-card][data-state=error] button')).toBe('button:Retry')
+    expect(await tapTarget(page, '[data-slot=module-card][data-state=error] button')).toBe('button:Try Again')
   })
 
   test('a compact row keeps a 44px target', async ({ page }) => {
@@ -137,7 +137,7 @@ test.describe('mobile="row" on a phone', () => {
     await expect(failed.locator('[data-slot=module-card-chip][data-state=error]')).toHaveCount(3)
     await expect(failed.getByRole('link', { name: "Projects Couldn't load" })).toBeVisible()
     await expect(failed.getByText('—').first()).toBeVisible()
-    await expect(failed.getByRole('button', { name: 'Retry' })).toBeHidden()
+    await expect(failed.getByRole('button', { name: 'Try Again' })).toBeHidden()
     expect(await pageScrollsSideways(page)).toBe(false)
   })
 

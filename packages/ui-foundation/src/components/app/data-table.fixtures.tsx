@@ -7,6 +7,7 @@ import { createMemoryRouter, Link, RouterProvider } from 'react-router'
 import type { AppError } from '@/api/contracts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { byDay } from '@/lib/group-by-day'
 import { DataTable, type DataTableTotals } from './data-table'
@@ -20,7 +21,8 @@ import { ChoiceCell, LinkCell, NameCell } from './row-edit-cells'
 //   the way a server's 422 is. "Elsewhere" is a link that leaves the page,
 //   for the leave prompt.
 // - Sticky groups: the first and the wide one also sit below a bar the page
-//   pins (`stickyTop`), taller on a phone.
+//   pins (`stickyTop`), taller on a phone. The framed ones pin the card's
+//   own top bar too (`stickyToolbar`), the header and headings below it.
 // - Grouped: six rows a page, so This week's group carries on to page 2.
 //   Today is pinned (15 Oct 2026, UTC) so the headings never drift.
 //   GroupedNoMatches opens on a type with no items: the empty state with
@@ -29,7 +31,8 @@ import { ChoiceCell, LinkCell, NameCell } from './row-edit-cells'
 //   rows, for the testing helper that waits on every data view of a page
 //   (`expectDataViewsLoaded`).
 // - Highlighted: `striped`, so the wash is measured over a stripe (cell
-//   pattern 22).
+//   pattern 22). HighlightedHandBuilt: the same rows in a hand-built Table,
+//   its next-up rows marked with TableRow's `highlighted`.
 // - ListLook: the list defaults (content width, no stripes, row hover with
 //   the hand cursor, a Notes column cut with `meta.clip`, `pageSizes`).
 //   ListLookInRows is edited in place (`opens: rows`), so the arrow cursor.
@@ -186,6 +189,34 @@ function HighlightedTable() {
         striped
         highlightRow={(row) => NEXT_UP.has(row.id)}
       />
+    </div>
+  )
+}
+
+function HighlightedHandBuiltTable() {
+  return (
+    <div className="flex flex-col gap-4 p-6">
+      <h1 className="type-page-title text-foreground">Categories</h1>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>State</TableHead>
+            <TableHead>Notes</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {SEED.map((category) => (
+            <TableRow key={category.id} highlighted={NEXT_UP.has(category.id)}>
+              <TableCell>{category.name}</TableCell>
+              <TableCell>{NEXT_UP.has(category.id) ? 'Next up' : <span className="text-muted-foreground">Waiting</span>}</TableCell>
+              <TableCell>
+                <span className="text-muted-foreground">{category.notes ?? 'No notes'}</span>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   )
 }
@@ -624,11 +655,13 @@ function StickyGroupsTable({
   header,
   pinFirstColumn,
   pageBar = false,
+  framed = false,
 }: {
   wide?: boolean
   header?: boolean
   pinFirstColumn?: boolean
   pageBar?: boolean
+  framed?: boolean
 }) {
   const title = <h1 className="type-page-title text-foreground">Entries</h1>
   return (
@@ -648,6 +681,13 @@ function StickyGroupsTable({
       <DataTable<DayEntry>
         stickyGroupHeadings
         stickyTop={pageBar ? 'var(--page-bar)' : undefined}
+        {...(framed
+          ? {
+              look: 'framed' as const,
+              stickyToolbar: true,
+              toolbar: <Input className="w-64" placeholder="Search entries" aria-label="Search entries" />,
+            }
+          : {})}
         groupBy={(row) => ({ key: row.day, label: row.day })}
         groupSummary={(rows) => `${rows.length} entries`}
         columns={wide ? WIDE_ENTRY_COLUMNS : ENTRY_COLUMNS}
@@ -767,7 +807,6 @@ function RecipesTable({ variant }: { variant: 'opens' | 'rows' | 'striped' }) {
         onSortingChange={noop}
         isLoading={false}
         emptyTitle="No recipes yet"
-        getRowId={(row) => String(row.id)}
         pinFirstColumn
         opens={variant === 'rows' ? { kind: 'rows' } : { kind: 'page', to: (row) => `/recipes/${row.id}` }}
         toolbar={<Input className="w-64" placeholder="Search recipes" aria-label="Search recipes" />}
@@ -879,7 +918,13 @@ export const StickyGroupsBelowABar: StoryObj = { render: () => <StickyGroupsTabl
 
 export const StickyGroupsWideBelowABar: StoryObj = { render: () => <StickyGroupsTable wide pinFirstColumn pageBar /> }
 
+export const StickyGroupsFramed: StoryObj = { render: () => <StickyGroupsTable framed /> }
+
+export const StickyGroupsFramedBelowABar: StoryObj = { render: () => <StickyGroupsTable framed pageBar /> }
+
 export const Highlighted: StoryObj = { render: () => <HighlightedTable /> }
+
+export const HighlightedHandBuilt: StoryObj = { render: () => <HighlightedHandBuiltTable /> }
 
 export const Totals: StoryObj = { render: () => <TotalsTable /> }
 

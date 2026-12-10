@@ -63,6 +63,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { ArtworkAspect } from './artwork'
 import { EditInPlaceContext } from './edit-in-place'
+import { ListTotalContext } from './list-total-context'
 import { EditInPlaceStore } from './edit-in-place-store'
 import { LeaveGuard } from './editable-value'
 import { toastLostEdit } from './lost-edit-toast'
@@ -192,6 +193,11 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   emptyDescription?: string
   emptyAction?: React.ReactNode
   toolbar?: React.ReactNode
+  /**
+   * A row's id, which keys it (so a row edited in place keeps its editor
+   * when the rows re-sort) and names it to `detailRow`. Left out, a row
+   * with an `id` is keyed by `String(row.id)`, and one without by its index.
+   */
   getRowId?: (row: TData) => string
   /**
    * Pins the first column so it stays put while the rest scrolls
@@ -275,6 +281,15 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * fits below the bar. Without it, they sit at the very top (`0px`).
    */
   stickyTop?: string
+  /**
+   * In the framed look (`look="framed"`), pins the card's top bar (the
+   * search, the settings button) to the top of the screen, `stickyTop` below
+   * it, while the rows scroll past. With `stickyGroupHeadings`, the column
+   * header and the headings pin below the bar, the table measuring its
+   * height, so the app measures nothing. The bar leaves with the card once
+   * the card has scrolled past. The plain look has no bar: it changes nothing.
+   */
+  stickyToolbar?: boolean
   /**
    * The fields the rows can be grouped by, picked in a Group menu at the
    * end of the toolbar: None (the default, the table as it is without
@@ -430,7 +445,8 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * the table's, so the header's ⋯ and New end on the card's right edge
    * above a short table instead of at the page's far edge. With
    * `width="full"`, a table wider than the page, or the row list on a
-   * phone, it spans the page.
+   * phone, it spans the page. A ListHeader here shows the table's `total`
+   * beside its title unless it's given its own `count` (`null` for none).
    */
   pageHeader?: ReactNode
   /**
@@ -600,6 +616,14 @@ export type DataTableTotals = {
    * visible column holds the label, so a value for it isn't shown.
    */
   cells?: Partial<Record<string, ReactNode>>
+}
+
+// A row's key when the app gives no `getRowId`: its `id`, when it has one
+// (a string or a number), so a row keeps its key when the rows around it
+// change; else its index, as TanStack's own default.
+function defaultRowId(row: Record<string, unknown>, index: number): string {
+  const id = row.id
+  return typeof id === 'string' || typeof id === 'number' ? String(id) : String(index)
 }
 
 // A column def's id as TanStack resolves it (constructColumn): `id`, then
@@ -1015,15 +1039,9 @@ const FILL_COLUMN_CLASS = 'w-full max-w-0 min-w-48'
 // wrapped with `meta.wrap`), so wider screens don't overrun either.
 const PINNED_FIRST_CONTENT_CLASS = 'max-md:max-w-[45cqw] max-md:whitespace-normal max-md:break-words'
 
-// `highlightRow`: the wash on every cell, so it covers the zebra stripe
-// (on the row) and the pinned cells' opaque backgrounds (on the cell, and
-// one class weaker than this); hover leaves it as it is, so "next up" never
-// reads as the pointer's row. A bar in info-text on the first cell, as
-// hover's is in --primary, so it reads without colour too.
-// Inside, muted text takes the darker grey the wash needs (theme.css).
-const HIGHLIGHTED_ROW_CLASS =
-  '[--muted-foreground:var(--table-highlight-muted-foreground)] [&>td]:bg-(--table-highlight) ' +
-  '[&>td:first-child]:shadow-[inset_3px_0_0_0_var(--info-text)]'
+// `highlightRow`: TableRow's `highlighted` look (table.tsx), so a hand-built
+// table's highlighted row matches. Hover leaves it as it is, so "next up"
+// never reads as the pointer's row.
 
 // `totals`: a footer row the way a spreadsheet's totals are, set apart
 // from the rows by a border twice a row divider's width and medium type,
@@ -1079,6 +1097,11 @@ const STICKY_RULE_CLASS = 'shadow-[inset_0_-1px_0_0_var(--border)]'
 const STICKY_HEAD_CELL_CLASS = `sticky top-(--data-table-pin-top) z-30 bg-background ${STICKY_RULE_CLASS}`
 const STICKY_GROUP_HEADING_CLASS =
   `sticky top-[calc(var(--data-table-pin-top)+var(--data-table-head-height))] z-20 pt-2 ${STICKY_RULE_CLASS}`
+
+// `stickyToolbar`: the framed card's top bar pinned at `stickyTop`, above the
+// table's own pinned header and headings (z-30 inside the table's isolated
+// box) and the rows. Opaque (bg-card), so rows pass under it unseen.
+const STICKY_BAR_CLASS = 'sticky z-40'
 
 // What focus scrolls to clears the stuck header and heading (3rem covers a
 // heading's height, the large densities included).
@@ -1224,6 +1247,23 @@ function useStickyHeadings(containerRef: React.RefObject<HTMLDivElement | null>,
   return { scrollsSideways, headHeight }
 }
 
+// An element's height while `enabled`, kept as it changes (a bar that wraps
+// onto two lines on a narrow screen). A layout effect, so the first paint is
+// right.
+function useHeight(ref: React.RefObject<HTMLElement | null>, enabled: boolean) {
+  const [height, setHeight] = useState(0)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!enabled || !element) return
+    const measure = () => setHeight(element.getBoundingClientRect().height)
+    measure()
+    const resizeObserver = new ResizeObserver(measure)
+    resizeObserver.observe(element)
+    return () => resizeObserver.disconnect()
+  }, [ref, enabled])
+  return enabled ? height : 0
+}
+
 // `rowActions`: the column DataTable adds for them, pinned last. Its cell
 // reads the app's function through context, so the column stays the same
 // object between renders (a new one would remount every cell, and close a
@@ -1290,6 +1330,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   groupSummary,
   stickyGroupHeadings = false,
   stickyTop = '0px',
+  stickyToolbar = false,
   header: showHeader = true,
   highlightRow,
   totals,
@@ -1433,7 +1474,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   const table = useLegacyTable({
     data: shownData,
     columns: tableColumns,
-    getRowId: getRowId as ((row: TData, index: number) => string) | undefined,
+    getRowId: getRowId ?? defaultRowId,
     state: {
       sorting,
       pagination: { pageIndex: page - 1, pageSize },
@@ -1472,6 +1513,9 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
 
   const isEmpty = !isLoading && !failed && data.length === 0 && !isPastLastPage
   const isSuccessView = !failed && !isLoading && !isPastLastPage && !isEmpty
+  // The count a ListHeader in `pageHeader` shows: the total for the
+  // filters, the pager's "of N", once it's known.
+  const listTotal = isLoading || failed ? undefined : total
 
   // `width="content"`: the width the table last had loaded, kept while it
   // shows another state.
@@ -1513,6 +1557,12 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       : null
   const stickyGroups = stickyGroupHeadings && runs !== null && !cardLayout
   const { scrollsSideways, headHeight } = useStickyHeadings(containerRef, stickyGroups && isSuccessView)
+  // `stickyToolbar`: the framed bar pins at `stickyTop`, and what pins in the
+  // table sits that bar's height lower.
+  const topBarRef = useRef<HTMLDivElement>(null)
+  const pinsBar = stickyToolbar && look === 'framed'
+  const barHeight = useHeight(topBarRef, pinsBar)
+  const tableStickyTop = pinsBar ? `calc(${stickyTop} + ${barHeight}px)` : stickyTop
   const allFolded = runs !== null && runs.length > 0 && runs.every((run) => folded.has(run.key))
   const toggleFold = (key: string) => {
     if (!activeGrouping) return
@@ -1633,7 +1683,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
     return (
     <TableRow
       key={key}
-      data-highlighted={isHighlighted || undefined}
+      highlighted={isHighlighted}
       {...(rowsOpen
         ? {
             'data-row-key': key,
@@ -1645,7 +1695,6 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       className={cn(
         'hover:bg-transparent',
         hovers && HOVER_ROW_CLASS,
-        isHighlighted && HIGHLIGHTED_ROW_CLASS,
         rowsOpen && SELECTABLE_ROW_CLASS,
         rowsOpen && hovers && HOVER_FOCUSED_ROW_CLASS,
         isSelected && SELECTED_ROW_CLASS,
@@ -1835,7 +1884,13 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   // menus. Left out when there's nothing to put in it.
   const framedToolbar =
     toolbar || hasTools ? (
-      <div data-slot="data-table-top-bar" className={cn(FRAME_BAR_CLASS, 'border-b border-border')}>
+      <div
+        ref={topBarRef}
+        data-slot="data-table-top-bar"
+        data-sticky={pinsBar || undefined}
+        className={cn(FRAME_BAR_CLASS, 'border-b border-border', pinsBar && STICKY_BAR_CLASS)}
+        style={pinsBar ? { top: stickyTop } : undefined}
+      >
         {/* On a phone the settings button stays on the search's line. */}
         <div className="min-w-0 flex-1 basis-72 max-md:basis-0">{toolbar}</div>
         {hasTools ? (
@@ -1962,8 +2017,8 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                 stickyGroups
                   ? ({
                       '--data-table-head-height': `${headHeight}px`,
-                      '--data-table-sticky-top': stickyTop,
-                      '--data-table-pin-top': scrollsSideways ? '0px' : stickyTop,
+                      '--data-table-sticky-top': tableStickyTop,
+                      '--data-table-pin-top': scrollsSideways ? '0px' : tableStickyTop,
                     } as CSSProperties)
                   : undefined
               }
@@ -2225,7 +2280,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       data-shared-width={sharedWidth ? '' : undefined}
       data-layout={layouts?.length ? currentLayout : undefined}
     >
-      {pageHeader}
+      {pageHeader && <ListTotalContext.Provider value={listTotal}>{pageHeader}</ListTotalContext.Provider>}
       {pageBar && (
         // contain-inline-size: the bar takes the box's width, never sets it.
         <div data-slot="data-table-page-bar" className="min-w-0 contain-inline-size">
@@ -2265,7 +2320,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       data-width={width}
       data-layout={layouts?.length ? currentLayout : undefined}
     >
-      {pageHeader}
+      {pageHeader && <ListTotalContext.Provider value={listTotal}>{pageHeader}</ListTotalContext.Provider>}
       {pageBar && (
         // contain-inline-size: the bar takes the box's width, never sets it.
         <div data-slot="data-table-page-bar" className="min-w-0 contain-inline-size">

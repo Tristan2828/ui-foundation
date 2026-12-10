@@ -92,6 +92,8 @@ A small widget on a hub page is a `WidgetCard`, which holds all four for
 its own data, its error inside the card (folded, its `summary` follows
 the same states); a hub's place (a module, with
 one live number) is a `ModuleCard` in a `ModuleStrip`, the same way.
+A box of several things a screen draws itself is a `FactList` with its
+`emptyText` ("No guides yet."), never an empty list.
 Every screen has one Playwright test per state, forced via MSW overrides
 (`@tristan2828/ui-foundation/testing`).
 
@@ -144,8 +146,10 @@ permission on page load: only from the click on "Allow Reminders".
 ## Correct Patterns
 ```tsx
 // Error handling — AppError, never a raw response
-const { data, error } = useWidgetsQuery(query)
-if (error) return <ErrorState error={error} />   // error is AppError
+const widgets = useWidgetsQuery(query)
+if (widgets.error) return <ErrorState error={widgets.error} onRetry={() => widgets.refetch()} />
+// Try Again shows only for the kinds a retry can fix, busy while the
+// refetch runs. A form's failed save is a Notice, not an ErrorState.
 
 // Validation — server field errors bind straight to the form
 form.setError(field, { message: err.fieldErrors[field][0] })
