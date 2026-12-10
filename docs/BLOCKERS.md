@@ -28,6 +28,40 @@ This is the only place a question for the developer goes, never a PR
     don't report to it yet (`DEFERRED.md`'s "an upload outlives no
     editor"). Leaving Save enabled and saving once the upload lands
     instead would mean a Save that answers seconds later.
+- **ErrorState and PartEmpty's line size** (#547, the improvement review
+  `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
+  I4). Blocked: needs a look, picked on an options page, for one quiet
+  line shared by a section's empty (`PartEmpty size="line"`) and a
+  section's failed load (`ErrorState size="line"`), before the playbook
+  can name them. The design-language fault the review found with it
+  (`empty={{ text?, action }}`) is fixed.
+- **ErrorState's kinds and wording: defaults went ahead with** (#545,
+  #549). Went ahead with each; none changes an export.
+  - `conflict` ("Changed elsewhere") keeps Try Again, with `network`,
+    `server` and `rate_limited`: on a load, a retry fetches the latest.
+    Leaving it out instead would mean a conflict offers only `back`.
+  - A dash with no room for a title (a WidgetCard's or OverviewPage's
+    tile, a ModuleCard chip) still reads "Couldn't load" to a screen
+    reader; every place with room shows the kind's title. Saying the
+    kind's title on the dash too would mean longer screen-reader text in
+    a tile.
+- **FactList: what the review's items went ahead with, and the one
+  skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
+  - Blocked: needs a look: #567 (a state on an item's mark, the mark
+    tinted or replaced by a StatusMark). The review asks for an options
+    page in both themes and every palette first; not built.
+  - The bare-link-list lint (#568): went ahead with it off by default,
+    turned on with `uiFoundation({ warnBareLinkLists: true })`, like
+    `requireTableOpens`. Run over homebase it finds 5 lists, all real
+    bare link lists (`area-related.tsx` twice, `linked-guides.tsx`,
+    `plan-route.tsx`, `area-spots.tsx`), no menus or nav; the template,
+    quick-jot and palm-datebook have none. On by default instead would
+    fail homebase's lint (`--max-warnings 0`) on upgrade until those
+    five move to FactList, and the template's `eslint.config.js` (step
+    14's) would turn it on for new apps.
+  - An empty FactList without `emptyText` still draws its empty `<ul>`,
+    as before; drawing nothing instead would change what a current app
+    shows.
 
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
@@ -276,3 +310,28 @@ This is the only place a question for the developer goes, never a PR
   and both engines agree. Changing it (to the month's last day, say) is a
   decision on what the rule means, in both packages. Step 15's other
   lows are `DEFERRED.md` rows.
+
+- **ListHeader improvements: what the group left** (the ListHeader
+  review, [`reviews/2026-12-09-list-header-improvements.md`](reviews/2026-12-09-list-header-improvements.md)).
+  - Blocked: #613 (the title, ⋯ and New on one row on a phone) needs a
+    look: New shrinking to its icon or the title wrapping first, picked
+    on an options page.
+  - Went ahead with the count shown for every ListHeader in a
+    DataTable's `pageHeader` that passes none (#612), in both looks, and
+    `0` for an empty list. Showing it only in the framed look, or none for
+    an empty list, instead would mean a check of `look` or of `total`
+    in the header.
+- **DataTable improvements: what the first group left** (the DataTable
+  review, [`reviews/2026-12-09-data-table-improvements.md`](reviews/2026-12-09-data-table-improvements.md)).
+  - Blocked: #601 (I6, columns hold their width while a search narrows
+    the rows) needs a look. Its direction is either of two behaviours
+    (keep the widths the loaded rows set, or give the frame a floor), to
+    be picked on an options page and confirmed on a framed homebase list.
+  - Blocked: #603's I8 (a quieter small-caps look for group headings)
+    needs a look: it's a named variant to pick by eye in both themes. Its
+    I7 half, `stickyToolbar`, is built.
+  - Went ahead with `requireStableColumns` off in the template (its
+    `eslint.config.js` is the template's own source, which another
+    session is changing). Turning it on there instead would mean adding
+    `requireStableColumns: true` beside `requireTableOpens` in
+    `template/eslint.config.js`; the template's one table passes it.
