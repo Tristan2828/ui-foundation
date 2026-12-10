@@ -24,3 +24,7 @@ STATIC_DIR: str = os.environ.get(
     "STATIC_DIR",
     os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "dist")),
 )
+
+# How much one user may upload in all (POST /files), in MB; past it an
+# upload is refused, a 422 on file. Each picture is up to 10 MB of Postgres.
+FILES_MAX_MB_PER_USER: int = int(os.environ.get("FILES_MAX_MB_PER_USER", "500"))

@@ -4,8 +4,10 @@ POST /voice/lines renders the lines not rendered yet and answers each
 one's id; GET /voice/lines/{id} serves its WAV, cached by the browser for
 good (a new voice is a new id). The text goes in the POST body, never in
 a URL, so what a screen says stays out of logs. Both need a signed-in
-session. Off unless VOICE_ENABLED (404 then): the screen's lines fall back
-to the browser's speech. Rendering is voice.py's.
+session. Each user may have VOICE_RENDERS_PER_USER_PER_HOUR new lines
+rendered an hour (cached ones are free), then 429: the screen falls back to
+the browser's speech, as it does with the voice off (VOICE_ENABLED unset,
+404). Rendering, and the cache's cap, are voice.py's.
 """
 
 import asyncio
@@ -14,9 +16,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
-from foundation_backend import config, voice
+from foundation_backend import config, rate_window, voice
 from foundation_backend.models import User
-from foundation_backend.openapi_responses import NOT_FOUND, SERVER_ERROR, UNAUTHORIZED, VALIDATION
+from foundation_backend.openapi_responses import NOT_FOUND, RATE_LIMITED, SERVER_ERROR, UNAUTHORIZED, VALIDATION
 from foundation_backend.routers.auth import get_current_user
 from foundation_backend.schemas import VoiceLineOut, VoiceLinesIn, VoiceLinesOut
 
@@ -37,9 +39,16 @@ CACHE_CONTROL = "private, max-age=31536000, immutable"
 @router.post(
     "/voice/lines",
     response_model=VoiceLinesOut,
-    responses={**UNAUTHORIZED, **NOT_FOUND, **VALIDATION, **SERVER_ERROR},
+    responses={**UNAUTHORIZED, **NOT_FOUND, **VALIDATION, **RATE_LIMITED, **SERVER_ERROR},
 )
-async def render_voice_lines(body: VoiceLinesIn, _: User = Depends(get_current_user)) -> VoiceLinesOut:
+async def render_voice_lines(body: VoiceLinesIn, user: User = Depends(get_current_user)) -> VoiceLinesOut:
+    new = len(await run_in_threadpool(voice.uncached, body.texts))
+    if new:
+        wait = rate_window.hit("voice", str(user.id), config.VOICE_RENDERS_PER_USER_PER_HOUR, 60 * 60, cost=new)
+        if wait is not None:
+            raise HTTPException(
+                status_code=429, detail="Too many new voice lines. Try again later.", headers={"Retry-After": str(wait)}
+            )
     async with _rendering:
         lines = await run_in_threadpool(voice.render_lines, body.texts)
     return VoiceLinesOut(lines=[VoiceLineOut(text=line.text, id=line.id) for line in lines])

@@ -27,7 +27,7 @@ import re
 import tempfile
 import threading
 import wave
-from collections.abc import Sequence
+from collections.abc import Sequence, Set as AbstractSet
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -187,21 +187,65 @@ def _write(path: Path, data: bytes) -> None:
         raise
 
 
+def uncached(texts: Sequence[str]) -> set[str]:
+    """The ids of the texts with no clip yet: what rendering them would cost."""
+    ids = {line_id(text) for text in texts}
+    return {id for id in ids if not Path(config.VOICE_DIR, f"{id}.wav").is_file()}
+
+
 def render_lines(texts: Sequence[str]) -> list[VoiceLine]:
     """Each text's line, rendering those not cached yet, in order, one at a
-    time. Blocking: the router runs it in a thread."""
+    time. Blocking: the router runs it in a thread. A cached clip asked for
+    again is marked as used, so trimming the cache keeps it."""
     lines = [VoiceLine(text=text, id=line_id(text)) for text in texts]
+    rendered = False
     for line in lines:
         path = clip_path(line.id)
         assert path is not None
         if path.is_file():
+            _touch(path)
             continue
         with _render_lock:
             if path.is_file():  # Another request rendered it meanwhile.
                 continue
             samples, rate = engine().render(line.text)
             _write(path, to_wav(samples, rate))
+            rendered = True
+    if rendered:
+        trim_cache(keep={line.id for line in lines})
     return lines
+
+
+def _touch(path: Path) -> None:
+    try:
+        os.utime(path)
+    except OSError:
+        pass  # Trimmed meanwhile: it is rendered again next time.
+
+
+def trim_cache(keep: AbstractSet[str] = frozenset()) -> None:
+    """Deletes the least recently used clips until VOICE_DIR holds at most
+    VOICE_CACHE_MAX_MB, never one in `keep` (the request's own). A deleted
+    clip is rendered again when a screen next asks for it."""
+    limit = config.VOICE_CACHE_MAX_MB * 1024 * 1024
+    clips: list[tuple[float, int, Path]] = []
+    total = 0
+    with os.scandir(config.VOICE_DIR) as entries:
+        for entry in entries:
+            if not entry.name.endswith(".wav") or not entry.is_file():
+                continue
+            stat = entry.stat()
+            total += stat.st_size
+            clips.append((stat.st_mtime, stat.st_size, Path(entry.path)))
+    if total <= limit:
+        return
+    for _, size, path in sorted(clips):
+        if path.stem in keep:
+            continue
+        path.unlink(missing_ok=True)
+        total -= size
+        if total <= limit:
+            return
 
 
 def read_clip(id: str) -> bytes | None:

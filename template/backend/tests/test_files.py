@@ -4,11 +4,13 @@ tests/conftest.py for scope (SQLite; the bytea column against Postgres is
 scripts/check-backend-postgres.sh's)."""
 
 import hashlib
+from datetime import datetime, timezone
 
 import pytest
 from httpx import AsyncClient
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app import config
 from app.models import StoredFile, StoredFileContent, User
 from foundation_backend import uploads
 
@@ -137,3 +139,30 @@ async def test_signed_out_is_a_401(client: AsyncClient) -> None:
     client.cookies.clear()
     assert (await client.post("/api/files", content=PNG)).status_code == 401
     assert (await client.get("/api/files/1/content")).status_code == 401
+
+
+async def test_each_user_has_a_quota(client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "FILES_MAX_MB_PER_USER", 1)
+    half = PNG + b"\x00" * (512 * 1024 - len(PNG))
+    await _upload(client, half)
+    await _upload(client, half)
+    # Exactly 1 MB used: one byte more is refused, and nothing is stored.
+    response = await client.post("/api/files", content=PNG, headers={"content-type": "image/png"})
+    assert response.status_code == 422
+    assert response.json()["detail"] == [
+        {"loc": ["body", "file"], "msg": "You've used your 1 MB of uploads.", "type": "value_error"}
+    ]
+    assert await session.get(StoredFile, 3) is None
+
+
+async def test_another_users_uploads_dont_count(
+    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "FILES_MAX_MB_PER_USER", 1)
+    session.add(User(id=2, email="other@example.com", name="Other", password_hash="unused"))
+    await session.flush()
+    session.add(
+        StoredFile(owner_id=2, content_type="image/png", byte_size=10**9, sha256="0" * 64, created_at=datetime.now(timezone.utc))
+    )
+    await session.commit()
+    await _upload(client, PNG)
