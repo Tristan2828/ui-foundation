@@ -1,4 +1,4 @@
-"""Reminders (issue #167): a notification at a time of day the user chose,
+"""Reminders: a notification at a time of day the user chose,
 on the days they chose, sent through Web Push (push.py) by the
 scheduled-jobs runner (jobs.py). No scheduler of its own.
 
@@ -6,8 +6,8 @@ A reminder is a row in `reminders`: the time ("07:30"), the days
 ("mon,wed,fri"), the user's time zone, the text and the path it opens. An
 app gives it an API and screens like any entity of its own
 (docs/foundation/reminders.md). The table is the package's
-(reminders_models.Reminder) unless the app hands the job its own model
-(#247): `register(model=MyReminder)`, any table model with those columns,
+(reminders_models.Reminder) unless the app hands the job its own model:
+`register(model=MyReminder)`, any table model with those columns,
 in whatever schema or table name the app keeps them. Importing this
 module registers no table: the package's model is loaded only when the
 job runs without one of the app's.
@@ -22,7 +22,7 @@ reminder that's due:
   backend that was down at 07:30 doesn't send the morning's at noon.
 - **Sent or not, it's done for the day.** A user with no device
   subscribed gets nothing, and the job doesn't try again every minute.
-- **Repeating reminders** (#326): a row of a model with
+- **Repeating reminders**: a row of a model with
   `recurrence_models.RecurringReminderFields`' columns whose `recurrence`
   is set follows that rule (foundation_backend.recurrence) instead of
   `days` and `time_of_day`: each occurrence is due inside the grace
@@ -142,7 +142,7 @@ it sent and commits, so a last-sent time per channel lands in the same
 commit."""
 
 DoneAction = Callable[[Any, datetime], push.PushAction | None]
-"""The Done button on a repeating reminder's push (4.104): given the row
+"""The Done button on a repeating reminder's push: given the row
 and the occurrence being sent (a UTC instant), the app's endpoint that
 marks it done, as a push.PushAction. None leaves that push without one."""
 

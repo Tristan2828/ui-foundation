@@ -18,7 +18,7 @@ import { RecurrenceField } from './recurrence-field'
 // same every run:
 //
 // - Default: one set ("every 2nd tue at 9am"), one empty, and a stored
-//   rule that can't be (a 30th of February), refused.
+//   rule that can't be (the 30th to last day of February), refused.
 // - InAForm: EntityForm with a Repeats field (a Controller), its saved
 //   value shown after Save.
 // - EditInPlace: on a record's view (`inPlace.recurrence`).
@@ -44,7 +44,7 @@ const SECOND_TUESDAY: Recurrence = {
   timeZone: ZONE,
   fromCompletion: false,
 }
-const NEVER: Recurrence = { ...SECOND_TUESDAY, rule: 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30' }
+const NEVER: Recurrence = { ...SECOND_TUESDAY, rule: 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-30' }
 // Started last year, ending this year: its phrase says the until's year.
 const RENT: Recurrence = { ...SECOND_TUESDAY, rule: 'FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=20261201', start: '2025-12-01' }
 

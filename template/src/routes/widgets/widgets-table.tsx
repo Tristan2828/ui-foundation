@@ -1,7 +1,6 @@
 // The widgets table. A thin consumer of the foundation's DataTable
 // composite: this file owns widget-specific state (the QuerySpec, the
 // column defs) and none of the table's rendering logic.
-import { ArchiveRestoreIcon, PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
@@ -9,14 +8,15 @@ import {
   type QuerySpec,
   type TableView,
   DataTable,
+  ListHeader,
   MultiChoice,
   MultiReference,
-  notify,
   SecondaryFilters,
   useDebouncedValue,
   useTableUrlState,
 } from '@tristan2828/ui-foundation'
 import { Button } from '@tristan2828/ui-foundation/ui/button'
+import type { components } from '@/api/schema'
 import { Input } from '@tristan2828/ui-foundation/ui/input'
 import {
   Select,
@@ -28,15 +28,16 @@ import {
 import {
   CHECKLIST_STATE_LABELS,
   CHECKLIST_STATES,
-  WIDGET_STATUS_LABELS,
-  WIDGET_STATUSES,
   WIDGET_TAG_LABELS,
   WIDGET_TAGS,
 } from './widget-schema'
+import { WIDGET_STATUS } from './widget-format'
 import { CategoryNamesContext } from './category-names-context'
 import { buildWidgetsColumns } from './widgets-columns'
 import { useWidgetCategoriesByIdsQuery, useWidgetCategoriesQuery, widgetCategoryNames } from './use-widget-categories'
 import { useRestoreWidgetMutation, useWidgetsQuery } from './use-widgets'
+
+type WidgetStatus = components['schemas']['WidgetStatus']
 
 // A visual-only caption above each toolbar filter, so the field stays
 // identifiable once a value is picked and the control shows that value
@@ -79,8 +80,9 @@ const IN_STOCK_FILTER_LABELS: Record<string, string> = {
 // A computed field filters like any single choice: the server evaluates it.
 const PROGRESS_FILTER_ALL = 'all'
 const PROGRESS_FILTER_ALL_LABEL = 'Any Progress'
-// `deleted`: 'true' lists only the deleted widgets (the Deleted view), each
-// with Restore; anything else, the live ones.
+// `deleted`: 'true' lists only the deleted widgets, each with Restore
+// (useTableUrlState's `deletedFilter`: "Show Deleted" in the header's ⋯);
+// anything else, the live ones.
 const FILTERS = ['search', 'status', 'inStock', 'checklistState', 'deleted'] as const
 const MULTI_FILTERS = ['tags', 'extraCategoryIds'] as const
 const SEARCH_DEBOUNCE_MS = 300
@@ -90,18 +92,15 @@ const SEARCH_DEBOUNCE_MS = 300
 // changes, then the table goes back to every column (useTableUrlState's
 // activeView). Restock is for working through what's out of stock: the
 // In Stock switch stays, so a restocked widget is flipped from its row.
-// Deleted is where a deleted widget waits until Restore brings it back
-// (DeleteAction's confirm sends people here).
-const VIEWS: Record<'all' | 'restock' | 'deleted', TableView<(typeof FILTERS)[number], (typeof MULTI_FILTERS)[number]>> = {
+const VIEWS: Record<'all' | 'restock', TableView<(typeof FILTERS)[number], (typeof MULTI_FILTERS)[number]>> = {
   all: {},
   restock: {
     filters: { inStock: 'false' },
     sort: [{ id: 'name', desc: false }],
     columns: ['name', 'category', 'assigneeEmail', 'price', 'inStock'],
   },
-  deleted: { filters: { deleted: 'true' } },
 }
-const VIEW_LABELS: Record<keyof typeof VIEWS, string> = { all: 'All Widgets', restock: 'Restock', deleted: 'Deleted' }
+const VIEW_LABELS: Record<keyof typeof VIEWS, string> = { all: 'All Widgets', restock: 'Restock' }
 
 export function WidgetsTableRoute() {
   // Page, sort and filters live in the URL (?page=2&sort=name:asc&...), so
@@ -118,9 +117,14 @@ export function WidgetsTableRoute() {
     setMultiFilter,
     activeView,
     applyView,
-  } = useTableUrlState(FILTERS, MULTI_FILTERS, VIEWS)
+    filtered,
+    clearFilters,
+    deleted,
+  } = useTableUrlState(FILTERS, MULTI_FILTERS, VIEWS, { deletedFilter: 'deleted' })
   const search = filters.search
-  const showDeleted = filters.deleted === 'true'
+  // Whether the deleted widgets are what the list shows, and the switch
+  // (ListHeader's Show Deleted, DataTable's Restore and empty state).
+  const showDeleted = deleted?.shown ?? false
   const statusFilter = filters.status || STATUS_FILTER_ALL
   const progressFilter = (CHECKLIST_STATES as readonly string[]).includes(filters.checklistState)
     ? filters.checklistState
@@ -187,14 +191,9 @@ export function WidgetsTableRoute() {
   // name arriving never rebuilds (and so remounts) the table's cells.
   const columns = useMemo(() => buildWidgetsColumns({ deleted: showDeleted }), [showDeleted])
 
-  // Restore, a deleted row's one action: the row leaves the list, so the
-  // toast says so and opens the widget it brought back.
+  // Restore, a deleted row's one action (DataTable's `deleted`): the
+  // table says "Restored <name>", or why it was refused.
   const restoreWidget = useRestoreWidgetMutation()
-  const restore = (widget: { id: number; name: string }) =>
-    restoreWidget.mutate(widget.id, {
-      onSuccess: () => notify.done('Restored', widget.name, { open: `/widgets/${widget.id}` }),
-      onError: (error) => notify.failed(`Couldn't restore ${widget.name}: ${error.message}`),
-    })
 
   // The filters behind the toolbar's Filters button that are on, each a
   // chip beside it (SecondaryFilters): search, status and tags, used most,
@@ -223,34 +222,25 @@ export function WidgetsTableRoute() {
       : []),
   ]
 
-  const hasActiveFilters =
-    search !== '' ||
-    statusFilter !== STATUS_FILTER_ALL ||
-    tagsFilter.length > 0 ||
-    extraCategoryFilter.length > 0 ||
-    inStockFilter !== IN_STOCK_FILTER_ALL ||
-    progressFilter !== PROGRESS_FILTER_ALL
-
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="type-page-title text-foreground">Widgets</h1>
-        <Button nativeButton={false} render={<Link to="/widgets/new" />}>
-          <PlusIcon />
-          New Widget
-        </Button>
-      </div>
-
       <CategoryNamesContext.Provider value={names}>
         <DataTable
-          columns={columns}
-          // A deleted widget has no view to open: only Restore.
-          opens={showDeleted ? undefined : { kind: 'page', to: (widget) => `/widgets/${widget.id}` }}
-          rowActions={
-            showDeleted
-              ? (widget) => [{ label: 'Restore', icon: ArchiveRestoreIcon, onSelect: () => restore(widget) }]
-              : undefined
+          // The list's header: its title, its count (the table's total),
+          // New, and "Show Deleted" in ⋯ with a notice while it's on.
+          pageHeader={
+            <ListHeader
+              title="Widgets"
+              newAction={{ label: 'New Widget', to: '/widgets/new' }}
+              deleted={deleted && { ...deleted, noun: 'widgets' }}
+            />
           }
+          columns={columns}
+          // While the deleted widgets show, rows don't open (DataTable's
+          // `deleted`): their one action is Restore.
+          opens={{ kind: 'page', to: (widget) => `/widgets/${widget.id}` }}
+          rowName={(widget) => widget.name}
+          deleted={deleted && { ...deleted, onRestore: (widget) => restoreWidget.mutateAsync(widget.id) }}
           data={widgetsQuery.data?.items ?? []}
           total={widgetsQuery.data?.total ?? 0}
           page={page}
@@ -261,31 +251,24 @@ export function WidgetsTableRoute() {
           isLoading={widgetsQuery.isLoading}
           error={widgetsQuery.error}
           onRetry={() => widgetsQuery.refetch()}
-          emptyTitle={
-            hasActiveFilters
-              ? 'No widgets match your filters'
-              : showDeleted
-                ? 'No deleted widgets'
-                : 'No widgets yet'
-          }
-          emptyDescription={
-            hasActiveFilters
-              ? 'Try different filters.'
-              : showDeleted
-                ? 'A deleted widget waits here until it’s restored.'
-                : 'Create one to get started.'
-          }
-          emptyAction={
-            !hasActiveFilters && !showDeleted && (
+          // "No widgets yet" with Create Widget, "No widgets match your
+          // filters" with Clear Filters, or "No deleted widgets".
+          empty={{
+            noun: 'widgets',
+            filtered,
+            onClearFilters: clearFilters,
+            newAction: (
               <Button size="sm" nativeButton={false} render={<Link to="/widgets/new" />}>
                 Create Widget
               </Button>
-            )
-          }
+            ),
+          }}
           toolbar={
             <>
             {/* aria-pressed marks the active view; none is pressed once a
-                filter moves the table off every view. */}
+                filter moves the table off every view. The views step
+                aside while the deleted widgets show. */}
+            {!showDeleted && (
             <div role="group" aria-label="Saved views" className="flex flex-wrap gap-2">
               {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((id) => (
                 <Button
@@ -299,6 +282,7 @@ export function WidgetsTableRoute() {
                 </Button>
               ))}
             </div>
+            )}
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex flex-col gap-1">
                 <FilterLabel>Search</FilterLabel>
@@ -323,15 +307,15 @@ export function WidgetsTableRoute() {
                     {(value) =>
                       value === STATUS_FILTER_ALL
                         ? STATUS_FILTER_ALL_LABEL
-                        : WIDGET_STATUS_LABELS[value as (typeof WIDGET_STATUSES)[number]]
+                        : WIDGET_STATUS.labelOf(value as WidgetStatus)
                     }
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={STATUS_FILTER_ALL}>{STATUS_FILTER_ALL_LABEL}</SelectItem>
-                  {WIDGET_STATUSES.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {WIDGET_STATUS_LABELS[status]}
+                  {WIDGET_STATUS.options.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

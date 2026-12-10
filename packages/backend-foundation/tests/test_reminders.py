@@ -1,5 +1,5 @@
 """foundation_backend.reminders: when a reminder is due, and the send-reminders job
-(issue #167). Sending itself is tests/test_push.py's; here it's replaced.
+Sending itself is tests/test_push.py's; here it's replaced.
 
 Time zones are fixed offsets and UTC, so the tests need no time zone
 database (Windows has none without tzdata). zone() reads real IANA names.
@@ -21,7 +21,7 @@ from foundation_backend.reminders_models import Reminder
 
 
 class AppReminder(SQLModel, table=True):
-    """An app's own reminders table (#247), under another name: in Postgres
+    """An app's own reminders table, under another name: in Postgres
     it would be another schema too, which SQLite has no plain form of."""
 
     __tablename__ = "app_reminders"

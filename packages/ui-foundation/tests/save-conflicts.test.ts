@@ -1,5 +1,4 @@
-// Editing in place when another writer saved first (Roadmap 405, review
-// F4): a save the server refuses with a 409 (AppError kind `conflict`) is
+// Editing in place when another writer saved first (a save the server refuses with a 409 (AppError kind `conflict`) is
 // a conflict, never a plain failure; nothing saves until the person picks;
 // "Keep Mine" lays what's typed onto the latest value where it can.
 import { afterEach, describe, expect, it, vi } from 'vitest'

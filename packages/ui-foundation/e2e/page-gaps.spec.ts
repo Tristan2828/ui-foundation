@@ -131,13 +131,17 @@ test.describe('forms', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(STORY('forms'))
     const editor = page.getByRole('textbox', { name: 'Repair notes' })
+    // Playwright turns on catching the file picker when the first
+    // 'filechooser' listener is added, without waiting for the browser to
+    // agree; a key pressed straight after can open the real picker
+    // instead, which never reports. Listening a few awaits early is enough.
+    const chooser = page.waitForEvent('filechooser')
     await editor.click()
     await page.keyboard.press('End')
     await page.keyboard.press('Enter')
     await page.keyboard.type('/ima')
     const image = page.getByRole('option', { name: 'Image' })
     await expect(image).toBeVisible()
-    const chooser = page.waitForEvent('filechooser')
     await page.keyboard.press('Enter')
     await (await chooser).setFiles({ name: 'hinge.png', mimeType: 'image/png', buffer: PNG })
     await expect(page.getByTestId('notes-value')).toContainText('![](blob:')

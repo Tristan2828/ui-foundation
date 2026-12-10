@@ -345,7 +345,7 @@ test('a failed save keeps the form open with the reason', async ({ page }) => {
   await expect(address(page)).toHaveText('/projects/new')
 })
 
-// R9: the record dialog is 1,120px, so a rail layout keeps its rail beside.
+// The record dialog is 1,120px, so a rail layout keeps its rail beside.
 test('the record dialog is 1,120px and its rail sits beside the main column', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(story('rail-beside'))

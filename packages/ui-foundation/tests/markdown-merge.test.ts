@@ -146,7 +146,7 @@ describe('mergeMarkdown', () => {
     expect(mergeMarkdown('', '', '# New\n\nText.\n')).toBe('# New\n\nText.\n')
   })
 
-  // F2: the editor loads only a fence's language; the rest of its info
+  // The editor loads only a fence's language; the rest of its info
   // string must survive an edit anywhere else.
   it("keeps an untouched fence's info string (title, line marks) when another block is edited", () => {
     const { markdown, editorWrites } = MARKDOWN_FIXTURES.fenceMeta
@@ -165,7 +165,7 @@ describe('mergeMarkdown', () => {
     expect(() => mergeMarkdown(original, baseline, current)).toThrow(MarkdownMergeError)
   })
 
-  // F12: a Windows note's untouched blocks keep CRLF; what the editor
+  // A Windows note's untouched blocks keep CRLF; what the editor
   // writes goes back in CRLF too, so the note doesn't end up mixed.
   it('keeps a CRLF note in CRLF when one block is edited', () => {
     const { markdown, editorWrites } = MARKDOWN_FIXTURES.crlf
@@ -186,7 +186,7 @@ describe('mergeMarkdown', () => {
     expect(merged).toBe(`${markdown}\r\nNew\r\nlines.\r\n`)
   })
 
-  // F23: select all and delete leaves no invisible definition behind.
+  // Select all and delete leaves no invisible definition behind.
   it('drops a definition once nothing uses it (select all, delete)', () => {
     const { markdown, editorWrites } = MARKDOWN_FIXTURES.referenceLinks
     expect(mergeMarkdown(markdown, editorWrites, '')).toBe('')
@@ -293,7 +293,7 @@ describe('mergeEdit', () => {
 
 // `content` decides whether a block the editor shows its own way lost
 // nothing. A field `meaning` compares that `content` doesn't count is a
-// field the editor could drop on load with nobody told (F2: a fence's
+// field the editor could drop on load with nobody told (a fence's
 // info string). So: change any one field of any node, and if its meaning
 // changes, its content must too. A node's type is the exception by design
 // (`*a*` shown as `**a**` loses nothing).

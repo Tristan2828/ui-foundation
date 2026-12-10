@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import { expect, test } from './test'
 import { createServer, type ViteDevServer } from 'vite'
 
-// What an app's console shows in development (#474). The harness is a
+// What an app's console shows in development. The harness is a
 // production build, where React prints no warnings, so this spec starts its
 // own Vite dev server on e2e/dev-console/ (FoundationProviders around a
 // page, as an app's root has it) and fails on React 19's "Encountered a

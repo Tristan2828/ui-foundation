@@ -1,4 +1,4 @@
-"""Security headers on every response the app serves (#471): the built
+"""Security headers on every response the app serves: the built
 SPA (spa.py), `/api/*`, `/auth/*`, the OAuth and MCP routes.
 
     from foundation_backend.security_headers import SecurityHeadersMiddleware

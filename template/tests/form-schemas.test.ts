@@ -17,7 +17,7 @@ const validWidget = {
   ...WIDGET_FORM_DEFAULTS,
   name: 'Lamp',
   categoryId: 1,
-  availableFrom: new Date(2026, 0, 1),
+  availableFrom: '2026-01-01',
   price: '9.50',
   description: 'A lamp.',
 }

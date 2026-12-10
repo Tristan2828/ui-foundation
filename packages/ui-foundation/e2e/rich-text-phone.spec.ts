@@ -2,8 +2,7 @@ import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
 
-// The notes editor on a phone (review F11, the looks picked 2026-11-18:
-// 1A, 2A, 3A, 4A): the toolbar is a short row pinned to the keyboard, with
+// The notes editor on a phone: the toolbar is a short row pinned to the keyboard, with
 // Aa for every format; the small controls take a 40px tap; the slash menu
 // fits above the keyboard; selected words get their formats in the row,
 // not a floating bar. The phone project (Pixel 7) runs it; the laptop's
@@ -19,7 +18,7 @@ const saved = (page: Page, name: string) => page.getByTestId(`saved-${name}`)
 const fixture = (page: Page, name: string) => page.locator(`[data-fixture="${name}"]`)
 const bar = (page: Page) => page.locator('[data-slot=rich-text-keyboard-bar]').getByRole('toolbar', { name: 'Formatting' })
 
-// The review's floor for anything tapped.
+// The floor for anything tapped.
 const TAP = 40
 
 // The square a tap lands in: the element's own box, or its `::before`

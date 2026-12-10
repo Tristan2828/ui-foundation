@@ -1,4 +1,4 @@
-// A record's list of related records (the record page standard, R8): the
+// A record's list of related records: the
 // ten newest under a section's heading, then View all N to the whole list
 // filtered to this record, so a long care log doesn't push the rest of the
 // record away. A DataTable with `limit` and `viewAll` and nothing to page or

@@ -1,8 +1,8 @@
 // Form-side validation, mirroring the WidgetCreate/WidgetUpdate schemas in
 // openapi.yaml (see AGENTS.md "NEVER hand-write an API type").
 // This schema does not replace those generated types; it validates the
-// form's own shapes (a Date for the picker, a nullable string for the email
-// input) and the conversion functions below translate between this and the
+// form's own shapes (a calendar day for the date field, a nullable string
+// for the email input) and the conversion functions below translate between this and the
 // wire shape the gateway expects.
 import { z } from 'zod'
 import type { components } from '@/api/schema'
@@ -14,16 +14,9 @@ type WidgetStatus = components['schemas']['WidgetStatus']
 type WidgetTag = components['schemas']['WidgetTag']
 type WidgetChecklistState = components['schemas']['WidgetChecklistState']
 
+// The values zod checks the form's status against. Each one's word and
+// kind are WIDGET_STATUS in widget-format.ts.
 export const WIDGET_STATUSES = ['draft', 'active', 'archived'] as const satisfies readonly WidgetStatus[]
-// What each status shows as, everywhere: the form's select (options and
-// trigger), the toolbar filter, the column's badge and the view's. The wire
-// value is an identifier, never display text. A Record, so tsc fails when
-// openapi.yaml gains a value without a label.
-export const WIDGET_STATUS_LABELS: Record<WidgetStatus, string> = {
-  draft: 'Draft',
-  active: 'Active',
-  archived: 'Archived',
-}
 // Multi-choice options, in display order. `satisfies` makes tsc fail if
 // this ever lists a value openapi.yaml's WidgetTag enum doesn't have.
 export const WIDGET_TAGS = ['fragile', 'bulky', 'seasonal', 'featured'] as const satisfies readonly WidgetTag[]
@@ -62,7 +55,8 @@ export const widgetFormSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(200, 'Name must be 200 characters or fewer'),
   categoryId: z.number({ error: requiredError('Category is required') }),
   status: z.enum(WIDGET_STATUSES),
-  availableFrom: z.date({ error: requiredError('Available-from date is required') }),
+  // A calendar day, 'YYYY-MM-DD' (DateField's value); '' until one is picked.
+  availableFrom: z.string().min(1, 'Available-from date is required'),
   // The input stays a plain string; '' means "no assignee" and is mapped to
   // null at submit time (formValuesToWidgetInput), not encoded in the schema
   // itself, so the empty string is always valid here.
@@ -127,7 +121,7 @@ export const WIDGET_FORM_DEFAULTS: WidgetFormValues = {
   name: '',
   categoryId: undefined as unknown as number,
   status: 'draft',
-  availableFrom: undefined as unknown as Date,
+  availableFrom: '',
   assigneeEmail: '',
   price: '',
   description: '',
@@ -140,20 +134,16 @@ export const WIDGET_FORM_DEFAULTS: WidgetFormValues = {
 }
 
 // Widget.availableFrom is a full datetime (openapi.yaml: format date-time).
-// The form only collects a calendar day, so the picked day is serialized at
-// UTC midnight rather than the browser's local midnight — deterministic
-// across timezones, and avoids the picked day silently shifting by one
-// depending on where the app runs.
-export function dateToAvailableFrom(date: Date): string {
-  const utcMidnight = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
-  return new Date(utcMidnight).toISOString()
+// The form only collects a calendar day ('YYYY-MM-DD'), sent at UTC
+// midnight: no Date object, so the browser's time zone never moves the day.
+export function dayToAvailableFrom(day: string): string {
+  return `${day}T00:00:00.000Z`
 }
 
-// Inverse of the above: parse the wire datetime back into the UTC calendar
-// day the picker should show, not the local day the ISO instant falls on.
-export function availableFromToDate(value: string): Date {
-  const parsed = new Date(value)
-  return new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate())
+// Inverse of the above: the UTC calendar day of the wire datetime, the day
+// the field shows, not the local day the ISO instant falls on.
+export function availableFromToDay(value: string): string {
+  return new Date(value).toISOString().slice(0, 10)
 }
 
 export function widgetToFormValues(widget: Widget): WidgetFormValues {
@@ -161,7 +151,7 @@ export function widgetToFormValues(widget: Widget): WidgetFormValues {
     name: widget.name,
     categoryId: widget.categoryId,
     status: widget.status ?? 'draft',
-    availableFrom: availableFromToDate(widget.availableFrom),
+    availableFrom: availableFromToDay(widget.availableFrom),
     assigneeEmail: widget.assigneeEmail ?? '',
     price: widget.price,
     description: widget.description,
@@ -178,7 +168,7 @@ function formValuesToWidgetInput(values: WidgetFormValues): WidgetCreate {
     name: values.name,
     categoryId: values.categoryId,
     status: values.status,
-    availableFrom: dateToAvailableFrom(values.availableFrom),
+    availableFrom: dayToAvailableFrom(values.availableFrom),
     assigneeEmail: values.assigneeEmail === '' ? null : values.assigneeEmail,
     price: values.price,
     description: values.description,

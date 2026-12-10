@@ -1,4 +1,4 @@
-"""Widget pairings — sub-records whose items hold a reference (4.27.0).
+"""Widget pairings — sub-records whose items hold a reference.
 
 The checklist's shape (0008): a child table, one row per item, with its
 own id and a `position`, read and written whole, in order. Each item also

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
-// EntityView's tab row when it holds more than its width (#628): on a
+// EntityView's tab row when it holds more than its width: on a
 // phone a print's five tabs (app/EntityView Many tabs) scroll on their
 // own with no scrollbar under them, and the row fades out at each edge
 // with more past it, so no tab reads as a cut word. From md up they fit,

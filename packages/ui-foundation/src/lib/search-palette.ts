@@ -1,5 +1,5 @@
 // The search palette's logic (src/components/app/search-palette.tsx,
-// AppShell's `search`, #N6): the nav's pages filtered by name, the app's
+// AppShell's `search`): the nav's pages filtered by name, the app's
 // records grouped by kind, and the records opened lately, remembered on
 // the device. Pure, apart from the storage the recent records are kept in.
 import { childItems, isNavSection, type NavEntry } from '@/components/app/app-shell-nav'

@@ -1,4 +1,4 @@
-// The search palette's logic (AppShell's `search`, #N6): the nav's pages
+// The search palette's logic (AppShell's `search`): the nav's pages
 // and how they match, the records under their kinds, and the records
 // opened lately. The palette itself is checked in a browser:
 // e2e/app-shell-trail-search.spec.ts.

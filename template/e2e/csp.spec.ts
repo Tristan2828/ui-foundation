@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { expect, test } from '@tristan2828/ui-foundation/testing'
 
-// The backend's Content-Security-Policy (foundation_backend.security_headers,
-// #471) on the built app: each screen is loaded with the policy the backend
+// The backend's Content-Security-Policy (foundation_backend.security_headers)
+// on the built app: each screen is loaded with the policy the backend
 // sends, and any violation fails the test. Vite's preview doesn't send it, so
 // the page's document response gets it here. backend/tests/test_security_headers.py
 // pins the file to what the backend really sends; an app that widens its

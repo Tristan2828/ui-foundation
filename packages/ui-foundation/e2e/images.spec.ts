@@ -129,13 +129,18 @@ test.describe('ImageField', () => {
   test('the keyboard reaches Replace then Remove, and Enter opens the picker', async ({ page }) => {
     await page.goto(story('app-imagefield--default'))
     const plant = form(page, 'edit-plant')
+    // Playwright turns on catching the file picker when the first
+    // 'filechooser' listener is added, without waiting for the browser to
+    // agree; a key pressed straight after can open the real picker
+    // instead, which never reports. Listening a few awaits early is enough.
+    const chooser = page.waitForEvent('filechooser')
     await plant.getByLabel('Name').focus()
     await page.keyboard.press('Tab')
     await expect(plant.getByRole('button', { name: 'Replace Photo' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(plant.getByRole('button', { name: 'Remove photo' })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    const chooser = page.waitForEvent('filechooser')
+    await expect(plant.getByRole('button', { name: 'Replace Photo' })).toBeFocused()
     await page.keyboard.press('Enter')
     expect((await chooser).isMultiple()).toBe(false)
   })

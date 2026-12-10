@@ -1,4 +1,4 @@
-// A list page's header (list standard L12): the title with its count,
+// A list page's header: the title with its count,
 // the New button alone beside it, and everything else behind one ⋯ menu.
 // The related screens (Board, Change log) stay out as buttons while
 // there's one; two or more fold into the menu with the page's other

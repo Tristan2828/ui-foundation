@@ -191,7 +191,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-formcontrols--status-multi-choices', mustShow: 'Status multi choices on a card' },
   // A narrow MultiChoice filter's summary, cut off beside an Input.
   { id: 'app-formcontrols--narrow-filters', mustShow: 'Shelf:' },
-  // EntityView's facts rail (A1); the harness's desktop width draws it beside the tabs.
+  // EntityView's facts rail; the harness's desktop width draws it beside the tabs.
   { id: 'app-entityview--facts-rail', mustShow: 'Sam Example' },
   // Page width wide: the record fills the page, the rail stays 300px.
   { id: 'app-entityview--page-wide', mustShow: 'Sam Example' },
@@ -215,7 +215,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityview--column', mustShow: 'Measure twice, cut once.' },
   { id: 'app-entityview--rail', mustShow: 'Measure twice, cut once.' },
   { id: 'app-entityview--rail-main-first', mustShow: 'Measure twice, cut once.' },
-  // A record's trail above its title, outside AppShell (R2).
+  // A record's trail above its title, outside AppShell.
   { id: 'app-entityview--record-trail', mustShow: 'Timber and sheet goods' },
   { id: 'app-entityview--lists', mustShow: 'Return the keys' },
   { id: 'app-entityview--autosave', mustShow: 'Moving to the third floor.' },
@@ -269,7 +269,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-freshness--default', mustShow: 'Projection from' },
   { id: 'app-partempty--default', mustShow: 'Add the first line' },
   { id: 'app-partempty--in-widget-cards', mustShow: 'Add the first line' },
-  // The overview standard (O1, O4): tiles with a part's detail open, a part
+  // The overview standard: tiles with a part's detail open, a part
   // loading and failing, and the hub's card in the same anatomy.
   { id: 'app-overviewpage--default', mustShow: 'Everyday account' },
   { id: 'app-overviewpage--states', mustShow: "Couldn't reach the server." },
@@ -411,7 +411,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable-tools--date-views-overdue', mustShow: 'Due: Before today' },
   { id: 'app-datatable-tools--more-views', mustShow: 'More Views' },
   { id: 'app-datatable-tools--view-groups', mustShow: 'Save View' },
-  // A list's header as wide as its framed table (C3).
+  // A list's header as wide as its framed table.
   { id: 'app-datatable-tools--header-at-table-edge', mustShow: 'New Plant' },
   { id: 'app-datatable-grouping--chores', mustShow: 'Descale the kettle' },
   { id: 'app-datatable-grouping--chores-by-area', mustShow: 'No area' },

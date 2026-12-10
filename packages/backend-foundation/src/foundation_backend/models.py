@@ -9,7 +9,7 @@ app's own (its `app/models.py` re-exports them). An app's migrations
 create them; `migrations/` here holds reference copies.
 
 Web Push's `PushSubscription` (push_models.py) and the package's
-`Reminder` (reminders_models.py) are apart (#247): they reach the metadata
+`Reminder` (reminders_models.py) are apart: they reach the metadata
 only for an app that uses them, by importing push or that model, so an
 app without push, or with reminders in its own table, gets no table it
 didn't ask for from `create_all` or autogenerate. Both still import from

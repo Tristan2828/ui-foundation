@@ -1,4 +1,4 @@
-// A module's overview page (overview standard O1): what sums a module up
+// A module's overview page: what sums a module up
 // rather than lists it. The title (the page's h1), an optional strip of
 // key numbers (`stats`, a KeyStats), NeedsYou from `needs` (nothing when
 // it's empty), then the module's parts:
