@@ -111,13 +111,6 @@ This is the only place a question for the developer goes, never a PR
   I3). Blocked: needs a look, picked on an options page: the pencil
   overlaying the space after the value at rest, with nothing beside it
   moving on hover.
-- **ErrorState and PartEmpty's line size** (#547, the improvement review
-  `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
-  I4). Blocked: needs a look, picked on an options page, for one quiet
-  line shared by a section's empty (`PartEmpty size="line"`) and a
-  section's failed load (`ErrorState size="line"`), before the playbook
-  can name them. The design-language fault the review found with it
-  (`empty={{ text?, action }}`) is fixed.
 - **FactList: what the review's items went ahead with, and the one
   skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
   - Blocked: needs a look: #567 (a state on an item's mark, the mark
@@ -191,28 +184,6 @@ This is the only place a question for the developer goes, never a PR
   before and after. The shell's header and sidebar-sheet insets wait with
   it: without `viewport-fit=cover` every inset is zero, so nothing could
   check them.
-- **Board's saving mark on a card** (the Board review, #533). Went ahead
-  with `onMove` returning the save's promise (over an `isSaving`
-  predicate): the board then knows when a save settles and announces a
-  refusal. While it saves the card is `aria-busy` and `renderCard` gets
-  `{ saving }`, but the board draws no mark of its own. Blocked: needs the
-  developer's look at the mark on a card (the review's "Needs a look"):
-  where it sits and what it is (the foundation's `Saving`, a dimmed card).
-  Until then an app draws its own from `saving`.
-- **ListHeader improvements: what the group left** (the ListHeader
-  review, [`reviews/2026-12-09-list-header-improvements.md`](reviews/2026-12-09-list-header-improvements.md)).
-  - Blocked: #613 (the title, ⋯ and New on one row on a phone) needs a
-    look: New shrinking to its icon or the title wrapping first, picked
-    on an options page.
-- **DataTable improvements: what the first group left** (the DataTable
-  review, [`reviews/2026-12-09-data-table-improvements.md`](reviews/2026-12-09-data-table-improvements.md)).
-  - Blocked: #601 (I6, columns hold their width while a search narrows
-    the rows) needs a look. Its direction is either of two behaviours
-    (keep the widths the loaded rows set, or give the frame a floor), to
-    be picked on an options page and confirmed on a framed homebase list.
-  - Blocked: #603's I8 (a quieter small-caps look for group headings)
-    needs a look: it's a named variant to pick by eye in both themes. Its
-    I7 half, `stickyToolbar`, is built.
 - **Reading a value off a chart by pointer, touch or keys** (the
   2026-12-09 charts review, #576). Blocked: needs a look. The issue says
   so itself: the rule drawn at the point, and where the readout sits on
@@ -224,9 +195,10 @@ This is the only place a question for the developer goes, never a PR
   places in both themes would settle it.
 - **FilterBar improvements: what the group left** (the FilterBar
   review, [`reviews/2026-12-09-filter-bar-improvements.md`](reviews/2026-12-09-filter-bar-improvements.md)).
-  - Blocked: #619 (filters make their own chips, Clear and Clear All)
-    needs its approach settled on a homebase list first, as the issue
-    says. Two questions a prototype answers that the package can't: on a
+  - Blocked: #619's other half (filters make their own chips, Clear and
+    Clear All) needs its approach settled on a homebase list first, as
+    the issue says. Where the chips go is picked and built: every chip on
+    a line under the bar, then Clear All. Two questions a prototype answers that the package can't: on a
     phone every filter sits in the Filters sheet, which isn't mounted
     while closed, so controls that register their chips there have none
     to show until it's opened (rendering each control a second time,
