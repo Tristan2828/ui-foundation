@@ -48,11 +48,11 @@
 - [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1554–1571
 - [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1573–1633
 - [Log the entity's writes](#log-the-entitys-writes) · lines 1635–1676
-- [Deleting](#deleting) · lines 1678–1708
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1710–1729
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1731–1740
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1743–1803
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1805–1838
+- [Deleting](#deleting) · lines 1678–1713
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1715–1734
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1736–1745
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1748–1808
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1810–1843
 
 <!-- /index -->
 
@@ -1697,7 +1697,12 @@ soft one; copy it.
     gateway's `restore<Entity>`, a `useRestore<Entity>Mutation`, and mocks
     that move the record aside (`deletedWidgets` in `src/mocks/data.ts`).
   - *Screens:* `DeleteAction kind="soft"` with `onRestore`
-    (`delete-widget-action.tsx`; "Toasts and feedback").
+    (`delete-widget-action.tsx`; "Toasts and feedback"). The list has a
+    **Deleted** saved view (a `deleted` filter sent as `deleted=true`),
+    where the confirm's "Restore brings it back" happens: no `opens`, the
+    name plain text, nothing to edit in place, and one `rowActions` entry,
+    Restore, whose toast is `notify.done('Restored', name, { open })`
+    (`widgets-table.tsx`, `widgets-columns.tsx`'s `deleted`).
   - *MCP:* give the entity's `McpEntity` `delete` and `restore` (and add
     `deleted` to its filters). Chats then get `delete(url)`, marked
     destructive so the chat asks before each call, and `restore(url)`.

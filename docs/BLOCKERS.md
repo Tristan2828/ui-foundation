@@ -50,13 +50,12 @@ This is the only place a question for the developer goes, never a PR
   - Shift+click on a sort now sorts by that column alone (multi-sort is
     off: the API's `sort` is one field). An app with an API that takes
     several would need a new prop to turn it back on.
-  - Not done: two URL-state tables on one route still share `page` and
-    `sort`. Fixing it needs a new `useTableUrlState` option (a prefix for
-    its params), built when an app has two such tables on one page.
-  - Not done: the review's two P findings (a table in a record dialog
-    dropping the dialog; the search box's caret). Neither was reproduced.
+  - Not done, now `DEFERRED.md` rows: two URL-state tables on one route
+    sharing `page` and `sort`, and the review's two P findings (a table
+    in a record dialog dropping the dialog; the search box's caret),
+    neither reproduced.
 - **Release guards only the developer can set** (the December 2026
-  review, [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "Fix first" 1).
+  review, `REVIEW-2026-12.md`, now in git history, "Fix first" 1).
   Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.
   The workflow's own guard (plan step 1) doesn't wait for them.
   - A GitHub environment `release`, limited to the `main` branch. Then
@@ -85,7 +84,7 @@ This is the only place a question for the developer goes, never a PR
   entry and copy the migrations it names).
 
 - **`/testing`'s `test` fails on page errors by default** (plan step 11,
-  [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "The safety net"). Went ahead
+  `REVIEW-2026-12.md`, now in git history, "The safety net"). Went ahead
   with `pageErrors: 'fail'` as the default, like `mswBypass`: an app's
   test whose page throws or logs a `console.error` turns red on the
   upgrade, and the app fixes the error or allows it by its text
@@ -192,6 +191,27 @@ This is the only place a question for the developer goes, never a PR
     `verify.yml`'s `postgres:18` service isn't read by Dependabot and still
     moves by hand with the compose file.
 
+- **The template's own decisions** (the same review, "The template";
+  plan step 14). Went ahead with each of these; each changes what a
+  request gets back, so an app that copies them changes too.
+  - Status sorts draft, active, archived (the enum's order) on every
+    database and in the mocks. Postgres already did; SQLite and the mocks
+    were alphabetical. Alphabetical everywhere instead would mean a
+    `cast(status, String)` sort and the checklistState sort left as the
+    odd one out.
+  - An id of 0 or below, or past 2147483647, is a 422 (it was a 404, or a
+    500 on Postgres); a price past 8 digits before the point, or a NUL in
+    any stored string or in a search, is a 422 (it was saved on SQLite and
+    a 500 on Postgres). Additive for every correct client.
+  - `GET /widget-categories?ids=...` returns every id found and ignores
+    `limit`, which now applies to a search only; the gateway sends the
+    count as `limit` too and splits past 100 ids.
+  - Restore is a third saved view on the widgets list, **Deleted**, each
+    row with a Restore action (a toast "Restored X" with Open). A Deleted
+    page of its own, or a "Show Deleted" switch, instead would mean a new
+    route or a toolbar control every entity copies.
+  - The edit form's calendar opens on today's month, not the chosen
+    day's. Not in the review; left as it is.
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
   - A mark's label is two lines, its value over its name; dropping to
@@ -240,30 +260,6 @@ This is the only place a question for the developer goes, never a PR
   the fix left out. Since 6.4.0 the same code is `PrintNotes`, which Quick
   Jot's Print uses too, so a try of either covers both.
 
-- **Ctrl/Cmd+S saves now in every autosaving value** (4.152, found by
-  Quick Jot). Went ahead with it for every app: in an
-  autosaving or always-editable value, Ctrl/Cmd+S saves at once, stays
-  open, and the browser's Save Page dialog never opens. Leaving the key
-  to the browser instead would mean a value that saves itself shows the
-  dialog to anyone who presses it by habit.
-- **Leading spaces are trimmed on save in every app** (4.152, found by
-  Quick Jot). Went ahead with it: spaces at a paragraph's or heading's
-  start (and a line's after a hard break) are not saved, as trailing
-  ones already weren't; an indent typed shows until the note is next
-  opened. Keeping them would mean writing `&#x20;` (what was saved
-  before) or a form that reads back as a code block.
-- **`autoFocus="end"` on a note ending in a folded section** (4.152). Went
-  ahead with the caret at the end of that section's heading, the section
-  left folded (typing goes into the heading). Opening the section and
-  putting the caret after its last words instead would mean every open
-  of such a note unfolds it, on every device that shares the fold.
-- **Focusing an editor again is a `focusKey` prop** (4.152, asked for by
-  the Quick Jot app). Went ahead with a prop the app bumps as a tab comes
-  to the front, not a ref handle: it needs no forwarded ref through
-  RichTextEditor's lazy load. A handle (`ref.current.focus()`) instead
-  would mean a `ref` prop on RichTextEditor and the editor's view reached
-  through it.
-
 - **Signing out drops this device's push subscription; an expiry
   doesn't** (the same review, plan step 12). Went ahead with each:
   - Only a deliberate Log Out unsubscribes the browser and removes the
@@ -281,16 +277,9 @@ This is the only place a question for the developer goes, never a PR
     file instead would mean exporting a function from a component file
     (fast refresh's lint rule) and no unit test.
 
-- **Step 15's lows left for later** (the December 2026 review, "The
-  package: shell, dates, pickers, charts"). Went ahead with plan step 15
-  fixing the non-finite y, the multi-line chart's target label and
-  SpinWheel's mid-spin result, and leaving these, each more than a small
-  fix: the emoji field's ~1,900 tab stops (a roving tab stop through the
-  grid), the TS and Python recurrence engines' `COUNT` digits and `times`
-  cap (a decision on one rule for both, in both packages),
-  `performance.now()` during device sleep (needs a phone to test), and
-  localStorage keys per app and per user (a key change every app's saved
-  choices move across). Also left: "Every month" done on 31 January is
-  next due 31 March, which is RFC-faithful; changing it is a decision on
-  what the rule means. Fixing any of these instead would mean a row in
-  `DEFERRED.md` or its own step.
+- **"Every month" done on 31 January is next due 31 March** (the
+  December 2026 review, "The package: shell, dates, pickers, charts").
+  Plan step 15 left it as it is: RFC 5545 skips a month with no 31st,
+  and both engines agree. Changing it (to the month's last day, say) is a
+  decision on what the rule means, in both packages. Step 15's other
+  lows are `DEFERRED.md` rows.

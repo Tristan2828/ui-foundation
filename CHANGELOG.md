@@ -7,6 +7,139 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## What an app must do, by version (6.x)
+
+Every row also means: bump both packages to that version and run
+`npx ui-foundation sync`. A summary only: an app taking a release still
+reads its entry below, which has the details and the optional steps.
+"Migration" is one to copy from `foundation_backend/migrations/` into the
+app's chain, renumbered, and run before the new version serves.
+
+| Version | Migration | What else an app must do |
+|---|---|---|
+| 6.25.0 | None | Nothing; an `onCuesRecovered` callback now also runs once just after Go, so one that assumed only interruptions (a log line, a message) allows for it |
+| 6.24.1 | None | Nothing; an app from the template may take its fixes by hand (the entry below) |
+| 6.24.0 | None | Fix (or allow by its text) any page error or `console.error` its tests now fail on; an own endpoint that answers 200/201 with an empty or non-JSON body answers 204; pages posting to the API from another origin pass `cross_site_writes=True` |
+| 6.23.1 | None | `npm update dompurify`; move any `npm:` alias, git, URL, `file:` or dist-tag spec in `package.json` to a registry range (`check-deps` refuses them) |
+| 6.23.0 | None | Jobs answer 403 to a run by hand until the app calls `allow_jobs(...)`; `APP_ENV` must be `production`, `development` or unset; decide whether sign-up stays open (`docs/deploy.md` step 6) |
+| 6.22.1 | None | Nothing |
+| 6.22.0 | None | Nothing |
+| 6.21.0 | None | An app with its own `src/components/ui/kbd.tsx` deletes it and imports the package's `Kbd` |
+| 6.20.0 | Only to turn read keys on (`0021_read_keys`) | Nothing; read keys are opt-in (`docs/consuming.md` "Read keys") |
+| 6.19.0 | None | A phone-width e2e test that clicks a list row's button goes through its ⋯ menu; a page using `max-md:-mx-3` switches to `usePagePadding('compact')` |
+| 6.18.1 | None | Nothing |
+| 6.18.0 | None | Nothing |
+| 6.17.0 | None | Nothing |
+| 6.16.0 | **Yes**, every app with `job_runs` (`0020_job_run_starter`) | The app's `openapi.yaml` gains `JobRun.userId` and `JobRun.params`; tests comparing a whole `lastRun` gain both |
+| 6.15.1 | None | Nothing |
+| 6.15.0 | None | Nothing |
+| 6.14.0 | None | Nothing |
+| 6.13.2 | None | Nothing |
+| 6.13.1 | None | Nothing |
+| 6.13.0 | **Yes**, every app with `job_runs` (`0019_job_run_log`) | The app's `openapi.yaml` gains the jobs changes (`docs/consuming.md` "Jobs run by hand") |
+| 6.12.2 | None | Nothing |
+| 6.12.1 | None | Nothing |
+| 6.12.0 | None | Nothing |
+| 6.11.1 | None | Nothing |
+| 6.11.0 | **Yes**, every app with `mcp_audit_log` (`0018_audit_log`, the table renamed `audit_log`) | Tests, scripts and docs that name `mcp_audit_log` name `audit_log` |
+| 6.10.0 | None | Nothing |
+| 6.9.0 | None | Nothing |
+| 6.8.0 | None | Nothing |
+| 6.7.0 | None | Nothing |
+| 6.6.1 | None | Nothing |
+| 6.6.0 | None | Nothing |
+| 6.5.0 | None | Nothing |
+| 6.4.0 | None | Nothing |
+| 6.3.0 | **Yes**, every app (`0017_user_disabled_at`) | Add `SecurityHeadersMiddleware` in `main.py` and allow what the app loads from other origins; an app on zod 4 copies `src/lib/zod-jitless.ts` |
+| 6.2.0 | None | Nothing; Change Password is opt-in (`docs/consuming.md`) |
+| 6.1.2 | None | A test that finds `FilterDate` by its old default words ("Any due date") uses the new ones |
+| 6.1.1 | None | Nothing |
+| 6.1.0 | None | Nothing |
+| 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.25.0 — Audio cues: one rebook at Go, and hush() leaves idle speech alone
+
+npm package and `ui-foundation-backend` 6.25.0.
+
+- **One rebook at Go.** A screen that books from its start click books on
+  a context still starting, whose clock stands still. `cuesInSync()` read
+  that as drift, so a screen checking it on a tick rebooked on every tick
+  until the context ran (about a dozen times). Now `cuesInSync()` is true
+  until the context first runs, and that first run, with bookings made
+  before it, anchors the check afresh, takes back the bookings still to
+  come and fires `onCuesRecovered` once, so the screen books once more on
+  the running clock. A booking already due (a line said at once from the
+  click) is kept and plays. A first run with nothing booked fires nothing,
+  and a stop later is still the full recovery it was.
+- **`hush()` cancels the browser's speech only when a fallback line is
+  speaking or waiting** (or `speechSynthesis.speaking` or `.pending` says
+  so). With every line a clip, Pause, Mute, Voice off and Stop no longer
+  touch iOS's speech. `AudioCuesEnvironment.speechSynthesis` may now carry
+  `speaking` and `pending`; both are optional.
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.25.0, then `npx ui-foundation sync`.
+2. A screen whose `onCuesRecovered` callback books again from where its
+   run is (as `timed-screens.md` "Sound" has it) needs nothing more: that
+   callback now also runs once just after Go. A callback that assumed it
+   only ever follows an interruption (a log line, a message saying the
+   sound came back) should allow for that first call.
+3. A screen that checks `cuesInSync()` on a tick keeps doing so; Go no
+   longer makes it rebook. A screen that doesn't check it yet can now add
+   the check without the rebooks at Go.
+4. `npm run verify`.
+
+No backend change and no migration.
+
+## 6.24.1 — The template's fixes, and the docs as a control surface
+
+npm package and `ui-foundation-backend` 6.24.1 (the backend is unchanged
+but for the version). The last two steps of the December 2026 review:
+step 14 (the template) and step 17 (the docs). Nothing to change in an
+app but the version.
+
+### How an app adopts it
+
+1. Bump both packages to 6.24.1, then `npx ui-foundation sync`.
+2. Optional, for an app from the template: the template's fixes below
+   are in `template/` at `v6.24.1`; copy the ones the app's own Widgets-
+   shaped screens need.
+
+### The template
+
+- The Available From picker shows the saved day east of UTC; it showed
+  the day before.
+- A widget's category names past the 20th show. The lookup by id sends
+  its own `limit` (more than 100 ids in several requests), and
+  `GET /widget-categories?ids=` returns every id asked for; `limit`
+  applies to a search only. The typeahead orders by name, then id.
+- The widgets list has a **Deleted** view, where a deleted widget waits
+  with **Restore** ("Restored X", with Open). The entity playbook
+  (`add-an-entity.md`, synced) describes it.
+- The form's Category box names a category that isn't on the search's
+  first page.
+- Status sorts in its enum's order (draft, active, archived) on every
+  database and in the mock; the mock sorts price by amount.
+- What Postgres answered with a 500 is a 422: a price over 8 digits
+  before the point, an id outside 1 to 2147483647, a NUL in stored text
+  or a search.
+- An unknown address shows a "Page not found" page inside the app.
+
+### Docs (repo only)
+
+- `DEFERRED.md` is one line per item, each linking to its own file in
+  `docs/deferred/`, so one read covers the queue. The December 2026
+  review's findings no step fixed are rows there, and
+  `REVIEW-2026-12.md` is deleted (it is in git history).
+- `BLOCKERS.md` lost the items that were answered two majors ago.
+- `check-comment-rule.mjs` (in the package's `verify:fast`) fails on a
+  new release tag, issue number, review ID or date in a code comment or
+  in `conventions/`; its baseline holds today's 47 and only shrinks.
+- The table above says what each 6.x release asks of an app; the synced
+  "Upgrading the Foundation" points at it.
+
 ## 6.24.0 — The December 2026 review: safety net, session, tables, shell, OAuth
 
 npm package and `ui-foundation-backend` 6.24.0. Plan steps 11, 12, 13,

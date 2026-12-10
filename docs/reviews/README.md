@@ -88,7 +88,8 @@ Only the ideas the developer picks, once the doc is written:
   Label it `enhancement`. No personal data: the issue is public too.
 - **To keep for later** (a structure idea no app needs yet, or one the
   developer wants to wait on): a row in [`../DEFERRED.md`](../DEFERRED.md)'s
-  Deferred table, in its format: the item in bold with what's missing and
+  Deferred table, in its format: a one-line row there linking its own file
+  in `docs/deferred/`, which holds the item in bold with what's missing and
   the doc it came from, and under "Revisit when" the app need that would
   bring it on, then what to build.
 - Before adding either, fold an idea into an open issue or a `DEFERRED.md`

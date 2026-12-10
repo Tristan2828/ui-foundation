@@ -9,9 +9,9 @@ may store FILES_MAX_MB_PER_USER in all; past it an upload is refused.
 
 import hashlib
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 from sqlalchemy import func
@@ -22,11 +22,14 @@ from app import config
 from app.db import get_session
 from app.models import StoredFile, StoredFileContent, User
 from app.openapi_responses import GET_RESPONSES, SERVER_ERROR, UNAUTHORIZED, VALIDATION, ResponsesDict
-from app.schemas import FileOut, HTTPErrorBody
+from app.schemas import DB_ID_MAX, FileOut, HTTPErrorBody
 from foundation_backend.routers.auth import get_current_user
 from foundation_backend.uploads import IMAGE_MAX_BYTES, IMAGE_TYPES, image_response, image_type, read_upload
 
 router = APIRouter(tags=["files"], dependencies=[Depends(get_current_user)])
+
+# An id the database could hold: one past int4 is a 422, not a 500.
+FileId = Annotated[int, Path(ge=1, le=DB_ID_MAX)]
 
 REFUSED = "Only a JPEG, PNG or WebP image can be uploaded."
 
@@ -102,7 +105,7 @@ async def upload_file(
 
 @router.get("/files/{file_id}", response_model=FileOut, responses=GET_RESPONSES)
 async def get_file(
-    file_id: int,
+    file_id: FileId,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> StoredFile:
@@ -111,7 +114,7 @@ async def get_file(
 
 @router.get("/files/{file_id}/content", response_class=Response, responses=CONTENT_RESPONSES)
 async def get_file_content(
-    file_id: int,
+    file_id: FileId,
     # Taken and ignored: there is one copy. The address matches an app that
     # keeps a thumbnail too, so stored text never changes if one comes.
     size: Literal["large", "thumb"] = Query(default="large"),

@@ -104,6 +104,29 @@ describe("getWidgetCategoriesByIds", () => {
     expect(result).toEqual(widgetCategories);
   });
 
+  // The list's default limit is 20: without its own, a lookup of 25 ids
+  // named 20 of them and the rest showed "…".
+  it("sends its count as limit, and splits more than 100 ids into several requests", async () => {
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      const ids = url.searchParams.getAll("ids").map(Number);
+      return jsonResponse(ids.map((id) => ({ id, name: `Category ${id}` })), 200);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const few = Array.from({ length: 25 }, (_, i) => i + 1);
+    expect(await getWidgetCategoriesByIds(few)).toHaveLength(25);
+    expect(calledUrl(fetchMock).searchParams.get("limit")).toBe("25");
+
+    fetchMock.mockClear();
+    const many = Array.from({ length: 230 }, (_, i) => i + 1);
+    const result = await getWidgetCategoriesByIds(many);
+    expect(result.map((category) => category.id)).toEqual(many);
+    const sent = fetchMock.mock.calls.map(([input]) => new URL(String(input), "http://localhost"));
+    expect(sent.map((url) => url.searchParams.getAll("ids").length)).toEqual([100, 100, 30]);
+    expect(sent.map((url) => url.searchParams.get("limit"))).toEqual(["100", "100", "30"]);
+  });
+
   it("resolves with [] for no ids without making a request (no ids would mean every category)", async () => {
     const fetchMock = stubFetch(jsonResponse([{ id: 1, name: "Alpha" }], 200));
 
