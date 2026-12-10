@@ -23,35 +23,35 @@
 - [Density](#density) · lines 852–981
   - [Rows on this device](#rows-on-this-device) · lines 925–953
   - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 955–981
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 983–1100
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1102–1174
-- [Notices](#notices) · lines 1176–1203
-- [A value over time](#a-value-over-time) · lines 1205–1340
-  - [Several values over time](#several-values-over-time) · lines 1259–1297
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1299–1340
-- [A list as a board](#a-list-as-a-board) · lines 1342–1452
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1395–1452
-- [A list as cards](#a-list-as-cards) · lines 1454–1501
-- [Images full screen](#images-full-screen) · lines 1503–1549
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1551–1587
-- [A value against named marks](#a-value-against-named-marks) · lines 1589–1638
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1640–1686
-- [A few equal things](#a-few-equal-things) · lines 1688–1803
-- [An overview page](#an-overview-page) · lines 1805–1870
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1872–1936
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1938–2029
-- [Picking at random](#picking-at-random) · lines 2031–2062
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2064–2131
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2133–2152
-- [A quick add line](#a-quick-add-line) · lines 2154–2182
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2184–2208
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2210–2236
-- [A month calendar](#a-month-calendar) · lines 2238–2271
-- [A settings page](#a-settings-page) · lines 2273–2330
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2332–2401
-- [A bare shell](#a-bare-shell) · lines 2403–2437
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2439–2505
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2471–2505
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 983–1112
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1114–1186
+- [Notices](#notices) · lines 1188–1215
+- [A value over time](#a-value-over-time) · lines 1217–1352
+  - [Several values over time](#several-values-over-time) · lines 1271–1309
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1311–1352
+- [A list as a board](#a-list-as-a-board) · lines 1354–1464
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1407–1464
+- [A list as cards](#a-list-as-cards) · lines 1466–1513
+- [Images full screen](#images-full-screen) · lines 1515–1561
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1563–1599
+- [A value against named marks](#a-value-against-named-marks) · lines 1601–1650
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1652–1698
+- [A few equal things](#a-few-equal-things) · lines 1700–1815
+- [An overview page](#an-overview-page) · lines 1817–1884
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1886–1950
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1952–2043
+- [Picking at random](#picking-at-random) · lines 2045–2076
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2078–2145
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2147–2166
+- [A quick add line](#a-quick-add-line) · lines 2168–2196
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2198–2222
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2224–2250
+- [A month calendar](#a-month-calendar) · lines 2252–2285
+- [A settings page](#a-settings-page) · lines 2287–2344
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2346–2415
+- [A bare shell](#a-bare-shell) · lines 2417–2451
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2453–2519
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2485–2519
 
 <!-- /index -->
 
@@ -990,22 +990,20 @@ once and each links on to the full list. A list someone works through
 belongs on its own screen, in a `DataTable`.
 
 ```tsx
-const { data, isLoading, error, refetch } = useReadyTasksQuery() // one page of 5
+const ready = useReadyTasksQuery() // one page of 5
 
-<div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,--spacing(72)),1fr))] gap-4">
+<WidgetCardGroup storageKey="my-app:hub" layout="grid" accordion="mobile" defaultOpen="ready">
   <WidgetCard
+    id="ready"
     title="Ready to Start"
     icon={ListChecksIcon}
     link={{ to: '/tasks?status=ready', label: 'All' }}
-    isLoading={isLoading}
-    error={error}
-    onRetry={() => refetch()}
-    isEmpty={data?.items.length === 0}
+    query={ready}
     emptyMessage="Nothing waiting"
     skeletonRows={3}
   >
     <WidgetList>
-      {data?.items.map((task) => (
+      {ready.data?.items.map((task) => (
         <WidgetListItem
           key={task.id}
           to={`/tasks/${task.id}`}
@@ -1016,8 +1014,21 @@ const { data, isLoading, error, refetch } = useReadyTasksQuery() // one page of 
       ))}
     </WidgetList>
   </WidgetCard>
-</div>
+</WidgetCardGroup>
 ```
+
+- **`query` is the card's states.** Pass the query the card shows: it
+  loads while the query loads, fails inside the card with Try Again (its
+  `refetch`), and is empty when the data is a page with no `items` (or
+  `isEmpty={(data) => …}` for any other shape). `isLoading`, `error`,
+  `onRetry` and `isEmpty` given beside it win. An `OverviewPage` part
+  takes `query` the same way.
+- **The hub's group sets it up once.** `WidgetCardGroup`'s `storageKey`
+  (the hub's key, the one `useWidgetLayout` takes) makes every card with
+  an `id` collapsible and remembered under `"<key>.<id>"`, and remembers
+  the accordion's open card on a phone; a card's own `collapsible` and
+  `storageKey` still win. `layout="grid"` draws the hub's grid, as many
+  cards as fit at `--hub-card-min-width` (18rem) or more.
 
 - **Three to six rows.** A widget is a sample, not the list: ask the API
   for that many (the query's page size) and put the rest behind the
@@ -1042,7 +1053,8 @@ const { data, isLoading, error, refetch } = useReadyTasksQuery() // one page of 
   landmarks list every widget. Give each widget on a page a different
   title.
 - **More widgets than a phone screen holds:** make the ones read less
-  often `collapsible`, with a `storageKey` per widget
+  often `collapsible` (in a group with a `storageKey`, every card with an
+  `id` already is), with a `storageKey` per widget
   (`"<app>:hub.<widget>"`) so a card folded stays folded on that device,
   and `defaultCollapsed` for one that should start folded. The chevron
   at the header's end is named by the title; the header's link stays
@@ -1053,7 +1065,7 @@ const { data, isLoading, error, refetch } = useReadyTasksQuery() // one page of 
   (the error itself is in the body, opened), and `emptySummary`
   (`"None"`) or nothing when empty.
 - **One open at a time on a phone:** put the cards in a
-  `WidgetCardGroup accordion="mobile"` (its `className` is the grid),
+  `WidgetCardGroup accordion="mobile"` (`layout="grid"` is the grid),
   give each an `id`, and name the one to start open in `defaultOpen`.
   Below the sidebar's breakpoint every card folds, opening one folds the
   others, and a tap anywhere on a header (not its link) toggles it; on a
@@ -1078,7 +1090,7 @@ const layout = useWidgetLayout('my-app:hub', Object.keys(HUB_CARDS))
   <h1 className="type-page-title text-foreground">Home</h1>
   <WidgetLayoutSheet layout={layout} titles={HUB_CARDS} />
 </div>
-<WidgetCardGroup accordion="mobile" defaultOpen="ready" className="grid … gap-4">
+<WidgetCardGroup storageKey="my-app:hub" layout="grid" accordion="mobile" defaultOpen="ready">
   {layout.visible.map((id) => <HubCard key={id} id={id} />)}
 </WidgetCardGroup>
 ```
@@ -1840,7 +1852,9 @@ read alike.
   from `needs`, which draws nothing when nothing waits. Collect `needs`
   from what each part says about itself.
 - **From 48rem up, tiles.** One per part, at least 170px, as many as fit:
-  the icon and title, `value` in the numeric type, and `freshness`. A
+  the icon and title, `value` in the numeric type (a value too wide for
+  its tile, "$1,240,330.12" at 170px, steps down to fit, to 70% of the
+  size at most, rather than being cut), and `freshness`. A
   tile is a button (`aria-expanded`, `aria-controls` the detail); a click
   opens its part's detail below the grid, one at a time, and a second
   click or Escape inside the detail closes it, focus back on the tile.

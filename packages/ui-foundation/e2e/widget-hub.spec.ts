@@ -184,3 +184,44 @@ test.describe('Customize sheet', () => {
     })
   }
 })
+
+test.describe("a hub set up once (the group's storageKey, layout grid, each card's query)", () => {
+  test('on a desktop: the grid at the hub card width, each card folds, and a fold is remembered under <key>.<id>', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(story('app-widgetcard--hub-key'))
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    const group = page.locator('[data-slot="widget-card-group"]')
+    await expect(group).toHaveAttribute('data-layout', 'grid')
+    const min = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hub-card-min-width')) * 16)
+    const widths = await page.locator('[data-slot="widget-card"]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
+    for (const width of widths) expect(width).toBeGreaterThanOrEqual(min)
+    const tops = await page.locator('[data-slot="widget-card"]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+    expect(new Set(tops).size).toBe(1)
+
+    // The states from each card's query.
+    await expect(card(page, 'Waiting on').getByText('Nothing on hold')).toBeVisible()
+    await expect(card(page, 'Saved links').getByText('Connection problem')).toBeVisible()
+
+    await chevron(page, 'Waiting on').click()
+    await expect(card(page, 'Waiting on')).toHaveAttribute('data-collapsed', 'true')
+    expect(await page.evaluate(() => localStorage.getItem('fixture:hub.waiting:collapsed'))).toBe('true')
+    await page.reload()
+    await expect(card(page, 'Waiting on')).toHaveAttribute('data-collapsed', 'true')
+    await expect(card(page, 'Ready to Start')).not.toHaveAttribute('data-collapsed', 'true')
+  })
+
+  test("on a phone: the accordion's open card is remembered", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(story('app-widgetcard--hub-key'))
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await expect(card(page, 'Ready to Start')).not.toHaveAttribute('data-collapsed', 'true')
+    await chevron(page, 'Saved links').click()
+    await expect(card(page, 'Saved links')).not.toHaveAttribute('data-collapsed', 'true')
+    await expect(card(page, 'Ready to Start')).toHaveAttribute('data-collapsed', 'true')
+    await page.reload()
+    await expect(card(page, 'Saved links')).not.toHaveAttribute('data-collapsed', 'true')
+    await expect(card(page, 'Ready to Start')).toHaveAttribute('data-collapsed', 'true')
+  })
+})

@@ -10,6 +10,25 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **OverviewPage: a tile with no value** (#558, the improvement review
+  `docs/reviews/2026-12-09-widget-card-overview-improvements.md` I4).
+  Blocked: needs a look, picked on an options page: the part's `line` in
+  the tile's value slot, or a quieter line under the title.
+- **OverviewPage's long tile values: went ahead with shrink-to-fit**
+  (Homebase's "OverviewPage tile values truncate at laptop width",
+  roadmap 675). Reproduced in the harness (`app-overviewpage--money-values`
+  beside a 16rem sidebar): "$1,240,330.12" and "3 of 6 collected" were cut
+  at 1280 and 1456px in 170px tiles. Went ahead with a value that doesn't
+  fit stepping its size down, to 70% of the numeric type at most (cut only
+  past that); a value that fits keeps its size. A compact format
+  ("$1.24M") instead would mean the app formats its own numbers short,
+  or a new prop, and the full figure only in the detail.
+- **WidgetCard's `query`: defaults went ahead with** (#554). With a
+  query and no `isEmpty`, a card is empty when its data is a page with no
+  `items` or an empty list. Any other shape needs `isEmpty(data)`.
+  `isLoading` and `isEmpty` became optional (they still win when given).
+  A card given neither a query nor `isLoading` is loaded. Keeping them
+  required instead would mean `query` couldn't stand alone.
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
   place"). Went ahead with each of these; none changes an export.

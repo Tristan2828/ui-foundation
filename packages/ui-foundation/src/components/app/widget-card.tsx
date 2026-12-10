@@ -29,13 +29,21 @@
 // `emptySummary` (or nothing) when empty. Opened, the summary goes and the
 // body shows. The chevron is described by it.
 //
+// `query` takes the query the card shows in place of `isLoading`, `error`,
+// `onRetry` and `isEmpty`: loading, the error and Try Again come from it,
+// and empty from its data (a page with no `items`, or `isEmpty(data)`).
+// A flag given beside it wins.
+//
 // WidgetCardGroup makes its cards an accordion: every card in it folds,
 // opening one folds the others, and a click anywhere on a header (not on
 // its link or another control) toggles it; the chevron stays the
 // keyboard's way in. `accordion="mobile"` does that only below the
 // sidebar's breakpoint (useIsMobile), so a desktop hub keeps each card's
 // own `collapsible`. While the accordion is on it owns the folding and a
-// card's `storageKey` is left alone.
+// card's `storageKey` is left alone. The group's `storageKey` (the hub's
+// key) makes every card with an `id` collapsible and remembered under
+// `<key>.<id>`, and remembers the accordion's open card; `layout="grid"`
+// draws the hub's grid at `--hub-card-min-width`.
 //
 // The header's link is an app route (`to`) or, for a widget about a
 // service outside the app, its address (`href`): that one opens in a new
@@ -67,6 +75,7 @@ import { ErrorState } from '@/components/app/error-state'
 import { Freshness, type FreshnessProps } from '@/components/app/freshness'
 import type { IconComponent } from '@/components/app/icon-component'
 import { PartEmpty, type PartEmptyState } from '@/components/app/part-empty'
+import { hasNoRows, queryFlags, type QueryState } from '@/components/app/query-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -74,7 +83,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { useRememberedFlag } from '@/hooks/use-remembered-flag'
 import { EmptyText } from './empty-value'
 
-export interface WidgetCardProps {
+export interface WidgetCardProps<D = unknown> {
   title: string
   /**
    * The card's id, on its region: the one WidgetCardGroup's `defaultOpen`
@@ -109,11 +118,23 @@ export interface WidgetCardProps {
    * title, so several "All" links on one page stay distinct.
    */
   link?: WidgetCardLink
-  isLoading: boolean
+  /**
+   * The query the card shows (a TanStack Query result passes straight in):
+   * loading, the error and Try Again (its `refetch`) come from it, and
+   * empty from its `data` (see `isEmpty`). A flag given beside it wins.
+   */
+  query?: QueryState<D>
+  /** True while the data loads. Required without `query`. */
+  isLoading?: boolean
   error?: AppError | null
-  onRetry?: () => void
-  /** True once loaded with nothing to show. Ignored while loading or failed. */
-  isEmpty: boolean
+  /** Try Again. A promise (a query's `refetch()`) shows it busy until it settles. */
+  onRetry?: () => unknown
+  /**
+   * True once loaded with nothing to show; ignored while loading or failed.
+   * Required without `query`. With it, a function of its `data`, or left
+   * out: empty when the data is a page with no `items` (or an empty list).
+   */
+  isEmpty?: boolean | ((data: D) => boolean)
   /** The empty state's one line: "Nothing waiting". */
   emptyMessage: string
   /**
@@ -125,14 +146,19 @@ export interface WidgetCardProps {
   empty?: PartEmptyState
   /** How many rows the loading skeleton shows: the number the widget usually holds. */
   skeletonRows?: number
-  /** A button at the header's end that folds the card to its header, and opens it again. */
+  /**
+   * A button at the header's end that folds the card to its header, and
+   * opens it again. In a WidgetCardGroup with a `storageKey`, a card with
+   * an `id` folds without it (`false` keeps it from folding).
+   */
   collapsible?: boolean
   /** Whether a collapsible card starts folded, until the person folds or opens it. */
   defaultCollapsed?: boolean
   /**
    * Remembers a collapsible card folded or open on this device, under this
    * key (name it for the app and the widget: `"my-app:hub.waiting"`).
-   * Left out, it starts at `defaultCollapsed` on every visit.
+   * Left out, it starts at `defaultCollapsed` on every visit; in a
+   * WidgetCardGroup with a `storageKey`, it's `<group key>.<id>`.
    */
   storageKey?: string
   /**
@@ -153,7 +179,7 @@ const HEADER_LINK_CLASS =
   'shrink-0 rounded-sm type-label text-foreground underline underline-offset-4 outline-none ' +
   'hover:decoration-2 focus-visible:ring-3 focus-visible:ring-ring/50'
 
-export function WidgetCard({
+export function WidgetCard<D = unknown>({
   id,
   title,
   icon: Icon,
@@ -163,21 +189,31 @@ export function WidgetCard({
   freshness,
   headingLevel = 2,
   link,
-  isLoading,
-  error,
-  onRetry,
-  isEmpty,
+  query,
+  isLoading: ownIsLoading,
+  error: ownError,
+  onRetry: ownOnRetry,
+  isEmpty: ownIsEmpty,
   emptyMessage,
   empty,
   skeletonRows = 3,
-  collapsible = false,
+  collapsible: ownCollapsible,
   defaultCollapsed = false,
-  storageKey,
+  storageKey: ownStorageKey,
   summary: ownSummary,
   emptySummary,
   children,
   className,
-}: WidgetCardProps) {
+}: WidgetCardProps<D>) {
+  const { isLoading, error, onRetry } = queryFlags(query, { isLoading: ownIsLoading, error: ownError, onRetry: ownOnRetry })
+  const isEmpty =
+    typeof ownIsEmpty === 'boolean'
+      ? ownIsEmpty
+      : query?.data === undefined
+        ? false
+        : typeof ownIsEmpty === 'function'
+          ? ownIsEmpty(query.data)
+          : hasNoRows(query.data)
   const summary = ownSummary ?? value
   const headingId = useId()
   const contentId = useId()
@@ -186,6 +222,10 @@ export function WidgetCard({
   const cardId = id ?? ownId
   const group = useContext(GroupContext)
   const inAccordion = group !== null && group.active
+  // A group's key folds and remembers every card with an id; a card's own props win.
+  const groupKey = group?.storageKey !== undefined && id !== undefined ? `${group.storageKey}.${id}` : undefined
+  const collapsible = ownCollapsible ?? groupKey !== undefined
+  const storageKey = ownStorageKey ?? groupKey
   const Heading = `h${headingLevel}` as const
   const state = error ? 'error' : isLoading ? 'loading' : isEmpty ? 'empty' : 'success'
   const [folded, setFolded] = useRememberedFlag(
@@ -358,7 +398,12 @@ function WidgetCardSummary({
   return <span className="type-label tabular-nums text-foreground">{summary}</span>
 }
 
-type GroupState = { active: boolean; openId: string | null; setOpenId: (id: string | null) => void }
+type GroupState = {
+  active: boolean
+  openId: string | null
+  setOpenId: (id: string | null) => void
+  storageKey?: string
+}
 
 const GroupContext = createContext<GroupState | null>(null)
 
@@ -372,18 +417,75 @@ export interface WidgetCardGroupProps {
   /** The `id` of the card open at first; all folded (showing their summaries) when left out. */
   defaultOpen?: string | null
   children: ReactNode
-  /** The wrapper's classes: the hub's grid of cards, usually. */
+  /**
+   * The hub's key on this device (`"my-app:hub"`, useWidgetLayout's):
+   * every card with an `id` folds and is remembered under `<key>.<id>`
+   * without its own `collapsible` and `storageKey`, and the accordion's
+   * open card is remembered too. A card's own props win.
+   */
+  storageKey?: string
+  /**
+   * `"grid"`: the hub's grid of cards, as many as fit at
+   * `--hub-card-min-width` (18rem) or more, one per row on a phone, so no
+   * grid class is copied. Left out, the wrapper is plain and `className`
+   * lays it out.
+   */
+  layout?: 'grid'
+  /** The wrapper's classes (the hub's grid of cards, without `layout`). */
   className?: string
 }
 
+const HUB_GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--hub-card-min-width)),1fr))] gap-4'
+
+// The accordion's open card, kept under the group's key: "" for none
+// open, nothing kept for the group's `defaultOpen`.
+function readOpenCard(key: string | undefined): string | null | undefined {
+  if (key === undefined || typeof window === 'undefined') return undefined
+  try {
+    const kept = window.localStorage.getItem(key)
+    return kept === null ? undefined : kept === '' ? null : kept
+  } catch {
+    return undefined
+  }
+}
+
+function keepOpenCard(key: string | undefined, id: string | null) {
+  if (key === undefined || typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(key, id ?? '')
+  } catch {
+    // Storage blocked: remembered for the page's life only.
+  }
+}
+
 /** Wraps a hub's WidgetCards so that opening one folds the others (on a phone only, with `accordion="mobile"`). */
-export function WidgetCardGroup({ accordion = true, defaultOpen = null, children, className }: WidgetCardGroupProps) {
+export function WidgetCardGroup({
+  accordion = true,
+  defaultOpen = null,
+  storageKey,
+  layout,
+  children,
+  className,
+}: WidgetCardGroupProps) {
   const isMobile = useIsMobile()
-  const [openId, setOpenId] = useState<string | null>(defaultOpen)
+  const openKey = storageKey === undefined ? undefined : `${storageKey}:open`
+  const [openId, setOpen] = useState<string | null>(() => {
+    const kept = readOpenCard(openKey)
+    return kept === undefined ? defaultOpen : kept
+  })
+  const setOpenId = (id: string | null) => {
+    setOpen(id)
+    keepOpenCard(openKey, id)
+  }
   const active = accordion === 'mobile' ? isMobile : accordion
   return (
-    <GroupContext.Provider value={{ active, openId, setOpenId }}>
-      <div data-slot="widget-card-group" data-accordion={active || undefined} className={className}>
+    <GroupContext.Provider value={{ active, openId, setOpenId, storageKey }}>
+      <div
+        data-slot="widget-card-group"
+        data-accordion={active || undefined}
+        data-layout={layout}
+        className={cn(layout === 'grid' && HUB_GRID_CLASS, className)}
+      >
         {children}
       </div>
     </GroupContext.Provider>

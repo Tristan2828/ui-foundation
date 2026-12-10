@@ -5,7 +5,8 @@
 //
 // - from 48rem up, a grid of tiles, each at least 170px, as many as fit.
 //   A tile is a button: the part's icon and title, its `value` in the
-//   numeric type, and its `freshness`. A click opens the part's detail
+//   numeric type (a step smaller when it wouldn't fit the tile), and its
+//   `freshness`. A click opens the part's detail
 //   below the grid, one at a time (`aria-expanded`, `aria-controls` the
 //   detail); a second click, or Escape inside the detail, closes it.
 //   The detail is the part's WidgetCard: the title as a link to `to`
@@ -13,7 +14,8 @@
 // - under 48rem, the same WidgetCards as an accordion (WidgetCardGroup):
 //   each folded to one line with its value, opening one folds the others.
 //
-// A part owns its states as a WidgetCard does: `isLoading` (a skeleton in
+// A part owns its states as a WidgetCard does (from its `query`, or the
+// flags): `isLoading` (a skeleton in
 // the tile and the card), `error` (a dash in the tile, ErrorState with
 // `onRetry` in the card), and `empty` (a part with nothing yet: "Nothing
 // yet" in the tile, PartEmpty with its one way to start in the card).
@@ -35,8 +37,10 @@ import { Freshness, type FreshnessProps } from '@/components/app/freshness'
 import type { IconComponent } from '@/components/app/icon-component'
 import { NeedsYou, type NeedsYouItem } from '@/components/app/needs-you'
 import type { PartEmptyState } from '@/components/app/part-empty'
+import { queryFlags, type QueryState } from '@/components/app/query-state'
 import { WidgetCard, WidgetCardGroup } from '@/components/app/widget-card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useFitText } from '@/hooks/use-fit-text'
 import { EmptyText } from './empty-value'
 
 export type OverviewPart = {
@@ -57,9 +61,16 @@ export type OverviewPart = {
   detail?: ReactNode
   /** A part with nothing yet: given, the part is empty, and its detail offers this one way to start. */
   empty?: PartEmptyState
+  /**
+   * The query the part shows (a TanStack Query result passes straight
+   * in): loading, the error and Try Again come from it. A flag given
+   * beside it wins.
+   */
+  query?: QueryState
   isLoading?: boolean
   error?: AppError | null
-  onRetry?: () => void
+  /** Try Again. A promise (a query's `refetch()`) shows it busy until it settles. */
+  onRetry?: () => unknown
 }
 
 /** A page outside the app, in the overview's Links section. */
@@ -107,7 +118,7 @@ const useIsWide = () =>
 
 export function OverviewPage({
   title,
-  parts,
+  parts: givenParts,
   needs = [],
   stats,
   actions,
@@ -120,6 +131,8 @@ export function OverviewPage({
   const wide = useIsWide()
   const detailId = useId()
   const [openId, setOpenId] = useState<string | null>(defaultOpen)
+  // Each part's states from its query, a flag given beside it winning.
+  const parts = givenParts.map((part) => ({ ...part, ...queryFlags(part.query, part) }))
   const open = parts.find((part) => part.id === openId)
   const tileId = (id: string) => `${detailId}-tile-${id}`
   // Escape in the detail closes it and puts focus back on its tile.
@@ -227,6 +240,17 @@ function PartCard({ part }: { part: OverviewPart }) {
   )
 }
 
+// The tile's headline: the numeric type, stepped down to fit a narrow
+// tile ("$1,240,330.12" at 170px) rather than cut; cut only past 70%.
+function TileValue({ value }: { value: ReactNode }) {
+  const ref = useFitText<HTMLSpanElement>(value)
+  return (
+    <span ref={ref} data-slot="overview-tile-value" className="w-full truncate type-numeric text-foreground">
+      {value}
+    </span>
+  )
+}
+
 function OverviewTile({
   id,
   part,
@@ -273,11 +297,7 @@ function OverviewTile({
           Nothing yet
         </span>
       ) : (
-        part.value !== undefined && (
-          <span data-slot="overview-tile-value" className="max-w-full truncate type-numeric text-foreground">
-            {part.value}
-          </span>
-        )
+        part.value !== undefined && <TileValue value={part.value} />
       )}
       {state === 'success' && part.freshness && <Freshness {...part.freshness} />}
     </button>
