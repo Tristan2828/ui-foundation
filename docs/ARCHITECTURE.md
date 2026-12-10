@@ -351,6 +351,16 @@ the pinned revision installed, it maps nothing. Docker isn't available in
 those sessions, so `check-backend-postgres.sh` can't run there
 ([`DEFERRED.md`](DEFERRED.md)).
 
+**Skills for working on this repo** live in the root's `.claude/skills/`
+(not synced into apps; the apps' skills are in `conventions/`).
+`/improve <target>` (Opus · high, one component, composite, hook or doc)
+and `/improve-fable <target>` (Fable · high, an area, the whole package, the
+design language or an open question) look for what would make the
+foundation more useful to the apps built on it, from the apps' own code,
+the harness, the playbook and similar libraries. They write a doc in
+`docs/reviews/`, in the format of [`reviews/README.md`](reviews/README.md),
+and the ideas the developer picks become issues or `DEFERRED.md` rows.
+
 ## Decisions that still hold
 
 | Decision | Why |
