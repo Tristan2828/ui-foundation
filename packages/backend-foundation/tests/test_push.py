@@ -361,6 +361,25 @@ async def test_send_push_reaches_every_device_and_drops_the_gone_ones(
     assert endpoints == [f"{FCM}-phone", "https://updates.push.services.mozilla.com/wpush/v2/laptop"]
 
 
+async def test_a_device_its_push_service_refuses_for_good_is_dropped_and_a_busy_one_kept(
+    session: AsyncSession, push_on: None, push_service: PushService
+) -> None:
+    # 400, 401 and 403 answer the same for that subscription every time (one
+    # made with another VAPID key, say): kept, it would fail every send for
+    # good. 429 and 5xx are the service's own trouble: kept for the next send.
+    refused = {400: f"{FCM}-bad", 401: f"{FCM}-unauthorized", 403: f"{FCM}-other-key"}
+    busy = {429: f"{FCM}-busy", 503: f"{FCM}-down"}
+    for status, endpoint in {**refused, **busy}.items():
+        await _subscribe(session, Device(), endpoint)
+        push_service.statuses[endpoint] = status
+
+    result = await push.send_push(session, 1, "Hi")
+
+    assert (result.sent, result.removed, result.failed) == (0, 3, 2)
+    left = (await session.exec(select(col(PushSubscription.endpoint)).order_by(col(PushSubscription.id)))).all()
+    assert left == list(busy.values())
+
+
 async def test_send_push_never_sends_to_a_host_no_longer_allowed(
     session: AsyncSession, push_on: None, push_service: PushService, monkeypatch: pytest.MonkeyPatch
 ) -> None:

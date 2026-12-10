@@ -6,9 +6,12 @@
 Every requirement in pyproject.toml's `[project] dependencies`, each
 `[project.optional-dependencies]` group and each `[dependency-groups]`
 group must name a distribution in the `python` list of the app's
-`deps-allowlist.json` (one folder up), and be pinned with `==`. The one
-exception to the pin is `ui-foundation-backend` itself, which the
-ui-foundation repo installs editable, unpinned. An addition to the list
+`deps-allowlist.json` (one folder up), and be pinned with `==` to one
+version from the index: `name[extras]==1.2.3`, a marker allowed after it.
+A URL (`name @ git+https://...`), a wildcard (`==1.*`), a second clause
+(`==1.2,!=1.3`) or `===` is refused. The one exception to the pin is
+`ui-foundation-backend` itself, which the ui-foundation repo installs
+editable, unpinned; it still names no URL. An addition to the list
 is a person's decision: if one is needed, the case goes in
 docs/BLOCKERS.md. The template's backend/scripts/verify.sh runs it.
 """
@@ -23,6 +26,12 @@ from pathlib import Path
 # PEP 508: the name, then extras, a version or a marker.
 NAME = re.compile(r"^\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)")
 UNPINNED_ALLOWED = {"ui-foundation-backend"}
+# The whole requirement: a name, optional extras, `==` and one exact
+# version (PEP 440's characters, no `*`), then optionally `; marker`.
+EXTRAS = r"(?:\[\s*[A-Za-z0-9._-]+(?:\s*,\s*[A-Za-z0-9._-]+)*\s*\])?"
+MARKER = r"(?:;.*)?"
+PINNED = re.compile(rf"^\s*[A-Za-z0-9][A-Za-z0-9._-]*\s*{EXTRAS}\s*==\s*[A-Za-z0-9.+!-]+\s*{MARKER}$")
+BARE = re.compile(rf"^\s*[A-Za-z0-9][A-Za-z0-9._-]*\s*{EXTRAS}\s*{MARKER}$")
 
 
 def normalize(name: str) -> str:
@@ -65,8 +74,14 @@ def problems(pyproject: dict[str, object], allowed: list[str]) -> list[str]:
                 f'{where}: "{match.group(1)}" is not in deps-allowlist.json\'s "python" list. '
                 "If it is needed, write the case in docs/BLOCKERS.md and stop."
             )
-        elif "==" not in requirement and name not in UNPINNED_ALLOWED:
-            found.append(f'{where}: "{requirement}" is not pinned: give it an exact version (==)')
+        elif name in UNPINNED_ALLOWED:
+            if not (PINNED.match(requirement) or BARE.match(requirement)):
+                found.append(f'{where}: "{requirement}" is not a plain name or an exact version (==) from the index')
+        elif not PINNED.match(requirement):
+            found.append(
+                f'{where}: "{requirement}" is not pinned: give it one exact version from the index '
+                "(name==1.2.3), not a range, a wildcard, a URL or ==="
+            )
     return found
 
 

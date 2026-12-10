@@ -7,6 +7,56 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.23.1 — Dependencies, jobs and reminders
+
+npm package and `ui-foundation-backend` 6.23.1. Plan steps 7 and 10 of
+the December 2026 review (`docs/REVIEW-2026-12.md`).
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.23.1, then `npx ui-foundation sync`.
+2. `npm update dompurify` (it comes through `@milkdown/kit`), so the
+   app's own lock takes 3.5.1.
+3. `npm run verify` and `npm run verify:backend`. `check-deps` is
+   stricter (below): an app with an `npm:` alias, a git, URL or `file:`
+   spec or a dist-tag in `package.json` now fails it, and moves that
+   dependency to a registry range.
+
+No migration.
+
+### Dependencies
+
+- **Security updates:** `cross-spawn` 7.1.2 (command injection on
+  Windows, critical), `dompurify` 3.5.1 (`SAFE_FOR_TEMPLATES` bypass),
+  `minimatch` 11.0.10.
+- **`shadcn` is a devDependency of the package.** Its Tailwind layer
+  ships as `styles/shadcn.css`, so the shadcn CLI and its `cross-spawn`
+  no longer reach an app's production install. The built CSS is
+  unchanged.
+- **`ui-foundation check-deps` is stricter:** an alias (`npm:`), a git,
+  URL or `file:` spec or a dist-tag fails, in `overrides` too (the
+  foundation's own `npm pack` tarball excepted), and `--package` checks
+  another `package.json`. The backend's `check_deps` takes only
+  `name[extras]==version`: a URL, a wildcard or `===` fails.
+- In this repo, the backend venv is locked
+  (`packages/backend-foundation/requirements-lock.txt`, checked by
+  `verify.sh`) and Dependabot covers npm, pip, Actions and Compose.
+
+### Jobs and reminders (backend)
+
+- A scheduled job whose lock was taken when a database error hit
+  (reading its last run) no longer stays "Already running" until a
+  restart: the process and advisory locks are released.
+- `is_running` (`GET /api/jobs`) reads `pg_locks` instead of taking the
+  lock, so looking can't make a tick skip.
+- A reminder due just before midnight and first checked just after is
+  still sent, as the day before's.
+- A repeating reminder whose push drops a gone device is stamped instead
+  of failing the run and re-sending every minute.
+- A push service's 400, 401 and 403 now delete the subscription, as 404
+  and 410 do (`push.GONE_STATUSES`).
+
 ## 6.23.0 — The December 2026 review's first fixes
 
 npm package and `ui-foundation-backend` 6.23.0. Fixes from the December

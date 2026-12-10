@@ -66,3 +66,31 @@ def test_reads_names_as_pep_503_does(tmp_path: Path) -> None:
 def test_fails_without_a_python_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run(tmp_path, PYPROJECT, None) == 1
     assert 'has no "python" list' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "requirement",
+    [
+        "fastapi @ git+https://github.com/fastapi/fastapi@0.141.1",
+        "fastapi @ https://example.com/fastapi-0.141.1.tar.gz",
+        "fastapi==0.141.*",
+        "fastapi==0.141.1,!=0.141.2",
+        "fastapi===0.141.1",
+        "fastapi>=0.141; python_version=='3.11'",
+    ],
+)
+def test_a_pin_is_one_version_from_the_index(tmp_path: Path, capsys: pytest.CaptureFixture[str], requirement: str) -> None:
+    assert run(tmp_path, PYPROJECT.replace("fastapi==0.141.1", requirement)) == 1
+    assert "is not pinned" in capsys.readouterr().err
+
+
+def test_a_pin_may_carry_extras_and_a_marker(tmp_path: Path) -> None:
+    pinned = PYPROJECT.replace("fastapi==0.141.1", "fastapi[standard] == 0.141.1 ; python_version >= '3.11'")
+    assert run(tmp_path, pinned) == 0
+
+
+def test_the_foundation_package_is_plain_or_pinned_never_a_url(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run(tmp_path, PYPROJECT.replace('"ui-foundation-backend"', '"ui-foundation-backend==6.22.1"')) == 0
+    url = PYPROJECT.replace('"ui-foundation-backend"', '"ui-foundation-backend @ git+https://example.com/fork"')
+    assert run(tmp_path, url) == 1
+    assert "is not a plain name or an exact version" in capsys.readouterr().err

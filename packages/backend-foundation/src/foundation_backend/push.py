@@ -23,8 +23,9 @@ What's here, and only that:
 - **Only the push services' hosts.** The endpoint comes from the browser,
   so a signed-in user could hand in any URL; the backend POSTs only to
   https on PUSH_ALLOWED_HOSTS, and never follows a redirect.
-- **A subscription the push service says is gone (404, 410) is deleted.**
-  Anything else that fails is logged and kept for the next send.
+- **A subscription the push service says is gone (404, 410) or refuses
+  for good (400, 401, 403) is deleted.** Anything else that fails (429,
+  5xx, unreachable) is logged and kept for the next send.
 """
 
 from __future__ import annotations
@@ -69,6 +70,12 @@ VAPID_TOKEN_SECONDS = 12 * 60 * 60
 # How long the push service keeps a message for a device that's offline.
 # A reminder an hour late is still worth having; one a day late isn't.
 DEFAULT_TTL_SECONDS = 60 * 60
+# What a push service answers for a subscription it will never deliver to:
+# gone (404, 410), or refused for good (400, 401, 403: a subscription made
+# with another VAPID key, or one the service can't read). The same request
+# gets the same answer every time, so the subscription is deleted rather
+# than tried on every send. 429 and 5xx are the service's own trouble.
+GONE_STATUSES = frozenset({400, 401, 403, 404, 410})
 
 
 def b64url_encode(data: bytes) -> str:
@@ -454,7 +461,8 @@ def _send_ready() -> EllipticCurvePrivateKey:
 
 async def _deliver_to(subscription: PushSubscription, payload: bytes, key: EllipticCurvePrivateKey, ttl: int) -> str:
     """One device: "sent", "gone" (its push service says it no longer
-    exists, or its keys could never be sent to) or "failed" (kept)."""
+    exists or refuses it for good, GONE_STATUSES, or its keys could never
+    be sent to) or "failed" (kept)."""
     if endpoint_problem(subscription.endpoint) is not None:
         # Stored before PUSH_ALLOWED_HOSTS changed: never sent to.
         return "failed"
@@ -468,7 +476,7 @@ async def _deliver_to(subscription: PushSubscription, payload: bytes, key: Ellip
     status = await asyncio.to_thread(deliver, subscription.endpoint, message, authorization, ttl)
     if 200 <= status < 300:
         return "sent"
-    if status in (404, 410):
+    if status in GONE_STATUSES:
         return "gone"
     logger.warning("push: %s answered %s", urlsplit(subscription.endpoint).hostname, status)
     return "failed"

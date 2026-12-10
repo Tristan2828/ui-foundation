@@ -87,20 +87,22 @@ def due_on(
     now: datetime,
     grace: timedelta = REMINDER_GRACE,
 ) -> date | None:
-    """The local date a reminder is due on at `now` (UTC), or None."""
-    local_now = now.astimezone(tz)
-    today = local_now.date()
-    if today.weekday() not in days or last_sent_on == today:
-        return None
-    # The scheduled moment today, as the zone has it. A time skipped by a
-    # DST change (02:30 on the spring-forward night) resolves an hour on.
-    scheduled = datetime.combine(today, time_of_day, tzinfo=tz)
-    # In UTC: two times in one zone subtract as wall-clock times, which
-    # made that skipped 02:30 an hour late and never sent.
-    late = now.astimezone(timezone.utc) - scheduled.astimezone(timezone.utc)
-    if late < timedelta(0) or late > grace:
-        return None
-    return today
+    """The local date a reminder is due on at `now` (UTC), or None.
+    Yesterday's is still due just after midnight, inside the grace: a
+    23:55 reminder first checked at 00:01 goes out, as yesterday's."""
+    today = now.astimezone(tz).date()
+    for day in (today, today - timedelta(days=1)):
+        if day.weekday() not in days or (last_sent_on is not None and last_sent_on >= day):
+            continue
+        # The scheduled moment that day, as the zone has it. A time skipped
+        # by a DST change (02:30 on the spring-forward night) resolves an hour on.
+        scheduled = datetime.combine(day, time_of_day, tzinfo=tz)
+        # In UTC: two times in one zone subtract as wall-clock times, which
+        # made that skipped 02:30 an hour late and never sent.
+        late = now.astimezone(timezone.utc) - scheduled.astimezone(timezone.utc)
+        if timedelta(0) <= late <= grace:
+            return day
+    return None
 
 
 def _default_model() -> type[SQLModel]:
@@ -353,6 +355,9 @@ async def run_due_reminders(
             except Exception as exc:  # noqa: BLE001 — stamped anyway, or it's sent again next minute
                 _report("on_sent", exc)
         plan = repeating.get(id(reminder))
+        # A sender's commit (push dropping a gone device) expired the row:
+        # loaded again before the stamp reads it.
+        reminder = await _loaded(session, reminder)
         if plan is None:
             reminder.last_sent_on = on
         else:
