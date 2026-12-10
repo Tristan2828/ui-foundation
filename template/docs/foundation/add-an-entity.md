@@ -3,56 +3,56 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 67–93
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 95–135
-- [The steps](#the-steps) · lines 137–396
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 139–145
-  - Step 2: `npm run gen:api` · lines 146–147
-  - Step 3: Add gateway tests in `tests/gateway/<entity>.test.ts`, derived from the spec · lines 148–156
-  - Step 4: Add MSW handlers in `src/mocks/<entity>.ts` · lines 157–162
-  - Step 5: Add a gateway module in `src/api/gateway/<entity>.ts` · lines 163–169
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 170–265
-  - Step 7: Register routes · lines 266–281
-  - Step 8: Add Playwright specs for all three screens · lines 282–362
-  - Step 9: Register the nav entry and route names · lines 363–376
-  - Step 10: Build the backend side · lines 377–391
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1087
-  - [A `reference`](#a-reference) · lines 403–405
-  - [A `single choice`](#a-single-choice) · lines 407–415
-  - [A `date-time`](#a-date-time) · lines 417–423
-  - [A `yes/no`](#a-yesno) · lines 425–432
-  - [A `multi choice`](#a-multi-choice) · lines 434–441
-  - [A `multi reference`](#a-multi-reference) · lines 443–455
-  - [Sub-records](#sub-records) · lines 457–498
-  - [A `computed` field](#a-computed-field) · lines 500–509
-  - [A `date`](#a-date) · lines 511–540
-  - [A `month-day`](#a-month-day) · lines 542–562
-  - [A `recurrence`](#a-recurrence) · lines 564–585
-  - [An image on a record](#an-image-on-a-record) · lines 587–645
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 647–706
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 708–723
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 725–737
-  - [The view](#the-view) · lines 739–878
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 880–941
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 943–1010
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1012–1023
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1025–1071
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1073–1087
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1089–1670
-  - [The record view](#the-record-view) · lines 1247–1443
-  - [Forms](#forms) · lines 1445–1554
-  - [Dialogs](#dialogs) · lines 1556–1595
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1597–1670
-- [What not to copy](#what-not-to-copy) · lines 1672–1699
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1701–1718
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1720–1786
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1788–1829
-- [Deleting](#deleting) · lines 1831–1868
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1870–1889
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1891–1900
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1903–1963
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1965–1998
+- [The reference files](#the-reference-files) · lines 73–99
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 101–141
+- [The steps](#the-steps) · lines 143–405
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 145–151
+  - Step 2: `npm run gen:api` · lines 152–155
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 156–164
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 165–170
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 171–177
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 178–273
+  - Step 7: Register routes · lines 274–289
+  - Step 8: Add Playwright specs for all three screens · lines 290–371
+  - Step 9: Register the nav entry and route names · lines 372–385
+  - Step 10: Build the backend side · lines 386–400
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 401–405
+- [Step 6 in detail](#step-6-in-detail) · lines 407–1096
+  - [A `reference`](#a-reference) · lines 412–414
+  - [A `single choice`](#a-single-choice) · lines 416–424
+  - [A `date-time`](#a-date-time) · lines 426–432
+  - [A `yes/no`](#a-yesno) · lines 434–441
+  - [A `multi choice`](#a-multi-choice) · lines 443–450
+  - [A `multi reference`](#a-multi-reference) · lines 452–464
+  - [Sub-records](#sub-records) · lines 466–507
+  - [A `computed` field](#a-computed-field) · lines 509–518
+  - [A `date`](#a-date) · lines 520–549
+  - [A `month-day`](#a-month-day) · lines 551–571
+  - [A `recurrence`](#a-recurrence) · lines 573–594
+  - [An image on a record](#an-image-on-a-record) · lines 596–654
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 656–715
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 717–732
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 734–746
+  - [The view](#the-view) · lines 748–887
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 889–950
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 952–1019
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1021–1032
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1034–1080
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1082–1096
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1098–1679
+  - [The record view](#the-record-view) · lines 1256–1452
+  - [Forms](#forms) · lines 1454–1563
+  - [Dialogs](#dialogs) · lines 1565–1604
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1606–1679
+- [What not to copy](#what-not-to-copy) · lines 1681–1708
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1710–1727
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1729–1795
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1797–1838
+- [Deleting](#deleting) · lines 1840–1877
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1879–1898
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1900–1909
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1912–1972
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1974–2007
 
 <!-- /index -->
 
@@ -61,8 +61,14 @@ gateway, tests, table, view, form, routes — following the patterns in
 `src/routes/widgets/`. This file is the only copy of the steps.
 
 Do not skip steps or reorder them. Replace `<Entity>` with the PascalCase
-entity name (e.g. `Invoice`) and `<entity>` with its kebab-case form
-(`invoice`) throughout.
+entity name (e.g. `Invoice`), `<entity>` with its kebab-case form
+(`invoice`) and `<entities>` with its plural (`invoices`) throughout. The
+plural names what holds many, as the demo does: the folder
+(`src/routes/widgets/`), the gateway, mocks and gateway tests
+(`widgets.ts`), the hooks (`use-widgets.ts`), the columns and table
+(`widgets-columns.tsx`, `widgets-table.tsx`) and the addresses
+(`/widgets`, `/widgets/:id`); one record's files stay singular
+(`widget-form.tsx`).
 
 ## The reference files
 
@@ -144,8 +150,10 @@ is a filled-in example while the Widgets demo is still here).
    pagination or error shapes per entity, and leave the foundation's part
    of the spec alone (AGENTS.md "Hard Rules").
 2. **`npm run gen:api`** to regenerate `src/api/schema.d.ts`. Never
-   hand-edit it.
-3. **Add gateway tests in `tests/gateway/<entity>.test.ts`, derived from
+   hand-edit it. Stage it (`git add src/api/schema.d.ts`) before running
+   `verify`: `verify:fast` regenerates it and fails on any difference from
+   what git holds, so a new, unstaged schema fails there too.
+3. **Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from
    the spec** — `openapi.yaml` and the UI contracts (`Page<T>`, `AppError`,
    `QuerySpec`) only, never the code in `src/api/gateway/`. Write
    them to fail first; the gateway that makes them pass doesn't exist yet.
@@ -154,13 +162,13 @@ is a filled-in example while the Widgets demo is still here).
      (`.claude/agents/spec-tester.md`), whose hook *blocks* reading it.
    - **Otherwise** write the tests yourself, now, before step 5 creates the
      gateway, and don't open that folder while writing them.
-4. **Add MSW handlers in `src/mocks/<entity>.ts`** and register them in
+4. **Add MSW handlers in `src/mocks/<entities>.ts`** and register them in
    `src/mocks/handlers.ts`. **Include one deliberately sparse row** whose
    every optional field is empty at once (see `Blank Slate` in
    `src/mocks/data.ts`); step 8 asserts it. Extend `tests/mocks/conformance.test.ts` so the
    new handlers are validated against `openapi.yaml`, the same way
    `widgets`/`widget-categories` already are.
-5. **Add a gateway module in `src/api/gateway/<entity>.ts`** until step 3's
+5. **Add a gateway module in `src/api/gateway/<entities>.ts`** until step 3's
    tests pass, built on `safeFetch`/`toAppError` from
    `@tristan2828/ui-foundation/gateway` (see `src/api/gateway/widgets.ts`).
    Wire → `Page<T>` / `AppError` translation only; no hand-written types
@@ -175,10 +183,10 @@ is a filled-in example while the Widgets demo is still here).
    step 11, and is part of it: a heading for each field type, then the
    view, the way between the screens and the columns. The files:
    - `src/routes/widgets/use-widgets.ts`, `use-widget-categories.ts` →
-     `src/routes/<entity>/use-<entity>.ts` (TanStack Query hooks over the
+     `src/routes/<entities>/use-<entities>.ts` (TanStack Query hooks over the
      new gateway module)
    - `src/routes/widgets/widget-schema.ts` →
-     `src/routes/<entity>/<entity>-schema.ts` (zod schema mirroring
+     `src/routes/<entities>/<entity>-schema.ts` (zod schema mirroring
      `<Entity>Create`/`<Entity>Update`, plus the form ↔ wire conversion
      functions — see `widgetToFormValues`/`formValuesToWidgetCreate` for
      the shape. A Markdown long text is checked with `refine`, never
@@ -186,15 +194,15 @@ is a filled-in example while the Widgets demo is still here).
      touched, a leading indent that makes a code block or the text's
      own ending)
    - `src/routes/widgets/widget-format.ts` →
-     `src/routes/<entity>/<entity>-format.ts` (the lookups and formatters
+     `src/routes/<entities>/<entity>-format.ts` (the lookups and formatters
      both the columns and the view render values with: badge variant maps,
      date and number formatters, the done-count)
    - `src/routes/widgets/widgets-columns.tsx` →
-     `src/routes/<entity>/<entity>-columns.tsx` (column defs: the plan's
+     `src/routes/<entities>/<entities>-columns.tsx` (column defs: the plan's
      title field is a link to the record's view, cell pattern 16, and
      there is no row-actions column)
    - `src/routes/widgets/widgets-table.tsx` →
-     `src/routes/<entity>/<entity>-table.tsx` — thin consumer of the
+     `src/routes/<entities>/<entities>-table.tsx` — thin consumer of the
      foundation's `<DataTable>`. Swap the type, columns, and toolbar
      filters. More than three filters (search, saved views aside): keep
      the most used in the toolbar and put the rest inside
@@ -227,15 +235,15 @@ is a filled-in example while the Widgets demo is still here).
      />
      ```
    - `src/routes/widgets/widget-view.tsx` →
-     `src/routes/<entity>/<entity>-view.tsx` — thin consumer of the
+     `src/routes/<entities>/<entity>-view.tsx` — thin consumer of the
      foundation's `<EntityView>`. Swap the title, badges and sections for
      the plan's "View screen" (below).
    - `src/routes/widgets/widget-quick-actions.tsx` →
-     `src/routes/<entity>/<entity>-quick-actions.tsx`, **only when the
+     `src/routes/<entities>/<entity>-quick-actions.tsx`, **only when the
      plan's "View screen" lists `Quick actions`**: one component per
      control the plan names (below).
    - `src/routes/widgets/widget-fields.tsx` →
-     `src/routes/<entity>/<entity>-fields.tsx`: **one control per field
+     `src/routes/<entities>/<entity>-fields.tsx`: **one control per field
      the plan edits in place** (`Edit in place`), shared by the form
      (through a `Controller`) and the view (through `editInPlace`), and
      the Markdown long text's `RichTextEditor` (on the form whether or
@@ -253,18 +261,18 @@ is a filled-in example while the Widgets demo is still here).
      do. No `Edit in place` line and no Markdown long text: no fields
      file.
    - `src/routes/widgets/delete-widget-action.tsx` →
-     `src/routes/<entity>/delete-<entity>-action.tsx` (Delete in the
+     `src/routes/<entities>/delete-<entity>-action.tsx` (Delete in the
      view's header: the foundation's `DeleteAction` with the entity's
      delete and restore mutations, then `onDeleted` leaves for the list;
      its own file, a fast-refresh hazard otherwise)
    - `src/routes/widgets/widget-form.tsx` →
-     `src/routes/<entity>/<entity>-form.tsx` — thin consumer of the
+     `src/routes/<entities>/<entity>-form.tsx` — thin consumer of the
      foundation's `<EntityForm>` (its `danger` slot takes an edit-only
      delete). Swap the zod schema and fields, each `Field` with its
      `size` and the required ones' `<FieldLabel required>` ("Forms"
      below). Every way out lands on a view (below).
-7. **Register routes** for `/<entity>`, `/<entity>/new`, `/<entity>/:id`
-   (the view) and `/<entity>/:id/edit` in `src/App.tsx`, and add a nav
+7. **Register routes** for `/<entities>`, `/<entities>/new`, `/<entities>/:id`
+   (the view) and `/<entities>/:id/edit` in `src/App.tsx`, and add a nav
    entry to `src/nav.ts`. Its label names the browser tab on the list and
    every page under it ("Widgets · <app>"; the home entry, '/', gives the
    app's name alone). For a list that should open on one of its saved
@@ -276,7 +284,7 @@ is a filled-in example while the Widgets demo is still here).
    it shows under the module while you're in it.
    If the plan says records **open in a dialog** over the list (`opens`
    kind `dialog` or `dialog-only`), the view's route is the list route's
-   child instead (or, for a list at `/<entity>/list`, its sibling under
+   child instead (or, for a list at `/<entities>/list`, its sibling under
    `listPath`; a sub-record opens over its parent's page the same way):
    see [How a list opens a record](#how-a-list-opens-a-record).
 8. **Add Playwright specs for all three screens**, one test per state
@@ -316,11 +324,12 @@ is a filled-in example while the Widgets demo is still here).
    the plan has Markdown long text, a test forces a record whose text has
    a heading, a list, a table, a link and raw HTML, and asserts the HTML
    shows as text. Add the view's spec to `playwright.config.ts`'s
-   `mobile-chrome` `testMatch`, with a test that at phone width each
-   label sits above its value and nothing scrolls sideways. With a
-   section placed `details`, that test checks its labels sit beside
-   their values, and another on a wide screen that there's no rail (copy
-   `wide screens (…)` in `e2e/widget-view.spec.ts`).
+   `mobile-chrome` `testMatch`, with a test that at phone width the
+   facts (the section placed `rail`) keep each label beside its value
+   (`railFields`, `beside` by default), the facts come first and nothing
+   scrolls sideways (copy `phone width: …` in `e2e/widget-view.spec.ts`),
+   and another on a wide screen that there's no rail (copy
+   `wide screens (…)`).
    **A loading test holds the answer, never delays it:**
    `forceMswOverride(page, override, { hold: true })` returns a
    `release()`; assert the skeleton, `await release()`, then assert the
@@ -362,7 +371,7 @@ is a filled-in example while the Widgets demo is still here).
    read back.
 9. **Register the nav entry and route names** in `e2e/shell.spec.ts`'s
    `NAV_ENTRIES` so the shell smoke test covers the new screen, add
-   `/<entity>/new` to `e2e/a11y.spec.ts`'s `formRoutes`, and add the view
+   `/<entities>/new` to `e2e/a11y.spec.ts`'s `formRoutes`, and add the view
    of a full record and of the sparse one to its `viewRoutes` (the table
    page comes from `src/nav.ts`, which the suite is given as `nav`; the
    form and the view aren't in the nav). An app
@@ -738,7 +747,7 @@ constant or a `useMemo` result passes.
 
 ### The view
 
-**The view** is the read-only page for one record, at `/<entity>/:id`
+**The view** is the read-only page for one record, at `/<entities>/:id`
 (apart from the plan's quick actions and fields edited in place, if it
 lists any).
 `<EntityView>` owns its loading skeleton, its not-found state (another
@@ -749,7 +758,7 @@ plan's "View screen" section lists:
 - **Title and badges.** The plan's title field is the page's `<h1>`.
   Its badge fields sit on its line, after it (`badges`), each the same
   `Badge` and variant map as its table cell. Edit (a `Button`
-  rendering a `Link` to `/<entity>/:id/edit`) and the delete action go
+  rendering a `Link` to `/<entities>/:id/edit`) and the delete action go
   in `actions`, Delete as an `IconAction` (`icon={Trash2Icon}
   label="Delete" tone="destructive"`, the dialog's trigger through
   `render`).
@@ -1099,7 +1108,7 @@ picks one per list (`docs/entities/<entity>.md` "List screen"):
 | --- | --- | --- |
 | `dialog` | in a dialog over the list, with Open Full Page; the record also has its page | most records |
 | `dialog-only` | in a dialog over the list, and has no page of its own | a small record with no notes, where a page would only repeat the dialog |
-| `page` | on its own page, `/<entity>/:id` | a record too big for a dialog: a drawing, an ordered sub-list, long writing |
+| `page` | on its own page, `/<entities>/:id` | a record too big for a dialog: a drawing, an ordered sub-list, long writing |
 | `panel` | in the panel beside the list (`detailPanel`) | reading records one after another |
 | `rows` | nowhere: every value is edited in its row (cell pattern 18) | a record of a field or two |
 
@@ -1128,34 +1137,34 @@ plan allows it.
 
 ```tsx
 // The list: `to` is the record's absolute address.
-<DataTable opens={{ kind: 'dialog', to: (row) => `/<entity>/${row.id}` }} … />
+<DataTable opens={{ kind: 'dialog', to: (row) => `/<entities>/${row.id}` }} … />
 <DataTable opens={{ kind: 'rows' }} … />
 
 // src/App.tsx, for `dialog` and `dialog-only`: the list route wraps its
 // element, and the view becomes its child.
 {
-  path: '<entity>',
+  path: '<entities>',
   element: <RecordDialogRoute list={<<Entity>sTableRoute />} label="<Entity>" />,
   // dialog-only: <RecordDialogRoute fullPage={false} … />
   errorElement: <RouteErrorBoundary />,
   children: [{ path: ':id', element: <<Entity>ViewRoute />, errorElement: <RouteErrorBoundary /> }],
 },
-{ path: '<entity>/new', element: <<Entity>FormRoute /> },        // unchanged siblings
+{ path: '<entities>/new', element: <<Entity>FormRoute /> },        // unchanged siblings
 
 // A list that isn't a DataTable (a board's cards): a link that opens over it.
-<Board renderCard={(item) => <RecordLink to={`/<entity>/${item.id}`}>{item.name}</RecordLink>} … />
+<Board renderCard={(item) => <RecordLink to={`/<entities>/${item.id}`}>{item.name}</RecordLink>} … />
 ```
 
 **A list that isn't the record's parent route** (the list at
-`/<entity>/list`, the record at `/<entity>/:id`): the route the two share
+`/<entities>/list`, the record at `/<entities>/:id`): the route the two share
 wraps them, with `listPath`. The list's own route has no element (the
 `list` prop draws it), and every other child is a record. Opened from
 the list, the record is the dialog over it; closing goes back to
-`/<entity>/list`; a deep link is the full page, as above.
+`/<entities>/list`; a deep link is the full page, as above.
 
 ```tsx
 {
-  path: '<entity>',
+  path: '<entities>',
   element: <RecordDialogRoute list={<<Entity>sTableRoute />} listPath="list" label="<Entity>" />,
   children: [{ path: 'list' }, { path: ':id', element: <<Entity>ViewRoute /> }],
 },
@@ -1182,17 +1191,17 @@ the dialog.
 ```
 
 **A new record over its list**, for a create form of up to about
-8 fields (a longer one is its own page, `<entity>/new` beside the list as
+8 fields (a longer one is its own page, `<entities>/new` beside the list as
 above): the list's `new` child route, named by `newPath`, is a
 `FormDialog` over the list, from the list's New button
-(`<RecordLink to="/<entity>/new">` or `useOpenRecord()`) and from a deep
+(`<RecordLink to="/<entities>/new">` or `useOpenRecord()`) and from a deep
 link alike. Closing goes back to the list as a record's dialog does, and
 after the save `useNewRecordDialog().openRecord(to)` opens the new record
 over the same list, in the form's history entry.
 
 ```tsx
 {
-  path: '<entity>',
+  path: '<entities>',
   element: <RecordDialogRoute list={<<Entity>sTableRoute />} label="<Entity>" newPath="new" />,
   children: [
     { path: 'new', element: <New<Entity>Route /> },
@@ -1207,7 +1216,7 @@ const created = useNewRecordDialog()
   submitLabel="Add <Entity>"
   onSubmit={form.handleSubmit(async (values) => {
     const saved = await create.mutateAsync(values)
-    created?.openRecord(`/<entity>/${saved.id}`)
+    created?.openRecord(`/<entities>/${saved.id}`)
   })}
   form={form}
   isSubmitting={create.isPending}
@@ -1239,7 +1248,7 @@ const created = useNewRecordDialog()
   show inside it. A screen that isn't an `EntityView` can read
   `useRecordDialog()` (null on the full page) for its `close`, as a
   Delete should, rather than navigating to the list:
-  `onDeleted={() => (dialog ? dialog.close() : navigate('/<entity>'))}`.
+  `onDeleted={() => (dialog ? dialog.close() : navigate('/<entities>'))}`.
 - Specs: the package's own cover the
   dialog. An app's spec opens a record from the list, checks the
   address, closes it with Escape, and checks the list's filter survived.
@@ -1840,8 +1849,8 @@ soft one; copy it.
     in the migration (null means live; set by DELETE, cleared by restore).
     It is never on the wire. `backend/app/models.py`,
     `backend/migrations/versions/0012_widget_soft_delete.py`.
-  - *Router:* `DELETE /<entity>/{id}` sets `deleted_at`; `POST
-    /<entity>/{id}/restore` clears it and returns the record (404 unless
+  - *Router:* `DELETE /<entities>/{id}` sets `deleted_at`; `POST
+    /<entities>/{id}/restore` clears it and returns the record (404 unless
     it is deleted); the list leaves deleted records out unless asked
     (`deleted=true` lists only them); get and update of a deleted record
     are a 404. `backend/app/routers/widgets.py` (`_get_or_404`'s
