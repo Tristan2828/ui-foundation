@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // RecurrenceField (app/RecurrenceField stories) in a real browser: a
 // phrase read as it's typed, with its label and next five dates, and a

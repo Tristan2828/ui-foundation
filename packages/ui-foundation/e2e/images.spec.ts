@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Images on a record, in a real browser: ImageField on the form layer
 // (EntityForm, react-hook-form, zod) with a fake upload, in every state
@@ -62,6 +63,17 @@ test.describe('ImageField', () => {
 
     await plant.getByRole('button', { name: 'Save' }).click()
     await expect(plant.getByTestId('new-plant-saved')).toHaveText(/"photoId":"file-\d+"/)
+  })
+
+  test('a field taken away mid-upload tells the form it is no longer busy', async ({ page }) => {
+    await page.goto(story('app-imagefield--removed-mid-upload-field'))
+    await pick(page, page.getByRole('button', { name: 'Add Photo', exact: true }), png('fern.png'))
+    await expect(page.getByTestId('removed-busy')).toHaveText('yes')
+    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await page.getByRole('button', { name: 'Remove the Field' }).click()
+    await expect(page.getByRole('group', { name: 'Photo' })).toHaveCount(0)
+    await expect(page.getByTestId('removed-busy')).toHaveText('no')
+    await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
   test("a saved photo shows, and Remove empties the field, focus staying on its button", async ({ page }) => {

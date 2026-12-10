@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A list item's row edited in place (app/EditableList ItemRows): the
 // form's row, a done box then the text box, sits side by side while the

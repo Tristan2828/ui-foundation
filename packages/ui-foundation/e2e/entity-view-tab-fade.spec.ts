@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EntityView's tab row when it holds more than its width (#628): on a
 // phone a print's five tabs (app/EntityView Many tabs) scroll on their

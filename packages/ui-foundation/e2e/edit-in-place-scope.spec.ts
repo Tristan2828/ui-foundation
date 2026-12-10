@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EditInPlaceScope (app/EditInPlaceScope stories), in a real browser: an
 // always-editable note on a page of the app's own, with no EntityView or

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // IconField (app/IconField stories): pick by click and by keyboard, the
 // line naming the icon under the pointer or focus, and the sheet on a phone.

@@ -133,7 +133,7 @@ export function rememberRecentRecord(record: RecentRecord, store: StorageLike | 
   }
 }
 
-/** Forgets every recent record (AppShell does on logout, so the next person doesn't see them). */
+/** Forgets every recent record (AuthProvider does on every session change, so the next person never sees them). */
 export function clearRecentRecords(store: StorageLike | null = storage()): void {
   try {
     store?.removeItem(RECENT_RECORDS_KEY)

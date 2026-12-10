@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // ColorField (app/ColorField stories): pick by pointer and by keyboard as
 // one radio group, Custom opening the browser's own picker, a value that's

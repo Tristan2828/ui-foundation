@@ -29,8 +29,19 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+# What `alembic check` (and autogenerate) compare the models against the
+# database with: everything but comments. A column's comment is written in
+# its migration (COMMENT ON, checked by scripts/check_db_comments.py), not
+# on the model, so comparing them would report every column.
+AUTOGENERATE_PLUGINS = ["alembic.autogenerate.*", "~alembic.autogenerate.comments"]
+
+
 def do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        autogenerate_plugins=AUTOGENERATE_PLUGINS,
+    )
     with context.begin_transaction():
         context.run_migrations()
 

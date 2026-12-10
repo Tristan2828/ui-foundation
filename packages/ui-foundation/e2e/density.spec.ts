@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The large densities on whole screens, set on <html> as an app sets them:
 // the shell, a list, a record page and a dialog neither scroll sideways nor

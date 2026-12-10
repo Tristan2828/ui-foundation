@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // ModuleStrip and ModuleCard (app/ModuleCard): the strip's columns at
 // a desktop width and a phone's, the phone tile as one link, and

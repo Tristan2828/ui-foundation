@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A record opened in a dialog over its list (app/RecordDialog stories), in
 // a real browser: the address follows the dialog, Back, Esc and Close go

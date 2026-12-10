@@ -18,9 +18,10 @@ direction and the queue) and any open item in
 - **The package follows the same Hard Rules from the inside.** Semantic
   tokens only, shadcn before hand-rolling (`npx shadcn@4.23.0 add <name>`
   run inside `packages/ui-foundation/`), no fetch outside `src/api/transport/`,
-  and only the gateway modules may call it. `auth-provider.tsx` is the only
-  file that knows how auth works. No hand-written API types: the package's
-  come from `openapi/foundation.yaml` (`npm run gen:api` in the package).
+  and only the gateway modules may call it. `auth-provider.tsx` (with its
+  `session.ts`) is the only file that knows how auth works. No hand-written
+  API types: the package's come from `openapi/foundation.yaml`
+  (`npm run gen:api` in the package).
   Each is enforced by the package's own lint, tsc and codegen diff.
 - **Everything the package exports is a contract with every app.** Prefer
   additive changes: a new optional prop, a new export. A breaking change

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Views that fill the filters, on the harness's ViewsFillFilters
 // list: Current is the default view (the plain address) and its statuses

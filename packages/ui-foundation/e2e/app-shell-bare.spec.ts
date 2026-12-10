@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A bare shell (AppShell's `frame="bare"`, the app/AppShell Bare story):
 // no sidebar and no header, the page filling the window in <main>; still

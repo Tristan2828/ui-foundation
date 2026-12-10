@@ -184,11 +184,12 @@ jobs:
     # The backend package's gate (packages/backend-foundation: mypy, pytest),
     # then the reference backend's: mypy, pytest (SQLite) and a diff of
     # FastAPI's generated OpenAPI document against template/openapi.yaml.
-    # Then the migrations against a real Postgres and the COMMENT ON check
-    # (scripts/check_db_comments.py), which SQLite can't run. The full
-    # Postgres-backed run (live server, real-mode Playwright) is
-    # template/scripts/check-backend-postgres.sh, run locally for backend
-    # changes (it needs Docker).
+    # Then template/scripts/check-backend-live.sh against a real Postgres,
+    # which SQLite-backed pytest can't stand in for: the migrations, the
+    # COMMENT ON check, `alembic check` (the models match the migrations),
+    # and a live server sent requests with curl. The same script with
+    # real-mode Playwright on top is template/scripts/check-backend-postgres.sh,
+    # run locally for backend changes (it needs Docker).
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -238,11 +239,12 @@ jobs:
         run: bash ../../packages/backend-foundation/scripts/verify.sh
       - if: steps.changes.outputs.run == 'true'
         run: bash scripts/verify.sh
+      # The runner's own psql (ubuntu-latest has the client) reads and
+      # writes the service's database for the checks that need SQL.
       - if: steps.changes.outputs.run == 'true'
-        name: Migrations and COMMENT ON check against Postgres
+        name: Migrations, alembic check and a live server against Postgres
         env:
           DATABASE_URL: postgresql+asyncpg://ui_foundation:ui_foundation@localhost:5432/ui_foundation
           DATABASE_SSL: "false"
-        run: |
-          python -m alembic upgrade head
-          python scripts/check_db_comments.py
+          PSQL: psql -q -t -A postgresql://ui_foundation:ui_foundation@localhost:5432/ui_foundation
+        run: bash ../scripts/check-backend-live.sh

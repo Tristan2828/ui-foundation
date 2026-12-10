@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A page's padding at a phone's sides (#617): a page that calls
 // usePagePadding('compact') (app/AppShell Compact padding) sits 12px from

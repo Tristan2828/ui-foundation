@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import AxeBuilder from './axe'
 
 // QuickAddInput (app/QuickAddInput): what's read is marked in the box

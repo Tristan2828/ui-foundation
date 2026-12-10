@@ -66,6 +66,12 @@ describe('StackedAreaChart', () => {
     expect(html).toMatch(/<th scope="row">Mar<\/th><td>75<\/td><td>0<\/td><td>25<\/td><td>100<\/td>/)
   })
 
+  it('draws a value that is not a finite number as 0', () => {
+    const html = render(props({ series: [{ label: 'A', values: [10, Number.NaN, 30] }, { label: 'B', values: [5, 5, Number.POSITIVE_INFINITY] }] }))
+    expect(html).not.toMatch(/NaN|Infinity/)
+    expect(html.match(/data-slot="stacked-area-chart-band"/g)).toHaveLength(2)
+  })
+
   it('draws one snapshot as a stacked column, with no polygon', () => {
     const html = render(props({ xs: ['Jan'], series: props().series.map((one) => ({ ...one, values: one.values.slice(0, 1) })) }))
     expect(html.match(/data-slot="stacked-area-chart-segment"/g)).toHaveLength(3)

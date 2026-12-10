@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // StackedAreaChart (app/StackedAreaChart): the bands stacked across the
 // plot, the legend, every state, a phone's width, and what a screen reader

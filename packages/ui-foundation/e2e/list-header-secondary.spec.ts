@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // ListHeader's secondary action: one outline button beside New,
 // before it, New still the primary (filled). On a phone it folds into ⋯

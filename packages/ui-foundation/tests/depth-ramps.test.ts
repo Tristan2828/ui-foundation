@@ -55,7 +55,8 @@ function block(selector: ':root' | '.dark' | '[data-palette="palm-lcd"]') {
 
 const blockBody = (selector: string) => {
   const escaped = selector.replace(/[.[\]"=^]/g, '\\$&')
-  const body = css.replaceAll('\r\n', '\n').match(new RegExp(`^${escaped} \\{\n([\\s\\S]*?)^\\}`, 'm'))
+  // The selector first in its block's list (the palettes' shared block has two).
+  const body = css.replaceAll('\r\n', '\n').match(new RegExp(`^${escaped}(?:,\n[^{]*)? \\{\n([\\s\\S]*?)^\\}`, 'm'))
   if (!body) throw new Error(`no ${selector} block`)
   return body[1]
 }

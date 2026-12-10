@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // A lapsed sign-in at a proxy in front of the app (AppError kind
 // `proxy_auth`), on the ErrorState story: every error state offers

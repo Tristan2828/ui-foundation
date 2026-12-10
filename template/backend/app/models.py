@@ -79,7 +79,8 @@ class WidgetExtraCategoryLink(SQLModel, table=True):
     __tablename__ = "widget_extra_categories"
 
     widget_id: int | None = Field(default=None, foreign_key="widgets.id", primary_key=True, ondelete="CASCADE")
-    category_id: int = Field(foreign_key="widget_categories.id", primary_key=True, ondelete="CASCADE")
+    # Indexed (migration 0007), for "which widgets have this category".
+    category_id: int = Field(foreign_key="widget_categories.id", primary_key=True, ondelete="CASCADE", index=True)
 
 
 class WidgetChecklistItem(SQLModel, table=True):

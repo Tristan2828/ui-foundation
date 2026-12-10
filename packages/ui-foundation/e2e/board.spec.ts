@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Board (app/Board): moving a card by dragging it and by its Move menu
 // (with the mouse and the keyboard), and a read-only board. Axe and the token check are

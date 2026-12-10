@@ -107,8 +107,11 @@ describe('the palettes', () => {
   // names, from primitives that exist. A palette missing one would show
   // .dark's grey in its place, and a misspelt primitive would paint nothing.
   const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')
+  // A block whose selector list starts with `selector` (the shared block
+  // also matches a .dark subtree inside a palette).
   const block = (selector: string) => {
-    const start = css.indexOf(`${selector} {`)
+    const at = [`${selector} {`, `${selector},`].map((head) => css.indexOf(head)).filter((index) => index !== -1)
+    const start = at.length > 0 ? Math.min(...at) : -1
     if (start === -1) throw new Error(`theme.css has no block for ${selector}`)
     return css.slice(start, css.indexOf('\n}', start))
   }
@@ -153,7 +156,8 @@ describe('the light palette', () => {
   const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8').replaceAll('\r\n', '\n')
   const tokens = (text: string) => [...text.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1])
   const block = (selector: string) => {
-    const start = css.indexOf(`${selector} {`)
+    const at = [`${selector} {`, `${selector},`].map((head) => css.indexOf(head)).filter((index) => index !== -1)
+    const start = at.length > 0 ? Math.min(...at) : -1
     if (start === -1) throw new Error(`theme.css has no ${selector} block`)
     return css.slice(start, css.indexOf('\n}', start))
   }

@@ -306,3 +306,12 @@ async def test_a_client_report_rejects_unknown_fields_by_ignoring_them(client: A
     assert await post_report(client, {**REPORT, "body": "body-value-xyz", "email": EMAIL}) == 204
     envelope = sent[0][2].decode()
     assert "body-value-xyz" not in envelope and EMAIL not in envelope
+
+
+def test_a_quiet_session_is_forgotten() -> None:
+    # One report per session, from many sessions: a minute later, the
+    # next report leaves only its own session counted.
+    for n in range(50):
+        assert client_errors._admit(f"session-{n}", "sig", 0.0)
+    assert client_errors._admit("later", "sig", client_errors.WINDOW_SECONDS + 1)
+    assert list(client_errors._recent) == ["later"]

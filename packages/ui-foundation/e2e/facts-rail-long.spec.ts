@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The facts rail with long values (Facts rail, long values), at every Text
 // Size: the rail grows with the text (300px, 375px at Large, 420px at Extra

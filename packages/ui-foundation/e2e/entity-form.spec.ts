@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EntityForm in the form standard (app/EntityForm stories), in a real browser: field rows, spacing,
 // required marks, a failed save's Notice, the sticky bar and the discard prompt; FormDialog's route guard.

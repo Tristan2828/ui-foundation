@@ -41,6 +41,15 @@ export type TableView<F extends string, M extends string> = {
   group?: string
 }
 
+/**
+ * The page in `?page=`: a whole number from 1, else 1. Anything else
+ * (`Infinity`, `1e400`, `abc`) is page 1, never a request the API refuses.
+ */
+export function pageFromUrl(value: string | null): number {
+  const page = Math.floor(Number(value))
+  return Number.isSafeInteger(page) && page > 1 ? page : 1
+}
+
 export function serializeSort(next: Sort) {
   return next[0] ? `${next[0].id}:${next[0].desc ? 'desc' : 'asc'}` : null
 }

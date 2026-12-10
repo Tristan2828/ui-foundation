@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A date filter a view fills, on the harness's DateViews list
 // (today fixed at Nov 13, 2026): Overdue is "due before today", Upcoming

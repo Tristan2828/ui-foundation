@@ -5,7 +5,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { LineChart } from '../src/components/app/line-chart'
-import { chartLayout, labelPlaces, steppedPlaces } from '../src/lib/line-chart-layout'
+import { chartLayout, labelPlaces, seriesLayout, stackedLayout, steppedPlaces } from '../src/lib/line-chart-layout'
 
 const DAYS = [
   { x: '2026-10-01', y: 120 },
@@ -21,6 +21,19 @@ describe('chartLayout', () => {
   it('spaces points evenly when an x is not a day or a number', () => {
     const named = [{ x: 'Mon', y: 1 }, { x: 'Tue', y: 2 }, { x: 'Fri', y: 3 }]
     expect(chartLayout(named).places.map((place) => place.x)).toEqual([0, 0.5, 1])
+  })
+
+  it('spaces labels that only look like dates evenly, in every browser', () => {
+    // Chrome reads 'Week 1' as January 2001 and 'Week 12' as December; Firefox reads neither.
+    const weeks = [{ x: 'Week 1', y: 1 }, { x: 'Week 2', y: 2 }, { x: 'Week 12', y: 3 }]
+    expect(chartLayout(weeks).places.map((place) => place.x)).toEqual([0, 0.5, 1])
+    expect(seriesLayout([weeks]).places[0].map((place) => place.x)).toEqual([0, 0.5, 1])
+    expect(stackedLayout(['Week 1', 'Week 2', 'Week 12'], [[1, 2, 3]]).across).toEqual([0, 0.5, 1])
+  })
+
+  it('spaces ISO timestamps by their time', () => {
+    const times = [{ x: '2026-10-01T00:00:00Z', y: 1 }, { x: '2026-10-01T06:00:00Z', y: 2 }, { x: '2026-10-02T00:00:00Z', y: 3 }]
+    expect(chartLayout(times).places.map((place) => place.x)).toEqual([0, 0.25, 1])
   })
 
   it('puts higher values nearer the top, with room above and below, the target included', () => {
@@ -161,6 +174,15 @@ describe('<LineChart>', () => {
       ['2026-10-02', '$100.00'],
       ['2026-10-05', '$110.00'],
     ])
+  })
+
+  it('leaves out a point whose value is not a finite number, drawing the rest', () => {
+    const points = [{ x: 1, y: 2 }, { x: 2, y: Number.POSITIVE_INFINITY }, { x: 3, y: Number.NaN }, { x: 4, y: 4 }]
+    const html = renderToStaticMarkup(<LineChart label="Weight" points={points} />)
+    expect(html).not.toMatch(/NaN|Infinity/)
+    expect(html).toMatch(/<polyline points="0,\d[^"]* 100,\d[^"]*"/)
+    const none = renderToStaticMarkup(<LineChart label="Weight" points={[{ x: 1, y: Number.NaN }]} />)
+    expect(none).toContain('data-state="empty"')
   })
 
   it('levels: each step named on the plot, the values read by name', () => {

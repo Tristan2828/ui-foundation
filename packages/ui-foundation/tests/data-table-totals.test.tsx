@@ -86,9 +86,15 @@ describe('DataTable totals', () => {
     expect(cells.at(-1)!.attributes).toMatch(/class="[^"]*sticky right-0/)
   })
 
-  it('shows no row while loading, on error, or with no rows', () => {
+  it('shows no row while loading, on the error state, or with no rows', () => {
     expect(render({ totals, isLoading: true, data: [], total: 0 })).not.toContain('<tfoot')
-    expect(render({ totals, error: { kind: 'server', message: 'Down' } })).not.toContain('<tfoot')
+    expect(render({ totals, error: { kind: 'server', message: 'Down' }, data: [], total: 0 })).not.toContain('<tfoot')
     expect(render({ totals, data: [], total: 0 })).not.toContain('<tfoot')
+  })
+
+  it('a refetch that failed under rows keeps them and their row, the error above', () => {
+    const html = render({ totals, error: { kind: 'server', message: 'Down' } })
+    expect(html).toContain('<tfoot')
+    expect(html).toContain('data-slot="refresh-error"')
   })
 })

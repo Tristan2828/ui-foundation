@@ -3,6 +3,7 @@ import {
   activeViewOf,
   applyUrlChanges,
   filterChanges,
+  pageFromUrl,
   paramsToUpdate,
   readFilterState,
   viewToUrlChanges,
@@ -228,5 +229,18 @@ describe("paramsToUpdate", () => {
     const next = paramsToUpdate(rendered, "/", { pathname: "/story.html", search: "?id=app-datatable--feed" });
     expect(next.toString()).toBe("kind=novel");
     expect(paramsToUpdate(rendered, "/", undefined).toString()).toBe("kind=novel");
+  });
+});
+
+describe("pageFromUrl", () => {
+  it("reads a whole page number from 1", () => {
+    expect(pageFromUrl("3")).toBe(3);
+    expect(pageFromUrl("2.7")).toBe(2);
+  });
+
+  it("is page 1 for anything the API would refuse", () => {
+    for (const value of [null, "", "0", "-4", "abc", "Infinity", "-Infinity", "1e400", "1e30"]) {
+      expect(pageFromUrl(value)).toBe(1);
+    }
   });
 });

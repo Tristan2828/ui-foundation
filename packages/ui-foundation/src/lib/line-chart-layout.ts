@@ -4,7 +4,7 @@
 // the top, so the chart fills whatever width it's given.
 
 export type LineChartPoint = {
-  /** A day (`'YYYY-MM-DD'`), a timestamp or any number. Points sit apart by it; if one isn't a time or a number, they're evenly spaced. */
+  /** A day (`'YYYY-MM-DD'`), an ISO timestamp or any number. Points sit apart by it; if one isn't, they're evenly spaced in order. */
   x: string | number
   y: number
 }
@@ -24,10 +24,16 @@ export type ChartLayout = {
   levelYs?: number[]
 }
 
+// A day (`'2026-12-09'`) or an ISO timestamp (`'2026-12-09T08:30:00Z'`).
+// Only these: Date.parse reads 'Week 1' as a year in some browsers and
+// not in others, so a label is never a time.
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/
+
 // A point's position along x: a number as it is, a day or a timestamp as
-// its time.
+// its time, anything else NaN (the points are then evenly spaced).
 function along(x: string | number): number {
-  return typeof x === 'number' ? x : Date.parse(x)
+  if (typeof x === 'number') return x
+  return ISO_TIME.test(x) ? Date.parse(x) : Number.NaN
 }
 
 // Room above and below the values, as a share of their range, so the line

@@ -14,6 +14,7 @@ from httpx import ASGITransport, AsyncClient
 from foundation_backend import config
 from foundation_backend.errors import register_error_handlers
 from foundation_backend.security_headers import (
+    CROSS_SITE_REFUSED,
     DEFAULT_CSP_DIRECTIVES,
     SecurityHeadersMiddleware,
     content_security_policy,
@@ -134,3 +135,63 @@ def test_the_policy_can_be_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_defaults_frame_nothing() -> None:
     assert DEFAULT_CSP_DIRECTIVES["frame-ancestors"] == ("'none'",)
     assert DEFAULT_CSP_DIRECTIVES["object-src"] == ("'none'",)
+
+
+# ------------------------------------------------------- cross-site writes
+
+
+def _writes_app(**options: object) -> FastAPI:
+    app = FastAPI()
+    register_error_handlers(app)
+
+    @app.post("/api/auth/logout")
+    async def logout() -> dict[str, bool]:
+        return {"ran": True}
+
+    @app.get("/api/auth/me")
+    async def me() -> dict[str, bool]:
+        return {"ran": True}
+
+    app.add_middleware(SecurityHeadersMiddleware, **options)  # type: ignore[arg-type]
+    return app
+
+
+async def _post(app: FastAPI, site: str | None, cookie: str | None, method: str = "POST") -> int:
+    headers = {}
+    if site is not None:
+        headers["Sec-Fetch-Site"] = site
+    if cookie is not None:
+        headers["Cookie"] = cookie
+    path = "/api/auth/me" if method == "GET" else "/api/auth/logout"
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        return (await ac.request(method, path, headers=headers)).status_code
+
+
+@pytest.mark.parametrize("site", ["cross-site", "same-site"])
+@pytest.mark.parametrize("cookie", ["session_id=abc", "theme=dark; session_id=abc", "pending_login=abc"])
+async def test_another_sites_write_with_the_sign_in_cookie_is_refused(site: str, cookie: str) -> None:
+    # A sibling subdomain is same-site: SameSite=Lax sends the cookie.
+    assert await _post(_writes_app(), site, cookie) == 403
+
+
+@pytest.mark.parametrize(
+    ("site", "cookie", "method"),
+    [
+        ("same-origin", "session_id=abc", "POST"),  # the app's own pages
+        ("none", "session_id=abc", "POST"),  # typed in, a bookmark
+        (None, "session_id=abc", "POST"),  # no browser: a test, a script
+        ("cross-site", None, "POST"),  # no sign-in to ride on
+        ("cross-site", "theme=dark", "POST"),
+        ("cross-site", "session_id=abc", "GET"),  # changes nothing
+    ],
+)
+async def test_everything_else_goes_through(site: str | None, cookie: str | None, method: str) -> None:
+    assert await _post(_writes_app(), site, cookie, method) == 200
+
+
+async def test_the_refusal_carries_the_headers_and_can_be_turned_off() -> None:
+    async with AsyncClient(transport=ASGITransport(app=_writes_app()), base_url="http://test") as ac:
+        refused = await ac.post("/api/auth/logout", headers={"Sec-Fetch-Site": "cross-site", "Cookie": "session_id=abc"})
+    assert refused.json() == {"detail": CROSS_SITE_REFUSED}
+    assert refused.headers["x-content-type-options"] == "nosniff"
+    assert await _post(_writes_app(cross_site_writes=True), "cross-site", "session_id=abc") == 200

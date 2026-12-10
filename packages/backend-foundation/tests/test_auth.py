@@ -328,3 +328,31 @@ async def test_password_longer_than_the_limit_is_a_422(auth_client: AsyncClient)
     )
     assert register.status_code == 422
     assert [item["loc"] for item in register.json()["detail"]] == [["body", "password"]]
+
+
+async def test_a_name_with_a_nul_is_a_field_error(auth_client: AsyncClient) -> None:
+    body = {"email": "nul@example.com", "name": "a\x00b", "password": TEST_PASSWORD}
+    response = await auth_client.post("/api/auth/register", json=body)
+    assert response.status_code == 422
+    assert "NUL" in response.text
+
+
+async def test_the_same_email_registered_at_the_same_moment_is_a_field_error(
+    auth_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The other request's row lands after this one's check: the unique
+    # index refuses the insert, which answers as the check would.
+    real_select = auth_router.select
+
+    def check_misses_it(*entities: object) -> object:
+        statement = real_select(*entities)  # type: ignore[call-overload]
+        # The whole-row check only; the route's look after the refusal sees the row.
+        return statement.where(False) if len(entities) == 1 and entities[0] is User else statement
+
+    monkeypatch.setattr(auth_router, "select", check_misses_it)
+    # The hash isn't what's tested: a fast one keeps scrypt off the machine.
+    monkeypatch.setattr(auth_router, "hash_password", lambda password: "unused")
+    body = {"email": TEST_EMAIL, "name": "Twin", "password": TEST_PASSWORD}
+    response = await auth_client.post("/api/auth/register", json=body)
+    assert response.status_code == 422
+    assert "email already registered" in response.text

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The notification settings' rows (app/NotificationSettings stories): the
 // switch in each status, Send a Test's answers on its own line, and the

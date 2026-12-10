@@ -145,14 +145,17 @@ npm run verify
 # MSW — a deployed app would then serve mock data while looking normal.
 # `build:real` + `.env.real` (both in the template) are the escape; prove
 # the real bundle has no MSW, and — as the negative control — that the
-# default one does, or the grep proves nothing.
+# default one does, or the grep proves nothing. The marker is a message
+# of MSW's own runtime: the word "mockServiceWorker" is also in the
+# package's push code, which tells MSW's worker from its own.
+MSW_MARKER="MOCKING_ENABLED"
 echo "consume-test: build:real must produce a bundle with no MSW in it"
 npx vite build --mode real --outDir dist-real >/dev/null
-if grep -rql "mockServiceWorker" dist-real/assets 2>/dev/null; then
+if grep -rql "$MSW_MARKER" dist-real/assets 2>/dev/null; then
   fail "a --mode real bundle still contains MSW — .env.real/build:real is not taking effect"
 fi
 npx vite build --outDir dist-mock >/dev/null
-grep -rql "mockServiceWorker" dist-mock/assets >/dev/null 2>&1 ||
+grep -rql "$MSW_MARKER" dist-mock/assets >/dev/null 2>&1 ||
   fail "the default build has no MSW either — the mock-free check above is vacuous"
 # The packed /vite entry: build-info.json tells the two apart, which is
 # what the backend's production check reads.

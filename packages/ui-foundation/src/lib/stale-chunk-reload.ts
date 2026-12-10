@@ -12,9 +12,16 @@
 // (and reported, since that one is a real missing file). Where nothing
 // can be remembered, nothing reloads.
 //
-// createStaleChunkReload takes its storage, reload and clock, so the rules
+// Never while offline: a chunk that can't be fetched then is no sign of a
+// deploy, and a reload would only swap the app for the browser's offline
+// page. The failure goes to the error boundary, whose retry works once the
+// connection is back, and no reload is remembered.
+//
+// createStaleChunkReload takes its storage, reload, connection and clock, so the rules
 // are unit tested in node (tests/stale-chunk-reload.test.ts);
 // FoundationProviders installs the shared instance over the real ones.
+
+import { isOffline } from './connection'
 
 const KEY = 'ui-foundation:stale-chunk-reload'
 const WINDOW_MS = 60_000
@@ -29,11 +36,14 @@ export type StaleChunkReload = {
 export function createStaleChunkReload({
   storage,
   reload,
+  online = () => true,
   now = Date.now,
   windowMs = WINDOW_MS,
 }: {
   storage: () => Pick<Storage, 'getItem' | 'setItem'> | undefined
   reload: () => void
+  /** Whether the server can be reached; while not, nothing reloads. */
+  online?: () => boolean
   now?: () => number
   windowMs?: number
 }): StaleChunkReload {
@@ -57,7 +67,7 @@ export function createStaleChunkReload({
       event.preventDefault()
       return
     }
-    if (!remember()) return
+    if (!online() || !remember()) return
     reloading = true
     event.preventDefault()
     reload()
@@ -79,6 +89,7 @@ export function browserStaleChunkReload(): StaleChunkReload {
   shared ??= createStaleChunkReload({
     storage: () => (typeof sessionStorage === 'undefined' ? undefined : sessionStorage),
     reload: () => window.location.reload(),
+    online: () => !isOffline() && !(typeof navigator !== 'undefined' && navigator.onLine === false),
   })
   return shared
 }
