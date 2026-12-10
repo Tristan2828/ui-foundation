@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 363–376
   - Step 10: Build the backend side · lines 377–391
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1023
+- [Step 6 in detail](#step-6-in-detail) · lines 398–1032
   - [A `reference`](#a-reference) · lines 403–405
   - [A `single choice`](#a-single-choice) · lines 407–413
   - [A `date-time`](#a-date-time) · lines 415–418
@@ -35,24 +35,24 @@
   - [Keep column definitions stable](#keep-column-definitions-stable) · lines 686–698
   - [The view](#the-view) · lines 700–823
   - [The view: long text and notes](#the-view-long-text-and-notes) · lines 825–886
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 888–946
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 948–959
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 961–1007
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1009–1023
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1025–1546
-  - [The record view](#the-record-view) · lines 1168–1362
-  - [Forms](#forms) · lines 1364–1450
-  - [Dialogs](#dialogs) · lines 1452–1485
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1487–1546
-- [What not to copy](#what-not-to-copy) · lines 1548–1575
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1577–1594
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1596–1656
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1658–1699
-- [Deleting](#deleting) · lines 1701–1736
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1738–1757
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1759–1768
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1771–1831
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1833–1866
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 888–955
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 957–968
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 970–1016
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1018–1032
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1034–1555
+  - [The record view](#the-record-view) · lines 1177–1371
+  - [Forms](#forms) · lines 1373–1459
+  - [Dialogs](#dialogs) · lines 1461–1494
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1496–1555
+- [What not to copy](#what-not-to-copy) · lines 1557–1584
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1586–1603
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1605–1665
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1667–1708
+- [Deleting](#deleting) · lines 1710–1745
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1747–1766
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1768–1777
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1780–1840
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1842–1875
 
 <!-- /index -->
 
@@ -901,8 +901,17 @@ plan's "View screen" section lists:
   line, every value is read-only** and there is no quick-actions file:
   the view is exactly the read-only one above.
 - **Edit in place: only the fields the plan's `Edit in place` line
-  names** (cell pattern 18). Each becomes `editInPlace({ kind, value,
-  control, schema, save })` (`widgetEdits` in `widget-view.tsx`):
+  names** (cell pattern 18). Build them from the form: `const form =
+  formEdits({ values: <entity>ToFormValues(record), schema:
+  <entity>FormSchema, toWire: formValuesTo<Entity>Update, save: (update)
+  => edit.mutateAsync(update) })` (`widgetEdits` in `widget-view.tsx`),
+  then `form.edit('<field>', { kind, control })` for each field: its
+  value, its rule (in the form's words) and its save come from the form,
+  and a save sends only the keys that changed (`together` for keys that
+  travel as a pair). `form.preset('<field>', inPlace.select({ … }))`
+  takes a preset's control and look instead; `form.save('<field>')` is a
+  field's save on its own (a switch). By hand it's `editInPlace({ kind,
+  value, control, schema, save })`:
   `value` is what the form's control starts from, `control` is the
   shared control from `<entity>-fields.tsx` given the props it's
   handed (`readOnly={props.disabled}`, `aria-label={props.label}`,

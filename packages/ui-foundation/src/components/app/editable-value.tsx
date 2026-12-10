@@ -65,6 +65,7 @@ import { EditInPlaceContext, type EditControlProps, type EditInPlace } from './e
 import type { EditInPlaceStore } from './edit-in-place-store'
 import { SAVED_FOR_MS } from './edit-row'
 import { escapePassedThrough } from './escape-passthrough'
+import { EmptyText } from './empty-value'
 import { KeepPencilRoomContext } from './keep-pencil-room'
 import type { SaveStatusPlace } from './save-status-place'
 
@@ -102,8 +103,14 @@ export type EditableValueProps = {
   /** The field's label: the control's accessible name, and the edit button's ("Edit Name"). */
   label: string
   edit: EditInPlace
-  /** The value as the view shows it. Defaults to the edit's `shown` (an `inPlace` preset's). */
+  /**
+   * The value as the view shows it. Defaults to the edit's `shown` (an
+   * `inPlace` preset's). Empty (null, undefined, false or ''), it reads
+   * as the empty text (EmptyText), so there's always something to click.
+   */
   children?: ReactNode
+  /** What an empty value reads as: the dash ("Not set" to a screen reader) unless set ("No reason given"). */
+  emptyLabel?: string
   /** `inline` in a heading or beside badges, `block` in a field row (default). */
   layout?: 'inline' | 'block'
   /**
@@ -135,6 +142,12 @@ export type EditableValueProps = {
 
 // An inline value's room for its pencil: none at rest; the pencil's 24px
 // and a 4px gap (w-7) while the value is hovered or its pencil focused.
+// An empty value still shows something to click: the empty text.
+function ShownOrEmpty({ value, emptyLabel }: { value: ReactNode; emptyLabel?: string }) {
+  const empty = value === null || value === undefined || value === false || value === ''
+  return empty ? <EmptyText text={emptyLabel} /> : value
+}
+
 function InlinePencilRoom({ inline, children }: { inline: boolean; children: ReactNode }) {
   if (!inline) return children
   return (
@@ -259,6 +272,7 @@ export function EditableField({
   reopenAfterKeyboardSave = false,
   keepPencilRoom: keepPencilRoomProp,
   saveStatusPlace,
+  emptyLabel,
 }: EditableFieldProps) {
   const store = useStore()
   const keepRoomHere = useContext(KeepPencilRoomContext)
@@ -555,7 +569,7 @@ export function EditableField({
               'group-hover/editable:[&_.text-muted-foreground]:text-foreground group-has-[[data-edit]:focus-visible]/editable:[&_.text-muted-foreground]:text-foreground',
           )}
         >
-          {children !== undefined ? children : edit.shown}
+          <ShownOrEmpty value={children !== undefined ? children : edit.shown} emptyLabel={emptyLabel} />
           {/* Always there, so a screen reader hears "Saved" arrive. */}
           <span
             role="status"
