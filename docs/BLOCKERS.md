@@ -410,3 +410,22 @@ This is the only place a question for the developer goes, never a PR
   finger, a polite announcement, Escape back to the mark) is additive
   once the look is picked; an options page of two or three readout
   places in both themes would settle it.
+- **FilterBar improvements: what the group left** (the FilterBar
+  review, [`reviews/2026-12-09-filter-bar-improvements.md`](reviews/2026-12-09-filter-bar-improvements.md)).
+  - Blocked: #619 (filters make their own chips, Clear and Clear All)
+    needs its approach settled on a homebase list first, as the issue
+    says. Two questions a prototype answers that the package can't: on a
+    phone every filter sits in the Filters sheet, which isn't mounted
+    while closed, so controls that register their chips there have none
+    to show until it's opened (rendering each control a second time,
+    hidden, only to register is one way round); and a Clear built from
+    each control's own clear is one URL update per filter, which a
+    memory router drops all but the last of (`useTableUrlState`'s
+    one-update rule), so the bar would need the list's `setFilters`.
+  - Went ahead with `useTableUrlState`'s `search` returning a ready
+    binding and `searchTerm` (300 ms, `SEARCH_DEBOUNCE_MS`) (#620), and
+    `choices` dropping a value a filter doesn't know (#621), typed when
+    the arrays are `as const`. A URL holding only unknown values now
+    counts as naming no filter, so a list with a `defaultView` opens on
+    that view. Keeping the unknown value instead would mean the list
+    asks its API for it.

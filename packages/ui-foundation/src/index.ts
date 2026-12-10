@@ -486,7 +486,7 @@ export type { ErrorReportingOptions } from '@/error-reporting/reporter'
 export { createQueryClient } from '@/api/query-client'
 
 // Hooks
-export { useTableUrlState, type TableUrlStateOptions, type TableUrlStateViewOptions } from '@/hooks/use-table-url-state'
+export { useTableUrlState, SEARCH_DEBOUNCE_MS, type TableUrlStateOptions, type TableUrlStateViewOptions, type TableUrlSearch } from '@/hooks/use-table-url-state'
 export { useTableLayout, type TableLayoutOptions } from '@/hooks/use-table-layout'
 export {
   useWidgetLayout,
@@ -497,7 +497,7 @@ export {
   type WidgetLayoutOptions,
   type WidgetLayoutStore,
 } from '@/hooks/use-widget-layout'
-export type { TableView, UrlChanges } from '@/hooks/table-url-changes'
+export type { FilterChoices, TableView, UrlChanges } from '@/hooks/table-url-changes'
 export { useDebouncedValue } from '@/hooks/use-debounced-value'
 export { useDocumentTitle } from '@/hooks/use-document-title'
 export {
