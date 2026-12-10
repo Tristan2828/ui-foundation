@@ -251,6 +251,30 @@ This is the only place a question for the developer goes, never a PR
     file instead would mean exporting a function from a component file
     (fast refresh's lint rule) and no unit test.
 
+- **AppShell edge to edge on a phone** (the AppShell review, #631).
+  Blocked: needs the template's `index.html` (`viewport-fit=cover`), which
+  this lane was told to leave alone while review step 14 works in
+  `template/`, and a real iPhone, in landscape and as a home-screen app,
+  before and after. The shell's header and sidebar-sheet insets wait with
+  it: without `viewport-fit=cover` every inset is zero, so nothing could
+  check them.
+- **The phone's bar picked by the person** (the AppShell review, #633).
+  Went ahead with each:
+  - It's opt-in (`AppShell`'s `bottomBarPicker`), and `BottomBarSetting`
+    draws nothing without it, as `PaletteSetting` does without
+    `palettePicker`. Reading a saved pick always instead would leave a
+    device stuck with a bar it can't change if the app drops the setting.
+  - One storage key for every app, `ui-foundation:bottom-bar`, as the
+    palette's and the rows' are: each app has its own origin. A key per
+    app instead would mean a prop naming it.
+  - Search is offered only where the app's `bottomBar` has it; a section
+    not on `bottomBar` takes its first entry's icon (a section has no
+    icon of its own). An `icon` on `NavSection` instead would be a new
+    field on the nav.
+  - Homebase's short bar labels (its `barLabels`) aren't in it: a page
+    off `bottomBar` is drawn with its nav label. A short label per nav
+    entry instead would mean a new field on `NavItem`.
+
 - **"Every month" done on 31 January is next due 31 March** (the
   December 2026 review, "The package: shell, dates, pickers, charts").
   Plan step 15 left it as it is: RFC 5545 skips a month with no 31st,

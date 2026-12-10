@@ -39,6 +39,22 @@ test("N1: a module's pages under their headings, each a list named by it", async
   }
 })
 
+test("navCounts: each live count on its entry by address, a module's page included", async ({ page }) => {
+  await openWide(page, 'standard-nav-counts')
+  // Over the entry's own 24, its countLabel kept.
+  await expect(nav(page).getByRole('link', { name: 'News 3 unread' })).toBeVisible()
+  // A page under Finance's Spending heading, by a `to` with a query.
+  const budget = nav(page).getByRole('link', { name: 'Budget 4 to review' })
+  await expect(budget.locator('[data-slot="nav-count"]')).toHaveText('4')
+  // An entry with none in the map keeps its own.
+  await expect(nav(page).getByRole('link', { name: 'Fill in 5 to fill in' })).toBeVisible()
+})
+
+test("navCounts on the phone: the area's badge sums a module's page", async ({ page }) => {
+  await openPhone(page, 'standard-nav-counts')
+  await expect(bar(page).getByRole('button', { name: 'Household, 4 to review' })).toBeVisible()
+})
+
 test('N2: the current entry alone has the tint and a bar at its start', async ({ page }) => {
   await openWide(page, 'standard')
   const accounts = nav(page).getByRole('link', { name: 'Accounts' })

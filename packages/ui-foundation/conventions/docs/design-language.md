@@ -47,11 +47,11 @@
 - [A date field's quick picks](#a-date-fields-quick-picks) · lines 2184–2208
 - [A few choices, then the month](#a-few-choices-then-the-month) · lines 2210–2236
 - [A month calendar](#a-month-calendar) · lines 2238–2271
-- [A settings page](#a-settings-page) · lines 2273–2330
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2332–2401
-- [A bare shell](#a-bare-shell) · lines 2403–2437
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2439–2505
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2471–2505
+- [A settings page](#a-settings-page) · lines 2273–2331
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2333–2424
+- [A bare shell](#a-bare-shell) · lines 2426–2460
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2462–2528
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2494–2528
 
 <!-- /index -->
 
@@ -2323,7 +2323,8 @@ const GROUPS = [
   control that saves to a server shows its own.
 - **`PaletteSetting` and `RowsSetting`** are the shell's look menu as rows,
   kept under the same keys. Each draws nothing where the app doesn't let a
-  device pick, so a page can always render them.
+  device pick, so a page can always render them. `BottomBarSetting` is the
+  phone's bar the same way ("The sidebar and the phone's bar").
 - **With both on a page, `<AppShell lookMenu={false}>`** takes the look menu
   out of the header. `palettePicker` and `rowsPicker` stay on: they say a
   device may choose, and its choice applies. Don't turn the menu off before
@@ -2338,7 +2339,7 @@ declarations.
 ```tsx
 const nav: NavEntry[] = [
   { to: '/', label: 'Home', icon: HomeIcon, end: true },
-  { label: 'Every day', items: [{ to: '/news', label: 'News', icon: NewspaperIcon, count: unread, countLabel: 'unread' }] },
+  { label: 'Every day', items: [{ to: '/news', label: 'News', icon: NewspaperIcon }] },
   { label: 'Home and money', items: [{ to: '/finance', label: 'Finance', icon: WalletIcon, children: [
     { label: 'Money', items: [accounts, savings] },
     { label: 'Spending', items: [budget] },
@@ -2350,6 +2351,11 @@ const bottomBar: BottomBarItem[] = [
   { group: 'Every day', icon: SunIcon, sheet: 'tiles' },
   { search: true, icon: SearchIcon },
 ]
+
+// Live counts, from the app's queries, beside the constant nav.
+const navCounts: NavCounts = { '/news': { count: unread, countLabel: 'unread' } }
+
+<AppShell title="Home" nav={nav} navCounts={navCounts} bottomBar={bottomBar} />
 ```
 
 - **The current entry:** the sidebar's tint and a 3px `--primary` bar
@@ -2362,6 +2368,15 @@ const bottomBar: BottomBarItem[] = [
   in the muted text tone, never a coloured badge. Only on entries that
   ask you to act (unread, to fill in, new). `countLabel` is what the
   number counts, read after the entry's name ("News 24 unread").
+- **Live counts go in `navCounts`**, a map from an entry's `to` to its
+  `{ count, countLabel }`, so `nav` stays a constant and isn't copied to
+  put numbers on. The shell puts each on its entry wherever it sits, a
+  module's page under another entry included, matched on the path as the
+  current entry is; the bar's area badges sum them. An entry's own `count`
+  still works and the map wins over it.
+- **Walking the nav** (an app's own list of its pages): `isNavSection`,
+  `isNavItemGroup`, `NavChild` and `NavItemGroup` come from the package,
+  with `navItems` and `navPathname`. Don't type your own.
 - **A section at the foot** (`placement: 'bottom'`): for tools rather
   than modules.
 - **A phone's back arrow:** below 48rem, a page below a nav entry (a
@@ -2393,6 +2408,14 @@ const bottomBar: BottomBarItem[] = [
   where it has Search), and the shortcut (Ctrl K, ⌘K on a Mac) open a palette of the nav's pages, the records
   opened lately on this device (`useRecentRecord`) and the app's records
   under their `kind`.
+- **The bar picked by the person** (`bottomBarPicker` on `AppShell`, and
+  `<BottomBarSetting />` on the app's settings page, beside
+  `PaletteSetting`): one to five buttons, the nav's sections and pages
+  and Search where `bottomBar` has it, picked and ordered on this device.
+  `bottomBar` is the bar a device starts from and what Reset puts back; a
+  picked page gone from the nav is left out. A section not on `bottomBar`
+  takes its first entry's icon. The setting draws nothing without the
+  prop, so turn the prop on only once the setting is on a page.
 - **Search on the phone's bar** (`{ search: true, icon: SearchIcon }` in
   `bottomBar`): a button named Search among the bar's items, opening the
   same palette in thumb reach. It is an action, not a place: never the

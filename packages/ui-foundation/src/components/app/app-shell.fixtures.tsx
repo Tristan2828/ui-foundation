@@ -31,8 +31,10 @@ import { PaletteProvider } from '@/components/app/palette-provider'
 import { RowsProvider } from '@/components/app/rows-provider'
 import { AppShell, type AppShellSearch, type AppShellVersion, type BottomBarItem, type SearchRecord } from './app-shell'
 import { useLogOut } from './app-shell-log-out'
-import type { NavEntry } from './app-shell-nav'
+import type { NavCounts, NavEntry } from './app-shell-nav'
 import { AppVersion } from './app-version'
+import { BottomBarSetting } from './bottom-bar-setting'
+import { SettingsCard } from './settings-page'
 import { EntityView } from './entity-view'
 import { usePageTrail } from './page-trail-context'
 import { usePagePadding } from './page-padding-context'
@@ -403,9 +405,11 @@ function CompactPage({ path }: { path: string }) {
 
 function Shell({
   nav,
+  navCounts,
   path,
   version,
   bottomBar,
+  bottomBarPicker,
   sidebarOpen = true,
   view,
   logo,
@@ -420,9 +424,13 @@ function Shell({
   compact = false,
 }: {
   nav: NavEntry[]
+  /** Live counts by address (AppShell's `navCounts`), beside a nav that doesn't change. */
+  navCounts?: NavCounts
   path: string
   version?: AppShellVersion
   bottomBar?: BottomBarItem[]
+  /** The person picks the bar (AppShell's `bottomBarPicker`); /settings holds BottomBarSetting. */
+  bottomBarPicker?: boolean
   sidebarOpen?: boolean
   /** Shows ExampleLogo as the app's logo. */
   logo?: boolean
@@ -463,9 +471,11 @@ function Shell({
             title="Example"
             logo={logo ? ExampleLogo : undefined}
             nav={nav}
+            navCounts={navCounts}
             defaultSidebarOpen={sidebarOpen}
             version={version}
             bottomBar={bottomBar}
+            bottomBarPicker={bottomBarPicker}
             navLook={navLook}
             lookMenu={lookMenu}
             search={search ? SEARCH[search] : undefined}
@@ -475,6 +485,14 @@ function Shell({
         children: [
           ...(frame === 'bare' ? [{ path: '*', element: <BarePage path={path} version={version} /> }] : []),
           ...(view ? [{ path: 'projects/:id', element: <ProjectView {...view} /> }] : []),
+          {
+            path: 'settings',
+            element: (
+              <SettingsCard>
+                <BottomBarSetting />
+              </SettingsCard>
+            ),
+          },
           ...(trail
             ? [
                 { path: 'finance/accounts/:id', element: <AccountView /> },
@@ -591,6 +609,22 @@ const SEARCH_BAR: BottomBarItem[] = [
   { group: 'Home and money', label: 'Household', icon: WalletIcon },
 ]
 
+// The bar picked on this device (`bottomBarPicker`): /settings holds
+// BottomBarSetting, the bar starting as the app's Home, Collections and
+// Search. Without the picker the setting draws nothing.
+// e2e/app-shell-bottom-bar.spec.ts.
+const PICKER_BAR: BottomBarItem[] = [
+  { to: '/', label: 'Home', icon: HouseIcon },
+  { group: 'Collections', icon: LibraryIcon },
+  { search: true, icon: SearchIcon },
+]
+export const BottomBarPicker: Story = {
+  args: { nav: STANDARD, path: '/settings', bottomBar: PICKER_BAR, bottomBarPicker: true, search: 'records' },
+}
+export const BottomBarPickerOff: Story = {
+  args: { nav: STANDARD, path: '/settings', bottomBar: PICKER_BAR, search: 'records' },
+}
+
 export const BottomBarSearch: Story = {
   args: { nav: STANDARD_TILES_COUNTS, navLook: 'tiles', path: '/finance/budget', bottomBar: SEARCH_BAR, search: 'records' },
 }
@@ -647,6 +681,18 @@ export const WithoutLookMenuOrPalette: Story = {
 // phone, where the record gets a back arrow to Accounts, an entry's own
 // page keeps the menu button, and the areas' sheets are tiles.
 export const Standard: Story = { args: { nav: STANDARD, path: '/finance/accounts/3', bottomBar: STANDARD_BAR } }
+// Live counts by address (`navCounts`) beside the constant nav: News's
+// replaces its own 24 and keeps its "unread", Budget (a page under
+// Finance's Spending heading) gets one by a `to` with a query, and the
+// phone bar's Household sums it. e2e/app-shell-standard.spec.ts.
+export const StandardNavCounts: Story = {
+  args: {
+    nav: STANDARD,
+    navCounts: { '/news': { count: 3 }, '/finance/budget?view=month': { count: 4, countLabel: 'to review' } },
+    path: '/finance/budget',
+    bottomBar: STANDARD_BAR,
+  },
+}
 export const StandardRail: Story = {
   args: { nav: STANDARD, path: '/finance/accounts/3', bottomBar: STANDARD_BAR, sidebarOpen: false },
 }
