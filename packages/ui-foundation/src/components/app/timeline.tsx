@@ -13,10 +13,16 @@
 // end. Under 24rem of the timeline's own width (a phone, a narrow
 // dialog) the date moves above its entry and the column goes.
 //
-// It owns the empty state: "Nothing yet" (`emptyText`), never a blank.
+// It owns all four states: loading (`isLoading`, three rows of its own
+// grid in skeleton, so nothing moves when the entries arrive), an error
+// (`error`, ErrorState with Try Again when `onRetry` is given), empty
+// ("Nothing yet", `emptyText`, never a blank) and the entries.
 import { useId, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
+import type { AppError } from '@/api/contracts'
+import { ErrorState } from '@/components/app/error-state'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export type TimelineItem = {
   /** Unique in the list; a stored id when there is one. */
@@ -42,12 +48,77 @@ export type TimelineProps = {
   label: string
   /** What an empty timeline says. Defaults to "Nothing yet". */
   emptyText?: string
+  /** While the entries load: three skeleton rows in the timeline's own grid. */
+  isLoading?: boolean
+  /** The load failed: ErrorState in the timeline's place (it wins over `isLoading`). */
+  error?: AppError | null
+  /** Try Again on the error. */
+  onRetry?: () => void
   className?: string
 }
 
-export function Timeline({ items, initial = 5, label, emptyText = 'Nothing yet', className }: TimelineProps) {
+// The grid every row shares, the loading rows included: the date column,
+// the dot's, the entry; under 24rem the date goes above the entry.
+const ROW = 'grid grid-cols-[5.5rem_1rem_minmax(0,1fr)] gap-x-2 @max-[24rem]:grid-cols-[1rem_minmax(0,1fr)]'
+const DATE_CELL =
+  'col-start-1 row-start-1 pt-px text-right type-caption tabular-nums text-muted-foreground @max-[24rem]:col-start-2 @max-[24rem]:text-left'
+const DOT_CELL = 'col-start-2 row-start-1 flex flex-col items-center @max-[24rem]:col-start-1 @max-[24rem]:row-span-2'
+const ENTRY_CELL = 'col-start-3 row-start-1 flex min-w-0 items-start gap-2 pb-3 @max-[24rem]:col-start-2 @max-[24rem]:row-start-2'
+
+// Three rows in the timeline's grid, each a date and two lines of entry.
+function TimelineSkeleton({ label, className }: { label: string; className?: string }) {
+  return (
+    <div
+      data-slot="timeline"
+      data-state="loading"
+      role="group"
+      aria-busy="true"
+      aria-label={label}
+      className={cn('@container flex min-w-0 flex-col gap-2', className)}
+    >
+      <div className="flex flex-col">
+        {[0, 1, 2].map((row) => (
+          <div key={row} data-slot="timeline-item" className={ROW}>
+            <div className={cn(DATE_CELL, 'flex justify-end @max-[24rem]:justify-start')}>
+              <Skeleton className="my-0.5 h-3.5 w-12" />
+            </div>
+            <div aria-hidden="true" className={DOT_CELL}>
+              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-muted" />
+              {row < 2 && <span className="w-px flex-1 bg-border" />}
+            </div>
+            <div className={ENTRY_CELL}>
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-1">
+                <Skeleton className="h-4 w-4/5" />
+                <Skeleton className="h-3.5 w-16" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function Timeline({
+  items,
+  initial = 5,
+  label,
+  emptyText = 'Nothing yet',
+  isLoading = false,
+  error = null,
+  onRetry,
+  className,
+}: TimelineProps) {
   const [all, setAll] = useState(false)
   const listId = useId()
+  if (error) {
+    return (
+      <div data-slot="timeline" data-state="error" className={className}>
+        <ErrorState error={error} onRetry={onRetry} />
+      </div>
+    )
+  }
+  if (isLoading) return <TimelineSkeleton label={label} className={className} />
   if (items.length === 0) {
     return (
       <p data-slot="timeline" data-state="empty" className={cn('type-body text-muted-foreground', className)}>
@@ -65,9 +136,9 @@ export function Timeline({ items, initial = 5, label, emptyText = 'Nothing yet',
           <li
             key={item.id}
             data-slot="timeline-item"
-            className="grid grid-cols-[5.5rem_1rem_minmax(0,1fr)] gap-x-2 @max-[24rem]:grid-cols-[1rem_minmax(0,1fr)]"
+            className={ROW}
           >
-            <div className="col-start-1 row-start-1 pt-px text-right type-caption tabular-nums text-muted-foreground @max-[24rem]:col-start-2 @max-[24rem]:text-left">
+            <div className={DATE_CELL}>
               {item.dateTime ? (
                 <time dateTime={item.dateTime} title={item.dateTitle}>
                   {item.date}
@@ -76,11 +147,11 @@ export function Timeline({ items, initial = 5, label, emptyText = 'Nothing yet',
                 item.date
               )}
             </div>
-            <div aria-hidden="true" className="col-start-2 row-start-1 flex flex-col items-center @max-[24rem]:col-start-1 @max-[24rem]:row-span-2">
+            <div aria-hidden="true" className={DOT_CELL}>
               <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
               {index < shown.length - 1 && <span className="w-px flex-1 bg-border" />}
             </div>
-            <div className="col-start-3 row-start-1 flex min-w-0 items-start gap-2 pb-3 @max-[24rem]:col-start-2 @max-[24rem]:row-start-2">
+            <div className={ENTRY_CELL}>
               <div className="min-w-0 flex-1 type-body text-foreground">
                 <div className="break-words">{item.body}</div>
                 {item.kind && <div className="type-caption text-muted-foreground">{item.kind}</div>}

@@ -3,58 +3,59 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 67–159
-- [Glow](#glow) · lines 161–180
-- [Semantic tones](#semantic-tones) · lines 182–210
-- [The three badge styles](#the-three-badge-styles) · lines 212–229
-- [Status marks](#status-marks) · lines 231–327
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 329–358
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 360–371
-- [Logos and brand marks](#logos-and-brand-marks) · lines 373–413
-- [Emoji](#emoji) · lines 415–455
-- [Categorical colour](#categorical-colour) · lines 457–522
-- [Heat scale](#heat-scale) · lines 524–576
-- [Depth ramps](#depth-ramps) · lines 578–645
-- [A stored colour](#a-stored-colour) · lines 647–694
-- [Shapes and sizes](#shapes-and-sizes) · lines 696–717
-- [Typography](#typography) · lines 719–922
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 753–785
-  - [Written text (notes)](#written-text-notes) · lines 787–922
-- [Density](#density) · lines 924–1053
-  - [Rows on this device](#rows-on-this-device) · lines 997–1025
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1027–1053
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1055–1172
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1174–1246
-- [Error states](#error-states) · lines 1248–1281
-- [Notices](#notices) · lines 1283–1323
-- [Which chart](#which-chart) · lines 1325–1337
-- [A value over time](#a-value-over-time) · lines 1339–1474
-  - [Several values over time](#several-values-over-time) · lines 1393–1431
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1433–1474
-- [A list as a board](#a-list-as-a-board) · lines 1476–1586
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1529–1586
-- [A list as cards](#a-list-as-cards) · lines 1588–1635
-- [Images full screen](#images-full-screen) · lines 1637–1683
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1685–1721
-- [A value against named marks](#a-value-against-named-marks) · lines 1723–1772
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1774–1820
-- [A few equal things](#a-few-equal-things) · lines 1822–1937
-- [An overview page](#an-overview-page) · lines 1939–2004
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2006–2070
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2072–2164
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2166–2226
-- [Picking at random](#picking-at-random) · lines 2228–2259
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2261–2328
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2330–2349
-- [A quick add line](#a-quick-add-line) · lines 2351–2379
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2381–2405
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2407–2433
-- [A month calendar](#a-month-calendar) · lines 2435–2468
-- [A settings page](#a-settings-page) · lines 2470–2527
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2529–2598
-- [A bare shell](#a-bare-shell) · lines 2600–2634
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2636–2702
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2668–2702
+- [Palettes](#palettes) · lines 68–160
+- [Glow](#glow) · lines 162–181
+- [Semantic tones](#semantic-tones) · lines 183–211
+- [The three badge styles](#the-three-badge-styles) · lines 213–230
+- [Status marks](#status-marks) · lines 232–328
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 330–359
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 361–372
+- [Logos and brand marks](#logos-and-brand-marks) · lines 374–414
+- [Emoji](#emoji) · lines 416–456
+- [Categorical colour](#categorical-colour) · lines 458–523
+- [Heat scale](#heat-scale) · lines 525–577
+- [Depth ramps](#depth-ramps) · lines 579–646
+- [A stored colour](#a-stored-colour) · lines 648–695
+- [Shapes and sizes](#shapes-and-sizes) · lines 697–718
+- [Typography](#typography) · lines 720–923
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 754–786
+  - [Written text (notes)](#written-text-notes) · lines 788–923
+- [Density](#density) · lines 925–1054
+  - [Rows on this device](#rows-on-this-device) · lines 998–1026
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1028–1054
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1056–1173
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1175–1247
+- [Error states](#error-states) · lines 1249–1282
+- [Notices](#notices) · lines 1284–1324
+- [Which chart](#which-chart) · lines 1326–1338
+- [A value over time](#a-value-over-time) · lines 1340–1475
+  - [Several values over time](#several-values-over-time) · lines 1394–1432
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1434–1475
+- [A list as a board](#a-list-as-a-board) · lines 1477–1587
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1530–1587
+- [A list as cards](#a-list-as-cards) · lines 1589–1636
+- [Images full screen](#images-full-screen) · lines 1638–1684
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1686–1722
+- [A value against named marks](#a-value-against-named-marks) · lines 1724–1773
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1775–1822
+- [A record's dated history](#a-records-dated-history) · lines 1824–1876
+- [A few equal things](#a-few-equal-things) · lines 1878–1993
+- [An overview page](#an-overview-page) · lines 1995–2060
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2062–2126
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2128–2220
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2222–2282
+- [Picking at random](#picking-at-random) · lines 2284–2315
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2317–2384
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2386–2405
+- [A quick add line](#a-quick-add-line) · lines 2407–2435
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2437–2461
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2463–2489
+- [A month calendar](#a-month-calendar) · lines 2491–2524
+- [A settings page](#a-settings-page) · lines 2526–2583
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2585–2654
+- [A bare shell](#a-bare-shell) · lines 2656–2690
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2692–2758
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2724–2758
 
 <!-- /index -->
 
@@ -1797,7 +1798,8 @@ overview. Their props are in the type declarations.
   deals bar, "Allow Reminders" or a budget's totals. Never a bar put
   between a separate `ListHeader` and the table, which loses the shared
   width. One sentence: anything longer belongs in a help page.
-- **`Timeline`: a record's dated history**, its `items` newest first.
+- **`Timeline`: a record's dated history**, its `items` newest first
+  ("A record's dated history" below).
 - **`ChangeHistory`: a record's changes**, from the write log, on a
   `Timeline`. Each change: the person in semibold ("Someone" once the
   account is gone), "via <chat>" muted for an AI chat's ("via an AI
@@ -1818,6 +1820,60 @@ overview. Their props are in the type declarations.
 - **`PartEmpty` and `WidgetCard`'s `empty`: a part with nothing yet.**
   `empty={{ text?, action? }}` draws "Nothing here yet" (or `text`) and,
   with an `action`, one outline button in place of the card's plain `emptyMessage` line.
+
+## A record's dated history
+
+`Timeline` is a record's history read in order: its visits, calls and
+notes, a care log, what was done and when. Dates line up in a column on
+the left, a dot and a thin line between, each entry on the right.
+`ChangeHistory` is the same timeline drawn from the write log.
+
+```tsx
+<Timeline
+  label="Updates"
+  items={updates.map((update) => ({
+    id: String(update.id),
+    date: formatPlainDate(update.on, { month: 'short', day: 'numeric' }),
+    dateTime: update.on,
+    kind: KIND_LABEL[update.kind],
+    body: <Markdown inline>{update.text}</Markdown>,
+    edit: (
+      <Button variant="ghost" size="icon-sm" aria-label={`Edit the ${update.on} update`} onClick={() => open(update)}>
+        <PencilIcon aria-hidden="true" />
+      </Button>
+    ),
+  }))}
+  isLoading={isLoading}
+  error={error}
+  onRetry={refetch}
+/>
+```
+
+- **An entry:** `date`, short and already formatted ("Nov 2", with the
+  year once it isn't this year's); `dateTime`, the day for machines, so
+  the date is a `<time>`; `dateTitle`, more of it on hover ("Nov 2, 2026,
+  2:03 PM") where the time of day matters; `body`, the words (a one-line
+  Markdown value is `<Markdown inline>`); `kind`, a muted line under it
+  ("Visit", "Call") when entries are of a few sorts; `edit`, the entry's
+  own control at its end (an edit button, a ⋯ menu). Named for the
+  entry, never just "Edit".
+- **Newest first**, in the order given: ask the API for it
+  (`sort=-date`), and never reverse a list that already is.
+- **Short until asked:** the newest `initial` (5) show, then "Show All
+  N"; the entries above stay where they were. Raise `initial` only where
+  the whole history is the page's point.
+- **Narrow:** under 24rem of its own width (a phone, a narrow card or
+  dialog) the date moves above its entry and the column goes. Nothing to
+  set.
+- **Its states:** `isLoading` draws three rows of its own grid in
+  skeleton, so the entries land where they were; `error` is ErrorState
+  in its place, with Try Again given `onRetry`; empty reads "Nothing yet"
+  (`emptyText` for the record's own words: "No visits yet"). Never a
+  skeleton or ErrorState of the app's own around it.
+- **A table instead** when the entries are rows of facts to compare,
+  sort or filter (an amount, a status, who), or when there are so many a
+  person searches them: a `DataTable` sorted by date. A timeline is for
+  reading what happened, in order.
 
 ## A few equal things
 

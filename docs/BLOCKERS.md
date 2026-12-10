@@ -429,3 +429,9 @@ This is the only place a question for the developer goes, never a PR
     counts as naming no filter, so a list with a `defaultView` opens on
     that view. Keeping the unknown value instead would mean the list
     asks its API for it.
+- **Timeline's error state replaces its entries** (the 2026-12-09
+  Timeline review, #615). Went ahead with `error` drawing ErrorState in
+  the timeline's place and winning over `isLoading`, as `Board` does.
+  Keeping entries already loaded on screen with the error above them
+  instead (as `DataTable` does on a failed refetch) would mean the app
+  passes the error only when nothing has loaded, or a second prop.
