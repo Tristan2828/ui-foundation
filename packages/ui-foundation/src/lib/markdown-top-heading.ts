@@ -4,13 +4,14 @@
 // the field's `headingLevel`. Parsed as both parse it (remark, GFM), so a
 // `#` in a code block or a setext heading counts as they render it.
 import remarkGfm from 'remark-gfm'
+import { GFM_OPTIONS } from './markdown-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 
 // The little of mdast read here (it isn't a dependency of its own).
 type MdNode = { type: string; depth?: number; children?: MdNode[] }
 
-const parser = unified().use(remarkParse).use(remarkGfm)
+const parser = unified().use(remarkParse).use(remarkGfm, GFM_OPTIONS)
 
 /** The lowest `depth` of any heading in the text, nested ones included; 1 when it has none. */
 export function textTopHeading(markdown: string): number {

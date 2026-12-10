@@ -10,6 +10,18 @@
 // - Done: the dialog closes, `onDeleted` runs (leave the record's page),
 //   and the toast says "Deleted <name>". A soft delete's toast has Undo
 //   (`onRestore`), then "Restored <name>".
+// - The sentence under the question is built from facts, in a fixed
+//   order, so every delete reads the same: what stays (`keeps`, "Its
+//   items stay."), then what happens by `kind`, then what to do instead
+//   (`instead`, "archive it": "To keep it, archive it instead."). A soft
+//   delete on a list with no Deleted view (`deletedView={false}`) says
+//   "You can undo this right after." while it has an Undo, and "This
+//   can’t be undone." while it hasn't. `description` replaces it all.
+// - `remove` and `restore` take the record's mutations (anything with
+//   `mutateAsync(id)`, TanStack Query's included) and its `id`, in place
+//   of `onDelete` and `onRestore`. Undo awaits `restore.mutateAsync`:
+//   a mutation's own callbacks don't run once the page or the row has
+//   gone, and by Undo both have.
 // - `verb` covers the other ways something leaves a list: `verb="Retire"`
 //   asks "Retire <name>?" on a "Retire" button and says "Retired <name>".
 //
@@ -56,7 +68,14 @@ export type DeleteReason = {
   placeholder?: string
 }
 
-export type DeleteActionProps = {
+/**
+ * A record's delete or restore, as a mutation: TanStack Query's
+ * `useMutation` result fits, or anything with the same `mutateAsync`.
+ * Method syntax, so a mutation of a narrower id (a number) still fits.
+ */
+export type DeleteMutation<TId> = { mutateAsync(id: TId): Promise<unknown> }
+
+export type DeleteActionProps<TId = string | number> = {
   /** What's deleted, as the page names it: "The Long Walk". */
   name: string
   /** `soft`: it goes to Deleted and Restore brings it back. `hard`: it's gone. */
@@ -64,17 +83,33 @@ export type DeleteActionProps = {
   /**
    * Deletes it. A rejection keeps the dialog open with the reason. With
    * `reason`, it's given what was typed, trimmed ('' for nothing).
+   * Left out, `remove.mutateAsync(id)` deletes it.
    */
-  onDelete: (reason: string) => Promise<unknown>
-  /** A soft delete's Undo: restores it. Without it the toast has no Undo. */
+  onDelete?: (reason: string) => Promise<unknown>
+  /** A soft delete's Undo: restores it. Without it (or `restore`) the toast has no Undo. */
   onRestore?: () => Promise<unknown>
+  /** The record's id, for `remove` and `restore`. */
+  id?: TId
+  /** The record's delete mutation, called with `id` when `onDelete` isn't given. */
+  remove?: DeleteMutation<TId>
+  /** The record's restore mutation, the toast's Undo when `onRestore` isn't given. */
+  restore?: DeleteMutation<TId>
+  /**
+   * Whether the list has a Deleted view to restore it from: true unless
+   * set. A soft delete without one says Undo brings it back.
+   */
+  deletedView?: boolean
+  /** What stays when it goes, a sentence said first: "Its items stay." */
+  keeps?: string
+  /** What to do instead to keep it: "archive it" says "To keep it, archive it instead." last. */
+  instead?: string
   /** After it's deleted and the toast is up: leave the record's page, say. */
   onDeleted?: () => void
   /** The action's word, "Delete" unless set ("Retire"). */
   verb?: string
   /** The word once it's done, "Deleted" unless set. Defaults to `verb` + "d" ("Retired"), or + "ed". */
   verbDone?: string
-  /** Another sentence under the question than `kind`'s. */
+  /** Another sentence under the question, in place of the one built from `kind`, `keeps` and `instead`. */
   description?: ReactNode
   /** Ask a reason: one optional field between the sentence and the buttons, passed to `onDelete`. */
   reason?: DeleteReason
@@ -91,12 +126,37 @@ const SAYS: Record<DeleteKind, string> = {
   soft: 'It goes to Deleted, and Restore brings it back.',
   hard: 'This can’t be undone.',
 }
+const SOFT_UNDO_ONLY = 'You can undo this right after.'
 
-export function DeleteAction({
+// The sentence under "Delete <name>?": what stays, what happens, what to do instead.
+function deleteSentence({
+  kind,
+  deletedView = true,
+  canUndo,
+  keeps,
+  instead,
+}: {
+  kind: DeleteKind
+  deletedView?: boolean
+  canUndo: boolean
+  keeps?: string
+  instead?: string
+}): string {
+  const happens = kind === 'hard' || deletedView ? SAYS[kind] : canUndo ? SOFT_UNDO_ONLY : SAYS.hard
+  return [keeps, happens, instead && `To keep it, ${instead} instead.`].filter(Boolean).join(' ')
+}
+
+export function DeleteAction<TId = string | number>({
   name,
   kind,
-  onDelete,
-  onRestore,
+  onDelete: onDeleteProp,
+  onRestore: onRestoreProp,
+  id,
+  remove: removeMutation,
+  restore: restoreMutation,
+  deletedView,
+  keeps,
+  instead,
   onDeleted,
   verb = 'Delete',
   verbDone,
@@ -106,7 +166,14 @@ export function DeleteAction({
   size = 'default',
   open: openProp,
   onOpenChange,
-}: DeleteActionProps) {
+}: DeleteActionProps<TId>) {
+  const onDelete =
+    onDeleteProp ??
+    (() => {
+      if (!removeMutation || id === undefined) return Promise.reject(new Error('DeleteAction needs onDelete, or remove and id'))
+      return removeMutation.mutateAsync(id)
+    })
+  const onRestore = onRestoreProp ?? (restoreMutation && id !== undefined ? () => restoreMutation.mutateAsync(id) : undefined)
   const [openState, setOpenState] = useState(false)
   const open = openProp ?? openState
   const setOpen = (next: boolean) => {
@@ -164,7 +231,9 @@ export function DeleteAction({
           <DialogTitle>
             {verb} {name}?
           </DialogTitle>
-          <DialogDescription>{description ?? SAYS[kind]}</DialogDescription>
+          <DialogDescription>
+            {description ?? deleteSentence({ kind, deletedView, canUndo: onRestore !== undefined, keeps, instead })}
+          </DialogDescription>
         </DialogHeader>
         {reason && (
           <Field data-slot="delete-action-reason">
