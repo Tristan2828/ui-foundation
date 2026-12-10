@@ -48,6 +48,7 @@ export const CHECKLIST_STATE_LABELS: Record<WidgetChecklistState, string> = {
 export const CHECKLIST_STATES = ['none', 'open', 'complete'] as const satisfies readonly WidgetChecklistState[]
 
 const PRICE_PATTERN = /^\d+\.\d{2}$/
+const PRICE_MAX_PATTERN = /^\d{0,8}(\.|$)/
 
 // zod 4 dropped `required_error`; an error function that only answers for a
 // missing value keeps the default message for every other issue.
@@ -69,7 +70,9 @@ export const widgetFormSchema = z.object({
   price: z
     .string()
     .trim()
-    .regex(PRICE_PATTERN, 'Enter a price with exactly two decimal places, e.g. 19.99'),
+    .regex(PRICE_PATTERN, 'Enter a price with exactly two decimal places, e.g. 19.99')
+    // The column holds 8 digits before the point (openapi.yaml's pattern).
+    .regex(PRICE_MAX_PATTERN, 'Enter a price below 100,000,000.00'),
   // Markdown: checked, never trimmed. A trim would rewrite what nobody
   // touched (a leading indent is a code block, and the text's own ending
   // goes), and the rich-text editor saves only what was typed.

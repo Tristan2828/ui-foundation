@@ -31,19 +31,25 @@ const TITLE_LINK_CLASS =
 
 // Takes nothing that changes after the first render: rebuilt columns
 // remount every cell (see category-names.tsx). Data that arrives later
-// (names) reaches the cells through context instead.
-export function buildWidgetsColumns(): LegacyColumnDef<Widget, unknown>[] {
-  return [
+// (names) reaches the cells through context instead. `deleted` (the Deleted
+// view, which rebuilds them once as it's entered or left): a deleted widget
+// has no view to open and nothing to edit, so its name is plain text and
+// the In Stock switch is left out. Restore is its row action.
+export function buildWidgetsColumns({ deleted = false }: { deleted?: boolean } = {}): LegacyColumnDef<Widget, unknown>[] {
+  const columns: LegacyColumnDef<Widget, unknown>[] = [
     {
       id: 'name',
       accessorKey: 'name',
       header: 'Name',
       enableSorting: true,
-      cell: ({ row }) => (
-        <Link to={`/widgets/${row.original.id}`} className={TITLE_LINK_CLASS}>
-          {row.original.name}
-        </Link>
-      ),
+      cell: ({ row }) =>
+        deleted ? (
+          <span className="font-medium text-foreground">{row.original.name}</span>
+        ) : (
+          <Link to={`/widgets/${row.original.id}`} className={TITLE_LINK_CLASS}>
+            {row.original.name}
+          </Link>
+        ),
     },
     {
       id: 'category',
@@ -166,4 +172,5 @@ export function buildWidgetsColumns(): LegacyColumnDef<Widget, unknown>[] {
       cell: ({ row }) => <InStockToggle widget={row.original} />,
     },
   ]
+  return deleted ? columns.filter((column) => column.id !== 'inStock') : columns
 }
