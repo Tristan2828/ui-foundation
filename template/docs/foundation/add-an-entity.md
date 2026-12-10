@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 363–376
   - Step 10: Build the backend side · lines 377–391
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1076
+- [Step 6 in detail](#step-6-in-detail) · lines 398–1082
   - [A `reference`](#a-reference) · lines 403–405
   - [A `single choice`](#a-single-choice) · lines 407–413
   - [A `date-time`](#a-date-time) · lines 415–418
@@ -26,33 +26,33 @@
   - [A `multi reference`](#a-multi-reference) · lines 438–450
   - [Sub-records](#sub-records) · lines 452–493
   - [A `computed` field](#a-computed-field) · lines 495–504
-  - [A `date`](#a-date) · lines 506–529
-  - [A `month-day`](#a-month-day) · lines 531–551
-  - [A `recurrence`](#a-recurrence) · lines 553–574
-  - [An image on a record](#an-image-on-a-record) · lines 576–634
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 636–695
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 697–712
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 714–726
-  - [The view](#the-view) · lines 728–867
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 869–930
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 932–999
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1001–1012
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1014–1060
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1062–1076
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1078–1659
-  - [The record view](#the-record-view) · lines 1236–1432
-  - [Forms](#forms) · lines 1434–1543
-  - [Dialogs](#dialogs) · lines 1545–1584
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1586–1659
-- [What not to copy](#what-not-to-copy) · lines 1661–1688
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1690–1707
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1709–1775
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1777–1818
-- [Deleting](#deleting) · lines 1820–1855
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1857–1876
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1878–1887
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1890–1950
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1952–1985
+  - [A `date`](#a-date) · lines 506–535
+  - [A `month-day`](#a-month-day) · lines 537–557
+  - [A `recurrence`](#a-recurrence) · lines 559–580
+  - [An image on a record](#an-image-on-a-record) · lines 582–640
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 642–701
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 703–718
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 720–732
+  - [The view](#the-view) · lines 734–873
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 875–936
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 938–1005
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1007–1018
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1020–1066
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1068–1082
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1084–1665
+  - [The record view](#the-record-view) · lines 1242–1438
+  - [Forms](#forms) · lines 1440–1549
+  - [Dialogs](#dialogs) · lines 1551–1590
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1592–1665
+- [What not to copy](#what-not-to-copy) · lines 1667–1694
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1696–1713
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1715–1781
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1783–1824
+- [Deleting](#deleting) · lines 1826–1861
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1863–1882
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1884–1893
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1896–1956
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1958–1991
 
 <!-- /index -->
 
@@ -523,9 +523,15 @@ button alone; in place then `editInPlace({ kind: 'choice', ... })` with
 start on Monday. An app whose weeks start on Sunday gives `DateField`,
 `inPlace.date`, `FilterDate` and `FillInField` `weekStart="SU"`, the
 `weekStart` it gives `MonthCalendar` and `RecurrenceField` (a `Calendar`
-of its own takes react-day-picker's `weekStartsOn={0}`). A due or start
-day can add `quickPicks` (Today, Tomorrow, This Weekend, Next Week over
-the calendar; design-language.md "A date field's quick picks"). The backend column
+of its own takes react-day-picker's `weekStartsOn={0}`). The plan says
+whether each day is ahead or past. A day **ahead** (due, start, review,
+closing) gets `quickPicks` on `DateField` and on `inPlace.date` (Today,
+Tomorrow, This Weekend, Next Week over the calendar; design-language.md
+"A date field's quick picks"); a day **past** (when something happened)
+gets none. Never the browser's own `<Input type="date">` (or
+`"datetime-local"`): it looks different on each browser and phone, and
+`uiFoundation({ warnRawDateInputs: true })` in `eslint.config.js` warns on
+one. A list's filter by day is `FilterDate`. The backend column
 is a SQL `date` (`datetime.date` in the model).
 
 ### A `month-day`

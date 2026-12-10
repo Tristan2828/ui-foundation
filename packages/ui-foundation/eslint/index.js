@@ -139,8 +139,49 @@ export const BARE_LINK_LIST_RULE = {
   },
 }
 
+// A browser's own date or time input (`<Input type="date">`, `"time"`,
+// `"datetime-local"`): it looks and behaves differently on each browser and
+// phone, and types no day the way DateField does. A day is DateField (a
+// list's filter, FilterDate). The package has no time field yet, so a time
+// input is only named for what it is. On in an app with
+// `uiFoundation({ warnRawDateInputs: true })`, as a warning.
+const RAW_DATE_TYPES = { date: 'date', 'datetime-local': 'dateTime', time: 'time' }
+
+export const RAW_DATE_INPUT_RULE = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: "A day is DateField, not the browser's own date input." },
+    messages: {
+      date: 'A raw date input: a day is DateField (FilterDate for a list\'s filter), typed and picked in the app\'s look. See add-an-entity.md "A date".',
+      dateTime:
+        'A raw date-and-time input: the day is DateField (FilterDate for a list\'s filter). The package has no time field yet, so a time beside it is its own input. See add-an-entity.md "A date".',
+      time: 'A raw time input: it looks and behaves differently on each browser and phone. The package has no time field yet.',
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      JSXAttribute(node) {
+        if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'type') return
+        const value = node.value
+        const text =
+          value?.type === 'Literal'
+            ? value.value
+            : value?.type === 'JSXExpressionContainer' && value.expression.type === 'Literal'
+              ? value.expression.value
+              : undefined
+        if (typeof text !== 'string' || !Object.hasOwn(RAW_DATE_TYPES, text)) return
+        const element = node.parent
+        if (element?.type !== 'JSXOpeningElement' || element.name.type !== 'JSXIdentifier') return
+        if (element.name.name !== 'input' && element.name.name !== 'Input') return
+        context.report({ node, messageId: RAW_DATE_TYPES[text] })
+      },
+    }
+  },
+}
+
 /** The package's own lint rules, as an ESLint plugin (`ui-foundation/<rule>`). */
-export const FOUNDATION_PLUGIN = { rules: { 'bare-link-list': BARE_LINK_LIST_RULE } }
+export const FOUNDATION_PLUGIN = { rules: { 'bare-link-list': BARE_LINK_LIST_RULE, 'raw-date-input': RAW_DATE_INPUT_RULE } }
 
 // A list's columns built once, not in render: TanStack's `flexRender` treats
 // each column's `cell` as a component, so columns rebuilt on every render
@@ -223,10 +264,11 @@ function appImportPatterns({ allowGateway }) {
 
 /**
  * The lint config for an app built on the foundation.
- * @param {{ ignores?: string[], requireTableOpens?: boolean, warnBareLinkLists?: boolean, requireStableColumns?: boolean }} [options]
+ * @param {{ ignores?: string[], requireTableOpens?: boolean, warnBareLinkLists?: boolean, warnRawDateInputs?: boolean, requireStableColumns?: boolean }} [options]
  *   `ignores`: extra paths to ignore, on top of build output and generated files; `requireTableOpens`: every DataTable
  *   must say how it opens a record (`opens`); `warnBareLinkLists`: a warning on a list whose every item is only a link
- *   (a FactList); `requireStableColumns`: a table's `columns` isn't built inline in render
+ *   (a FactList); `warnRawDateInputs`: a warning on the browser's own date, time and date-and-time inputs (DateField);
+ *   `requireStableColumns`: a table's `columns` isn't built inline in render
  */
 export default function uiFoundation(options = {}) {
   return defineConfig([
@@ -262,6 +304,15 @@ export default function uiFoundation(options = {}) {
             files: ['src/**/*.tsx'],
             plugins: { 'ui-foundation': FOUNDATION_PLUGIN },
             rules: { 'ui-foundation/bare-link-list': 'warn' },
+          },
+        ]
+      : []),
+    ...(options.warnRawDateInputs
+      ? [
+          {
+            files: ['src/**/*.tsx'],
+            plugins: { 'ui-foundation': FOUNDATION_PLUGIN },
+            rules: { 'ui-foundation/raw-date-input': 'warn' },
           },
         ]
       : []),

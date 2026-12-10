@@ -521,6 +521,21 @@ This is the only place a question for the developer goes, never a PR
 - **Board's columns of their own query** (#532). Went ahead with a
   loading column taking a drop (as the review says) and a failed one not:
   the cards it would hold are unknown. Its footer hides with its count.
+- **Quick picks on days ahead, and the raw date lint** (the DateField
+  review, #660 and #661). Went ahead with each:
+  - The plan template asks whether each date is ahead or past, and the
+    playbook gives a day ahead `quickPicks`. The review's question, whether
+    Homebase left them off its due, review and start days on purpose, is
+    unanswered: if so, the rule is a default an app can still drop.
+  - The template's "Available From" isn't moved onto `DateField` here:
+    `template/` belongs to review step 14 (DEFERRED "Next" step 14), which
+    should give it `quickPicks` as a day ahead.
+  - `warnRawDateInputs` is opt-in, as `warnBareLinkLists` is, and the
+    template's `eslint.config.js` doesn't turn it on (template source,
+    step 14's). Turning it on there would warn every new app from its
+    first page.
+  - It flags `<input>` and `<Input>` only, with a literal `type`; a `type`
+    from a variable, or another component passing it on, isn't caught.
 
 - **SessionView's `align` and `chrome="auto"`** (the SessionView review,
   #606 and #608). Went ahead with each:

@@ -48,14 +48,14 @@
 - [Filling in what's missing](#filling-in-whats-missing) · lines 2361–2428
 - [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2430–2449
 - [A quick add line](#a-quick-add-line) · lines 2451–2479
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2481–2505
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2507–2533
-- [A month calendar](#a-month-calendar) · lines 2535–2568
-- [A settings page](#a-settings-page) · lines 2570–2628
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2630–2721
-- [A bare shell](#a-bare-shell) · lines 2723–2757
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2759–2825
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2791–2825
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2481–2506
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2508–2534
+- [A month calendar](#a-month-calendar) · lines 2536–2569
+- [A settings page](#a-settings-page) · lines 2571–2629
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2631–2722
+- [A bare shell](#a-bare-shell) · lines 2724–2758
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2760–2826
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2792–2826
 
 <!-- /index -->
 
@@ -2502,7 +2502,8 @@ days over the calendar, for a due day picked in one press:
 - **Off unless asked for:** a field without `quickPicks` is the calendar
   alone. Give them to a due day or a start day, the dates people set
   ahead; a day something happened (finished, bought) has no use for
-  them.
+  them. The entity plan says which each date is (ahead or past), and
+  add-an-entity.md "A date" turns ahead into `quickPicks`.
 
 ## A few choices, then the month
 
