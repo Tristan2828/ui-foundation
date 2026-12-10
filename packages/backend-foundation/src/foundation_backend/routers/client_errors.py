@@ -41,6 +41,9 @@ def _admit(session_key: str, signature: str, now: float) -> bool:
     for key, at in list(_last_seen.items()):
         if now - at >= WINDOW_SECONDS:
             del _last_seen[key]
+    # A session that went quiet would otherwise stay for good.
+    for quiet in [k for k, v in _recent.items() if not v or now - v[-1] >= WINDOW_SECONDS]:
+        del _recent[quiet]
     if (session_key, signature) in _last_seen:
         return False
     times = _recent.setdefault(session_key, deque())

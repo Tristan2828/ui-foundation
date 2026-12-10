@@ -90,6 +90,34 @@ This is the only place a question for the developer goes, never a PR
   instead would keep those messages whole, but a driver that puts the
   detail on the same line would leak its row values again.
 
+- **OAuth and the auth lows: what went ahead, and what waits for a
+  major** (the same review, plan step 16). Went ahead with:
+  - A refresh token is `<chain>.<random>`, and `oauth_grants.previous_refresh_hash`
+    now holds the chain's hash, so any earlier token of a connection ends
+    it. No migration, but the column's database comment (migration 0011)
+    still describes the old meaning until a later migration rewrites it.
+    A new column instead would be a migration apps copy, so a major.
+  - `/oauth/authorize` never redirects a malformed request: it shows a
+    page. RFC 6749 says to redirect most of those errors to the chat;
+    keeping that would keep the open redirect, since registration is
+    open (RFC 9700 4.11.2 allows the page).
+  - Cross-site writes carrying the sign-in cookie are refused by
+    `SecurityHeadersMiddleware`, read from `Sec-Fetch-Site`, not `Origin`:
+    no host to compare, so a proxy that rewrites `Host` can't break it.
+    A browser without the header (none current) gets SameSite=Lax alone.
+    An app whose pages are on another origin than its API needs
+    `cross_site_writes=True`.
+  - `set_password.py`'s cap is `PASSWORD_MAX_LENGTH`, the API's.
+
+  Blocked until a major, each breaking for apps:
+  - The `__Host-` cookie prefix: renaming `session_id` signs every user
+    out once, needs `Secure` (so `COOKIE_SECURE=true` even on local
+    http), and breaks an app's tests that set the cookie by name.
+  - `form-action 'self'` in the app's default policy: every app's
+    `backend/tests/test_security_headers.py` fails until it updates
+    `e2e/content-security-policy.txt`. The OAuth pages have it now; an
+    app can opt in today with `csp_extra={"form-action": ["'self'"]}`.
+
 - **Dependencies' own decisions** (the same review, plan step 10). Went
   ahead with each:
   - The Python lock is the repo's only, at

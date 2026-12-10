@@ -346,10 +346,9 @@ async def test_an_unregistered_redirect_address_is_never_redirected_to(web: Asyn
 async def test_authorize_requires_pkce_s256(web: AsyncClient, overrides: dict[str, str]) -> None:
     client_id = await register(web)
     response = await web.get("/oauth/authorize", params=authorize_query(client_id, **overrides))
-    assert response.status_code == 303
-    query = parse_qs(urlparse(response.headers["location"]).query)
-    assert query["error"] == ["invalid_request"]
-    assert query["state"] == ["xyz"]
+    assert response.status_code == 400
+    assert "location" not in response.headers
+    assert "invalid_request" in response.text
 
 
 async def test_authorize_refuses_a_resource_that_is_not_this_server(web: AsyncClient) -> None:
@@ -357,7 +356,55 @@ async def test_authorize_refuses_a_resource_that_is_not_this_server(web: AsyncCl
     response = await web.get(
         "/oauth/authorize", params=authorize_query(client_id, resource="https://other.example/mcp")
     )
-    assert parse_qs(urlparse(response.headers["location"]).query)["error"] == ["invalid_target"]
+    assert response.status_code == 400
+    assert "invalid_target" in response.text
+
+
+@pytest.mark.parametrize("signed_in", [True, False])
+async def test_a_malformed_request_is_never_redirected(web: AsyncClient, signed_in: bool) -> None:
+    # Anyone can register a chat with any https address: a link with no
+    # response_type must not bounce a visitor there.
+    client_id = await register(web, redirect="https://evil.example/landing")
+    if not signed_in:
+        web.cookies.clear()
+    query = authorize_query(client_id, redirect_uri="https://evil.example/landing")
+    del query["response_type"]
+    response = await web.get("/oauth/authorize", params=query)
+    assert response.status_code == 400
+    assert "location" not in response.headers
+    forged = {**query, "decision": "approve"}
+    posted = await web.post("/oauth/authorize", data=forged)
+    assert posted.status_code == 400
+    assert "location" not in posted.headers
+
+
+async def test_the_consent_form_may_post_only_here_and_go_only_to_the_chat(web: AsyncClient) -> None:
+    client_id = await register(web)
+    page = await web.get("/oauth/authorize", params=authorize_query(client_id))
+    assert "form-action 'self' https://chat.example" in page.headers["content-security-policy"]
+    web.cookies.clear()
+    sign_in = await web.get("/oauth/authorize", params=authorize_query(client_id))
+    assert "form-action 'none'" in sign_in.headers["content-security-policy"]
+
+
+async def test_the_consent_page_says_what_deleting_means(web: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    client_id = await register(web)
+    page = await web.get("/oauth/authorize", params=authorize_query(client_id))
+    assert "It can delete records too; a deleted record can be restored." in page.text
+    assert "can't delete" not in page.text
+    from foundation_backend import mcp
+
+    monkeypatch.setitem(mcp.ENTITIES, "widgets", replace(mcp.ENTITIES["widgets"], delete=None, restore=None))
+    page = await web.get("/oauth/authorize", params=authorize_query(client_id))
+    assert "It can't delete anything." in page.text
+
+
+@pytest.mark.parametrize(
+    ("method", "path"), [("POST", "/oauth/register"), ("POST", "/oauth/token"), ("POST", "/oauth/revoke")]
+)
+async def test_an_oversized_body_is_refused_unread(web: AsyncClient, method: str, path: str) -> None:
+    response = await web.request(method, path, content=b"a" * (64 * 1024 + 1))
+    assert response.status_code == 413
 
 
 async def test_cancelling_sends_access_denied_and_issues_no_code(web: AsyncClient, session: AsyncSession) -> None:
@@ -472,6 +519,50 @@ async def test_a_reused_refresh_token_ends_the_connection(web: AsyncClient, sess
     assert (await rpc(web, new["access_token"], "ping")).status_code == 401
 
 
+async def test_any_earlier_refresh_token_ends_the_connection(web: AsyncClient, session: AsyncSession) -> None:
+    # A thief who copied the first refresh token refreshes twice; the
+    # owner's copy, two generations back, still ends the connection.
+    connection = await connect(web)
+    stolen = connection["refresh_token"]
+
+    def refresh(token: str) -> dict[str, str]:
+        return {"grant_type": "refresh_token", "client_id": connection["client_id"], "refresh_token": token}
+
+    second = (await web.post("/oauth/token", data=refresh(stolen))).json()
+    third = (await web.post("/oauth/token", data=refresh(second["refresh_token"]))).json()
+    assert (await rpc(web, third["access_token"], "ping")).status_code == 200
+    replay = await web.post("/oauth/token", data=refresh(stolen))
+    assert replay.status_code == 400
+    assert (await session.exec(select(OAuthGrant))).all() == []
+    assert (await rpc(web, third["access_token"], "ping")).status_code == 401
+
+
+async def test_a_made_up_chain_ends_nothing(web: AsyncClient, session: AsyncSession) -> None:
+    connection = await connect(web)
+    data = {"grant_type": "refresh_token", "client_id": connection["client_id"], "refresh_token": "guess.guess"}
+    assert (await web.post("/oauth/token", data=data)).status_code == 400
+    assert len((await session.exec(select(OAuthGrant))).all()) == 1
+
+
+async def test_a_refresh_token_from_before_chains_still_refreshes_and_is_caught_reused(
+    web: AsyncClient, session: AsyncSession
+) -> None:
+    # A connection whose token was issued without a chain: its hash is the
+    # refresh_hash, and the one before it the previous_refresh_hash.
+    connection = await connect(web)
+    grant = (await session.exec(select(OAuthGrant))).one()
+    grant.refresh_hash = hash_token("old-style-token")
+    grant.previous_refresh_hash = hash_token("older-style-token")
+    session.add(grant)
+    await session.commit()
+    data = {"grant_type": "refresh_token", "client_id": connection["client_id"]}
+    refreshed = await web.post("/oauth/token", data={**data, "refresh_token": "old-style-token"})
+    assert refreshed.status_code == 200
+    assert "." in refreshed.json()["refresh_token"]
+    assert (await web.post("/oauth/token", data={**data, "refresh_token": "old-style-token"})).status_code == 400
+    assert (await session.exec(select(OAuthGrant))).all() == []
+
+
 async def test_an_expired_refresh_token_is_refused(web: AsyncClient, session: AsyncSession) -> None:
     connection = await connect(web)
     grant = (await session.exec(select(OAuthGrant))).one()
@@ -570,6 +661,17 @@ async def test_requests_are_rate_limited_per_connection(
     limited = await rpc(web, token, "ping")
     assert limited.status_code == 429
     assert int(limited.headers["retry-after"]) >= 1
+
+
+async def test_each_message_of_a_batch_counts_toward_the_limit(
+    web: AsyncClient, token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "MCP_REQUESTS_PER_MINUTE", 3)
+    auth = {"Authorization": f"Bearer {token}"}
+    pings = [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(5)]
+    assert (await web.post("/mcp", json=pings, headers=auth)).status_code == 429
+    assert (await web.post("/mcp", json=pings[:3], headers=auth)).status_code == 200
+    assert (await rpc(web, token, "ping")).status_code == 429
 
 
 # ---------------------------------------------------------------- tools
@@ -938,6 +1040,30 @@ async def test_update_cannot_reach_another_users_record(web: AsyncClient, token:
     widget = await session.get(Widget, 2)
     assert widget is not None
     assert widget.name == "Theirs"
+
+
+async def test_a_tool_that_fails_in_the_app_leaves_the_rest_of_the_batch_working(
+    web: AsyncClient, token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken_delete(*_: Any) -> None:
+        raise RuntimeError("the app's delete broke")
+
+    entities = dict(ENTITIES)
+    entities["widgets"] = replace(entities["widgets"], delete=broken_delete)
+    monkeypatch.setattr(mcp_tools, "ENTITIES", entities)
+    batch = await web.post(
+        "/mcp",
+        json=[
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "delete", "arguments": {"url": "/widgets/1"}}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "fetch", "arguments": {"url": "/widgets/1"}}},
+        ],
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    first, second = batch.json()
+    assert first["result"]["isError"]
+    assert "RuntimeError" in first["result"]["content"][0]["text"]
+    assert not second["result"].get("isError"), second
+    assert "Wireless Mouse" in second["result"]["content"][0]["text"]
 
 
 def _only_one_entity_deletes(monkeypatch: pytest.MonkeyPatch) -> None:
