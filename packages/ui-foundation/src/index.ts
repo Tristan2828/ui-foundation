@@ -470,6 +470,7 @@ export {
   type WidgetListItemProps,
 } from '@/components/app/widget-card'
 export { OverviewPage, type OverviewLink, type OverviewPageProps, type OverviewPart } from '@/components/app/overview-page'
+export type { QueryState } from '@/components/app/query-state'
 export { WidgetLayoutSheet, type WidgetLayoutSheetProps } from '@/components/app/widget-layout-sheet'
 export { ThemeProvider } from '@/components/theme-provider'
 

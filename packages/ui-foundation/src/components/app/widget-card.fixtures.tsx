@@ -339,3 +339,40 @@ export const Accordion: StoryObj = {
     </div>
   ),
 }
+
+// A hub set up once: the group's `storageKey` (the hub's key) makes every
+// card with an id fold and be remembered under `<key>.<id>`, and on a
+// phone remembers the accordion's open card; `layout="grid"` is the hub's
+// grid. Each card takes its query: Ready to Start's has rows, Waiting
+// on's a page with no items (empty), Saved links' failed (Try Again
+// calls its refetch). e2e/widget-hub.spec.ts folds, reloads and measures.
+const QUERIES = [
+  { isLoading: false, error: null, data: { items: [1, 2, 3] }, refetch: () => {} },
+  { isLoading: false, error: null, data: { items: [] }, refetch: () => {} },
+  { isLoading: false, error: ERROR, data: undefined, refetch: () => {} },
+]
+
+export const HubKey: StoryObj = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <h1 className="type-page-title text-foreground">Home</h1>
+      <WidgetCardGroup storageKey="fixture:hub" layout="grid" accordion="mobile" defaultOpen="ready">
+        {WIDGETS.slice(0, 3).map((widget, index) => (
+          <WidgetCard
+            key={widget.title}
+            id={['ready', 'waiting', 'links'][index]}
+            title={widget.title}
+            icon={widget.icon}
+            link={widget.link}
+            emptyMessage={widget.emptyMessage}
+            skeletonRows={widget.rows}
+            summary={widget.summary}
+            query={QUERIES[index]}
+          >
+            {widget.body}
+          </WidgetCard>
+        ))}
+      </WidgetCardGroup>
+    </div>
+  ),
+}

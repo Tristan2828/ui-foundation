@@ -613,6 +613,10 @@
      a value that still doesn't fit wraps, never cut. */
   --facts-rail-width: 300px;
 
+  /* A hub's widget card at its narrowest (WidgetCardGroup layout="grid"):
+     as many cards as fit at this width or more, one per row on a phone. */
+  --hub-card-min-width: 18rem;
+
   /* Layer 2 — semantic (light) */
   --background: var(--white);
   --foreground: var(--black);
