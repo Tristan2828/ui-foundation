@@ -10,6 +10,39 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **A month day a month doesn't have: defaults taken** (the developer's
+  decision that monthly on the 31st falls on a short month's last day,
+  in `lib/recurrence.ts` and `foundation_backend.recurrence`). Went ahead
+  with each:
+  - Every positive month day, not only a monthly rule's start day:
+    BYMONTHDAY too, since the recurrence field's "Monthly on the 31st"
+    and "Yearly on Feb 29" write `BYMONTHDAY=31` and
+    `BYMONTH=2;BYMONTHDAY=29`. It holds for any FREQ (a daily rule with
+    BYMONTHDAY=31 falls on the 30th in a 30-day month), and two days that
+    land on one (`BYMONTHDAY=30,31` in February) fall once. Only the
+    start day instead would mean the field's own rules still skip
+    February, and a rule written two ways (`FREQ=MONTHLY` from the 31st,
+    `FREQ=MONTHLY;BYMONTHDAY=31`) falls on different days.
+  - A day counted from the end past a month's start (`BYMONTHDAY=-31`
+    in February) still skips the month. Its first day instead would mean
+    "31st to last day" falls on 1 February, which nobody writes; no
+    screen writes those days.
+  - A yearly rule on Feb 30 (`BYMONTH=2;BYMONTHDAY=30`) is now accepted
+    and falls on February's last day, where it was refused as never
+    falling; Feb -30 is refused instead. Refusing day numbers past their
+    month instead would mean a check of its own on both sides.
+  - The 5th weekday (`5FR`) a month doesn't have still skips the month:
+    the decision was about month days. Its month's last such weekday
+    instead would mean a second change to both engines.
+  - `formatRecurrence` and the phrase still say "the 31st" ("Every month
+    on the 31st"), read as most calendars mean it. "on the 31st (or the
+    last day)" instead would mean longer words on every such rule, and a
+    phrase that reads them back.
+  - The library comparisons (npm `rrule`, python-dateutil) add, to the
+    library's days, the rule's own days with `BYMONTHDAY=-1` in the
+    months shorter than its longest positive month day: exactly the days
+    the change adds. Rules with such a day stay in the comparison.
+
 - **OverviewPage: a tile with no value** (#558, the improvement review
   `docs/reviews/2026-12-09-widget-card-overview-improvements.md` I4).
   Blocked: needs a look, picked on an options page: the part's `line` in

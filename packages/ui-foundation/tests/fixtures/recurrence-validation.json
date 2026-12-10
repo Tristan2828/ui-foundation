@@ -122,6 +122,32 @@
       "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29"
     },
     {
+      "name": "Feb 30 falls on February's last day",
+      "recurrence": {
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30"
+    },
+    {
+      "name": "every 4 years on Feb 29 from the year after a leap year falls on Feb 28",
+      "recurrence": {
+        "rule": "FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29",
+        "start": "2025-01-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29"
+    },
+    {
       "name": "UNTIL on the start",
       "recurrence": {
         "rule": "FREQ=DAILY;UNTIL=20261101",
@@ -391,9 +417,9 @@
       "refused": true
     },
     {
-      "name": "refused: never falls, Feb 30",
+      "name": "refused: never falls, the 30th to last day of February",
       "recurrence": {
-        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30",
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-30",
         "start": "2026-11-01",
         "times": [
           "09:00"
@@ -408,19 +434,6 @@
       "recurrence": {
         "rule": "FREQ=DAILY;INTERVAL=7;BYDAY=MO",
         "start": "2026-11-01",
-        "times": [
-          "09:00"
-        ],
-        "timeZone": "America/Chicago",
-        "fromCompletion": false
-      },
-      "refused": true
-    },
-    {
-      "name": "refused: never falls, every 4 years on Feb 29 from the year after a leap year",
-      "recurrence": {
-        "rule": "FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29",
-        "start": "2025-01-01",
         "times": [
           "09:00"
         ],
