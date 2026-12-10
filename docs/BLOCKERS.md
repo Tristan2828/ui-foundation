@@ -10,6 +10,28 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Release guards only the developer can set** (the December 2026
+  review, [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "Fix first" 1).
+  Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.
+  The workflow's own guard (plan step 1) doesn't wait for them.
+  - A GitHub environment `release`, limited to the `main` branch. Then
+    step 1 names it on both publish jobs.
+  - That environment named in npm's and PyPI's trusted publishers, so a
+    run from another ref can't publish even with an edited workflow.
+  - Branch protection applied to admins too. Today a direct push, or
+    `gh pr merge --admin`, skips the pull request and all three checks.
+  - A ruleset on `v*` tags, so a release's tag can't be moved or added.
+- **Does the template ship with sign-up on?** (the same review, "Fix
+  first" 4.) Plan step 5 goes ahead either way: a limit on register and
+  a deploy-checklist step. Leaving `register_router` out of the template
+  instead would mean a new app has no sign-up until it adds the router,
+  the path in its contract and `LoginRoute`'s `registerPath`.
+- **A reviewer for `.github/` only?** (the same review, "Fix first" 9.)
+  A PR that edits `verify.yml` or `docs-only.sh` is judged by its own
+  copy. Plan step 2 goes ahead without one. A `CODEOWNERS` entry with a
+  required review instead would mean `main` no longer merges with no
+  reviewer for those paths.
+
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
   - A mark's label is two lines, its value over its name; dropping to
