@@ -44,25 +44,21 @@ in the row's file, never here.
   hand-rolling, gateway boundaries, the dependency allowlist). Every
   design-language addition ships with axe contrast coverage in both themes.
 
-## Next: the December 2026 review
+## Next
 
-Not deferred: these are to do now, in this order, one PR per step. The
-findings behind each step, with files and lines, and the full plan are in
-[`REVIEW-2026-12.md`](REVIEW-2026-12.md). A step is removed here and there
-when its PR merges. A session with no named task takes the first step
-left. What's left of step 1 waits on the developer
-([`BLOCKERS.md`](BLOCKERS.md)).
-
-- Step 1, **Guard the release**: the `release` environment on both
-  publish jobs, once the developer has made it. The workflow's ref guard
-  is merged.
-- Step 14, **The template**: the date picker shows the day before east of UTC;
-  the by-ids lookup stops at 20; no Restore.
+Nothing queued from a review. What step 1 of the December 2026 review
+still waits on (the `release` environment, protection for admins, a tag
+ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 
 ## Deferred
 
 | Item (detail and revisit condition in its file) |
 |---|
+| [The template's mock validates far less than the backend](deferred/the-template-mock-validates-far-less-than-the-backend.md) |
+| [The template's edit form resets a time of day set through the API](deferred/the-template-edit-form-resets-a-time-of-day-set-through-the-api.md) |
+| [The template's Compose file publishes Postgres on all interfaces with a default password](deferred/the-templates-compose-file-publishes-postgres-on-all-interfaces.md) |
+| [The template's migrations seed demo widgets and a default-password user into every app](deferred/the-templates-migrations-seed-demo-widgets-and-a-default-user.md) |
+| [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
 | [A crash inside a query function is never reported](deferred/a-crash-inside-a-query-function-is-never-reported.md) |
 | [A render error after an MCP write reports it failed, so the chat writes it twice](deferred/a-render-error-after-an-mcp-write-reports-it-failed-so-the.md) |
 | [A table inside a record dialog drops the dialog on its first page, sort or filter change](deferred/a-table-inside-a-record-dialog-drops-the-dialog-on-its.md) |

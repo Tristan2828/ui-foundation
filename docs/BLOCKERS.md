@@ -29,7 +29,7 @@ This is the only place a question for the developer goes, never a PR
     in a record dialog dropping the dialog; the search box's caret),
     neither reproduced.
 - **Release guards only the developer can set** (the December 2026
-  review, [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "Fix first" 1).
+  review, `REVIEW-2026-12.md`, now in git history, "Fix first" 1).
   Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.
   The workflow's own guard (plan step 1) doesn't wait for them.
   - A GitHub environment `release`, limited to the `main` branch. Then
@@ -58,7 +58,7 @@ This is the only place a question for the developer goes, never a PR
   entry and copy the migrations it names).
 
 - **`/testing`'s `test` fails on page errors by default** (plan step 11,
-  [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "The safety net"). Went ahead
+  `REVIEW-2026-12.md`, now in git history, "The safety net"). Went ahead
   with `pageErrors: 'fail'` as the default, like `mswBypass`: an app's
   test whose page throws or logs a `console.error` turns red on the
   upgrade, and the app fixes the error or allows it by its text
