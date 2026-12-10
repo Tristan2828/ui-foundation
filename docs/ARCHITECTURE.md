@@ -380,6 +380,10 @@ foundation more useful to the apps built on it, from the apps' own code,
 the harness, the playbook and similar libraries. They write a doc in
 `docs/reviews/`, in the format of [`reviews/README.md`](reviews/README.md),
 and the ideas the developer picks become issues or `DEFERRED.md` rows.
+`/orchestrate` (Opus · medium) runs a chat as the orchestrator: worker
+sessions through `DEFERRED.md` "Next" and the foundation items on
+Homebase's Roadmap, their green PRs folded into one release PR, and the
+release confirmed and handed to Homebase.
 
 ## Decisions that still hold
 
