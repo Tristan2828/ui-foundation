@@ -22,9 +22,11 @@ This is the only place a question for the developer goes, never a PR
     shows only where an app asked for it, at the cost of a less obvious
     option.
   - `RowOrder` keeps the focus on Up or Down at either end (disabled but
-    focusable), in ListEditor, EditableList and WidgetLayoutSheet. In
-    EditableList a move to a group's top used to land the focus on Down;
-    it now stays on Up, as everywhere else.
+    focusable), in ListEditor and WidgetLayoutSheet. EditableList, which
+    saves a move before the rows re-order, still puts the focus on Down
+    after a move to the top (the template's checklist spec holds it to
+    that). Keeping it on Up there too would mean changing that spec and
+    telling apps whose tests expect Down.
   - ListEditor says a move in one live region beside its list, not one
     per row (a row's own would read as part of its text). An app drawing
     its own rows gets `RowOrder`'s region unless it passes
