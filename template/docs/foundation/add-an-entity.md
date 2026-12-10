@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 342–355
   - Step 10: Build the backend side · lines 356–370
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 371–375
-- [Step 6 in detail](#step-6-in-detail) · lines 377–998
+- [Step 6 in detail](#step-6-in-detail) · lines 377–1002
   - [A `reference`](#a-reference) · lines 382–384
   - [A `single choice`](#a-single-choice) · lines 386–392
   - [A `date-time`](#a-date-time) · lines 394–397
@@ -32,27 +32,27 @@
   - [An image on a record](#an-image-on-a-record) · lines 533–585
   - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 587–646
   - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 648–663
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 665–673
-  - [The view](#the-view) · lines 675–798
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 800–861
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 863–921
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 923–934
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 936–982
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 984–998
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1000–1521
-  - [The record view](#the-record-view) · lines 1143–1337
-  - [Forms](#forms) · lines 1339–1425
-  - [Dialogs](#dialogs) · lines 1427–1460
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1462–1521
-- [What not to copy](#what-not-to-copy) · lines 1523–1550
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1552–1569
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1571–1631
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1633–1674
-- [Deleting](#deleting) · lines 1676–1711
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1713–1732
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1734–1743
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1746–1806
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1808–1841
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 665–677
+  - [The view](#the-view) · lines 679–802
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 804–865
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 867–925
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 927–938
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 940–986
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 988–1002
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1004–1525
+  - [The record view](#the-record-view) · lines 1147–1341
+  - [Forms](#forms) · lines 1343–1429
+  - [Dialogs](#dialogs) · lines 1431–1464
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1466–1525
+- [What not to copy](#what-not-to-copy) · lines 1527–1554
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1556–1573
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1575–1635
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1637–1678
+- [Deleting](#deleting) · lines 1680–1715
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1717–1736
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1738–1747
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1750–1810
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1812–1845
 
 <!-- /index -->
 
@@ -670,7 +670,11 @@ later. TanStack's `flexRender` treats each column's `cell` as a
 component, so rebuilt columns remount every cell: focus is lost and the
 table flickers when, say, reference names arrive after the rows. Data
 that arrives later reaches the cells through context, as
-`category-names.tsx` does for category names.
+`category-names.tsx` does for category names. With
+`uiFoundation({ requireStableColumns: true })` in `eslint.config.js`, an
+array or a call written straight into a table's `columns`
+(`columns={[...]}`, `columns={buildColumns()}`) fails lint; a module
+constant or a `useMemo` result passes.
 
 ### The view
 

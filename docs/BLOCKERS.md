@@ -257,3 +257,18 @@ This is the only place a question for the developer goes, never a PR
   and both engines agree. Changing it (to the month's last day, say) is a
   decision on what the rule means, in both packages. Step 15's other
   lows are `DEFERRED.md` rows.
+
+- **DataTable improvements: what the first group left** (the DataTable
+  review, [`reviews/2026-12-09-data-table-improvements.md`](reviews/2026-12-09-data-table-improvements.md)).
+  - Blocked: #601 (I6, columns hold their width while a search narrows
+    the rows) needs a look. Its direction is either of two behaviours
+    (keep the widths the loaded rows set, or give the frame a floor), to
+    be picked on an options page and confirmed on a framed homebase list.
+  - Blocked: #603's I8 (a quieter small-caps look for group headings)
+    needs a look: it's a named variant to pick by eye in both themes. Its
+    I7 half, `stickyToolbar`, is built.
+  - Went ahead with `requireStableColumns` off in the template (its
+    `eslint.config.js` is the template's own source, which another
+    session is changing). Turning it on there instead would mean adding
+    `requireStableColumns: true` beside `requireTableOpens` in
+    `template/eslint.config.js`; the template's one table passes it.

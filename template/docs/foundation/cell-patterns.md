@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1785
+- [18. Editable value](#18-editable-value) · lines 839–1788
   - [Presets: one line per field](#presets-one-line-per-field) · lines 1319–1391
   - [Several fields edited as one](#several-fields-edited-as-one) · lines 1393–1429
   - [A link and its label](#a-link-and-its-label) · lines 1431–1455
   - [A list of sub-items](#a-list-of-sub-items) · lines 1457–1590
   - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1592–1701
-  - [In a table's rows](#in-a-tables-rows) · lines 1703–1777
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1779–1785
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1787–1853
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1855–1909
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1911–1993
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1995–2020
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2022–2055
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2057–2108
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2110–2184
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2130–2184
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2186–2441
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2390–2441
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2443–2477
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2479–2526
+  - [In a table's rows](#in-a-tables-rows) · lines 1703–1780
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1782–1788
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1790–1856
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1858–1912
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1914–2000
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2002–2033
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2035–2068
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2070–2121
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2123–2197
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2143–2197
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2199–2454
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2403–2454
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2456–2490
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2492–2539
 
 <!-- /index -->
 
@@ -1721,9 +1721,12 @@ column and no edit route.
   save, and renders the package's cell with it. A hook can't be called
   inside a column definition.
 - **Stable columns and row ids.** Make the column definitions once
-  (at module level, or `useMemo`) and give
-  `DataTable` a `getRowId`: new definitions every render, or rows keyed
-  by position, remount an open cell and lose what's typed.
+  (at module level, or `useMemo`), and key the rows by their record:
+  new definitions every render, or rows keyed by position, remount an
+  open cell and lose what's typed. A row with an `id` is keyed by
+  `String(row.id)` without being told; give `DataTable` a `getRowId` only
+  for rows whose key is something else. `uiFoundation({ requireStableColumns: true })`
+  in `eslint.config.js` fails columns built inline in render.
 - **Create is `InlineCreate`** in the toolbar: the new record's name, Enter
   or Add. It's created with every other field at its default (say which in
   the plan) and appears as a row, edited like the others; the box empties
@@ -1973,6 +1976,10 @@ const { page, filters, setFilter, setPage } = useTableUrlState(['kind'])
 
   Focus moved to a row clears the bar too. Give the bar a `z-index`
   above the table's (`z-40`).
+- **`stickyToolbar`**, in the framed look, pins the card's own top bar
+  (the search, the settings button) at `stickyTop`, and with
+  `stickyGroupHeadings` the header and headings pin below it. The table
+  measures its bar: never find it in the page to measure it yourself.
 - **`header={false}`** for a list-like table whose columns explain
   themselves (a thumbnail with a title block, then actions); sorting, if
   any, moves to the toolbar. Fewer, wider columns read as a list: put the
@@ -2014,6 +2021,12 @@ current one. `DataTable`'s `highlightRow` returns true for it.
   dark (6.61:1). Use `text-muted-foreground` as anywhere else.
 - **At most a row or two.** A highlight on every other row highlights
   nothing; a state many rows share is a column (pattern 5).
+- **A table built by hand** (`Table` from `/ui/table`) takes the same look
+  from `TableRow`'s `highlighted`: never copy the classes.
+
+  ```tsx
+  <TableRow highlighted={book.id === nextUpId}>…</TableRow>
+  ```
 - **Rows that are done: colour, not opacity.** Greying finished rows with
   `opacity-50` (or `text-foreground/60`) drops their text under 4.5:1 the
   same way. Render their text in `text-muted-foreground`, which is
