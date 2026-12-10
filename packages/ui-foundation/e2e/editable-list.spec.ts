@@ -142,7 +142,9 @@ test('grouped: each group lists its own items, and a move stays inside the group
   // first, past Garage's Sweep out between them in the list.
   await kitchen.getByRole('button', { name: 'Move task 3 up' }).click()
   await expect(kitchen.getByRole('listitem').first()).toContainText('Fix the tap')
-  await expect(page.getByRole('button', { name: 'Move task 1 down' })).toBeFocused()
+  // The focus stays on Up, though it's at the group's top now.
+  await expect(page.getByRole('button', { name: 'Move task 1 up' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Move task 1 up' })).toHaveAttribute('aria-disabled', 'true')
   expect(await texts(page.getByRole('list', { name: 'Every task' }))).toEqual([
     'Fix the tap (Kitchen)',
     'Sweep out (Garage)',

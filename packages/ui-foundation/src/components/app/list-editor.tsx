@@ -24,18 +24,46 @@
 // Editing a list in place on a view (editable-list.tsx) is built on it
 // too, so the rows and their buttons match the form's: there, `add` is the
 // in-place Add box, and `disabled` holds the buttons while a change saves.
-import { useState, type ReactNode } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, CopyIcon, EllipsisIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+//
+// The order buttons are RowOrder's (row-order.tsx): the focus stays on Up
+// or Down at either end, and a move is announced. Remove puts the focus on
+// the row that takes the removed one's place (its Remove, or its ⋯ on a
+// phone), else the row before, else Add. `itemNoun` names the rows
+// ("link 2") and Add ("Add link") from one word.
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronRightIcon, CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { followOpenItem, isItemOpen } from './list-editor-rows'
+import { RowOrder } from './row-order'
+
+// The rows' names: from a noun ("link" gives "link 2" and "Add link"), or
+// written out, `itemName` and `addLabel` together.
+type ListEditorNaming =
+  | {
+      /**
+       * What an item is, lower case: "link" names the rows "link 1",
+       * "link 2" for their buttons ("Move link 2 up", "Remove link 2") and
+       * Add "Add link". `itemName` or `addLabel` still override it.
+       */
+      itemNoun: string
+      itemName?: (index: number) => string
+      addLabel?: string
+    }
+  | {
+      itemNoun?: undefined
+      /**
+       * How the row buttons name an item for a screen reader, e.g.
+       * (i) => `item ${i + 1}` gives "Move item 2 up", "Remove item 2".
+       * A summary line is named by it too: "item 2: Squat · 3 × 8 at 60 kg".
+       */
+      itemName: (index: number) => string
+      /** The Add button's text, e.g. "Add item". */
+      addLabel: string
+    }
+
+export type ListEditorProps = ListEditorNaming & ListEditorBase
 
 export function ListEditor({
   items,
@@ -46,14 +74,26 @@ export function ListEditor({
   onRemove,
   onMove,
   onDuplicate,
-  itemName,
-  addLabel,
+  itemNoun,
+  itemName: ownItemName,
+  addLabel: ownAddLabel,
   emptyText = 'Nothing added yet.',
   max,
   add,
   disabled = false,
   'aria-label': ariaLabel,
-}: {
+}: ListEditorProps) {
+  const itemName = ownItemName ?? ((index: number) => `${itemNoun} ${index + 1}`)
+  const addLabel = ownAddLabel ?? `Add ${itemNoun}`
+  return (
+    <ListEditorBody
+      {...{ items, renderItem, summary, invalid, onAdd, onRemove, onMove, onDuplicate, itemName, addLabel, emptyText, max, add, disabled }}
+      aria-label={ariaLabel}
+    />
+  )
+}
+
+type ListEditorBase = {
   /** One entry per item, with a stable key (useFieldArray's `fields`). */
   items: readonly { id: string }[]
   /** The item's own fields, for the item at this index. */
@@ -83,14 +123,6 @@ export function ListEditor({
    * the copy opens. Disabled once `max` is reached, as Add is.
    */
   onDuplicate?: (index: number) => void
-  /**
-   * How the row buttons name an item for a screen reader, e.g.
-   * (i) => `item ${i + 1}` gives "Move item 2 up", "Remove item 2".
-   * A summary line is named by it too: "item 2: Squat · 3 × 8 at 60 kg".
-   */
-  itemName: (index: number) => string
-  /** The Add button's text, e.g. "Add item". */
-  addLabel: string
   /** Shown instead of the list when it's empty. */
   emptyText?: string
   /** The most items allowed; Add and Duplicate are disabled once reached. */
@@ -101,7 +133,25 @@ export function ListEditor({
   disabled?: boolean
   /** Names the list (e.g. the field's label). */
   'aria-label'?: string
-}) {
+}
+
+function ListEditorBody({
+  items,
+  renderItem,
+  summary,
+  invalid,
+  onAdd,
+  onRemove,
+  onMove,
+  onDuplicate,
+  itemName,
+  addLabel,
+  emptyText,
+  max,
+  add,
+  disabled = false,
+  'aria-label': ariaLabel,
+}: ListEditorBase & { itemName: (index: number) => string; addLabel: string; emptyText: string }) {
   const atMax = max !== undefined && items.length >= max
 
   // The open item, by id. When the ids change (an add, a move, a remove),
@@ -128,81 +178,88 @@ export function ListEditor({
     onDuplicate?.(index)
   }
 
-  // The row's buttons: beside the item from md up, one ⋯ menu on a phone.
-  // Both are drawn and CSS shows one, so nothing jumps while the width is
-  // found; the hidden one is out of the accessibility tree too.
+  // Remove takes the row away with its button: the focus goes to the row
+  // now in its place (its Remove, or its ⋯ on a phone), else the row
+  // before, else Add, once the list has re-rendered without it.
+  const list = useRef<HTMLUListElement>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
+  const removedAt = useRef<number | null>(null)
+  // A move is said once the list shows it ("link 1, 1 of 3"), by one live
+  // region beside the list: one in each row would be read as its text.
+  // A list that saves first (editing in place) re-orders later: it's said
+  // once the ids are no longer the ones the move was asked from.
+  const movedTo = useRef<{ to: number; from: string } | null>(null)
+  const said = useRef<HTMLDivElement>(null)
+  const idsNow = ids.join('\n')
+  useLayoutEffect(() => {
+    const move = movedTo.current
+    if (move === null || move.from === idsNow || !said.current) return
+    movedTo.current = null
+    said.current.textContent = `${itemName(move.to)}, ${move.to + 1} of ${items.length}`
+  }, [idsNow, itemName, items.length])
+  useLayoutEffect(() => {
+    const at = removedAt.current
+    if (at === null) return
+    removedAt.current = null
+    const rows = [...(list.current?.children ?? [])]
+    const row = rows[Math.min(at, rows.length - 1)]
+    const target = [...(row?.querySelectorAll<HTMLElement>('[data-remove], [data-slot="list-editor-row-menu"]') ?? [])].find((element) =>
+      element.checkVisibility(),
+    )
+    ;(target ?? addButton.current)?.focus()
+  }, [items])
+  const remove = (index: number) => {
+    removedAt.current = index
+    onRemove(index)
+  }
+
+  // The row's buttons: RowOrder's Up and Down, then Duplicate and Remove,
+  // beside the item from md up, all in one ⋯ menu on a phone. Both are
+  // drawn and CSS shows one, so nothing jumps while the width is found;
+  // the hidden one is out of the accessibility tree too.
   const rowButtons = (index: number, name: string) => (
-    <>
-      <div data-slot="list-editor-row-buttons" className="flex items-start gap-1 max-md:hidden">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Move ${name} up`}
-          disabled={disabled || index === 0}
-          onClick={() => onMove(index, index - 1)}
-        >
-          <ArrowUpIcon />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Move ${name} down`}
-          disabled={disabled || index === items.length - 1}
-          onClick={() => onMove(index, index + 1)}
-        >
-          <ArrowDownIcon />
-        </Button>
-        {onDuplicate && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Duplicate ${name}`}
-            disabled={disabled || atMax}
-            onClick={() => duplicate(index)}
-          >
-            <CopyIcon />
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Remove ${name}`}
-          disabled={disabled}
-          onClick={() => onRemove(index)}
-        >
-          <Trash2Icon />
-        </Button>
-      </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
+    <RowOrder
+      index={index}
+      count={items.length}
+      name={name}
+      onMove={(from, to) => {
+        movedTo.current = { to, from: idsNow }
+        onMove(from, to)
+      }}
+      announce={false}
+      disabled={disabled}
+      slots={{ buttons: 'list-editor-row-buttons', menu: 'list-editor-row-menu' }}
+      buttons={
+        <>
+          {onDuplicate && (
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={`Actions for ${name}`}
-              title="Actions"
-              disabled={disabled}
-              data-slot="list-editor-row-menu"
-              className="md:hidden"
-            />
-          }
-        >
-          <EllipsisIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem disabled={index === 0} onClick={() => onMove(index, index - 1)}>
-            <ArrowUpIcon aria-hidden="true" />
-            Move Up
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={index === items.length - 1} onClick={() => onMove(index, index + 1)}>
-            <ArrowDownIcon aria-hidden="true" />
-            Move Down
-          </DropdownMenuItem>
+              aria-label={`Duplicate ${name}`}
+              disabled={disabled || atMax}
+              focusableWhenDisabled
+              onClick={() => duplicate(index)}
+            >
+              <CopyIcon />
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            data-remove=""
+            aria-label={`Remove ${name}`}
+            disabled={disabled}
+            focusableWhenDisabled
+            onClick={() => remove(index)}
+          >
+            <Trash2Icon />
+          </Button>
+        </>
+      }
+      menuItems={
+        <>
           {onDuplicate && (
             <DropdownMenuItem disabled={atMax} onClick={() => duplicate(index)}>
               <CopyIcon aria-hidden="true" />
@@ -210,13 +267,13 @@ export function ListEditor({
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={() => onRemove(index)}>
+          <DropdownMenuItem variant="destructive" onClick={() => remove(index)}>
             <Trash2Icon aria-hidden="true" />
             Remove
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+        </>
+      }
+    />
   )
 
   return (
@@ -224,7 +281,7 @@ export function ListEditor({
       {items.length === 0 ? (
         <p className="type-caption text-muted-foreground">{emptyText}</p>
       ) : (
-        <ul aria-label={ariaLabel} className="flex flex-col gap-2">
+        <ul ref={list} aria-label={ariaLabel} className="flex flex-col gap-2">
           {items.map((item, index) => {
             const name = itemName(index)
             if (!summary) {
@@ -271,9 +328,10 @@ export function ListEditor({
           })}
         </ul>
       )}
+      <div ref={said} aria-live="polite" className="sr-only" />
       {add ?? (
         <div>
-          <Button type="button" variant="outline" size="sm" onClick={addItem} disabled={disabled || atMax}>
+          <Button ref={addButton} type="button" variant="outline" size="sm" onClick={addItem} disabled={disabled || atMax}>
             <PlusIcon />
             {addLabel}
           </Button>

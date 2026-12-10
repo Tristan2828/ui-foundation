@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { EntityForm } from './entity-form'
+import { useListRows } from '@/hooks/use-list-rows'
 import { ListEditor } from './list-editor'
 
 // ListEditor on the package's form layer (EntityForm, react-hook-form's
@@ -15,7 +16,9 @@ import { ListEditor } from './list-editor'
 // - RowsThatOpen: a long list of rich, repetitive items. Each shows
 //   as one line that opens to its fields, one at a time; Duplicate copies
 //   an item in right after it. An item the save refuses opens to show why.
-// e2e/list-editor.spec.ts drives both.
+// - Controlled: a list held as plain state, not a field array, through
+//   useListRows, its rows named by `itemNoun="link"`.
+// e2e/list-editor.spec.ts drives them all.
 
 const checklistSchema = z.object({
   items: z.array(z.object({ text: z.string().min(1, 'Say what to pack.') })).max(20),
@@ -199,3 +202,34 @@ export default meta
 export const Default: StoryObj<typeof ListEditor> = { render: () => <ChecklistForm /> }
 
 export const RowsThatOpen: StoryObj<typeof ListEditor> = { render: () => <WorkoutForm /> }
+
+// A list held as plain state (a setting, a list edited in place): the
+// value and its setter through useListRows, the rows named from a noun.
+// The value carries no key of its own; a row's box keeps what's typed in
+// it, and the caret, as it moves.
+function ControlledLinks() {
+  const [links, setLinks] = useState<string[]>(['example.com', 'docs.example.com', 'status.example.com'])
+  const rows = useListRows(links, setLinks, { newItem: () => '' })
+  return (
+    <div className="flex max-w-xl flex-col gap-3 p-6">
+      <h1 className="type-page-title text-foreground">Links</h1>
+      <ListEditor
+        {...rows}
+        itemNoun="link"
+        aria-label="Links"
+        renderItem={(index) => (
+          <Input
+            aria-label={`Link ${index + 1}`}
+            value={links[index]}
+            onChange={(event) => setLinks((current) => current.map((link, at) => (at === index ? event.target.value : link)))}
+          />
+        )}
+      />
+      <p className="type-caption text-muted-foreground">
+        Value: <output data-testid="links">{JSON.stringify(links)}</output>
+      </p>
+    </div>
+  )
+}
+
+export const Controlled: StoryObj<typeof ListEditor> = { render: () => <ControlledLinks /> }

@@ -10,6 +10,26 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **ListEditor's improvements: defaults taken, and one part left** (the
+  ListEditor review, issues #570 to #573). Went ahead with each:
+  - Blocked: needs the template lane free. #571 asks for the template's
+    Widget form to use `itemNoun`; `template/` source was another
+    session's while this was built, so the form still passes `itemName`
+    and `addLabel` (which keep working).
+  - `useListRows` always returns `onDuplicate`; a list without Duplicate
+    drops it when spreading (`const { onDuplicate, ...rows } = …`).
+    Returning it only with a `copy` option instead would mean Duplicate
+    shows only where an app asked for it, at the cost of a less obvious
+    option.
+  - `RowOrder` keeps the focus on Up or Down at either end (disabled but
+    focusable), in ListEditor, EditableList and WidgetLayoutSheet. In
+    EditableList a move to a group's top used to land the focus on Down;
+    it now stays on Up, as everywhere else.
+  - ListEditor says a move in one live region beside its list, not one
+    per row (a row's own would read as part of its text). An app drawing
+    its own rows gets `RowOrder`'s region unless it passes
+    `announce={false}`. Board's Order items aren't on `RowOrder` yet.
+
 - **ErrorState and PartEmpty's line size** (#547, the improvement review
   `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
   I4). Blocked: needs a look, picked on an options page, for one quiet
