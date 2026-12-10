@@ -18,7 +18,7 @@
   "dependencies": {
     "@tristan2828/ui-foundation": "^6.0.0",
     "@base-ui/react": "^1.9.0",
-    "@hookform/resolvers": "^5.9.2",
+    "@hookform/resolvers": "^7.0.12",
     "@tanstack/react-query": "^5.107.1",
     "@tanstack/react-table": "^9.3.1",
     "lucide-react": "^1.73.0",
