@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Before the docs-only skip: a change only to the root's .claude/ is
       # docs-only, and this is the one check that reads it. The runner's own
       # Node, no install.
@@ -84,7 +84,7 @@ jobs:
         run: npm run verify:fast -w @tristan2828/ui-foundation
       - if: steps.changes.outputs.run == 'true'
         run: npm run verify -w template
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-results-checks
@@ -107,7 +107,7 @@ jobs:
         # Only the count matters: the shard is the job's index.
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: changes
         name: Docs only?
         run: bash .github/scripts/docs-only.sh
@@ -122,7 +122,7 @@ jobs:
           TOTAL: ${{ strategy.job-total }}
         # The shard builds the harness itself (the config's webServer).
         run: npm run verify:harness -w @tristan2828/ui-foundation -- $HARNESS_SHARDED --shard=$((INDEX + 1))/$TOTAL
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-results-harness-${{ matrix.shard }}
@@ -136,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: changes
         name: Docs only?
         run: bash .github/scripts/docs-only.sh
@@ -154,7 +154,7 @@ jobs:
         run: npm run verify:harness -w @tristan2828/ui-foundation -- $HARNESS_PHONE
       - if: steps.changes.outputs.run == 'true'
         run: npm run verify:harness -w @tristan2828/ui-foundation -- $HARNESS_PERF
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-results-harness-perf
@@ -195,7 +195,7 @@ jobs:
     services:
       postgres:
         # Same image and credentials as template/docker-compose.yml.
-        image: postgres:18
+        image: postgres:19
         env:
           POSTGRES_USER: ui_foundation
           POSTGRES_PASSWORD: ui_foundation
@@ -211,7 +211,7 @@ jobs:
       run:
         working-directory: template/backend
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: changes
         name: Docs only?
         working-directory: .
@@ -220,7 +220,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FULL: ${{ inputs.full }}
       - if: steps.changes.outputs.run == 'true'
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: pip

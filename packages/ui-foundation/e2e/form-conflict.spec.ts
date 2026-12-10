@@ -9,7 +9,7 @@ import { expect, test } from './test'
 // fields. Keep Mine saves it over theirs; Show Saved shows theirs. The
 // same in a FormDialog. At a laptop's and a phone's width, axe in both
 // themes on the conflict.
-const STORY = (id: 'edit-form' | 'edit-dialog', theme: 'light' | 'dark' = 'light') =>
+const STORY = (id: 'edit-form' | 'edit-dialog' | 'own-form', theme: 'light' | 'dark' = 'light') =>
   `http://localhost:6180/story.html?id=app-form-conflict--${id}&theme=${theme}`
 
 const WIDTHS = [
@@ -97,3 +97,34 @@ for (const { name, viewport } of WIDTHS) {
     }
   })
 }
+
+test.describe("an app's own form, with the exported FormConflictNotice", () => {
+  test('the status region is there before the refusal, and the Notice appears inside it', async ({ page }) => {
+    await page.goto(STORY('own-form'))
+    const region = page.locator('[data-slot=notice-region]')
+    await expect(region).toHaveCount(1)
+    await expect(region).toHaveAttribute('role', 'status')
+    await expect(region).toBeEmpty()
+    await region.evaluate((element) => element.setAttribute('data-before', ''))
+
+    await page.getByRole('textbox', { name: 'Title' }).fill(MINE)
+    await page.getByRole('button', { name: 'Save' }).click()
+    // The same element, now holding the Notice: a screen reader reads it out.
+    const before = page.locator('[data-slot=notice-region][data-before]')
+    await expect(before.getByText('Changed elsewhere')).toBeVisible()
+    await expect(before.locator('[data-slot=form-conflict]')).toContainText('nothing was saved')
+
+    await before.getByRole('button', { name: 'Keep Mine' }).click()
+    await expect(page.locator('[data-slot=own-saved]')).toHaveText(`Saved: ${MINE}`)
+    await expect(before).toBeEmpty()
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`the refusal has zero axe violations (${theme})`, async ({ page }) => {
+      await page.goto(STORY('own-form', theme))
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByText('Changed elsewhere')).toBeVisible()
+      await axe(page)
+    })
+  }
+})
