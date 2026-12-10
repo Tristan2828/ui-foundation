@@ -3,14 +3,14 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The view](#the-view) · lines 38–110
-  - [The dark stage](#the-dark-stage) · lines 75–110
-- [The clock](#the-clock) · lines 112–142
-- [Sound](#sound) · lines 144–212
-- [Background tabs](#background-tabs) · lines 214–286
-  - [Interruptions](#interruptions) · lines 249–286
-- [Motion](#motion) · lines 288–292
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 294–452
+- [The view](#the-view) · lines 39–128
+  - [The dark stage](#the-dark-stage) · lines 93–128
+- [The clock](#the-clock) · lines 130–160
+- [Sound](#sound) · lines 162–230
+- [Background tabs](#background-tabs) · lines 232–304
+  - [Interruptions](#interruptions) · lines 267–304
+- [Motion](#motion) · lines 306–310
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 312–470
 
 <!-- /index -->
 
@@ -23,7 +23,7 @@ package has the parts, so a screen like this is assembled, not rebuilt:
 | `SessionView` | The whole viewport over the app shell: a modal named by its title, focus kept inside, Esc closes it. Optional real fullscreen, a held wake lock, and `dark` for the dark stage |
 | `SessionStage`, `sessionStageLit`, `sessionStageMain`, `sessionStageQuiet` | The stage under the header: a tone, a glow of it behind the centre, the time lit in it, quiet outline controls |
 | `useSessionClock` | A clock that doesn't drift, with pause, resume and seek: `idle`, `running`, `done` |
-| `useWakeLock` | Keeps the screen on while a session runs (`SessionView`'s `keepAwake` uses it) |
+| `useWakeLock` | Keeps the screen on while a session runs (`SessionView`'s `keepAwake={running}` uses it) |
 | `unlockAudio`, `chime`, `sequence`, `cancelCues`, `say`, `hush`, `vibrate` | Sound cues with no audio files, booked ahead where they must be on time |
 | `canVibrate` | Whether this browser can vibrate, to offer a Vibrate setting only where it works |
 | `useMuted` | A mute toggle remembered on this device |
@@ -32,8 +32,9 @@ package has the parts, so a screen like this is assembled, not rebuilt:
 
 All of them are imported from `@tristan2828/ui-foundation`. In the
 foundation repo, the package's fixtures have the whole thing working
-together (`session-view.fixtures.tsx`): the Timer story, and the same run
-on the dark stage, DarkStage.
+together (`session-view.fixtures.tsx`): the Timer story, the same run
+on the dark stage, DarkStage, and a reader whose header steps aside,
+Reader.
 
 ## The view
 
@@ -49,8 +50,9 @@ const primary = useRef<HTMLButtonElement>(null)
   open={open}
   onOpenChange={setOpen}
   title="Morning routine"
-  keepAwake
+  keepAwake={clock.status === 'running'}
   fullscreenControl
+  align="center"
   initialFocus={primary}
 >
   …the screen, with its main control as `ref={primary}`
@@ -64,6 +66,22 @@ const primary = useRef<HTMLButtonElement>(null)
   (hiding its own bars). Where the browser can't (iOS Safari on a phone),
   the control isn't shown. The view already covers the page. Closing the
   view leaves fullscreen if the view entered it.
+- **`keepAwake` takes any condition.** The wake lock is held while the
+  view is open and it's true: `keepAwake={clock.status === 'running'}`
+  keeps the screen lit only while the run is on. Don't add a second
+  `useWakeLock` beside the view.
+- **`align="center"`** centres the content both ways, as a timed screen's
+  run sits; `SessionStage` takes the same prop. Content taller than the
+  view still scrolls from its top. Don't centre it with a `className`.
+- **A reader or player (`chrome="auto"`).** The header lies over the
+  content and steps aside after three seconds with no pointer movement,
+  tap or key; any of those brings it back, and it stays while the pointer
+  is on it or focus is in it. It stays in the dialog's focus order and
+  names the view while out of sight, Esc closes the view either way, and
+  under reduced motion it shows and hides without a fade. Focus starts on
+  the view itself, so the header isn't held up on open; pass
+  `initialFocus` for a control of the content instead. A full-screen
+  comic page or video is this, not a fork of the view.
 - **Safe areas.** The view pads itself by the phone's safe-area insets.
   They are zero unless the app's `index.html` viewport meta has
   `viewport-fit=cover`. Without it the browser keeps the page out of the
@@ -81,7 +99,7 @@ outlines.
 
 ```tsx
 <SessionView open onOpenChange={close} title="Timer" dark={darkStage}>
-  <SessionStage tone={darkStage ? phaseTone : 'neutral'} glow={darkStage}>
+  <SessionStage tone={darkStage ? phaseTone : 'neutral'} glow={darkStage} align="center">
     <div role="timer" className={cn('font-mono text-[17cqi]', darkStage && sessionStageLit)}>{time}</div>
     <Button variant="outline" className={cn(darkStage && sessionStageQuiet)}>Skip</Button>
   </SessionStage>

@@ -15,6 +15,7 @@
 // <Markdown>, in the editor and in the outline, and keeps it while the
 // text around it changes. Renaming a heading opens it.
 import remarkGfm from 'remark-gfm'
+import { GFM_OPTIONS } from './markdown-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { takeToggleMarker } from './markdown-toggle'
@@ -112,7 +113,7 @@ export function mdBlocks(root: MdFoldNode): (FoldHeadingInput | null)[] {
   })
 }
 
-const parser = unified().use(remarkParse).use(remarkGfm)
+const parser = unified().use(remarkParse).use(remarkGfm, GFM_OPTIONS)
 
 /** The fold plan for a Markdown text, parsed as <Markdown> and the editor parse it. */
 export function markdownFoldPlan(markdown: string, folded?: ReadonlySet<string>): FoldPlan {

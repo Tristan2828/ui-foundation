@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { FastForwardIcon, PauseIcon, PlayIcon, RotateCcwIcon, Volume2Icon, VolumeXIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, FastForwardIcon, PauseIcon, PlayIcon, RotateCcwIcon, Volume2Icon, VolumeXIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { useMuted } from '@/hooks/use-muted'
@@ -20,7 +20,9 @@ import { SessionStage, SessionView, sessionStageLit, sessionStageMain, sessionSt
 // through its states in e2e/session-view.spec.ts. DarkStage is the same run
 // on the dark stage: the view dark whatever the theme, a SessionStage
 // glowing in the run's tone (success while it counts), the time lit in it,
-// the controls quiet outlines.
+// the controls quiet outlines. The wake lock follows the run
+// (`keepAwake={running}`). Reader is a reader on the dark stage, its header
+// stepping aside (`chrome="auto"`).
 const LENGTH = 60_000
 
 function remaining(elapsed: number): string {
@@ -61,7 +63,7 @@ function TimerScreen({
   const main = stage ? sessionStageMain : undefined
 
   return (
-    <SessionStage tone={stage && counting ? 'success' : 'neutral'} glow={stage} className="items-center justify-center gap-8">
+    <SessionStage tone={stage && counting ? 'success' : 'neutral'} glow={stage} align="center" className="gap-8">
       <div
         data-motion={reducedMotion ? 'reduced' : 'full'}
         aria-hidden
@@ -182,12 +184,54 @@ function TimerSession({ dark = false }: { dark?: boolean }) {
         open={open}
         onOpenChange={changeOpen}
         title="Morning stretch"
-        keepAwake
+        keepAwake={clock.status === 'running'}
         fullscreenControl
         initialFocus={primary}
         dark={dark}
       >
         <TimerScreen clock={timed} muted={muted} setMuted={changeMuted} primary={primary} stage={dark} />
+      </SessionView>
+    </div>
+  )
+}
+
+// A reader: only the page shows until the pointer moves, the screen is
+// tapped or a key is pressed, then the title and Close come back for a
+// moment.
+const PAGES = 24
+
+function ReaderSession() {
+  const [open, setOpen] = useState(true)
+  const [page, setPage] = useState(1)
+  const turn = (by: number) => setPage((current) => Math.min(Math.max(current + by, 1), PAGES))
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Button onClick={() => setOpen(true)}>Open the Reader</Button>
+      <SessionView
+        open={open}
+        onOpenChange={setOpen}
+        title="The Lighthouse Keeper"
+        chrome="auto"
+        dark
+        align="center"
+        fullscreenControl
+      >
+        <div className="flex flex-col items-center gap-4">
+          <figure className="flex aspect-[2/3] h-[70vh] max-w-full flex-col items-center justify-center gap-2 rounded-md border bg-card text-card-foreground">
+            <span className="type-section-title">Page {page}</span>
+            <figcaption className="text-muted-foreground">of {PAGES}</figcaption>
+          </figure>
+          <div className="flex gap-2">
+            <Button variant="outline" className={sessionStageQuiet} onClick={() => turn(-1)} disabled={page === 1}>
+              <ChevronLeftIcon />
+              Previous Page
+            </Button>
+            <Button variant="outline" className={sessionStageQuiet} onClick={() => turn(1)} disabled={page === PAGES}>
+              Next Page
+              <ChevronRightIcon />
+            </Button>
+          </div>
+        </div>
       </SessionView>
     </div>
   )
@@ -206,4 +250,8 @@ export const Timer: StoryObj = {
 
 export const DarkStage: StoryObj = {
   render: () => <TimerSession dark />,
+}
+
+export const Reader: StoryObj = {
+  render: () => <ReaderSession />,
 }
