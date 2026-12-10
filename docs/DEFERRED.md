@@ -50,9 +50,6 @@ left. What's left of step 1 waits on the developer
 - Step 1, **Guard the release**: the `release` environment on both
   publish jobs, once the developer has made it. The workflow's ref guard
   is merged.
-- Step 7, **Jobs and reminders**: a job's lock leaks on a database error.
-- Step 10, **Dependencies**: five open alerts, three Dependabot PRs waiting, no
-  Python lock.
 - Step 11, **The safety net**: the axe sweep passes on a missing fixture; CI
   never sends Postgres a request.
 - Step 12, **The session and the transport**: a changed user doesn't clear the
