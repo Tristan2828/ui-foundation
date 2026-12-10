@@ -24,7 +24,7 @@ dependencies = [
   "email-validator>=2.4.0,<2.5",
   # RFC 5545's reference engine: tests/test_recurrence.py checks
   # foundation_backend.recurrence's own walk against its rrule.
-  "python-dateutil>=2.9.0.post0,<2.10",
+  "python-dateutil>=2.9.0.post0,<4.1",
 ]
 
 [project.urls]
