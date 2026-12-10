@@ -184,6 +184,7 @@ export {
   type EditListAddProps,
   type EditListItemProps,
 } from '@/components/app/edit-in-place'
+export { formEdits, type FormEdits, type FormEditSetup, type FormEditsOptions } from '@/components/app/form-edits'
 // "Keep Mine" for long text after it changed elsewhere: both sides' edits,
 // block by block, or null when they touch the same part (an `editInPlace`'s
 // `rebase`; long text has it by default).
@@ -453,12 +454,22 @@ export {
 } from '@/lib/recurrence-format'
 export {
   ChoiceCell,
+  DateCell,
   LinkCell,
   LinkOut,
+  MultiChoiceCell,
   NameCell,
+  OptionalChoiceCell,
+  RatingCell,
+  TextCell,
   type ChoiceCellProps,
+  type DateCellProps,
   type LinkCellProps,
+  type MultiChoiceCellProps,
   type NameCellProps,
+  type OptionalChoiceCellProps,
+  type RatingCellProps,
+  type TextCellProps,
 } from '@/components/app/row-edit-cells'
 export {
   ModuleCard,

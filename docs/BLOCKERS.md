@@ -67,6 +67,24 @@ This is the only place a question for the developer goes, never a PR
     don't report to it yet (`DEFERRED.md`'s "an upload outlives no
     editor"). Leaving Save enabled and saving once the upload lands
     instead would mean a Save that answers seconds later.
+- **An inline value's pencil taking no room at rest** (#641, the
+  improvement review `docs/reviews/2026-12-09-editable-value-improvements.md`
+  I3). Blocked: needs a look, picked on an options page: the pencil
+  overlaying the space after the value at rest, with nothing beside it
+  moving on hover.
+- **formEdits, the new cells and an empty EditableValue: defaults went
+  ahead with** (#639, #640, #642). Went ahead with each; all additive.
+  - The new export is `formEdits` (not homebase's `recordEdits`), with
+    `edit`, `preset`, `field` and `save`; app controls (a markdown note,
+    a few picks) stay the app's through `edit`. A typed helper per kind
+    (`text`, `choice`, `date`) instead would mean the package choosing
+    each field's control.
+  - A preset passed to `preset` keeps its own value and `isEqual`; only
+    its rule and save become the form's.
+  - An EditableValue whose children (or `shown`) are null, undefined,
+    false or '' now reads as `EmptyText` (new `emptyLabel` for words).
+    Before, it drew nothing. An app that wanted a blank there has nothing
+    to click, so no opt-out was added.
 - **ErrorState and PartEmpty's line size** (#547, the improvement review
   `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
   I4). Blocked: needs a look, picked on an options page, for one quiet
