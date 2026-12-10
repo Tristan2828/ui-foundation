@@ -12,8 +12,9 @@ stack; the route *pattern* (`/widgets/{widget_id}`, never the URL); the HTTP
 method and status; the release; the environment; the user's id, never
 their email. Never request or response bodies, cookies, headers, form
 values or query strings: nothing here is given the request, only those
-fields. Messages are scrubbed too: a database error's SQL and parameters,
-and any query string in a URL, are cut (`scrub`).
+fields. Messages are scrubbed too: a database error's detail lines
+(Postgres's DETAIL, HINT and CONTEXT), SQL and parameters, and any query
+string in a URL, are cut (`scrub`).
 """
 
 import json
@@ -67,25 +68,55 @@ class ReportedError:
 
 # ------------------------------------------------------------------ scrub
 
-_SQL_TAIL = re.compile(r"\s*\[(SQL|parameters):.*", re.DOTALL)
-_SQLA_BACKGROUND = re.compile(r"\s*\(Background on this error at:.*", re.DOTALL)
-# A query string or fragment, up to (not including) a stack frame's
-# trailing :line:col, a space, a quote or a bracket.
-_URL_QUERY = re.compile(
-    r"(\b[a-z][a-z0-9+.-]*://[^\s?#\"'()]+|(?<![\w/])/[^\s?#\"'()]*)"
-    r"[?#][^\s\"'()]*?(?=(?::\d+){1,2}(?=[\s\"'()]|$)|[\s\"'()]|$)",
-    re.IGNORECASE,
-)
+# Everything from the first of these on is cut. Postgres's DETAIL, HINT
+# and CONTEXT lines come right after its message and hold row values
+# ("Key (email)=(…) already exists"); SQLAlchemy then adds the statement,
+# its parameters and a link. Each alternative starts with a fixed string,
+# so a search tries each position once.
+_DB_TAIL = re.compile(r"\b(?:DETAIL|HINT|CONTEXT):|\[(?:SQL|parameters):|\(Background on this error at:")
+# A run of characters that can be part of a URL or path: one token.
+_TOKEN = re.compile(r"[^\s\"'()]+")
+# Where a URL or path may begin inside a token: a slash not after a word
+# character or another slash (a scheme's "://" always has one).
+_PATH_START = re.compile(r"(?<![\w/])/")
+
+
+def _strip_query(match: re.Match[str]) -> str:
+    """One token without its query string or fragment, keeping a stack
+    frame's trailing :line:col."""
+    token = match.group()
+    start = _PATH_START.search(token)
+    if not start:
+        return token
+    cut = min((i for i in (token.find("?", start.end()), token.find("#", start.end())) if i >= 0), default=-1)
+    if cut < 0:
+        return token
+    # The query runs to the token's end, or to a trailing :line or
+    # :line:col (the earliest one after the "?").
+    end = len(token)
+    for _ in range(2):
+        digits = end
+        while digits > cut + 1 and token[digits - 1].isdecimal():
+            digits -= 1
+        if digits == end or digits - 1 <= cut or token[digits - 1] != ":":
+            break
+        end = digits - 1
+    return token[:cut] + token[end:]
 
 
 def scrub(text: str, limit: int = MAX_MESSAGE) -> str:
     """Cuts what a message or stack must never carry: a database error's
-    SQL and bound parameters (which hold row values), and every query
-    string or fragment in a URL or path. Then caps the length."""
-    text = _SQL_TAIL.sub("", text)
-    text = _SQLA_BACKGROUND.sub("", text)
-    text = _URL_QUERY.sub(r"\1", text)
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+    detail lines, SQL and bound parameters (which hold row values), and
+    every query string or fragment in a URL or path. Caps the length
+    first, so the work is bounded, and each step is linear in it."""
+    truncated = len(text) > limit
+    if truncated:
+        text = text[: limit - 1]
+    tail = _DB_TAIL.search(text)
+    if tail:
+        text = text[: tail.start()].rstrip()
+    text = _TOKEN.sub(_strip_query, text)
+    return text + "…" if truncated else text
 
 
 def from_exception(exc: BaseException) -> ReportedError:
