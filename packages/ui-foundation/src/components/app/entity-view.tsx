@@ -95,6 +95,7 @@ import { ArrowLeftIcon, ChevronDownIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
 import { ErrorState, RefreshErrorNotice } from '@/components/app/error-state'
+import { NoticeRegion } from '@/components/app/notice'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -1308,10 +1309,10 @@ export function EntityView({
       {/* Always rendered, so a notice that appears or changes later (a
           tick elsewhere on the page clears it) is announced; one there
           from the start is read in its place. Empty, it takes no gap. */}
-      <div role="status" data-slot="entity-view-notice" className="flex flex-col gap-3 empty:hidden">
+      <NoticeRegion data-slot="entity-view-notice" className="flex flex-col gap-3">
         {refreshError && <RefreshErrorNotice error={refreshError} onRetry={onRetry} />}
         {notice}
-      </div>
+      </NoticeRegion>
 
       {strip && (!card || cardStrip) && <div data-slot="entity-view-strip">{strip}</div>}
 

@@ -26,34 +26,34 @@
 - [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1054–1171
 - [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1173–1245
 - [Error states](#error-states) · lines 1247–1280
-- [Notices](#notices) · lines 1282–1309
-- [A value over time](#a-value-over-time) · lines 1311–1446
-  - [Several values over time](#several-values-over-time) · lines 1365–1403
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1405–1446
-- [A list as a board](#a-list-as-a-board) · lines 1448–1558
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1501–1558
-- [A list as cards](#a-list-as-cards) · lines 1560–1607
-- [Images full screen](#images-full-screen) · lines 1609–1655
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1657–1693
-- [A value against named marks](#a-value-against-named-marks) · lines 1695–1744
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1746–1792
-- [A few equal things](#a-few-equal-things) · lines 1794–1909
-- [An overview page](#an-overview-page) · lines 1911–1976
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1978–2042
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2044–2136
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2138–2198
-- [Picking at random](#picking-at-random) · lines 2200–2231
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2233–2300
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2302–2321
-- [A quick add line](#a-quick-add-line) · lines 2323–2351
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2353–2377
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2379–2405
-- [A month calendar](#a-month-calendar) · lines 2407–2440
-- [A settings page](#a-settings-page) · lines 2442–2499
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2501–2570
-- [A bare shell](#a-bare-shell) · lines 2572–2606
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2608–2674
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2640–2674
+- [Notices](#notices) · lines 1282–1322
+- [A value over time](#a-value-over-time) · lines 1324–1459
+  - [Several values over time](#several-values-over-time) · lines 1378–1416
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1418–1459
+- [A list as a board](#a-list-as-a-board) · lines 1461–1571
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1514–1571
+- [A list as cards](#a-list-as-cards) · lines 1573–1620
+- [Images full screen](#images-full-screen) · lines 1622–1668
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1670–1706
+- [A value against named marks](#a-value-against-named-marks) · lines 1708–1757
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1759–1805
+- [A few equal things](#a-few-equal-things) · lines 1807–1922
+- [An overview page](#an-overview-page) · lines 1924–1989
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1991–2055
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2057–2149
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2151–2211
+- [Picking at random](#picking-at-random) · lines 2213–2244
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2246–2313
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2315–2334
+- [A quick add line](#a-quick-add-line) · lines 2336–2364
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2366–2390
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2392–2418
+- [A month calendar](#a-month-calendar) · lines 2420–2453
+- [A settings page](#a-settings-page) · lines 2455–2512
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2514–2583
+- [A bare shell](#a-bare-shell) · lines 2585–2619
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2621–2687
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2653–2687
 
 <!-- /index -->
 
@@ -1303,10 +1303,23 @@ under its own header.
 - **One or two sentences and at most one action**: what the state means
   and what to do about it. More than that belongs in a section.
 - **Not an alert.** A notice there when the page opens is part of the
-  page, so it has no role of its own. `EntityView` keeps a `role="status"`
-  region in its place, so one appearing or clearing later is announced.
-  Elsewhere, put it in a status region that is rendered before it
-  changes.
+  page, so it has no role of its own. One that can appear after the page
+  loads (a refused save, a result) is `live`: `<Notice live
+  tone="destructive">{error && error.message}</Notice>`, rendered every
+  time, keeps its own `role="status"` region there, empty and taking no
+  room until it has something to say, so it's read out when it appears.
+  `NoticeRegion` is that region for several at once (`EntityView`'s
+  `notice` sits in one, as do `ActionError` and a form's bar).
+- **A value in a record's content that must stand out** (a rule to stop
+  at, a warning that belongs to the record rather than its state) is a
+  Notice in its tone with no `title`, where it sits in the content; in
+  written text (Markdown), the `> [!CAUTION]` callout. Never shadcn's
+  `Alert`, restyled or not: it carries `role="alert"`, so it's read out as
+  an interruption every time the page opens. The app's lint warns on an
+  import of `ui/alert` and names the part for the job: `Notice`,
+  `ActionError` for a failed action, `ErrorState` for a failed load.
+- **The "Changed elsewhere" Notice** of a refused save is
+  `FormConflictNotice` (add-an-entity.md "Saves that don't overwrite").
 
 ## A value over time
 

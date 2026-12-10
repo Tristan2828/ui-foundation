@@ -36,7 +36,7 @@ import { flushPendingEdits } from '@/lib/pending-edits'
 import type { FormConflict } from '@/hooks/use-form-version'
 import { FormConflictNotice } from './form-conflict-notice'
 import { FormLeaveGuard } from './form-leave-guard'
-import { Notice } from './notice'
+import { Notice, NoticeRegion } from './notice'
 
 export type EntityFormProps = {
   /** "New book", "Edit book". */
@@ -208,17 +208,17 @@ export function EntityForm({
         className="sticky z-10 -mt-3 flex flex-col gap-3 border-t border-border bg-background pt-3"
       >
         {/* Always there, so a failure that appears is announced. */}
-        <div role="status" className="empty:hidden">
-          {conflict ? (
-            <FormConflictNotice
-              conflict={conflict}
-              isSubmitting={isSubmitting}
-              onKeepMine={() => {
-                conflict.onKeepMine()
-                form.current?.requestSubmit()
-              }}
-            />
-          ) : submitError && (
+        <FormConflictNotice
+          show={Boolean(conflict)}
+          pending={conflict?.loading === true || isSubmitting}
+          onShowSaved={() => conflict?.onShowSaved()}
+          onKeepMine={() => {
+            conflict?.onKeepMine()
+            form.current?.requestSubmit()
+          }}
+        />
+        <NoticeRegion>
+          {!conflict && submitError && (
             <Notice
               tone="destructive"
               action={
@@ -236,7 +236,7 @@ export function EntityForm({
               {submitError.message}
             </Notice>
           )}
-        </div>
+        </NoticeRegion>
         <div className="flex flex-wrap items-center gap-2">
           {danger}
           <p role="status" data-slot="entity-form-to-fix" className="mr-auto type-label text-destructive-text empty:hidden">
