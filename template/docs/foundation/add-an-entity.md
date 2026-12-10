@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 342–355
   - Step 10: Build the backend side · lines 356–370
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 371–375
-- [Step 6 in detail](#step-6-in-detail) · lines 377–998
+- [Step 6 in detail](#step-6-in-detail) · lines 377–1004
   - [A `reference`](#a-reference) · lines 382–384
   - [A `single choice`](#a-single-choice) · lines 386–392
   - [A `date-time`](#a-date-time) · lines 394–397
@@ -29,30 +29,30 @@
   - [A `date`](#a-date) · lines 463–486
   - [A `month-day`](#a-month-day) · lines 488–508
   - [A `recurrence`](#a-recurrence) · lines 510–531
-  - [An image on a record](#an-image-on-a-record) · lines 533–585
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 587–646
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 648–663
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 665–673
-  - [The view](#the-view) · lines 675–798
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 800–861
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 863–921
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 923–934
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 936–982
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 984–998
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1000–1521
-  - [The record view](#the-record-view) · lines 1143–1337
-  - [Forms](#forms) · lines 1339–1425
-  - [Dialogs](#dialogs) · lines 1427–1460
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1462–1521
-- [What not to copy](#what-not-to-copy) · lines 1523–1550
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1552–1569
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1571–1631
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1633–1674
-- [Deleting](#deleting) · lines 1676–1711
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1713–1732
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1734–1743
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1746–1806
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1808–1841
+  - [An image on a record](#an-image-on-a-record) · lines 533–591
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 593–652
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 654–669
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 671–679
+  - [The view](#the-view) · lines 681–804
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 806–867
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 869–927
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 929–940
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 942–988
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 990–1004
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1006–1527
+  - [The record view](#the-record-view) · lines 1149–1343
+  - [Forms](#forms) · lines 1345–1431
+  - [Dialogs](#dialogs) · lines 1433–1466
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1468–1527
+- [What not to copy](#what-not-to-copy) · lines 1529–1556
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1558–1575
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1577–1637
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1639–1680
+- [Deleting](#deleting) · lines 1682–1717
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1719–1738
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1740–1749
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1752–1812
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1814–1847
 
 <!-- /index -->
 
@@ -568,20 +568,26 @@ Image tool goes in as its address. `e2e/widget-description-images.spec.ts`
 is its spec.
 
 **An image on a record** (a photo of it) is its file's id on the wire
-(`photoFileId`, `integer`, nullable), and on
-the form the foundation's `ImageField` in a `Controller`
-(`z.string().nullable()`, converted with the form's other fields:
-`String(id)` in, `Number(value)` out): `value` and `onChange` are the
-id, `thumbUrl` the record's saved photo (`fileContentUrl(id, 'thumb')`),
-`onBusyChange` holds the submit while a file uploads, and `upload` the
-same `useUploadImage()`. The backend column is a foreign key to
+(`photoFileId`, `integer`, nullable), and on the form the foundation's
+`ImageField` in a `Controller` (`z.number().nullable()`), `field.value`
+and `field.onChange` passed straight through. Its `upload` gives the id
+as the record keeps it: an `ImageUpload<number>` in the gateway beside
+`uploadImage`, `(file) => uploadImage(file).then((stored) => ({ ...stored,
+id: Number(stored.id) }))`, through a mutation as `useUploadImage()` is.
+`thumbFor={(id) => fileContentUrl(id, 'thumb')}` shows a saved photo, and
+`viewFor={(id) => fileContentUrl(id)}` makes its thumbnail open the photo
+large. Inside `EntityForm` or `FormDialog`, Save waits while a photo
+uploads ("Waiting for Photo…"), with nothing to wire; `onBusyChange` is
+for a form of the app's own. The backend column is a foreign key to
 `files.id`, checked as the record's other references are (another
 user's file is a 422 on the field).
 
 The types it takes default to JPEG, PNG and WebP; never add SVG or
-HTML, which run script when served from the app's own domain. Don't set
-`maxSize` to the server's limit: the size checked is the picked file's,
-before `shrinkImage` makes it smaller. `<Markdown>` shows an image only
+HTML, which run script when served from the app's own domain. An app's
+own types and size limit are set once, `FoundationProviders images={{
+accept, maxSize }}`, not on each field (a field's props override them).
+Don't set `maxSize` to the server's limit: the size checked is the picked
+file's, before `shrinkImage` makes it smaller. `<Markdown>` shows an image only
 from a web address or a path on the site, so `url` is one of those.
 
 ### A `reference` inside a sub-record item

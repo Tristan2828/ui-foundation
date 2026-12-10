@@ -33,6 +33,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { countFormErrors } from '@/lib/form-errors'
 import { flushPendingEdits } from '@/lib/pending-edits'
+import { FormWaitsContext, useFormWaits } from '@/lib/form-waits'
 import type { FormConflict } from '@/hooks/use-form-version'
 import { FormConflictNotice } from './form-conflict-notice'
 import { FormLeaveGuard } from './form-leave-guard'
@@ -119,6 +120,8 @@ export function EntityForm({
   children,
 }: EntityFormProps) {
   const form = useRef<HTMLFormElement>(null)
+  // A field still busy (a photo uploading) holds Save until it's done.
+  const waits = useFormWaits()
   const bar = useRef<HTMLDivElement>(null)
   // A submit was refused: the bar counts what's left until it's none.
   const [refused, setRefused] = useState(false)
@@ -167,6 +170,10 @@ export function EntityForm({
   // the render that draws react-hook-form's marks, and looks for them.
   const [attempt, setAttempt] = useState(0)
   const submit = (event: FormEvent<HTMLFormElement>) => {
+    if (waits.waitingFor !== null) {
+      event.preventDefault()
+      return
+    }
     // A rich-text field reports its typing a pause after it stops: asked
     // for now, so the submit reads the last of it.
     flushPendingEdits()
@@ -197,7 +204,9 @@ export function EntityForm({
     <form ref={form} onSubmit={submit} noValidate data-slot="entity-form" className="flex max-w-xl flex-col gap-6">
       <h1 className="type-page-title text-foreground">{title}</h1>
 
-      <FieldGroup>{children}</FieldGroup>
+      <FormWaitsContext.Provider value={waits.report}>
+        <FieldGroup>{children}</FieldGroup>
+      </FormWaitsContext.Provider>
 
       {/* A child of the form itself, so it sticks for the form's whole
           height, with a failed save's Notice in it, so the Notice is on
@@ -246,9 +255,9 @@ export function EntityForm({
             <Button type="button" variant="outline" onClick={cancel} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <Spinner className="size-4" />}
-              {submitLabel}
+            <Button type="submit" disabled={isSubmitting || waits.waitingFor !== null}>
+              {(isSubmitting || waits.waitingFor !== null) && <Spinner className="size-4" />}
+              {waits.waitingFor !== null ? `Waiting for ${waits.waitingFor}…` : submitLabel}
             </Button>
           </div>
         </div>

@@ -10,6 +10,25 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **ImageField's improvements: defaults taken** (the ImageField review,
+  issues #623 to #625). Went ahead with each:
+  - A number id comes from the app's upload (`ImageUpload<number>`); the
+    field hands back whatever type the upload gave, and takes the
+    record's value as it is. The field can't tell a number from an empty
+    value's type on its own. The template's gateway `uploadImage` still
+    resolves a string id (the template has no ImageField); an
+    `ImageUpload<number>` beside it is the playbook's recipe for now.
+  - The view side (#625) is its first step only: `viewFor(id)` makes the
+    thumbnail open the photo in ImageViewer. Blocked for the rest (a
+    view's photo tile that adds one when empty and replaces in its edit):
+    needs homebase's item and print views to build it against.
+  - While a field uploads, EntityForm's and FormDialog's submit is
+    disabled and reads "Waiting for Photo…" (the field's `noun`), and a
+    submit by `requestSubmit` is ignored. The rich-text editor's uploads
+    don't report to it yet (`DEFERRED.md`'s "an upload outlives no
+    editor"). Leaving Save enabled and saving once the upload lands
+    instead would mean a Save that answers seconds later.
+
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
   place"). Went ahead with each of these; none changes an export.
