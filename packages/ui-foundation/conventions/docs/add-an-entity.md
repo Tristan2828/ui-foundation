@@ -17,42 +17,42 @@
   - Step 9: Register the nav entry and route names · lines 363–376
   - Step 10: Build the backend side · lines 377–391
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1036
+- [Step 6 in detail](#step-6-in-detail) · lines 398–1082
   - [A `reference`](#a-reference) · lines 403–405
   - [A `single choice`](#a-single-choice) · lines 407–413
   - [A `date-time`](#a-date-time) · lines 415–418
   - [A `yes/no`](#a-yesno) · lines 420–427
   - [A `multi choice`](#a-multi-choice) · lines 429–436
   - [A `multi reference`](#a-multi-reference) · lines 438–450
-  - [Sub-records](#sub-records) · lines 452–471
-  - [A `computed` field](#a-computed-field) · lines 473–482
-  - [A `date`](#a-date) · lines 484–507
-  - [A `month-day`](#a-month-day) · lines 509–529
-  - [A `recurrence`](#a-recurrence) · lines 531–552
-  - [An image on a record](#an-image-on-a-record) · lines 554–606
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 608–667
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 669–684
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 686–698
-  - [The view](#the-view) · lines 700–836
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 838–899
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 901–959
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 961–972
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 974–1020
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1022–1036
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1038–1577
-  - [The record view](#the-record-view) · lines 1181–1377
-  - [Forms](#forms) · lines 1379–1467
-  - [Dialogs](#dialogs) · lines 1469–1502
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1504–1577
-- [What not to copy](#what-not-to-copy) · lines 1579–1606
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1608–1625
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1627–1693
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1695–1736
-- [Deleting](#deleting) · lines 1738–1773
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1775–1794
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1796–1805
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1808–1868
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1870–1903
+  - [Sub-records](#sub-records) · lines 452–493
+  - [A `computed` field](#a-computed-field) · lines 495–504
+  - [A `date`](#a-date) · lines 506–535
+  - [A `month-day`](#a-month-day) · lines 537–557
+  - [A `recurrence`](#a-recurrence) · lines 559–580
+  - [An image on a record](#an-image-on-a-record) · lines 582–640
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 642–701
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 703–718
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 720–732
+  - [The view](#the-view) · lines 734–873
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 875–936
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 938–1005
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1007–1018
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1020–1066
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1068–1082
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1084–1665
+  - [The record view](#the-record-view) · lines 1242–1438
+  - [Forms](#forms) · lines 1440–1549
+  - [Dialogs](#dialogs) · lines 1551–1590
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1592–1665
+- [What not to copy](#what-not-to-copy) · lines 1667–1694
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1696–1713
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1715–1781
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1783–1824
+- [Deleting](#deleting) · lines 1826–1861
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1863–1882
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1884–1893
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1896–1956
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1958–1991
 
 <!-- /index -->
 
@@ -457,18 +457,40 @@ a `position` column, react-hook-form's `useFieldArray` feeding the
 foundation's `<ListEditor>` inside a `FieldSet`/`FieldLegend` on the form,
 each row's controls named by position ("Item 2 text"), a per-item
 `FieldError` (a server 422 at `["body", "checklist", 2, "text"]` arrives as
-`fieldErrors["checklist.2.text"]` and binds to that row). A list whose items
-are rich (five or six fields each) and run to ten or more also passes
-`summary={(i) => …}`, one line per item that opens to its fields, one at a
-time, and `invalid={(i) => !!errors.<list>?.[i]}` so an item the save
-refuses opens to show why. A list whose items repeat with small changes
-passes ``onDuplicate={(i) => insert(i + 1, { ...getValues(`<list>.${i}`)
-})}``, leaving out any saved id; the copy lands after its original and
-opens. On a phone each row shows its item and one ⋯ button whose menu
-holds Move Up, Move Down, Duplicate and Remove, so a long item keeps the
-row's width; from 48rem up the buttons sit beside it. Then a summary in
-the table, never the items (an item with a
-`reference` field copies Pairings, below).
+`fieldErrors["checklist.2.text"]` and binds to that row). Then a summary in
+the table, never the items (an item with a `reference` field copies
+Pairings, below). What else `ListEditor` takes, and when (each prop's
+comment in the package has the details):
+
+- **`itemNoun="item"`** names the rows ("Move item 2 up", "Remove item 2")
+  and Add ("Add item"), lower case. `itemName` and `addLabel` only for
+  names a noun can't make.
+- **`summary={(i) => …}` and `invalid={(i) => !!errors.<list>?.[i]}`**
+  for items of three or more fields, or a list that runs to ten or more:
+  one line per item that opens to its fields, one at a time, and an item
+  the save refuses opens to show why.
+- **``onDuplicate={(i) => insert(i + 1, { ...getValues(`<list>.${i}`) })}``**
+  for items that repeat with small changes (a workout's sets), leaving out
+  any saved id; the copy lands after its original and opens.
+- **`max`** when the API caps the list (`maxItems`): Add and Duplicate
+  stop there.
+- **`add`** only in place of Add with a control of the app's own (editing
+  in place's Add box, an upload).
+- **A list that isn't a field array** (a value and its `onChange`: a
+  setting, a list a parent holds) is `useListRows(value, onChange, {
+  newItem })`, spread into the editor (`<ListEditor {...rows} … />`; drop
+  its `onDuplicate` to leave Duplicate out). It keeps a key per item, so
+  the value needs none and a row's fields move with it. Never
+  `items={value.map((_, i) => ({ id: String(i) }))}`: keyed by place, a
+  moved row's box stays where it was.
+
+On a phone each row shows its item and one ⋯ button whose menu holds Move
+Up, Move Down, Duplicate and Remove, so a long item keeps the row's width;
+from 48rem up the buttons sit beside it. Up and Down keep the focus at
+either end, a move is announced, and Remove hands the focus to the next
+row. Rows the app draws itself (a settings table, a list of its own) take
+the same order buttons from `<RowOrder index count name onMove />`, never
+hand-made Up and Down.
 
 ### A `computed` field
 
@@ -501,9 +523,15 @@ button alone; in place then `editInPlace({ kind: 'choice', ... })` with
 start on Monday. An app whose weeks start on Sunday gives `DateField`,
 `inPlace.date`, `FilterDate` and `FillInField` `weekStart="SU"`, the
 `weekStart` it gives `MonthCalendar` and `RecurrenceField` (a `Calendar`
-of its own takes react-day-picker's `weekStartsOn={0}`). A due or start
-day can add `quickPicks` (Today, Tomorrow, This Weekend, Next Week over
-the calendar; design-language.md "A date field's quick picks"). The backend column
+of its own takes react-day-picker's `weekStartsOn={0}`). The plan says
+whether each day is ahead or past. A day **ahead** (due, start, review,
+closing) gets `quickPicks` on `DateField` and on `inPlace.date` (Today,
+Tomorrow, This Weekend, Next Week over the calendar; design-language.md
+"A date field's quick picks"); a day **past** (when something happened)
+gets none. Never the browser's own `<Input type="date">` (or
+`"datetime-local"`): it looks different on each browser and phone, and
+`uiFoundation({ warnRawDateInputs: true })` in `eslint.config.js` warns on
+one. A list's filter by day is `FilterDate`. The backend column
 is a SQL `date` (`datetime.date` in the model).
 
 ### A `month-day`
@@ -589,20 +617,26 @@ Image tool goes in as its address. `e2e/widget-description-images.spec.ts`
 is its spec.
 
 **An image on a record** (a photo of it) is its file's id on the wire
-(`photoFileId`, `integer`, nullable), and on
-the form the foundation's `ImageField` in a `Controller`
-(`z.string().nullable()`, converted with the form's other fields:
-`String(id)` in, `Number(value)` out): `value` and `onChange` are the
-id, `thumbUrl` the record's saved photo (`fileContentUrl(id, 'thumb')`),
-`onBusyChange` holds the submit while a file uploads, and `upload` the
-same `useUploadImage()`. The backend column is a foreign key to
+(`photoFileId`, `integer`, nullable), and on the form the foundation's
+`ImageField` in a `Controller` (`z.number().nullable()`), `field.value`
+and `field.onChange` passed straight through. Its `upload` gives the id
+as the record keeps it: an `ImageUpload<number>` in the gateway beside
+`uploadImage`, `(file) => uploadImage(file).then((stored) => ({ ...stored,
+id: Number(stored.id) }))`, through a mutation as `useUploadImage()` is.
+`thumbFor={(id) => fileContentUrl(id, 'thumb')}` shows a saved photo, and
+`viewFor={(id) => fileContentUrl(id)}` makes its thumbnail open the photo
+large. Inside `EntityForm` or `FormDialog`, Save waits while a photo
+uploads ("Waiting for Photo…"), with nothing to wire; `onBusyChange` is
+for a form of the app's own. The backend column is a foreign key to
 `files.id`, checked as the record's other references are (another
 user's file is a 422 on the field).
 
 The types it takes default to JPEG, PNG and WebP; never add SVG or
-HTML, which run script when served from the app's own domain. Don't set
-`maxSize` to the server's limit: the size checked is the picked file's,
-before `shrinkImage` makes it smaller. `<Markdown>` shows an image only
+HTML, which run script when served from the app's own domain. An app's
+own types and size limit are set once, `FoundationProviders images={{
+accept, maxSize }}`, not on each field (a field's props override them).
+Don't set `maxSize` to the server's limit: the size checked is the picked
+file's, before `shrinkImage` makes it smaller. `<Markdown>` shows an image only
 from a web address or a path on the site, so `url` is one of those.
 
 ### A `reference` inside a sub-record item
@@ -722,7 +756,10 @@ plan's "View screen" section lists:
   phone's bar" in design-language.md), and the page has no back link;
   on a phone the header's back arrow goes to the list. Without `trail`
   the view keeps its "← Widgets" link. `to` and `label` are still the
-  not-found state's way out. Any other page below a nav entry (a
+  not-found state's way out. Give `to` (and `onDeleted`'s destination)
+  as `useListReturnPath('/widgets')`: the list as it was left in this
+  tab, its search, filters, sort and page with it (useTableUrlState
+  remembers it), or `/widgets` when it hasn't been shown. Any other page below a nav entry (a
   record's sub-page, a step of a task) names its trail with
   `usePageTrail([...crumbs, { label: 'This page' }])` in place of a
   back link. Once the record has loaded, call
@@ -914,8 +951,17 @@ plan's "View screen" section lists:
   line, every value is read-only** and there is no quick-actions file:
   the view is exactly the read-only one above.
 - **Edit in place: only the fields the plan's `Edit in place` line
-  names** (cell pattern 18). Each becomes `editInPlace({ kind, value,
-  control, schema, save })` (`widgetEdits` in `widget-view.tsx`):
+  names** (cell pattern 18). Build them from the form: `const form =
+  formEdits({ values: <entity>ToFormValues(record), schema:
+  <entity>FormSchema, toWire: formValuesTo<Entity>Update, save: (update)
+  => edit.mutateAsync(update) })` (`widgetEdits` in `widget-view.tsx`),
+  then `form.edit('<field>', { kind, control })` for each field: its
+  value, its rule (in the form's words) and its save come from the form,
+  and a save sends only the keys that changed (`together` for keys that
+  travel as a pair). `form.preset('<field>', inPlace.select({ … }))`
+  takes a preset's control and look instead; `form.save('<field>')` is a
+  field's save on its own (a switch). By hand it's `editInPlace({ kind,
+  value, control, schema, save })`:
   `value` is what the form's control starts from, `control` is the
   shared control from `<entity>-fields.tsx` given the props it's
   handed (`readOnly={props.disabled}`, `aria-label={props.label}`,
@@ -1056,6 +1102,21 @@ A list's title, column headers, menus, view pills and buttons are Title
 Case ("Rows per Page", "Show Deleted", "View All"); its empty state and
 messages are sentences ("No books yet") ([design-language.md "Words on screen"](design-language.md#words-on-screen-title-case-and-sentence-case)).
 
+**The empty states are the table's, from a noun**: `empty={{ noun:
+'books', filtered, onClearFilters: clearFilters, newAction: <Button>Add
+Book</Button> }}`, with `filtered` and `clearFilters` from
+useTableUrlState. It says "No books yet" with New, "No books match your
+filters" with Clear Filters, or, while the deleted records show, "No
+deleted books". Never a ternary of `emptyTitle`s; those props stay for
+words these can't say.
+
+**Show Deleted, for an entity with soft delete**: useTableUrlState's
+`deletedFilter: 'deleted'` returns `deleted`, given to ListHeader
+(`deleted={{ ...deleted, noun: 'books' }}`, "Show Deleted" in ⋯) and to
+DataTable (`deleted={{ ...deleted, onRestore: (book) =>
+restore.mutateAsync(book.id) }}`). While they show, each row's action is
+Restore ("Restored <name>"), rows don't open and the views step aside.
+
 Whichever it is, the record edits in place (cell pattern 18, EntityView's
 `edit`) rather than through an Edit button and a form page, wherever the
 plan allows it.
@@ -1143,11 +1204,11 @@ const created = useNewRecordDialog()
     const saved = await create.mutateAsync(values)
     created?.openRecord(`/<entity>/${saved.id}`)
   })}
+  form={form}
   isSubmitting={create.isPending}
   submitError={create.error}
-  dirty={form.formState.isDirty}
 >
-  …fields…
+  …fields (FormField)…
 </FormDialog>
 ```
 
@@ -1451,18 +1512,39 @@ shape:
   shows 30 before "Show All". Where a missing record stops the form, give
   the reference `onCreate(name)`: open the other entity's `FormDialog`
   with the name filled in, and resolve with the record it saves (or
-  `null` on Cancel).
+  `null` on Cancel), through `usePickerCreate`.
 - **Cards** (`<FormSection title>`) only on a form of eight fields or
   more, never in a dialog; a short form is one run of fields. Sub-record
   editors (`ListEditor`) sit in a card of their own.
-- **Pass `dirty={formState.isDirty}` and `errors={formState.errors}`.**
-  With `dirty`, leaving (a link, Back, the sidebar, Cancel) asks "Discard
-  your changes?" first and a reload asks the browser; navigating while
-  `isSubmitting` (the save's own move to the record) doesn't. With
-  `errors`, a refused Add moves to the first problem and the bar says
-  "2 to fix". Both come free; the form draws a failed save as a `Notice`
-  with Try Again in its bar, which sticks to the window's bottom on a long
-  form.
+- **Pass `form={form}`** (react-hook-form's `useForm()`). From it,
+  leaving (a link, Back, the sidebar, Cancel) asks "Discard your
+  changes?" once something is typed and a reload asks the browser;
+  navigating while saving (the save's own move to the record) doesn't;
+  a refused Add moves to the first problem and the bar says "2 to fix".
+  `dirty`, `errors` and `isSubmitting` read from it; pass one only to
+  say something else (`isSubmitting={create.isPending}`, a mutation's
+  own). The form draws a failed save as a `Notice` with Try Again in its
+  bar, which sticks to the window's bottom on a long form.
+- **Each field is a `FormField`**, bound by its name: the label (with
+  `required`'s mark), the control, the hint and the error under it, in
+  one element. It finds the form from `form={form}`; outside
+  EntityForm and FormDialog, give it `control` or a `FormProvider`.
+
+  ```tsx
+  <FormField<BookValues, 'title'> name="title" label="Title" required size="l">
+    {({ field, id, aria }) => <Input id={id} {...aria} {...field} />}
+  </FormField>
+  <FormField<BookValues, 'status'> name="status" label="Status" required size="m">
+    {({ field, id, invalid }) => (
+      <OptionSelect id={id} options={STATUSES} value={field.value} onValueChange={field.onChange} invalid={invalid} />
+    )}
+  </FormField>
+  ```
+
+  A plain input spreads `aria` (`aria-invalid`, and `aria-describedby`
+  for the hint and the error); the package's controls take `invalid`.
+  `Field`, `FieldLabel`, `Controller` and `FieldError` by hand stay for
+  what FormField can't hold (a `FieldSet` of options, a list).
 - **The words:** "New Book", "Add Book" (the word Add on every create
   form), and the toast after it "Added The Long Walk".
 
@@ -1491,6 +1573,12 @@ instead, as a small card: `RecordDialogRoute look="card"`.
   nothing typed, nothing asked. Closing it from code after a save
   (`open={false}`) never asks. `DiscardChangesDialog` is that prompt on
   its own, for any other way of leaving with something unsaved.
+- **A dialog that asks for one name is a `NameDialog`**: a list's New
+  for a record that is only a name ("New Topic"), Rename, and a
+  reference's `onCreate(name)` when the other entity is only a name
+  (`defaultName={name}`). It trims and requires the name ("Give it a
+  name"), shows a 422 on `name` under the field and any other failure in
+  the dialog with Try Again, and closes once `onSave` resolves.
 - **A form in a dialog is a `FormDialog`**: the title, the fields
   scrolling between it and the pinned Cancel and Add, a failed save as a
   destructive `Notice` above the buttons with Try Again, and `dirty`.

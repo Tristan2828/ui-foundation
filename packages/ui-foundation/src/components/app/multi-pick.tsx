@@ -21,6 +21,8 @@
 // - Keyboard: the filter box first; Down goes to the chips, Left/Right
 //   (Home/End) move along them, Up goes back to the box, and Space or
 //   Enter toggles a chip.
+// - `filter={false}`, for a few fixed options (the days of the week): the
+//   chips alone, Left/Right along them, no Create. Saving doesn't change.
 // - Every multi-pick: the chips wrap at every width, under the filter box
 //   (the form standard). Past `limit` options (30) it shows the picked ones
 //   and the first 30, then "Show all N"; a filter searches them all. The
@@ -98,6 +100,13 @@ export type MultiPickProps<Id extends string | number> = {
   /** Shown, not changeable. */
   readOnly?: boolean
   /**
+   * `false`: the chips alone, no filter box, for a few fixed options (the
+   * days of the week, a reminder's channels). Left/Right move along them;
+   * Down and Up do nothing. Create needs the box, so it isn't offered.
+   * Saving is the same either way.
+   */
+  filter?: boolean
+  /**
    * Offers Create "<typed>" when what's typed names no option (ignoring
    * case and spaces at the ends). Opens the app's create form with the
    * name, or saves it at once, and resolves with the new option, which is
@@ -116,6 +125,8 @@ export type MultiPickProps<Id extends string | number> = {
 // the save resolving and the record that holds it arriving.
 type Pending = { picked: boolean; inFlight: number }
 
+const warnedNoSave = new Set<string>()
+
 export function MultiPick<Id extends string | number>({
   options,
   value,
@@ -129,9 +140,17 @@ export function MultiPick<Id extends string | number>({
   limit = 30,
   loading = false,
   readOnly = false,
+  filter: hasFilter = true,
   onCreate,
   className,
 }: MultiPickProps<Id>) {
+  // Chips that toggle and save nothing: a missing prop, not a choice.
+  // Development only (Vite's flag; a bundler without it stays silent),
+  // once per label.
+  if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV && !readOnly && !onValueChange && !onPick && !warnedNoSave.has(label)) {
+    warnedNoSave.add(label)
+    console.warn(`MultiPick "${label}": give it onValueChange (on a form) or onPick (in place), or readOnly; its chips change nothing.`)
+  }
   const key = useId()
   const [filter, setFilter] = useState('')
   const [showAll, setShowAll] = useState(false)
@@ -224,7 +243,7 @@ export function MultiPick<Id extends string | number>({
   const hidden = all.length - visible.length
 
   const name = filter.trim()
-  const offerCreate = Boolean(onCreate) && !readOnly && !loading && (creating !== null || (name !== '' && !namesRecord(all, name)))
+  const offerCreate = Boolean(onCreate) && hasFilter && !readOnly && !loading && (creating !== null || (name !== '' && !namesRecord(all, name)))
 
   const create = () => {
     if (!onCreate || creating !== null || name === '') return
@@ -308,23 +327,25 @@ export function MultiPick<Id extends string | number>({
       data-edit-hold={creating !== null ? '' : undefined}
       className={cn('flex w-full min-w-0 flex-col gap-2', className)}
     >
-      <Input
-        ref={filterBox}
-        id={id}
-        type="search"
-        value={filter}
-        onChange={(event) => {
-          setFilter(event.target.value)
-          setCreateFailed(null)
-        }}
-        onKeyDown={onFilterKeyDown}
-        placeholder={placeholder}
-        aria-label={`Filter ${label}`}
-        aria-describedby={describedBy}
-        autoComplete="off"
-        readOnly={readOnly || creating !== null}
-        className="max-w-xs"
-      />
+      {hasFilter && (
+        <Input
+          ref={filterBox}
+          id={id}
+          type="search"
+          value={filter}
+          onChange={(event) => {
+            setFilter(event.target.value)
+            setCreateFailed(null)
+          }}
+          onKeyDown={onFilterKeyDown}
+          placeholder={placeholder}
+          aria-label={`Filter ${label}`}
+          aria-describedby={describedBy}
+          autoComplete="off"
+          readOnly={readOnly || creating !== null}
+          className="max-w-xs"
+        />
+      )}
       {loading ? (
         <p role="status" className="type-caption text-muted-foreground">
           Loading…
@@ -340,7 +361,7 @@ export function MultiPick<Id extends string | number>({
           spacing={1.5}
           value={shown.map(String)}
           disabled={readOnly}
-          onKeyDown={onChipsKeyDown}
+          onKeyDown={hasFilter ? onChipsKeyDown : undefined}
           aria-label={label}
           aria-describedby={describedBy}
           // Wraps at every width; a chip longer than the row ends in "…".
@@ -357,7 +378,11 @@ export function MultiPick<Id extends string | number>({
                 aria-busy={saving || undefined}
                 aria-describedby={refused.has(option.id) ? errorId(option.id) : undefined}
                 title={option.label}
-                className="max-w-full min-w-0"
+                // The edge says picked at a glance, not only the tick: an
+                // unpicked chip's is the soft line (--border), a picked
+                // one's the foreground, 3:1 apart in both themes and every
+                // palette (--input is the text colour on Palm LCD).
+                className="max-w-full min-w-0 border-border aria-pressed:border-foreground"
               >
                 {option.icon && (
                   <span aria-hidden="true" className="inline-flex shrink-0">

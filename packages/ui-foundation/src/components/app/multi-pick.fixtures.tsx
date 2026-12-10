@@ -5,10 +5,12 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Toaster } from '@/components/ui/sonner'
 import type { AppError } from '@/api/contracts'
 import { editInPlace } from './edit-in-place'
 import { EntityView, type EntityViewSection } from './entity-view'
 import { FormDialog } from './form-dialog'
+import { usePickerCreate } from '@/hooks/use-picker-create'
 import { MultiPick, type MultiPickOption } from './multi-pick'
 
 // MultiPick, a small set's picker (cell-patterns.md "A small set"), in
@@ -16,11 +18,12 @@ import { MultiPick, type MultiPickOption } from './multi-pick'
 // label shown on opening, each click saved on its own after 500ms, and
 // "Archived" refused the way a 422 on the field is. Saves counts the
 // requests a server would get. Create "<typed>" there opens the app's
-// small New Label form with the name (onCreate), and the label it adds is
-// picked and saved. OnAForm is the same control changing a form's value;
-// its Create saves the label at once (400ms), refusing "Restricted" the
-// way a 422 would. e2e/multi-pick.spec.ts drives both, axe in both themes
-// included.
+// small New Label form with the name (onCreate, through usePickerCreate),
+// and the label it adds is picked and saved. OnAForm is the same control
+// changing a form's value; its Create saves the label at once (400ms),
+// refusing "Restricted" the way a 422 would. ChipsAlone is a week's days
+// with no filter box; States is loading, empty, read-only and a limit of
+// 4. e2e/multi-pick.spec.ts drives them all, axe in both themes included.
 
 type Label = { id: number; name: string; colour: string }
 
@@ -80,30 +83,20 @@ const meta: Meta = {
 
 export default meta
 
-// The app's small create form, opened with the typed name: resolves with
-// the new label once it's added, or null when cancelled.
-function useNewLabelForm(add: (name: string) => Label) {
-  const [name, setName] = useState<string | null>(null)
-  const settle = useRef<(option: MultiPickOption<number> | null) => void>(() => {})
-  const create = (typed: string) =>
-    new Promise<MultiPickOption<number> | null>((resolve) => {
-      settle.current = resolve
-      setName(typed)
-    })
-  const close = (option: MultiPickOption<number> | null) => {
-    settle.current(option)
-    setName(null)
-  }
-  const dialog = (
+// The app's small New Label form, opened with the typed name: `done`
+// with the new label once it's added, or null on Cancel.
+function NewLabelDialog({ name: typed, add, done }: { name: string; add: (name: string) => Label; done: (option: MultiPickOption<number> | null) => void }) {
+  const [name, setName] = useState(typed)
+  return (
     <FormDialog
       title="New Label"
-      open={name !== null}
+      open
       onOpenChange={(open) => {
-        if (!open) close(null)
+        if (!open) done(null)
       }}
       onSubmit={(event) => {
         event.preventDefault()
-        if (name?.trim()) close(optionOf(add(name.trim())))
+        if (name.trim()) done(optionOf(add(name.trim())))
       }}
       isSubmitting={false}
       submitLabel="Add Label"
@@ -113,17 +106,16 @@ function useNewLabelForm(add: (name: string) => Label) {
           <FieldLabel htmlFor="new-label-name" required>
             Name
           </FieldLabel>
-          <Input id="new-label-name" value={name ?? ''} onChange={(event) => setName(event.target.value)} />
+          <Input id="new-label-name" value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
       </FieldGroup>
     </FormDialog>
   )
-  return { create, dialog }
 }
 
 function InPlaceRecord() {
   const { labels: all, options, add, nameOf } = useLabels()
-  const newLabel = useNewLabelForm(add)
+  const newLabel = usePickerCreate<MultiPickOption<number>>((name, done) => <NewLabelDialog name={name} add={add} done={done} />)
   const [labels, setLabels] = useState<number[]>([1, 3])
   const [saves, setSaves] = useState(0)
   // One pick, applied to the latest saved labels when it lands: the
@@ -156,7 +148,7 @@ function InPlaceRecord() {
         options={options}
         value={labels}
         onPick={savePick}
-        onCreate={newLabel.create}
+        onCreate={newLabel.onCreate}
         aria-label={props.label}
         aria-describedby={props.describedBy}
       />
@@ -176,6 +168,7 @@ function InPlaceRecord() {
     <>
       <EntityView isLoading={false} back={{ to: '/projects', label: 'Projects' }} title="Office move" sections={sections} />
       {newLabel.dialog}
+      <Toaster />
     </>
   )
 }
@@ -222,3 +215,52 @@ function Form() {
 }
 
 export const OnAForm: StoryObj = { render: () => <Form /> }
+
+// A few fixed options: the chips alone (`filter={false}`), on a form.
+// The days of a routine, kept in the week's order whatever order they're
+// picked in.
+const DAYS: MultiPickOption<string>[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => ({ id: day, label: day }))
+
+function Days() {
+  const [days, setDays] = useState<string[]>(['Mon', 'Fri'])
+  return (
+    <div className="flex max-w-xl flex-col gap-3">
+      <MultiPick options={DAYS} value={days} onValueChange={setDays} filter={false} aria-label="Days" />
+      <p className="type-caption text-muted-foreground" data-testid="form-value">
+        Value: {days.join(', ') || 'none'}
+      </p>
+    </div>
+  )
+}
+
+export const ChipsAlone: StoryObj = { render: () => <Days /> }
+
+// Each state, one picker apiece: the options' query loading, no options
+// (the app's `emptyText`), read-only, and a `limit` below the options'
+// count (the picked ones past it still show, then "Show All 10").
+function StatesDemo() {
+  const { options } = useLabels()
+  const [capped, setCapped] = useState<number[]>([9])
+  return (
+    <div className="flex max-w-xl flex-col gap-6">
+      <section data-testid="loading" className="flex flex-col gap-2">
+        <h2 className="type-label">Loading</h2>
+        <MultiPick options={[]} value={[]} onValueChange={() => {}} loading aria-label="Loading labels" />
+      </section>
+      <section data-testid="empty" className="flex flex-col gap-2">
+        <h2 className="type-label">Empty</h2>
+        <MultiPick options={[]} value={[]} onValueChange={() => {}} emptyText="No labels yet." aria-label="Empty labels" />
+      </section>
+      <section data-testid="read-only" className="flex flex-col gap-2">
+        <h2 className="type-label">Read-only</h2>
+        <MultiPick options={options} value={[1, 3]} readOnly aria-label="Read-only labels" />
+      </section>
+      <section data-testid="capped" className="flex flex-col gap-2">
+        <h2 className="type-label">Limit 4</h2>
+        <MultiPick options={options} value={capped} onValueChange={setCapped} limit={4} aria-label="Capped labels" />
+      </section>
+    </div>
+  )
+}
+
+export const States: StoryObj = { render: () => <StatesDemo /> }

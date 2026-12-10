@@ -71,3 +71,24 @@ test.describe('OverviewPage', () => {
     await expect(page.locator('[data-slot="freshness"][data-state="stale"]')).toBeVisible()
   })
 })
+
+test.describe('OverviewPage: money in the tiles', () => {
+  for (const width of [1280, 1440, 1456] as const) {
+    test(`every value shows whole beside the shell's sidebar at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(story('app-overviewpage--money-values'))
+      const values = page.locator('[data-slot="overview-tile-value"]')
+      await expect(values).toHaveCount(6)
+      const cut = await values.evaluateAll((els) =>
+        els.filter((el) => el.scrollWidth > el.clientWidth + 0.5).map((el) => `${el.textContent} ${el.scrollWidth}>${el.clientWidth}`),
+      )
+      expect(cut).toEqual([])
+      // A value that fits keeps the numeric type's size; a long one steps
+      // down no further than 70% of it.
+      const sizes = await values.evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)))
+      const full = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--type-numeric-size')) * 16)
+      expect(sizes[2]).toBe(full)
+      for (const size of sizes) expect(size).toBeGreaterThanOrEqual(full * 0.7)
+    })
+  }
+})

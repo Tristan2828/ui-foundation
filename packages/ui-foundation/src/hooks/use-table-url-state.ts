@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { useHref, useLocation, useSearchParams } from 'react-router'
 import type { SortingState } from '@/components/app/data-table'
 import type { FilterBarSearch } from '@/components/app/filter-bar'
@@ -18,6 +18,7 @@ import {
   type UrlChanges,
 } from './table-url-changes'
 import { browserStore } from './use-table-layout'
+import { rememberListAddress } from './use-list-return-path'
 
 export type TableUrlStateOptions = {
   /**
@@ -91,6 +92,13 @@ export type TableUrlStateViewOptions<
    * with the server's default doing the rest), so the bar shows it.
    */
   defaultView?: V
+  /**
+   * The filter that shows the list's soft-deleted records ('true' while
+   * on), for an entity that has them. The hook then returns `deleted`
+   * (whether they show, and the switch, for ListHeader's and DataTable's
+   * `deleted`), and `filtered` and `clearFilters` leave it as it is.
+   */
+  deletedFilter?: string
 }
 
 const DEFAULT_PAGE_SIZES = [25, 50, 100] as const
@@ -149,13 +157,18 @@ export function useTableUrlState<
     defaultPageSize = 50,
     pageSizeStorageKey,
     defaultView,
+    deletedFilter,
     choices,
     search: searchOption,
   }: TableUrlStateViewOptions<NoInfer<V>, NoInfer<F>, NoInfer<M>, C> = {},
 ) {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   // This router's address, as the address bar spells it (basename included).
-  const renderedPath = useHref({ pathname: useLocation().pathname })
+  const renderedPath = useHref({ pathname: location.pathname })
+  // The list's address as it's left, for its records' back arrows
+  // (useListReturnPath).
+  useEffect(() => rememberListAddress(location.pathname, location.search), [location.pathname, location.search])
   const rememberedPageSize = useRemembered(pageSizeStorageKey)
   const pageSize = resolvePageSize(pageSizes, params.get('size'), rememberedPageSize, defaultPageSize)
 
@@ -201,6 +214,17 @@ export function useTableUrlState<
     setParams(applyUrlChanges(paramsToUpdate(params, renderedPath, addressBar), changes), { replace: true })
   }
 
+  // `filtered` and `clearFilters`: every filter but the deleted switch.
+  const deletedName = deletedFilter as F | undefined
+  const shownFilters = filterNames.filter((name) => name !== deletedName)
+  const filtered =
+    shownFilters.some((name) => filters[name] !== '') || multiFilterNames.some((name) => multiFilters[name].length > 0)
+  const deletedShown = deletedName !== undefined && filters[deletedName] === 'true'
+  const applyViewNow = (view: TableView<F, M>, id?: string) => {
+    if (view.group !== undefined) rememberGrouping(view.group)
+    const asDefault = fallback !== undefined && (id === defaultView || view === fallback)
+    update(viewToUrlChanges(filterNames, multiFilterNames, view, asDefault))
+  }
   const search: FilterBarSearch | undefined = searchOption && {
     value: searchValue,
     onChange: (value: string) => changeFilters({ [searchOption.filter]: value }),
@@ -213,6 +237,29 @@ export function useTableUrlState<
     sorting,
     filters,
     multiFilters,
+    /** Whether any filter is on, the deleted switch aside: DataTable's `empty.filtered`. */
+    filtered,
+    /** Takes every filter off in one update, the deleted switch aside: DataTable's `empty.onClearFilters`. */
+    clearFilters: () =>
+      changeFilters(
+        Object.fromEntries([
+          ...shownFilters.map((name) => [name, ''] as const),
+          ...multiFilterNames.map((name) => [name, []] as const),
+        ]),
+      ),
+    /**
+     * With `deletedFilter`: whether the deleted records show, and the
+     * switch (on: the deleted records alone; off: back to the list's plain
+     * address), for ListHeader's and DataTable's `deleted`.
+     */
+    deleted:
+      deletedName === undefined
+        ? undefined
+        : {
+            shown: deletedShown,
+            onShownChange: (shown: boolean) =>
+              applyViewNow(shown ? { filters: { [deletedName]: 'true' } as Partial<Record<F, string>> } : {}),
+          },
     /** FilterBar's `search`, bound to the `search` option's filter; undefined without the option. */
     search,
     /** The search filter's value once typing has paused, for the query: '' without the `search` option. */
@@ -249,11 +296,7 @@ export function useTableUrlState<
     // the same object) goes back to the list's plain address. `{}` is
     // "no filters": the plain address too, so the default view on a list
     // that has one.
-    applyView: (view: TableView<F, M>, id?: string) => {
-      if (view.group !== undefined) rememberGrouping(view.group)
-      const asDefault = fallback !== undefined && (id === defaultView || view === fallback)
-      update(viewToUrlChanges(filterNames, multiFilterNames, view, asDefault))
-    },
+    applyView: applyViewNow,
   }
 }
 

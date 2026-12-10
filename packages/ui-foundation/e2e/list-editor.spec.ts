@@ -6,6 +6,7 @@ import { expect, test } from './test'
 const stories = {
   default: 'http://localhost:6180/story.html?id=app-listeditor--default',
   rows: 'http://localhost:6180/story.html?id=app-listeditor--rows-that-open',
+  controlled: 'http://localhost:6180/story.html?id=app-listeditor--controlled',
 }
 
 async function open(page: Page, story: keyof typeof stories, heading: string) {
@@ -196,5 +197,73 @@ test.describe('a phone row', () => {
     await open(page, 'default', 'Pack for the trip')
     await expect(page.getByRole('button', { name: 'Move item 1 down', exact: true })).toBeVisible()
     await expect(actions(page, 1)).toBeHidden()
+  })
+})
+
+// A list held as plain state through useListRows, named by itemNoun.
+test.describe('a controlled list (useListRows, itemNoun)', () => {
+  const value = (page: Page) => page.getByTestId('links')
+  const box = (page: Page, n: number) => page.getByRole('textbox', { name: `Link ${n}`, exact: true })
+  const focused = (page: Page) =>
+    page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim() ?? null)
+
+  test('the rows and Add are named from the noun', async ({ page }) => {
+    await open(page, 'controlled', 'Links')
+    await expect(page.getByRole('button', { name: 'Move link 2 up' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Remove link 3' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Duplicate link 1' })).toBeVisible()
+    await page.getByRole('button', { name: 'Add link' }).click()
+    await expect(value(page)).toHaveText('["example.com","docs.example.com","status.example.com",""]')
+  })
+
+  test('a moved row keeps its own box, not the box at its old place', async ({ page }) => {
+    await open(page, 'controlled', 'Links')
+    // Marks the second row's box element, then moves that row up.
+    await box(page, 2).evaluate((element) => element.setAttribute('data-mark', 'moved'))
+    await page.getByRole('button', { name: 'Move link 2 up' }).click()
+    await expect(value(page)).toHaveText('["docs.example.com","example.com","status.example.com"]')
+    await expect(box(page, 1)).toHaveAttribute('data-mark', 'moved')
+    await expect(box(page, 1)).toHaveValue('docs.example.com')
+    await expect(box(page, 2)).not.toHaveAttribute('data-mark', 'moved')
+  })
+
+  test('Down keeps the focus all the way to the end, and says where the row went', async ({ page }) => {
+    await open(page, 'controlled', 'Links')
+    await page.getByRole('button', { name: 'Move link 1 down' }).focus()
+    await page.keyboard.press('Enter')
+    expect(await focused(page)).toBe('Move link 2 down')
+    await page.keyboard.press('Enter')
+    expect(await focused(page)).toBe('Move link 3 down')
+    await expect(page.locator('[aria-live="polite"]').filter({ hasText: 'link 3, 3 of 3' })).toHaveCount(1)
+    // At the end: disabled, and the focus is still on it.
+    const down = page.getByRole('button', { name: 'Move link 3 down' })
+    await expect(down).toHaveAttribute('aria-disabled', 'true')
+    await page.keyboard.press('Enter')
+    expect(await focused(page)).toBe('Move link 3 down')
+    await expect(value(page)).toHaveText('["docs.example.com","status.example.com","example.com"]')
+  })
+
+  test('Remove puts the focus on the row now in its place, then the one before, then Add', async ({ page }) => {
+    await open(page, 'controlled', 'Links')
+    await page.getByRole('button', { name: 'Remove link 2' }).click()
+    await expect(value(page)).toHaveText('["example.com","status.example.com"]')
+    expect(await focused(page)).toBe('Remove link 2')
+    await page.keyboard.press('Enter')
+    expect(await focused(page)).toBe('Remove link 1')
+    await page.keyboard.press('Enter')
+    expect(await focused(page)).toBe('Add link')
+    await expect(page.getByText('Nothing added yet.')).toBeVisible()
+  })
+
+  test('on a phone, the row menu moves the row and Remove keeps the focus in the list', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto(stories.controlled)
+    await page.getByRole('button', { name: 'Actions for link 1' }).click()
+    await page.getByRole('menuitem', { name: 'Move Down' }).click()
+    await expect(value(page)).toHaveText('["docs.example.com","example.com","status.example.com"]')
+    await page.getByRole('button', { name: 'Actions for link 2' }).click()
+    await page.getByRole('menuitem', { name: 'Remove' }).click()
+    await expect(value(page)).toHaveText('["docs.example.com","status.example.com"]')
+    await expect.poll(() => focused(page)).toBe('Actions for link 2')
   })
 })

@@ -1,6 +1,7 @@
-// The three cells a small entity edited in its rows is made of (cell
-// pattern 18, "In a table's rows"): a name, a single choice and an
-// optional link. Each is an EditableValue over `editInPlace`, so DataTable
+// The cells a small entity edited in its rows is made of (cell pattern
+// 18, "In a table's rows"): a name, a single choice and an optional link,
+// and a line of text, a day, a rating, a choice that can be empty and
+// several choices. Each is an EditableValue over `editInPlace`, so DataTable
 // runs it like any editable value: one cell open at a time, "Saving…" and
 // a refusal (a taken name's 422) in the cell, the leave-page prompt.
 //
@@ -16,8 +17,11 @@ import { ExternalLinkIcon } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { linkHref, linkRule } from '@/lib/link-href'
-import { editInPlace, type EditInPlaceOptions } from './edit-in-place'
+import type { PlainDate } from '@/lib/plain-date'
+import { editInPlace, type EditInPlace, type EditInPlaceOptions } from './edit-in-place'
+import { inPlace, type InPlaceOption, type InPlaceRatingConfig } from './edit-in-place-presets'
 import { EditableField } from './editable-value'
+import { MultiPick, type MultiPickOption } from './multi-pick'
 
 type Schema<TValue> = EditInPlaceOptions<unknown, TValue>['schema']
 
@@ -224,4 +228,168 @@ export function LinkCell({ label, value, save, linkText, emptyLabel = 'Not set',
       )}
     </EditableField>
   )
+}
+
+// ─── More cells: a line of text, a day, a rating, a choice that can be
+// empty, and several choices. Each is an EditableValue over the matching
+// `inPlace` preset (several choices over MultiPick), so it reads, checks
+// and saves exactly as the same field does on a record's view.
+
+export type TextCellProps = {
+  /** The cell's name, column and row: "Author of Dune". */
+  label: string
+  /** The saved text, or null when there's none. */
+  value: string | null
+  /** Saves the trimmed text, or null for a blank box. Rejects with the AppError. */
+  save: (text: string | null) => Promise<unknown>
+  /** The most characters it takes. */
+  maxLength?: number
+  /** What the cell says with no text. Defaults to the dash ("Not set"). */
+  emptyLabel?: string
+  /** The input's width class. Defaults to `w-48`. */
+  inputClassName?: string
+}
+
+/** One line of optional text: Enter saves, a blank box clears it. */
+export function TextCell({ label, value, save, maxLength, emptyLabel, inputClassName = 'w-48' }: TextCellProps) {
+  return (
+    <EditableField
+      keepPencilRoom
+      label={label}
+      layout="inline"
+      emptyLabel={emptyLabel}
+      edit={withInputClass(inPlace.text({ value, save, maxLength }), inputClassName)}
+    />
+  )
+}
+
+export type DateCellProps = {
+  /** The cell's name, column and row: "Watched of Dune". */
+  label: string
+  /** The saved day, `'YYYY-MM-DD'`, or null. */
+  value: PlainDate | null
+  /** Saves the day, or null when it's cleared. Rejects with the AppError. */
+  save: (day: PlainDate | null) => Promise<unknown>
+  /** How the day reads. Defaults to `{ dateStyle: 'medium' }`. */
+  format?: Intl.DateTimeFormatOptions
+  /** What the cell says with no day. Defaults to the dash. */
+  emptyLabel?: string
+}
+
+/** A day in DateField (its calendar opens with the cell; a pick saves), as every other day in the app. */
+export function DateCell({ label, value, save, format, emptyLabel }: DateCellProps) {
+  return (
+    <EditableField keepPencilRoom label={label} layout="inline" emptyLabel={emptyLabel} edit={inPlace.date({ value, save, format })} />
+  )
+}
+
+export type RatingCellProps = {
+  /** The cell's name, column and row: "Rating of Dune". */
+  label: string
+  /** The saved score, or null for none. */
+  value: number | null
+  /** Saves the score, or null when the set star is pressed again. Rejects with the AppError. */
+  save: (score: number | null) => Promise<unknown>
+  /** How many stars. Defaults to 5. */
+  max?: number
+  /** Stars (the default) or hearts. */
+  glyph?: InPlaceRatingConfig['glyph']
+}
+
+/** A score as stars, always there: a click on a star saves it, pressing it again clears it. */
+export function RatingCell({ label, value, save, max, glyph }: RatingCellProps) {
+  return <EditableField keepPencilRoom label={label} layout="inline" edit={inPlace.rating({ value, save, max, glyph })} />
+}
+
+export type OptionalChoiceCellProps<T extends string | number> = {
+  /** The cell's name, column and row: "Format of Dune". */
+  label: string
+  /** The saved value, or null when there's none. */
+  value: T | null
+  /** Every option, in the order the list shows them, after "Not set". */
+  options: readonly InPlaceOption<T>[]
+  /** Saves the pick, or null for "Not set". Rejects with the AppError. */
+  save: (value: T | null) => Promise<unknown>
+  /** How an option reads at rest, on the trigger and in the list (a badge). Defaults to its label. */
+  render?: (value: T, label: string) => ReactNode
+  /** The none option's words and the empty cell's. Defaults to "Not set" in the list, the dash in the cell. */
+  emptyLabel?: string
+}
+
+/** A single choice that can be empty: its list opens with the cell, starting with "Not set"; a pick saves. */
+export function OptionalChoiceCell<T extends string | number>({ label, value, options, save, render, emptyLabel }: OptionalChoiceCellProps<T>) {
+  return (
+    <EditableField
+      keepPencilRoom
+      label={label}
+      layout="inline"
+      emptyLabel={emptyLabel}
+      edit={inPlace.select<T>({ value, options, save, render, emptyLabel })}
+    />
+  )
+}
+
+export type MultiChoiceCellProps<T extends string | number> = {
+  /** The cell's name, column and row: "Tags of Dune". */
+  label: string
+  /** The saved picks. */
+  value: readonly T[]
+  /** Every option, in the order they're offered and shown. */
+  options: readonly MultiPickOption<T>[]
+  /** Saves the picks, in the options' order. Rejects with the AppError. */
+  save: (value: T[]) => Promise<unknown>
+  /** How the picks read at rest. Defaults to their labels, comma-separated. */
+  render?: (value: readonly T[]) => ReactNode
+  /** What the cell says with none picked. Defaults to the dash. */
+  emptyLabel?: string
+  /** The picker's width class. Defaults to `w-64`. */
+  pickerClassName?: string
+}
+
+/** Several choices: Enter picks, leaving the cell saves; order alone isn't a change. */
+export function MultiChoiceCell<T extends string | number>({
+  label,
+  value,
+  options,
+  save,
+  render,
+  emptyLabel,
+  pickerClassName = 'w-64',
+}: MultiChoiceCellProps<T>) {
+  const ordered = (picked: readonly T[]) => options.map((option) => option.id).filter((id) => picked.includes(id))
+  const labels = ordered(value).map((id) => options.find((option) => option.id === id)?.label ?? String(id))
+  return (
+    <EditableField
+      keepPencilRoom
+      label={label}
+      layout="inline"
+      emptyLabel={emptyLabel}
+      edit={editInPlace<T[]>({
+        kind: 'multi',
+        value: ordered(value),
+        save,
+        isEqual: (a, b) => [...a].sort().join() === [...b].sort().join(),
+        control: (props) => (
+          <div className={pickerClassName}>
+            <MultiPick
+              id={props.id}
+              options={options}
+              value={props.value}
+              onValueChange={(picked) => props.onChange(ordered(picked))}
+              readOnly={props.disabled}
+              aria-label={props.label}
+              aria-describedby={props.describedBy}
+            />
+          </div>
+        ),
+      })}
+    >
+      {value.length === 0 ? undefined : render ? render(ordered(value)) : labels.join(', ')}
+    </EditableField>
+  )
+}
+
+// A preset's text box at the cell's width.
+function withInputClass(edit: EditInPlace, className: string): EditInPlace {
+  return { ...edit, control: (props) => <div className={className}>{edit.control(props)}</div> }
 }

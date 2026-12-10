@@ -12,12 +12,17 @@ export {
   type SearchRecord,
   type AppShellVersion,
   type BottomBarItem,
+  type NavChild,
+  type NavCount,
+  type NavCounts,
   type NavEntry,
   type NavItem,
+  type NavItemGroup,
   type NavLook,
   type NavSection,
 } from '@/components/app/app-shell'
-export { navItems, navPathname } from '@/components/app/app-shell-nav'
+export { isNavItemGroup, isNavSection, navItems, navPathname, withNavCounts } from '@/components/app/app-shell-nav'
+export { BottomBarSetting, type BottomBarSettingProps } from '@/components/app/bottom-bar-setting'
 export { useLogOut } from '@/components/app/app-shell-log-out'
 export { AppVersion } from '@/components/app/app-version'
 export type { IconComponent } from '@/components/app/icon-component'
@@ -57,10 +62,13 @@ export { ColorSwatch, type ColorSwatchProps } from '@/components/app/color-swatc
 export { storedColor } from '@/lib/stored-color'
 export { ColorField, type ColorFieldProps } from '@/components/app/color-field'
 export { COLOR_CHOICES, type ColorChoice } from '@/lib/color-choices'
-export { CountLink, type CountLinkProps } from '@/components/app/count-link'
+export { CountLink, type CountLabel, type CountLinkProps } from '@/components/app/count-link'
+export { plural } from '@/lib/plural'
 export {
   DataTable,
   type DataTableCardLayout,
+  type DataTableDeleted,
+  type DataTableEmpty,
   type DataTableOpens,
   type DataTableOpensKind,
   type DataTableGrouping,
@@ -153,6 +161,9 @@ export {
   type RecordDialogState,
 } from '@/components/app/record-dialog-context'
 export { FormDialog, type FormDialogProps } from '@/components/app/form-dialog'
+export { FormField, type FormFieldProps, type FormFieldRenderProps } from '@/components/app/form-field'
+export type { FormSource } from '@/components/app/form-source'
+export { NameDialog, type NameDialogProps } from '@/components/app/name-dialog'
 // The dialogs and feedback standard: one delete, toasts' words, an
 // action's error beside it, a job's progress, and the offline bar.
 export { DeleteAction, type DeleteActionProps, type DeleteKind, type DeleteMutation, type DeleteReason } from '@/components/app/delete-action'
@@ -173,6 +184,7 @@ export {
   type EditListAddProps,
   type EditListItemProps,
 } from '@/components/app/edit-in-place'
+export { formEdits, type FormEdits, type FormEditSetup, type FormEditsOptions } from '@/components/app/form-edits'
 // "Keep Mine" for long text after it changed elsewhere: both sides' edits,
 // block by block, or null when they touch the same part (an `editInPlace`'s
 // `rebase`; long text has it by default).
@@ -223,7 +235,10 @@ export { MockModeBanner } from '@/components/app/mock-mode-banner'
 export { MultiChoice, type MultiChoiceOption, type MultiChoiceProps } from '@/components/app/multi-choice'
 export { MultiPick, type MultiPickOption, type MultiPickProps } from '@/components/app/multi-pick'
 export { MultiReference } from '@/components/app/multi-reference'
-export { ListEditor } from '@/components/app/list-editor'
+export { usePickerCreate, type PickerCreate } from '@/hooks/use-picker-create'
+export { ListEditor, type ListEditorProps } from '@/components/app/list-editor'
+export { RowOrder, type RowOrderProps } from '@/components/app/row-order'
+export { useListRows, type ListRows, type ListRowsOptions } from '@/hooks/use-list-rows'
 export { PasswordInput } from '@/components/app/password-input'
 export { RichTextEditor, type RichTextEditorProps } from '@/components/app/rich-text-editor'
 export type { RichTextSnippet } from '@/components/app/rich-text-slash'
@@ -441,12 +456,22 @@ export {
 } from '@/lib/recurrence-format'
 export {
   ChoiceCell,
+  DateCell,
   LinkCell,
   LinkOut,
+  MultiChoiceCell,
   NameCell,
+  OptionalChoiceCell,
+  RatingCell,
+  TextCell,
   type ChoiceCellProps,
+  type DateCellProps,
   type LinkCellProps,
+  type MultiChoiceCellProps,
   type NameCellProps,
+  type OptionalChoiceCellProps,
+  type RatingCellProps,
+  type TextCellProps,
 } from '@/components/app/row-edit-cells'
 export {
   ModuleCard,
@@ -469,6 +494,7 @@ export {
   type WidgetListItemProps,
 } from '@/components/app/widget-card'
 export { OverviewPage, type OverviewLink, type OverviewPageProps, type OverviewPart } from '@/components/app/overview-page'
+export type { QueryState } from '@/components/app/query-state'
 export { WidgetLayoutSheet, type WidgetLayoutSheetProps } from '@/components/app/widget-layout-sheet'
 export { ThemeProvider } from '@/components/theme-provider'
 
@@ -489,6 +515,7 @@ export { createQueryClient } from '@/api/query-client'
 
 // Hooks
 export { useTableUrlState, SEARCH_DEBOUNCE_MS, type TableUrlStateOptions, type TableUrlStateViewOptions, type TableUrlSearch } from '@/hooks/use-table-url-state'
+export { useListReturnPath } from '@/hooks/use-list-return-path'
 export { useTableLayout, type TableLayoutOptions } from '@/hooks/use-table-layout'
 export {
   useWidgetLayout,
@@ -499,6 +526,7 @@ export {
   type WidgetLayoutOptions,
   type WidgetLayoutStore,
 } from '@/hooks/use-widget-layout'
+export { tableHref, type TableHrefFilters } from '@/hooks/table-url-changes'
 export type { FilterChoices, TableView, UrlChanges } from '@/hooks/table-url-changes'
 export { useDebouncedValue } from '@/hooks/use-debounced-value'
 export { useDocumentTitle } from '@/hooks/use-document-title'

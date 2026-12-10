@@ -140,20 +140,23 @@ test.describe('rich text: typing in a long note', () => {
 // Before, that was one long task of about 0.5 s, 0.2 s after the last key:
 // a key typed then waited for it. Now the document is serialized by its
 // runs of blocks (rich-text-serialize.ts) and the merge reads only the
-// changed stretch (markdown-merge.ts), about 10 ms in all on a laptop, so
-// nothing in the pause is a long task (over 50 ms) and the save is the
-// note as typed, byte for byte. The control shows the measure catches
-// work in the pause.
+// changed stretch (markdown-merge.ts), so nothing in a pause is a long
+// task (over 50 ms) and the save is the note as typed, byte for byte. Three
+// pauses in a row are measured, not one: in 16 pauses unthrottled on a
+// desktop none held a long task. Throttled, they still do (2×: up to about
+// 0.2 s; 4×: 0.06 to 0.3 s), so the budget is unthrottled. The control
+// shows the measure catches work in the pause.
 test.describe('rich text: the pause after typing in a 157,000-character note', () => {
   test.describe.configure({ mode: 'serial' })
   test.skip(({ browserName }) => browserName !== 'chromium', 'Long tasks are Chromium’s')
   const SECTIONS = 'http://localhost:6180/story.html?id=app-richtexteditor--long-note-sections'
   const notes = (page: Page) => page.getByRole('textbox', { name: 'sections note', exact: true })
   const saved = (page: Page) => page.getByTestId('saved-sections note')
+  const TYPED = [' abc', ' def', ' ghi']
 
-  // Types at the note's end, waits out the pause and the save, and returns
-  // the long tasks seen in the pause, from the last key until well after
-  // the save.
+  // Types at the note's end three times, waiting out each pause and its
+  // save, and returns the long tasks seen in the pauses, from each last key
+  // until well after its save.
   async function pauseAfterTyping(page: Page) {
     test.setTimeout(120_000)
     await page.goto(SECTIONS)
@@ -167,17 +170,20 @@ test.describe('rich text: the pause after typing in a 157,000-character note', (
     await expect(saved(page)).toContainText('another point x')
     await page.waitForTimeout(2000)
     await watchTimedLongTasks(page)
-    const tasks = await typeThenPause(page, ' abc')
-    await expect(saved(page)).toContainText('another point x abc')
+    const tasks: number[] = []
+    for (const word of TYPED) {
+      tasks.push(...(await typeThenPause(page, word)))
+      await expect(saved(page)).toContainText(`another point x${TYPED.slice(0, TYPED.indexOf(word) + 1).join('')}`)
+    }
     return tasks
   }
 
-  test(`nothing in the pause is a long task over ${BUDGET_MS} ms, and the save is the note as typed`, async ({ page }) => {
+  test(`nothing in three pauses is a long task over ${BUDGET_MS} ms, and the save is the note as typed`, async ({ page }) => {
     const tasks = await pauseAfterTyping(page)
     expect(tasks.filter((duration) => duration > BUDGET_MS), `long tasks: ${tasks.map(Math.round).join(', ')} ms`).toEqual([])
     // The note as it opened, with the typing at its end: every other byte kept.
     const opened = sectionsNote()
-    expect(await saved(page).textContent()).toBe(opened.replace(/another point\n$/, 'another point x abc\n'))
+    expect(await saved(page).textContent()).toBe(opened.replace(/another point\n$/, `another point x${TYPED.join('')}\n`))
   })
 
   test('control: 120 ms of work in the pause fails the budget', async ({ page }) => {

@@ -91,3 +91,83 @@ for (const theme of ['light', 'dark'] as const) {
     expect((await axe()).violations).toEqual([])
   })
 }
+
+// The bar picked on this device (`bottomBarPicker`, the BottomBarPicker
+// story): BottomBarSetting on /settings edits it at a laptop width, and
+// the phone's bar follows at once and after a reload.
+test.describe('the bar picked on this device', () => {
+  const PICKER = 'http://localhost:6180/story.html?id=app-appshell--bottom-bar-picker'
+  const setting = (page: Page) => page.getByRole('group', { name: 'Phone Bar' })
+  const barItems = (page: Page) => bar(page).locator('a, button')
+  const phone = (page: Page) => page.setViewportSize({ width: 393, height: 852 })
+  const laptop = (page: Page) => page.setViewportSize({ width: 1280, height: 800 })
+
+  async function add(page: Page, name: string) {
+    await setting(page).getByRole('combobox', { name: 'Add to the Phone Bar' }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+
+  test("starts as the app's bar, and a page added goes on it, kept after a reload", async ({ page }) => {
+    await laptop(page)
+    await page.goto(PICKER)
+    await expect(setting(page).getByRole('listitem')).toHaveText([/Home/, /Collections/, /Search/])
+    await expect(setting(page).getByRole('button', { name: 'Reset' })).toBeDisabled()
+    await add(page, 'Budget')
+    await expect(setting(page).getByRole('listitem')).toHaveText([/Home/, /Collections/, /Search/, /Budget.*Home and money/])
+
+    await phone(page)
+    await expect(barItems(page)).toHaveText([/Home/, /Collections/, /Search/, /Budget/])
+    await page.reload()
+    await expect(barItems(page)).toHaveText([/Home/, /Collections/, /Search/, /Budget/])
+  })
+
+  test('the order and removals reach the bar; Reset puts the app’s bar back and forgets the pick', async ({ page }) => {
+    await laptop(page)
+    await page.goto(PICKER)
+    await add(page, 'Budget')
+    await setting(page).getByRole('button', { name: 'Move Budget up' }).click()
+    await setting(page).getByRole('button', { name: 'Remove Home' }).click()
+    await phone(page)
+    await expect(barItems(page)).toHaveText([/Collections/, /Budget/, /Search/])
+
+    await laptop(page)
+    await setting(page).getByRole('button', { name: 'Reset' }).click()
+    await phone(page)
+    await expect(barItems(page)).toHaveText([/Home/, /Collections/, /Search/])
+    expect(await page.evaluate(() => localStorage.getItem('ui-foundation:bottom-bar'))).toBeNull()
+  })
+
+  test('five at most: Add says so once the bar is full', async ({ page }) => {
+    await laptop(page)
+    await page.goto(PICKER)
+    await add(page, 'Budget')
+    await add(page, 'Every day')
+    await expect(setting(page).getByRole('combobox', { name: 'Add to the Phone Bar' })).toBeDisabled()
+    await expect(setting(page).getByRole('combobox', { name: 'Add to the Phone Bar' })).toContainText('Five chosen')
+  })
+
+  test('a picked page gone from the nav is left out', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ui-foundation:bottom-bar', JSON.stringify(['/gone', '/news', '/'])))
+    await phone(page)
+    await page.goto(PICKER)
+    await expect(barItems(page)).toHaveText([/News/, /Home/])
+  })
+
+  test('without bottomBarPicker the setting draws nothing and a saved pick is ignored', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ui-foundation:bottom-bar', JSON.stringify(['/news'])))
+    await phone(page)
+    await page.goto('http://localhost:6180/story.html?id=app-appshell--bottom-bar-picker-off')
+    await expect(barItems(page)).toHaveText([/Home/, /Collections/, /Search/])
+    await expect(setting(page)).toHaveCount(0)
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`the setting has no axe violations (${theme})`, async ({ page }) => {
+      await laptop(page)
+      await page.goto(`${PICKER}&theme=${theme}`)
+      await expect(setting(page)).toBeVisible()
+      const results = await new AxeBuilder({ page }).include('[data-slot="bottom-bar-setting"]').analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+})

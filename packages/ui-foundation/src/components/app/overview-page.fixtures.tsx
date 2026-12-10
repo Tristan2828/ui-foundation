@@ -214,3 +214,24 @@ export const CardAnatomy: StoryObj = {
     </WidgetCardGroup>
   ),
 }
+
+// Money with cents, as a finance overview shows it: six and seven figures
+// in tiles beside the app shell's sidebar (16rem) and its page padding, as
+// an app at a laptop's width draws them. Every value must show whole
+// (e2e/overview-page.spec.ts measures it at 1280 and 1440px).
+const MONEY_PARTS: OverviewPart[] = [
+  { id: 'net-worth', title: 'Net Worth', icon: LandmarkIcon, to: '/accounts', value: '$408,512.37', line: 'Assets less what is owed' },
+  { id: 'retirement', title: 'Retirement', icon: TrendingUpIcon, to: '/holdings', value: '$1,240,330.12', line: 'Invested of the target' },
+  { id: 'deals', title: 'Deals', icon: TagIcon, to: '/purchases', value: 2, line: 'Two below target' },
+  { id: 'allocation', title: 'Allocation', icon: PieChartIcon, to: '/allocation', value: 'On target', line: 'Within a point of each' },
+  { id: 'budget', title: 'Budget', icon: WalletIcon, to: '/budget', value: '$2,145.50', line: 'Left a month' },
+  { id: 'taxes', title: 'Taxes', icon: FileTextIcon, to: '/taxes', value: '3 of 6 collected', line: 'Papers for 2026' },
+]
+
+export const MoneyValues: StoryObj = {
+  render: () => (
+    <div data-slot="shell-width" className="ml-64 p-6">
+      <OverviewPage title="Finance" parts={MONEY_PARTS} />
+    </div>
+  ),
+}

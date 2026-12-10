@@ -24,6 +24,10 @@
 // useFormVersion) is a warning Notice there instead, with Keep Mine and
 // Show Saved, as EntityForm's.
 //
+// `form={form}` (react-hook-form's `useForm()`): `dirty` and
+// `isSubmitting` read from it, as on EntityForm; each, given, wins. Its
+// fields can be FormFields with no `control`.
+//
 // The form is the app's: its fields, its schema and its react-hook-form
 // wiring, as with EntityForm. This draws the chrome around them.
 import { useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
@@ -34,6 +38,8 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import type { FormConflict } from '@/hooks/use-form-version'
+import { FormWaitsContext, useFormWaits } from '@/lib/form-waits'
+import { controlOf, FormControlProvider, type FormSource } from './form-source'
 import { FormConflictNotice } from './form-conflict-notice'
 import { FormLeaveGuard } from './form-leave-guard'
 import { Notice, NoticeRegion } from './notice'
@@ -52,7 +58,14 @@ export type FormDialogProps = {
   /** Asked to close (Esc, the close button, a click outside, Cancel). */
   onOpenChange?: (open: boolean) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
-  isSubmitting: boolean
+  /** Saving: nothing closes it, and the submit shows a spinner. Read from `form` when it's left out. */
+  isSubmitting?: boolean
+  /**
+   * The form itself (react-hook-form's `useForm()`): `dirty` and
+   * `isSubmitting` are read from its `formState`; each, given, wins.
+   * FormFields inside need no `control`.
+   */
+  form?: FormSource
   /** "Add book": the word Add on every create form. */
   submitLabel: string
   /** A save that failed: a Notice above the buttons, with Try again. */
@@ -78,15 +91,18 @@ export function FormDialog({
   open,
   onOpenChange,
   onSubmit,
-  isSubmitting,
+  isSubmitting: isSubmittingProp,
+  form: source,
   submitLabel,
   submitError,
   onRetry,
   conflict,
-  dirty = false,
+  dirty: dirtyProp,
   children,
   className,
 }: FormDialogProps) {
+  const isSubmitting = isSubmittingProp ?? source?.formState.isSubmitting ?? false
+  const dirty = dirtyProp ?? source?.formState.isDirty ?? false
   const route = useNewRecordDialog()
   const form = useRef<HTMLFormElement>(null)
   const formId = useId()
@@ -94,6 +110,7 @@ export function FormDialog({
   // The route guard lets through the dialog's own close (it has asked
   // already) and the save's move to the new record.
   const leaving = useRef(false)
+  const waits = useFormWaits()
   const submitting = useRef(isSubmitting)
   useLayoutEffect(() => {
     submitting.current = isSubmitting
@@ -123,12 +140,23 @@ export function FormDialog({
         <form
           ref={form}
           id={formId}
-          onSubmit={onSubmit}
+          onSubmit={(event) => {
+            // A field still busy (a photo uploading) holds Save until it's done.
+            if (waits.waitingFor !== null) {
+              event.preventDefault()
+              return
+            }
+            return onSubmit(event)
+          }}
           noValidate
           className="flex min-h-0 flex-1 flex-col"
         >
           <div data-slot="form-dialog-body" className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
-            <FieldGroup>{children}</FieldGroup>
+            <FormWaitsContext.Provider value={waits.report}>
+              <FieldGroup>
+                <FormControlProvider value={controlOf(source)}>{children}</FormControlProvider>
+              </FieldGroup>
+            </FormWaitsContext.Provider>
           </div>
           <div data-slot="form-dialog-bar" className="flex flex-col gap-3 border-t px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 md:pb-3">
             {/* Always there, so a failure that appears is announced. */}
@@ -165,9 +193,9 @@ export function FormDialog({
               <DialogClose render={<Button type="button" variant="outline" disabled={isSubmitting} />}>
                 Cancel
               </DialogClose>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Spinner className="size-4" />}
-                {submitLabel}
+              <Button type="submit" disabled={isSubmitting || waits.waitingFor !== null}>
+                {(isSubmitting || waits.waitingFor !== null) && <Spinner className="size-4" />}
+                {waits.waitingFor !== null ? `Waiting for ${waits.waitingFor}…` : submitLabel}
               </Button>
             </div>
           </div>

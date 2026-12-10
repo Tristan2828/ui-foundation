@@ -118,6 +118,10 @@ export function WidgetDescriptionEditor({
   autoFocus?: boolean
   /** Edited in place where it's read: no box, drawn as the text. */
   inline?: boolean
+  /** Where the text's own headings start, as the reader's (`<Markdown>`) are. */
+  headingFrom?: ComponentProps<typeof RichTextEditor>['headingFrom']
+  /** Its toggle headings' folds, shared with the reader. */
+  foldKey?: string
   'aria-labelledby'?: string
 }) {
   const upload = useUploadImage()

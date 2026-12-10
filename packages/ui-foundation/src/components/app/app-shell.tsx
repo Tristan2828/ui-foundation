@@ -5,6 +5,8 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/auth/use-auth'
 import { BottomBar, BOTTOM_BAR_PADDING } from '@/components/app/app-shell-bottom-bar'
 import { LogOutContext } from '@/components/app/app-shell-log-out'
+import { BottomBarPickerContext, type BottomBarPicker } from '@/components/app/bottom-bar-picker-context'
+import { pickedBottomBar, useBottomBarChoice } from '@/lib/bottom-bar-choice'
 import {
   activeNavTo,
   bottomBarHasSearch,
@@ -21,7 +23,9 @@ import {
   navTrail,
   trailBackTarget,
   withChildren,
+  withNavCounts,
   type BottomBarItem,
+  type NavCounts,
   type NavEntry,
   type NavGroup,
   type NavItem,
@@ -84,7 +88,17 @@ import { Toaster } from '@/components/ui/sonner'
 import { OfflineNotice } from '@/components/app/offline-notice'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
-export type { BottomBarItem, NavChild, NavEntry, NavItem, NavItemGroup, NavLook, NavSection } from '@/components/app/app-shell-nav'
+export type {
+  BottomBarItem,
+  NavChild,
+  NavCount,
+  NavCounts,
+  NavEntry,
+  NavItem,
+  NavItemGroup,
+  NavLook,
+  NavSection,
+} from '@/components/app/app-shell-nav'
 export type { AppShellVersion } from '@/components/app/app-shell-version'
 export type { AppShellSearch, RecentRecord, SearchRecord } from '@/components/app/search-palette'
 
@@ -124,6 +138,15 @@ export type AppShellProps = {
    */
   nav: readonly NavEntry[]
   /**
+   * Live counts by an entry's `to` (`{ '/news': { count: unread,
+   * countLabel: 'unread' } }`), so `nav` can stay a constant: each is put
+   * on its entry wherever it sits, a module's page under another entry
+   * included, matched on the path as the current entry is. It wins over an
+   * entry's own `count`. The sidebar, the rail and the bottom bar draw it
+   * as they draw `count`.
+   */
+  navCounts?: NavCounts
+  /**
    * More sidebar groups under the primary nav — reference links, say. Built
    * from the sidebar primitives (`@tristan2828/ui-foundation/ui/sidebar`).
    * Rendered inside the Primary landmark, so keep it navigation.
@@ -156,6 +179,16 @@ export type AppShellProps = {
    * takes its place. The shell pads its content so nothing sits under the bar.
    */
   bottomBar?: readonly BottomBarItem[]
+  /**
+   * The person picks the phone's bar on this device, with
+   * `BottomBarSetting` on a page inside the shell (a settings page): one to
+   * five of the nav's sections and pages, and Search where `bottomBar` has
+   * it, in their order. `bottomBar` is the bar a device starts from and
+   * what Reset puts back. Kept per browser; a picked page that's gone from
+   * the nav is left out. Without it the setting draws nothing and the bar
+   * is `bottomBar`.
+   */
+  bottomBarPicker?: boolean
   /**
    * How the sidebar draws its groups (design-language.md "The sidebar and
    * the phone's bar"): lists, icon beside label (`'list'`, the default),
@@ -684,17 +717,27 @@ function AppShellSkeleton({ bare }: { bare: boolean }) {
 export function AppShell({
   title,
   logo: Logo,
-  nav,
+  nav: navEntries,
+  navCounts,
   sidebarExtra,
   defaultSidebarOpen = true,
   version,
-  bottomBar,
+  bottomBar: appBottomBar,
+  bottomBarPicker = false,
   navLook = 'list',
   lookMenu = true,
   search,
   frame = 'full',
 }: AppShellProps) {
   const { user, status, error, retry, logout } = useAuth()
+  const nav = useMemo(() => withNavCounts(navEntries, navCounts), [navEntries, navCounts])
+  // The bar a device picked (BottomBarSetting), or the app's.
+  const picked = useBottomBarChoice()
+  const bottomBar = bottomBarPicker ? pickedBottomBar(picked, navEntries, appBottomBar) : appBottomBar
+  const barPicker = useMemo<BottomBarPicker | null>(
+    () => (bottomBarPicker ? { nav: navEntries, bottomBar: bottomBarItems(appBottomBar, search !== undefined) } : null),
+    [bottomBarPicker, navEntries, appBottomBar, search],
+  )
   const location = useLocation()
   const reporter = useErrorReporter()
   // Set before logout starts, so the redirect below knows this was a
@@ -893,7 +936,9 @@ export function AppShell({
           <SidebarInset className="min-w-0">
             <div data-slot="app-shell-page" className={cn('flex-1 p-6', sidePadding, hasBar && BOTTOM_BAR_PADDING)}>
               <PagePaddingContext.Provider value={paddingSlot}>
-                <Outlet />
+                <BottomBarPickerContext.Provider value={barPicker}>
+                  <Outlet />
+                </BottomBarPickerContext.Provider>
               </PagePaddingContext.Provider>
             </div>
           </SidebarInset>

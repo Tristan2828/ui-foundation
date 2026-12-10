@@ -45,6 +45,7 @@ import {
   Markdown,
   StatusMark,
   editInPlace,
+  formEdits,
   type EditInPlace,
   type EditInPlaceList,
   type EntityViewSection,
@@ -68,7 +69,14 @@ import {
 } from './widget-fields'
 import { CHECKLIST_STATE_BADGE_VARIANT, STATUS_KIND, dateFormatter, priceFormatter } from './widget-format'
 import { ChecklistDoneCount, ChecklistItem, WidgetInStockSwitch } from './widget-quick-actions'
-import { CHECKLIST_STATE_LABELS, WIDGET_STATUS_LABELS, WIDGET_TAG_LABELS, widgetFormSchema } from './widget-schema'
+import {
+  CHECKLIST_STATE_LABELS,
+  WIDGET_STATUS_LABELS,
+  WIDGET_TAG_LABELS,
+  formValuesToWidgetUpdate,
+  widgetFormSchema,
+  widgetToFormValues,
+} from './widget-schema'
 
 type Widget = components['schemas']['Widget']
 type WidgetUpdate = components['schemas']['WidgetUpdate']
@@ -94,6 +102,9 @@ function PairingShown({ item }: { item: PairingValue }) {
   )
 }
 
+// The description's folds, remembered per widget: the reader and the editor share them.
+const descriptionFoldKey = (id: number) => `ui-foundation-template:widget:${id}:description`
+
 const sameIds = (a: number[], b: number[]) => [...a].sort().join() === [...b].sort().join()
 
 // The plan's "Edit in place" fields: each one's form control
@@ -105,13 +116,19 @@ function widgetEdits(
   save: (update: WidgetUpdate) => Promise<unknown>,
   saveChange: (change: (widget: Widget) => WidgetUpdate) => Promise<unknown>,
 ): WidgetEdits {
+  // Each field's value, rule and save come from the form (formEdits): its
+  // values, its schema, its conversion to the update, so the view and the
+  // form can't drift apart. A save sends only the keys that changed.
+  const form = formEdits({
+    values: widgetToFormValues(widget),
+    schema: widgetFormSchema,
+    toWire: formValuesToWidgetUpdate,
+    save: (update) => save(update as WidgetUpdate),
+  })
   const rules = widgetFormSchema.shape
   return {
-    name: editInPlace({
+    name: form.edit('name', {
       kind: 'text',
-      value: widget.name,
-      schema: rules.name,
-      save: (name) => save({ name }),
       control: (props) => (
         <WidgetNameInput
           id={props.id}
@@ -125,11 +142,8 @@ function widgetEdits(
       ),
     }),
     // A choice: its list opens with the field, and a pick saves.
-    status: editInPlace({
+    status: form.edit('status', {
       kind: 'choice',
-      value: widget.status,
-      schema: rules.status,
-      save: (status) => save({ status }),
       control: (props) => (
         <WidgetStatusSelect
           id={props.id}
@@ -147,11 +161,8 @@ function widgetEdits(
         />
       ),
     }),
-    price: editInPlace({
+    price: form.edit('price', {
       kind: 'text',
-      value: widget.price,
-      schema: rules.price,
-      save: (price) => save({ price }),
       control: (props) => (
         <WidgetPriceInput
           id={props.id}
@@ -168,12 +179,9 @@ function widgetEdits(
     // to open, the caret goes where you click, and it saves as it's typed
     // (a pause after typing stops). Ctrl/Cmd+Enter or Esc saves now; Enter
     // is a new line. Notes are inline by default (the developer, 2026-11-17).
-    description: editInPlace({
+    description: form.edit('description', {
       kind: 'long-text',
       inline: true,
-      value: widget.description,
-      schema: rules.description,
-      save: (description) => save({ description }),
       control: (props) => (
         <WidgetDescriptionEditor
           id={props.id}
@@ -183,6 +191,8 @@ function widgetEdits(
           invalid={props.invalid}
           readOnly={props.disabled}
           inline={props.inline}
+          headingFrom="text"
+          foldKey={descriptionFoldKey(widget.id)}
           aria-label={props.label}
           aria-describedby={props.describedBy}
         />
@@ -190,12 +200,9 @@ function widgetEdits(
     }),
     // Several picks: Enter picks, leaving saves. The server keeps ids in
     // ascending order, so order alone isn't a change.
-    extraCategoryIds: editInPlace({
+    extraCategoryIds: form.edit('extraCategoryIds', {
       kind: 'multi',
-      value: widget.extraCategoryIds,
-      schema: rules.extraCategoryIds,
       isEqual: sameIds,
-      save: (extraCategoryIds) => save({ extraCategoryIds }),
       control: (props) => (
         <WidgetExtraCategoriesPicker
           id={props.id}
@@ -269,7 +276,11 @@ function widgetEdits(
 }
 
 // The plan's "View screen" section, in order. Labels match the form's.
-function widgetSections(widget: Widget, edits: WidgetEdits): EntityViewSection[] {
+function widgetSections(
+  widget: Widget,
+  edits: WidgetEdits,
+  saveDescription: (description: string) => Promise<unknown>,
+): EntityViewSection[] {
   return [
     {
       title: 'Details',
@@ -317,9 +328,20 @@ function widgetSections(widget: Widget, edits: WidgetEdits): EntityViewSection[]
     },
     {
       // Long text the author writes as Markdown, rendered to read, and
-      // edited in place as rich text.
+      // edited in place as rich text. Written as the playbook writes notes
+      // (add-an-entity.md "The view: long text and notes"):
+      // - headingFrom="text": text pasted from another tool often starts at
+      //   `##`; its top heading still sits under the section's.
+      // - foldKey: its toggle headings fold, remembered per widget, shared
+      //   by the reader and the editor.
+      // - onTasksChange: its task boxes (`- [ ] item`) tick where they're
+      //   read, saving the whole text with that box flipped.
       title: 'Description',
-      content: <Markdown>{widget.description}</Markdown>,
+      content: (
+        <Markdown headingFrom="text" foldKey={descriptionFoldKey(widget.id)} onTasksChange={saveDescription}>
+          {widget.description}
+        </Markdown>
+      ),
       edit: edits.description,
     },
     {
@@ -401,7 +423,7 @@ export function WidgetViewRoute() {
             </>
           )
         }
-        sections={widget && edits ? widgetSections(widget, edits) : []}
+        sections={widget && edits ? widgetSections(widget, edits, (description) => editField.mutateAsync({ description })) : []}
       />
     </CategoryNamesContext.Provider>
   )

@@ -92,6 +92,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'patterns-cellpatterns--icons-with-one-tooltip', mustShow: 'Standing mat' },
   { id: 'patterns-cellpatterns--dependency-list', mustShow: '2 holds' },
   { id: 'app-countlink--default', mustShow: 'Move house' },
+  { id: 'app-countlink--in-a-table', mustShow: 'Shed' },
   // <ColorSwatch>: a stored colour beside its name, its ring on every surface.
   { id: 'app-colorswatch--default', mustShow: 'On a muted surface' },
   { id: 'app-colorswatch--invalid-and-missing', mustShow: 'Typed wrong' },
@@ -164,6 +165,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityform--default', mustShow: 'Add Book' },
   { id: 'app-entityform--sections', mustShow: 'What It Is' },
   { id: 'app-entityform--failed-save', mustShow: "Couldn't add the book" },
+  // FormField in an EntityForm given only `form`: labels, a hint, required marks.
+  { id: 'app-formfield--bound-form', mustShow: 'Add Book' },
   // The record standard: the Details tab's record (a status mark in
   // the header, the strip as wide as its numbers, a box beside Notes), the
   // facts in the column, every status kind on the page, a card and a table,
@@ -201,6 +204,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityview--facts-rail-no-tabs', mustShow: 'Not booked' },
   // The status first with its action and hint, badges with icons, an editable strip.
   { id: 'app-entityview--facts-rail-status', mustShow: 'Close…' },
+  // The status fact as its icon alone, beside one with its word.
+  { id: 'app-entityview--facts-rail-status-icon', mustShow: 'Halfway' },
   // Long values in the rail, wrapped rather than cut; the Emoji fact as Noto's picture.
   { id: 'app-entityview--facts-rail-long', mustShow: 'Somewhat interested' },
   { id: 'app-entityview--facts-rail-long-in-a-dialog', mustShow: 'Fix the leaking tap' },
@@ -533,6 +538,7 @@ const GLYPH_STORIES: {
   { id: 'app-factlist--own-box' },
   // The status's hint mark and the badges' icons in the rail.
   { id: 'app-entityview--facts-rail-status' },
+  { id: 'app-entityview--facts-rail-status-icon' },
   { id: 'app-entityview--details-tab' },
   // Each toast's icon in its tone on the popover surface, and the
   // offline bar's, an action error's and a job's (the spinner and check).
@@ -1360,6 +1366,72 @@ test.describe('a stored colour', () => {
   })
 })
 
+// A MultiPick's picked chips read apart from the rest at a glance, not by
+// the tick alone: a picked chip's edge clears 3:1 against an unpicked
+// one's, each painted over what's behind it, in both themes and each
+// palette.
+const PICK_STORIES = ['app-multipick--on-a-form', 'app-multipick--chips-alone']
+
+async function pickedEdgeContrast(page: import('@playwright/test').Page) {
+  return page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    const paint = (...colours: string[]) => {
+      ctx.clearRect(0, 0, 1, 1)
+      for (const colour of colours) {
+        ctx.fillStyle = '#000000'
+        ctx.fillStyle = colour
+        ctx.fillRect(0, 0, 1, 1)
+      }
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))
+    }
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => {
+        const c = v / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    // The chip's border over its own fill and every background behind it,
+    // outermost first:
+    // painted in that order, an opaque one covers what's under it.
+    const edge = (chip: Element) => {
+      const layers: string[] = []
+      for (let node: Element | null = chip.parentElement; node; node = node.parentElement) layers.unshift(getComputedStyle(node).backgroundColor)
+      const own = getComputedStyle(chip)
+      return luminance(paint('rgb(255, 255, 255)', ...layers, own.backgroundColor, own.borderTopColor))
+    }
+    const chips = Array.from(document.querySelectorAll('[data-slot=multi-pick] [data-slot=toggle-group-item]'))
+    const picked = chips.find((chip) => chip.getAttribute('aria-pressed') === 'true')
+    const unpicked = chips.find((chip) => chip.getAttribute('aria-pressed') === 'false')
+    if (!picked || !unpicked) return null
+    const [a, b] = [edge(picked), edge(unpicked)]
+    return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100
+  })
+}
+
+test.describe('a picked chip stands out from an unpicked one', () => {
+  for (const id of PICK_STORIES) {
+    for (const theme of ['light', 'dark', ...PALETTES] as const) {
+      test(`${id}: a picked chip's edge clears 3:1 against an unpicked one's (${theme})`, async ({ page }) => {
+        if (theme === 'light' || theme === 'dark') {
+          await page.goto(storyUrlById(id, theme))
+          if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
+        } else {
+          await page.goto(paletteUrl(id, theme))
+          await expectPalette(page, theme)
+        }
+        await expect(page.locator('[data-slot=multi-pick] [aria-pressed=true]').first()).toBeVisible()
+        const ratio = await pickedEdgeContrast(page)
+        if (process.env.PRINT_GLYPHS) console.log(id, theme, ratio)
+        expect(ratio).toBeGreaterThanOrEqual(3)
+      })
+    }
+  }
+})
+
 // The categorical slots: each resolves to its own colour on both surfaces,
 // in both themes and each palette. A slot whose token is missing (in one theme, or from
 // index.css's Tailwind colours) leaves its glyph the label's colour, which
@@ -1587,11 +1659,12 @@ test.describe('count link', () => {
     await page.goto(storyUrlById(STORY, 'light'))
     const three = page.getByRole('link', { name: '3 open tasks in Kitchen remodel', exact: true })
     await expect(three).toHaveText('3')
-    await expect(three).toHaveAttribute('href', '/tasks?project=1')
+    // The link names every condition the count has: a named filter opens the list without its default view's.
+    await expect(three).toHaveAttribute('href', '/tasks?project=1&status=todo&status=doing')
     // Singular for one.
     await expect(page.getByRole('link', { name: '1 open task in Garden', exact: true })).toHaveText('1')
     // Found by what it shows, as speech input would.
-    await expect(page.getByRole('link', { name: /^12 / })).toHaveAttribute('href', '/tasks?project=4')
+    await expect(page.getByRole('link', { name: /^12 / })).toHaveAttribute('href', '/tasks?project=4&status=todo&status=doing')
     // Zero is a value, not a link.
     await expect(page.getByRole('row', { name: /Taxes/ })).toContainText('0')
     await expect(page.getByRole('row', { name: /Taxes/ }).getByRole('link')).toHaveCount(0)
@@ -1616,6 +1689,7 @@ test.describe('count link', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible()
     await expect(page.getByText('Filtered to Garden.')).toBeVisible()
+    await expect(page.getByText('Status: todo, doing.')).toBeVisible()
   })
 
   for (const theme of ['light', 'dark'] as const) {

@@ -10,6 +10,110 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **OverviewPage: a tile with no value** (#558, the improvement review
+  `docs/reviews/2026-12-09-widget-card-overview-improvements.md` I4).
+  Blocked: needs a look, picked on an options page: the part's `line` in
+  the tile's value slot, or a quieter line under the title.
+- **OverviewPage's long tile values: went ahead with shrink-to-fit**
+  (Homebase's "OverviewPage tile values truncate at laptop width",
+  roadmap 675). Reproduced in the harness (`app-overviewpage--money-values`
+  beside a 16rem sidebar): "$1,240,330.12" and "3 of 6 collected" were cut
+  at 1280 and 1456px in 170px tiles. Went ahead with a value that doesn't
+  fit stepping its size down, to 70% of the numeric type at most (cut only
+  past that); a value that fits keeps its size. A compact format
+  ("$1.24M") instead would mean the app formats its own numbers short,
+  or a new prop, and the full figure only in the detail.
+- **WidgetCard's `query`: defaults went ahead with** (#554). With a
+  query and no `isEmpty`, a card is empty when its data is a page with no
+  `items` or an empty list. Any other shape needs `isEmpty(data)`.
+  `isLoading` and `isEmpty` became optional (they still win when given).
+  A card given neither a query nor `isLoading` is loaded. Keeping them
+  required instead would mean `query` couldn't stand alone.
+- **MultiPick's improvements: defaults taken** (the MultiPick review,
+  issues #550 to #553). Went ahead with each:
+  - The chips alone are `filter={false}`, chosen by the app; no count
+    turns the box off by itself. A count instead would mean a set that
+    grows past it changes how the picker looks under the user.
+  - A picked chip's edge is the foreground colour and an unpicked one's
+    the soft line (`--border`, not `--input`, which is the text colour on
+    Palm LCD): 6.79:1 or more apart in both themes and each palette
+    (`fixtures-visual.spec.ts` "a picked chip stands out"). The review
+    asked for the look to be picked on an options page; a solid fill
+    instead would need the category glyphs re-checked on it, and a
+    primary fill a 3:1 check of its own per palette.
+  - `usePickerCreate` cancels an open form when a second Create comes
+    (the first resolves `null`), and resolves `null` when the screen
+    goes. Refusing the second Create instead would mean a picker whose
+    Create does nothing while another picker's form is open. The
+    package's own MultiPick fixture uses it; MultiReference's and
+    ReferenceCombobox's fixtures still write their bridge.
+  - The missing-save warning reads Vite's `import.meta.env.DEV`; under a
+    bundler without it, it stays silent.
+- **ImageField's improvements: defaults taken** (the ImageField review,
+  issues #623 to #625). Went ahead with each:
+  - A number id comes from the app's upload (`ImageUpload<number>`); the
+    field hands back whatever type the upload gave, and takes the
+    record's value as it is. The field can't tell a number from an empty
+    value's type on its own. The template's gateway `uploadImage` still
+    resolves a string id (the template has no ImageField); an
+    `ImageUpload<number>` beside it is the playbook's recipe for now.
+  - The view side (#625) is its first step only: `viewFor(id)` makes the
+    thumbnail open the photo in ImageViewer. Blocked for the rest (a
+    view's photo tile that adds one when empty and replaces in its edit):
+    needs homebase's item and print views to build it against.
+  - While a field uploads, EntityForm's and FormDialog's submit is
+    disabled and reads "Waiting for Photo…" (the field's `noun`), and a
+    submit by `requestSubmit` is ignored. The rich-text editor's uploads
+    don't report to it yet (`DEFERRED.md`'s "an upload outlives no
+    editor"). Leaving Save enabled and saving once the upload lands
+    instead would mean a Save that answers seconds later.
+- **An inline value's pencil taking no room at rest** (#641, the
+  improvement review `docs/reviews/2026-12-09-editable-value-improvements.md`
+  I3). Blocked: needs a look, picked on an options page: the pencil
+  overlaying the space after the value at rest, with nothing beside it
+  moving on hover.
+- **formEdits, the new cells and an empty EditableValue: defaults went
+  ahead with** (#639, #640, #642). Went ahead with each; all additive.
+  - The new export is `formEdits` (not homebase's `recordEdits`), with
+    `edit`, `preset`, `field` and `save`; app controls (a markdown note,
+    a few picks) stay the app's through `edit`. A typed helper per kind
+    (`text`, `choice`, `date`) instead would mean the package choosing
+    each field's control.
+  - A preset passed to `preset` keeps its own value and `isEqual`; only
+    its rule and save become the form's.
+  - An EditableValue whose children (or `shown`) are null, undefined,
+    false or '' now reads as `EmptyText` (new `emptyLabel` for words).
+    Before, it drew nothing. An app that wanted a blank there has nothing
+    to click, so no opt-out was added.
+- **The template's demo notes (#585): went ahead before #579 and #581
+  are decided.** The widget's description now passes the props the
+  playbook teaches today: `headingFrom="text"` (not yet the default),
+  a `foldKey` shared by the reader and the inline editor, and
+  `onTasksChange` on the reader. If #579 makes `headingFrom="text"` the
+  default, the demo drops it; if #581 makes ticking on wherever the
+  notes are edited, the demo drops `onTasksChange`.
+- **ListEditor's improvements: defaults taken, and one part left** (the
+  ListEditor review, issues #570 to #573). Went ahead with each:
+  - Blocked: needs the template lane free. #571 asks for the template's
+    Widget form to use `itemNoun`; `template/` source was another
+    session's while this was built, so the form still passes `itemName`
+    and `addLabel` (which keep working).
+  - `useListRows` always returns `onDuplicate`; a list without Duplicate
+    drops it when spreading (`const { onDuplicate, ...rows } = …`).
+    Returning it only with a `copy` option instead would mean Duplicate
+    shows only where an app asked for it, at the cost of a less obvious
+    option.
+  - `RowOrder` keeps the focus on Up or Down at either end (disabled but
+    focusable), in ListEditor and WidgetLayoutSheet. EditableList, which
+    saves a move before the rows re-order, still puts the focus on Down
+    after a move to the top (the template's checklist spec holds it to
+    that). Keeping it on Up there too would mean changing that spec and
+    telling apps whose tests expect Down.
+  - ListEditor says a move in one live region beside its list, not one
+    per row (a row's own would read as part of its text). An app drawing
+    its own rows gets `RowOrder`'s region unless it passes
+    `announce={false}`. Board's Order items aren't on `RowOrder` yet.
+
 - **ErrorState and PartEmpty's line size** (#547, the improvement review
   `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
   I4). Blocked: needs a look, picked on an options page, for one quiet
@@ -383,6 +487,56 @@ This is the only place a question for the developer goes, never a PR
     file instead would mean exporting a function from a component file
     (fast refresh's lint rule) and no unit test.
 
+- **AppShell edge to edge on a phone** (the AppShell review, #631).
+  Blocked: needs the template's `index.html` (`viewport-fit=cover`), which
+  this lane was told to leave alone while review step 14 works in
+  `template/`, and a real iPhone, in landscape and as a home-screen app,
+  before and after. The shell's header and sidebar-sheet insets wait with
+  it: without `viewport-fit=cover` every inset is zero, so nothing could
+  check them.
+- **The phone's bar picked by the person** (the AppShell review, #633).
+  Went ahead with each:
+  - It's opt-in (`AppShell`'s `bottomBarPicker`), and `BottomBarSetting`
+    draws nothing without it, as `PaletteSetting` does without
+    `palettePicker`. Reading a saved pick always instead would leave a
+    device stuck with a bar it can't change if the app drops the setting.
+  - One storage key for every app, `ui-foundation:bottom-bar`, as the
+    palette's and the rows' are: each app has its own origin. A key per
+    app instead would mean a prop naming it.
+  - Search is offered only where the app's `bottomBar` has it; a section
+    not on `bottomBar` takes its first entry's icon (a section has no
+    icon of its own). An `icon` on `NavSection` instead would be a new
+    field on the nav.
+  - Homebase's short bar labels (its `barLabels`) aren't in it: a page
+    off `bottomBar` is drawn with its nav label. A short label per nav
+    entry instead would mean a new field on `NavItem`.
+- **Board's saving mark on a card** (the Board review, #533). Went ahead
+  with `onMove` returning the save's promise (over an `isSaving`
+  predicate): the board then knows when a save settles and announces a
+  refusal. While it saves the card is `aria-busy` and `renderCard` gets
+  `{ saving }`, but the board draws no mark of its own. Blocked: needs the
+  developer's look at the mark on a card (the review's "Needs a look"):
+  where it sits and what it is (the foundation's `Saving`, a dimmed card).
+  Until then an app draws its own from `saving`.
+- **Board's columns of their own query** (#532). Went ahead with a
+  loading column taking a drop (as the review says) and a failed one not:
+  the cards it would hold are unknown. Its footer hides with its count.
+- **Quick picks on days ahead, and the raw date lint** (the DateField
+  review, #660 and #661). Went ahead with each:
+  - The plan template asks whether each date is ahead or past, and the
+    playbook gives a day ahead `quickPicks`. The review's question, whether
+    Homebase left them off its due, review and start days on purpose, is
+    unanswered: if so, the rule is a default an app can still drop.
+  - The template's "Available From" isn't moved onto `DateField` here:
+    `template/` belongs to review step 14 (DEFERRED "Next" step 14), which
+    should give it `quickPicks` as a day ahead.
+  - `warnRawDateInputs` is opt-in, as `warnBareLinkLists` is, and the
+    template's `eslint.config.js` doesn't turn it on (template source,
+    step 14's). Turning it on there would warn every new app from its
+    first page.
+  - It flags `<input>` and `<Input>` only, with a literal `type`; a `type`
+    from a variable, or another component passing it on, isn't caught.
+
 - **SessionView's `align` and `chrome="auto"`** (the SessionView review,
   #606 and #608). Went ahead with each:
   - `align` is on both `SessionView` and `SessionStage`, since a stage
@@ -480,3 +634,48 @@ This is the only place a question for the developer goes, never a PR
     `onDelete`/`onRestore` (the template's own source was off limits to
     this change). Moving it onto `id`, `remove` and `restore` is a
     three-line change when it's next touched.
+- **A list's own states: defaults the group went ahead with** (the
+  DataTable review, [`reviews/2026-12-09-data-table-improvements.md`](reviews/2026-12-09-data-table-improvements.md)
+  I1, I3, I4; #597, #599, #600).
+  - While `deleted` shows, each row's action is Restore alone, replacing
+    the list's own `rowActions` (Water, Delete make no sense on a deleted
+    row); `deleted.rowActions` gives the deleted rows actions of the
+    app's own. Keeping the list's `rowActions` beside Restore instead
+    would mean every app filtering them by hand, as homebase does today.
+  - "Clear Filters" (`clearFilters`) takes off every filter but the
+    deleted switch, the search too, and on a list with a `defaultView`
+    leaves it unfiltered (`?view=none`), not on its default view.
+    Clearing to the default view instead would mean a list whose default
+    view matches nothing stays empty after Clear Filters.
+  - `useListReturnPath` is a hook, as the issue asked; what it returns
+    is read at render, so `onDeleted` uses the value from the page's
+    render. The memory lives in the running app (not `sessionStorage`), so
+    a reload of the record page returns to the plain list.
+  - The template is untouched: its Widgets list's Deleted view and
+    Restore (plan step 14) stay as built. Moving it onto `deletedFilter`,
+    `deleted`, `empty` and `useListReturnPath` is the template's next
+    list change.
+
+- **FormField, `form={form}` and NameDialog: defaults taken** (the
+  2026-12-09 EntityForm and FormDialog review, #646 to #648). Went ahead
+  with each:
+  - `onSubmit` stays the app's (`form.handleSubmit(save)`); `form` gives
+    the chrome `dirty`, `errors` and `isSubmitting` only. Taking the save
+    itself (`onSave(values)`) instead would mean a second way to submit.
+  - `form`'s `isSubmitting` is react-hook-form's, true while the
+    `handleSubmit` promise runs. A save that doesn't await its mutation
+    should still pass `isSubmitting={mutation.isPending}`, which wins.
+  - FormField finds the form from `control`, then the EntityForm or
+    FormDialog given `form`, then a FormProvider; the render function
+    gets `id`, `invalid` and `aria`. A FormField that also passes the
+    control on (`{...field}` and nothing else) instead would hide which
+    props reach the control.
+  - FormDialog has no "N to fix" or move to the first problem, so it
+    reads only `dirty` and `isSubmitting` from `form`.
+  - NameDialog closes itself once `onSave` resolves, and shows a 422's
+    `fieldErrors.name` (or `field`) under the field. Leaving the close
+    to the app instead would mean every use writes the same line.
+  - The template's widget form uses `form={form}` and FormField for
+    Name, Price and Assignee Email; its other fields keep Field and
+    Controller by hand (a date with its own popover, a list), as the
+    playbook allows.

@@ -183,6 +183,43 @@ export function navPathname(to: string): string {
   return end === -1 ? to : to.slice(0, end)
 }
 
+/** A live count for one nav entry, as `AppShell`'s `navCounts` carries it. */
+export type NavCount = {
+  /** As an entry's `count`: none, or 0, shows nothing. */
+  count?: number
+  /** As an entry's `countLabel`; without it, the entry's own is kept. */
+  countLabel?: string
+}
+
+/**
+ * Live counts by an entry's `to`: `{ '/news': { count: unread, countLabel: 'unread' } }`.
+ * Matched on the path alone, as the active entry is.
+ */
+export type NavCounts = Readonly<Record<string, NavCount>>
+
+/**
+ * The nav with each count put on its entry, wherever it sits: at the top,
+ * in a section, among an entry's pages or under one of their headings.
+ * An entry with no count in the map keeps its own `count`.
+ */
+export function withNavCounts(nav: readonly NavEntry[], counts: NavCounts | undefined): readonly NavEntry[] {
+  if (!counts) return nav
+  const byPath = new Map(Object.entries(counts).map(([to, count]) => [navPathname(to), count]))
+  if (byPath.size === 0) return nav
+  const counted = (item: NavItem): NavItem => {
+    const count = byPath.get(navPathname(item.to))
+    const children = item.children?.map((child) =>
+      isNavItemGroup(child) ? { ...child, items: child.items.map(counted) } : counted(child),
+    )
+    return {
+      ...item,
+      ...(count && { count: count.count, countLabel: count.countLabel ?? item.countLabel }),
+      ...(children && { children }),
+    }
+  }
+  return nav.map((entry) => (isNavSection(entry) ? { ...entry, items: entry.items.map(counted) } : counted(entry)))
+}
+
 /** Every `to` in a nav, each once, in order: the pages its sidebar links. */
 export function navTargets(nav: readonly NavEntry[]): string[] {
   return [...new Set(navItems(nav).map((item) => item.to))]

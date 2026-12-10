@@ -7,15 +7,19 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { shrinkImage, type ImageUpload } from '@/lib/image-file'
+import { ImageRulesContext } from '@/lib/image-rules'
 import { EntityForm } from './entity-form'
+import { FormDialog } from './form-dialog'
 import { ImageField } from './image-field'
 import { delayedUpload, failingUpload, SAVED_PHOTO } from './image-upload.fixtures'
 
 // One photo on a record, on the package's form layer (EntityForm,
 // react-hook-form, zod), with a fake upload: a delayed store, a refusal
-// from the "server", and a size limit. Each form shows the value it would
-// save (e2e/images.spec.ts; axe in both themes there, in every state,
-// and here through e2e/fixtures-visual.spec.ts).
+// from the "server", and a size limit; and an app's number ids in a
+// FormDialog, its rules set once and the thumbnail opening large. Each
+// form shows the value it would save (e2e/images.spec.ts; axe in both
+// themes there, in every state, and here through
+// e2e/fixtures-visual.spec.ts).
 
 const MB = 1024 * 1024
 
@@ -222,3 +226,89 @@ function RemovedMidUpload() {
 }
 
 export const RemovedMidUploadField: StoryObj<typeof ImageField> = { name: 'Removed Mid-Upload', render: () => <RemovedMidUpload /> }
+
+// An app whose records keep a photo's id as a number, in a FormDialog:
+// the Controller passes `field.value` and `field.onChange` straight
+// through, `thumbFor(id)` gives a stored photo's thumbnail and
+// `viewFor(id)` its full size (the thumbnail opens it large). The app's
+// image rules are set once, around the app (`FoundationProviders images`
+// is this provider): PNG only, up to 1 MB, with no `accept` or `maxSize`
+// on the field. Save waits while a photo uploads, with nothing wired.
+const numberSchema = z.object({ name: z.string().min(1, 'Give the plant a name.'), photoId: z.number().nullable() })
+type NumberPlant = z.infer<typeof numberSchema>
+
+// The app's storage: a stored photo's addresses from its number id.
+const stored = new Map<number, string>([[1, SAVED_PHOTO]])
+const thumbFor = (id: number) => stored.get(id) ?? null
+let nextPhoto = 2
+const numberUpload: ImageUpload<number> = (file) =>
+  new Promise((resolve) =>
+    setTimeout(() => {
+      const id = nextPhoto++
+      const url = URL.createObjectURL(file)
+      stored.set(id, url)
+      resolve({ id, thumbUrl: url })
+    }, 1200),
+  )
+
+function NumberIdsDialog() {
+  const [open, setOpen] = useState(false)
+  const [saved, setSaved] = useState<NumberPlant | null>(null)
+  const form = useForm<NumberPlant>({ resolver: zodResolver(numberSchema), defaultValues: { name: 'Monstera', photoId: 1 } })
+  return (
+    <ImageRulesContext.Provider value={{ accept: ['image/png'], maxSize: MB }}>
+      <div className="flex flex-col gap-3">
+        <Button variant="outline" className="w-fit" onClick={() => setOpen(true)}>
+          Edit Plant
+        </Button>
+        <p className="type-caption text-muted-foreground">
+          Saved: <output data-testid="number-saved">{saved ? JSON.stringify(saved) : 'nothing yet'}</output>
+        </p>
+      </div>
+      <FormDialog
+        title="Edit Plant"
+        open={open}
+        onOpenChange={setOpen}
+        onSubmit={form.handleSubmit((values) => {
+          setSaved(values)
+          setOpen(false)
+        })}
+        isSubmitting={false}
+        submitLabel="Save"
+      >
+        <Controller
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <Field>
+              <FieldLabel htmlFor="number-name">Name</FieldLabel>
+              <Input id="number-name" {...field} />
+            </Field>
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="photoId"
+          render={({ field }) => (
+            <Field>
+              <FieldLabel htmlFor="number-photo" id="number-photo-label">
+                Photo
+              </FieldLabel>
+              <ImageField
+                id="number-photo"
+                aria-labelledby="number-photo-label"
+                value={field.value}
+                onChange={field.onChange}
+                upload={numberUpload}
+                thumbFor={thumbFor}
+                viewFor={thumbFor}
+              />
+            </Field>
+          )}
+        />
+      </FormDialog>
+    </ImageRulesContext.Provider>
+  )
+}
+
+export const NumberIdsInADialog: StoryObj<typeof ImageField> = { render: () => <NumberIdsDialog /> }

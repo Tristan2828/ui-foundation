@@ -5,9 +5,9 @@
 // sends a picture, `shrinkImage` redraws it smaller and without its EXIF.
 
 /** What an app's upload resolves to: the stored file's id and its addresses. */
-export type ImageUploadResult = {
-  /** The stored file's id, what the record keeps (ImageField's value). */
-  id: string
+export type ImageUploadResult<Id extends string | number = string> = {
+  /** The stored file's id, what the record keeps (ImageField's value): a string, or a number when the app's upload says so. */
+  id: Id
   /** A small version for a thumbnail (ImageField shows it). */
   thumbUrl: string
   /**
@@ -22,7 +22,7 @@ export type ImageUploadResult = {
  * where it is, or rejects (an `AppError`, an `Error`: its `message` is
  * shown).
  */
-export type ImageUpload = (file: File) => Promise<ImageUploadResult>
+export type ImageUpload<Id extends string | number = string> = (file: File) => Promise<ImageUploadResult<Id>>
 
 /** The image types accepted unless a field says otherwise. */
 export const DEFAULT_IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp']

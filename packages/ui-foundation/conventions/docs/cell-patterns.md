@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1788
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1319–1391
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1393–1429
-  - [A link and its label](#a-link-and-its-label) · lines 1431–1455
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1457–1590
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1592–1701
-  - [In a table's rows](#in-a-tables-rows) · lines 1703–1780
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1782–1788
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1790–1856
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1858–1912
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1914–2000
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2002–2033
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2035–2068
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2070–2121
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2123–2197
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2143–2197
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2199–2473
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2417–2473
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2475–2509
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2511–2558
+- [18. Editable value](#18-editable-value) · lines 839–1813
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1340–1413
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1415–1451
+  - [A link and its label](#a-link-and-its-label) · lines 1453–1477
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1479–1612
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1614–1723
+  - [In a table's rows](#in-a-tables-rows) · lines 1725–1805
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1807–1813
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1815–1881
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1883–1946
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1948–2034
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2036–2067
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2069–2102
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2104–2155
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2157–2231
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2177–2231
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2233–2507
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2451–2507
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2509–2543
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2545–2592
 
 <!-- /index -->
 
@@ -876,7 +876,9 @@ must agree (edited as one), and a sub-record list (its own rules, under
 the form stay.
 
 **At rest: says it's editable without shouting.** The value reads as it
-always did. Hover tints it (`bg-muted`) and shows a pencil; the pencil is
+always did; an empty one reads as the empty text (`EmptyText`: the dash,
+"Not set" to a screen reader, or the `emptyLabel` given), so there's
+always something to click and no app writes its own fallback. Hover tints it (`bg-muted`) and shows a pencil; the pencil is
 a real button ("Edit <label>"), so Tab reaches it and Enter opens the
 field, and its focus ring tints the value too. Muted text inside it (the
 view's "Not set", a "No caption", a done item) turns `text-foreground`
@@ -960,6 +962,17 @@ Larger sets, or ones that grow with the data, keep `MultiReference`
 - **Keyboard:** opening puts the caret in the filter box; Down goes to
   the chips, Left/Right (Home/End) move along them, Space or Enter
   toggles one, Up goes back to the box.
+- **A few fixed options are the chips alone** (`filter={false}`): the
+  days of the week, a reminder's channels, any set of up to about eight
+  that never grows. No box, Left/Right along the chips, no Create;
+  saving, order and wrapping are the same. Never a hand-made
+  `ToggleGroup multiple` or a column of checkboxes for these. The choice
+  is the box's only: it never changes how a pick saves.
+- **The options' query loading is `loading`** ("Loading…" in a status
+  line), never `emptyText` set to a loading line; `emptyText` is for a
+  set that's loaded and empty ("No labels yet."). Neither `onValueChange`
+  nor `onPick`, outside `readOnly`, warns in development: its chips
+  would change nothing.
 - **Create "<typed>"** (`onCreate`): when what's typed names no
   option (ignoring case), a Create "<typed>" button shows under the
   chips; Enter in the box does the same when nothing matches, and Down
@@ -975,6 +988,13 @@ Larger sets, or ones that grow with the data, keep `MultiReference`
   again; typing clears it. The caret goes back to the box either way,
   and a screen reader hears "<name> created and picked." Never a "New
   <thing>" button beside the picker for this.
+- **The app's form is `usePickerCreate`**, never a promise written by
+  hand: `const create = usePickerCreate((name, done) => <NewLabelDialog
+  name={name} onDone={done} />)` gives `create.onCreate` for the picker
+  and `create.dialog` to render beside it. The form calls `done(saved)`
+  with the new option, or `done(null)` on Cancel. One form at a time: a
+  second Create cancels the first. The same hook serves
+  `MultiReference` and `ReferenceCombobox`.
 - Pass the record's value as `value`, not the control's `props.value`
   (the draft, which never moves here), and keep the field's `save`: the
   form's whole-set save, never called in place.
@@ -995,7 +1015,8 @@ labels: editInPlace({
   ),
 }),
 // TaskLabelsPicker: <MultiPick options={labels.map((l) => ({ id: l.id, label: l.name,
-//   icon: <TagIcon className={LABEL_COLOUR[l.slot]} /> }))} value onPick aria-label aria-describedby />
+//   icon: <TagIcon className={LABEL_COLOUR[l.slot]} /> }))} loading={labelsQuery.isPending}
+//   value onPick aria-label aria-describedby />
 // On the form, the same control with onValueChange={field.onChange} instead of onPick.
 ```
 
@@ -1380,7 +1401,8 @@ fields: [
   With `onCreate(name)`, Create "name" ends the list when what's typed
   names no record: the app opens the other entity's `FormDialog` with the
   name filled in and resolves with the record it saves (`null` on
-  Cancel); the field stays open meanwhile and saves the new record's id.
+  Cancel), through `usePickerCreate` (pattern 18's Create); the field
+  stays open meanwhile and saves the new record's id.
   The form's control is the same `ReferenceCombobox`; `MultiReference`
   takes the same `onCreate`.
 - **Keep the app's own control when it has one.** A field whose control
@@ -1709,9 +1731,12 @@ row`), every editable cell is an editable value, exactly as on a view.
 one is open, "Saving…" and a refusal in the cell. There's no pencil
 column and no edit route.
 
-- **A cell is one of the package's three row-edit cells** (`NameCell`
+- **A cell is one of the package's row-edit cells** (`NameCell`
   for a one-line name, `ChoiceCell` for a pick from a list, `LinkCell`
-  for a link, checked as `inPlace.link`'s is), or an
+  for a link, checked as `inPlace.link`'s is, `TextCell` for optional
+  text, `DateCell` for a day in `DateField`, `RatingCell` for stars,
+  `OptionalChoiceCell` for a pick that can be "Not set",
+  `MultiChoiceCell` for several picks), or an
   `<EditableValue label="<Column> of <name>" layout="inline"
   edit={editInPlace({ ... })}>` for anything else. The label names the
   column and the row, so its pencil reads "Edit Colour of Work" and its
@@ -1863,15 +1888,15 @@ to them. The count is a `computed` integer (the entity plan's type).
 The package ships it: `CountLink`.
 
 ```tsx
-import { CountLink } from '@tristan2828/ui-foundation'
+import { CountLink, tableHref } from '@tristan2828/ui-foundation'
 
 cell: ({ row }) => {
   const { id, name, openTaskCount: count } = row.original
   return (
     <CountLink
       count={count}
-      to={`/tasks?project=${id}`}
-      label={`open ${count === 1 ? 'task' : 'tasks'} in ${name}`}
+      to={tableHref('/tasks', { project: id, status: ['todo', 'doing'] })}
+      label={{ one: `open task in ${name}`, other: `open tasks in ${name}` }}
     />
   )
 }
@@ -1879,35 +1904,44 @@ cell: ({ row }) => {
 
 What the component decides, so a cell doesn't have to: underlined at
 rest, in foreground (not `text-link`); zero a plain `0`, not a link and
-not an em dash (zero is a value, pattern 11); and an accessible name
-that is the count, then `label` (`3 open tasks in Kitchen remodel`), so
-the link is found by what it shows (`getByRole('link', { name: /^3 / })`).
+not an em dash (zero is a value, pattern 11); an accessible name that is
+the count, then `label` (`3 open tasks in Kitchen remodel`), so the link
+is found by what it shows (`getByRole('link', { name: /^3 / })`), the
+label's form for one or for many picked from the count; and, on a touch
+screen, a target at least 24px square centred on the digit, inside its
+cell, with the digit and the row unchanged.
 
 What the cell decides:
 
-- **`label` says what's counted and which row**, singular for one
-  (`open task in Garden`).
-- **The target is the other entity's list, filtered by the URL**:
-  `/<other>?<filterName>=<id>`, the same query string `useTableUrlState`
-  reads (a multi-value filter takes the id the same way). Back, forward,
-  a refresh and saved views keep working, and the other list needs a
-  filter by this reference (`Filter: yes` in its plan).
-- **The count and the list it opens must agree.** If the target list
-  narrows by default (hides finished records unless asked), the count
-  applies the same condition, and the word in the name says so (`open`
-  tasks). Where the list has a filter for that condition, prefer putting
-  it in the link too (`?project=7&status=open`), so the list shows what
-  was counted even if its default changes. Say the rule in the field's
+- **`label` says what's counted and which row**, in both forms
+  (`{ one: 'open task in Garden', other: 'open tasks in Garden' }`) or as
+  a function of the count. Never a `count === 1 ? … : …` of its own; the
+  same choice elsewhere is `plural(count, one, other)`.
+- **The target is the other entity's list, filtered by the URL**, built
+  with `tableHref(path, filters)`: one value as `?name=value`, several
+  as the name repeated, the way `useTableUrlState` reads them. Back,
+  forward, a refresh and saved views keep working, and the other list
+  needs a filter by this reference (`Filter: yes` in its plan).
+- **The link carries every condition the count has.** A URL that names
+  any filter opens the list without its default view's filters, so if
+  the count leaves out finished records and the link only names the
+  project, the list shows finished ones beside a count of open ones. Put
+  the counted condition in the link (`status: ['todo', 'doing']`), and
+  give the target list a filter for it if it has none. The word in the
+  label says so (`open` tasks). Say the rule in the field's
   `description` in `openapi.yaml` (`Tasks in this project that aren't
-  done; what /tasks?project=<id> lists`), so the backend, the mocks and
-  the next agent count the same thing.
-- **Sorted on the server, as a number**, like any computed field: the
-  scalar subquery is the sort expression, with a stable tiebreak (the
-  name, then the id) so rows with the same count don't change places
-  between pages.
+  done; what /tasks?project=<id>&status=todo&status=doing lists`), so the
+  backend, the mocks and the next agent count the same thing.
+- **Counted and sorted on the server, as a number**, like any computed
+  field: `ui-foundation-backend`'s `related_count(Task, Task.project_id,
+  Project.id, <the same condition>)` is the column (a `column_property`,
+  or a field in the list's `select`) and the sort expression;
+  `count_order(count, Project.name, Project.id, descending=...)` adds the
+  stable tiebreak (the name, then the id, always ascending) so rows with
+  the same count don't change places between pages.
 - **Cost:** one correlated subquery per row read. Fine at an app's scale;
-  give the other table's foreign key column an index, since every row's
-  count reads it.
+  give the other table's foreign key column an index in the migration,
+  since every row's count reads it.
 - **On the record's view**, the same `CountLink` beside its label (`Open
   tasks: 3`), with the record's name in `label` like the table's.
 

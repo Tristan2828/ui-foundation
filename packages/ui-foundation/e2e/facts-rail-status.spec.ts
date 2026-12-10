@@ -179,3 +179,23 @@ for (const theme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([])
   })
 }
+
+test('a status fact drawn as its icon: the word is its tooltip and its name', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('http://localhost:6180/story.html?id=app-entityview--facts-rail-status-icon')
+  const facts = page.getByRole('complementary', { name: /facts/ })
+  const owned = facts.locator('[data-icon-only][data-kind="done"]')
+  await expect(owned).toBeVisible()
+  // Only the icon is drawn; the word is there for a screen reader.
+  await expect(owned.locator('svg')).toHaveCount(1)
+  await expect(owned.locator('.sr-only')).toHaveText('Owned')
+  // The fact with its word still draws it.
+  await expect(facts.getByText('Halfway')).toBeVisible()
+  const tooltip = page.locator('[data-slot=tooltip-content][data-open]')
+  await owned.hover()
+  await expect(tooltip).toHaveText('Owned')
+  await page.mouse.move(0, 0)
+  await expect(tooltip).toHaveCount(0)
+  await owned.focus()
+  await expect(tooltip).toHaveText('Owned')
+})
