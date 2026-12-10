@@ -7,10 +7,10 @@
 // no DTSTART), the first day it can fall on (`start`), its times of day,
 // its IANA zone, and whether it repeats from completion (`every!`).
 //
-// The days come from the rule; the times are put on them in the zone. npm's
-// rrule walks the days as UTC midnights, with no time and no zone, so its
-// maths never meets a DST change; each day's times then become instants in
-// the zone. A time a DST change skips (02:30 the night clocks spring
+// The days come from the rule; the times are put on them in the zone. The
+// days are walked as plain dates (`days` below), with no time and no zone,
+// so the walk never meets a DST change; each day's times then become
+// instants in the zone. A time a DST change skips (02:30 the night clocks spring
 // forward) is read an hour on; one it repeats (01:30 the night they fall
 // back) is the first of the two, as Python's zoneinfo reads them. A day a
 // month doesn't have is skipped: the 31st falls only in months with 31
@@ -22,17 +22,10 @@
 // from Wednesday 2026-11-04 next falls on Sunday the 15th (with weeks from
 // Monday, the default, on the 8th). It changes nothing else here; a rule
 // without it counts weeks from Monday, as before.
-import * as rruleModule from 'rrule'
 import type { components } from '@/api/schema'
 
 /** A repeating schedule, as the contract writes it. */
 export type Recurrence = components['schemas']['Recurrence']
-
-type RRuleModule = typeof rruleModule
-// rrule ships an ES module build without `"type": "module"`: a bundler reads
-// its named exports, Node its UMD build, whose exports sit on `default`.
-// Read through Reflect so a bundler doesn't warn about a `default` it lacks.
-const rrule: RRuleModule = (Reflect.get(rruleModule, 'default') as RRuleModule | undefined) ?? rruleModule
 
 export const FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'] as const
 export type Frequency = (typeof FREQUENCIES)[number]
@@ -179,9 +172,11 @@ export function isTimeZone(name: string): boolean {
  * same checks the backend's `Recurrence` makes.
  */
 export function normalizeRecurrence(value: Recurrence): Recurrence {
+  if (value.rule.length > 200) throw new RecurrenceError('A rule is at most 200 characters.')
   const parts = parseRule(value.rule)
   if (!isRealDay(value.start)) throw new RecurrenceError('The start must be a date, YYYY-MM-DD.')
   if (!value.times.length) throw new RecurrenceError('It needs at least one time of day.')
+  if (value.times.length > 24) throw new RecurrenceError('It has at most 24 times of day.')
   for (const each of value.times) {
     if (!TIME.test(each)) throw new RecurrenceError(`A time is HH:MM, 00:00 to 23:59; got ${each}.`)
   }
@@ -191,8 +186,7 @@ export function normalizeRecurrence(value: Recurrence): Recurrence {
     throw new RecurrenceError("“For N times” can't go with repeating from completion: each next one counts from when it's done.")
   }
   if (parts.until !== null && parts.until < value.start) throw new RecurrenceError('It ends before it starts.')
-  const horizon = `${Math.min(Number(value.start.slice(0, 4)) + HORIZON_YEARS, 9999)}-12-31`
-  if (days(parts, value.start, horizon).next().done) throw new RecurrenceError('The rule never falls on a day (no month has that day).')
+  if (days(parts, value.start).next().done) throw new RecurrenceError('The rule never falls on a day (no month has that day).')
   return { ...value, rule: formatRule(parts), times: [...new Set(value.times)].sort(), fromCompletion }
 }
 
@@ -209,22 +203,11 @@ export function recurrenceProblem(value: Recurrence): string | null {
 
 // ------------------------------------------------------------ the days
 
-const toUtcDay = (value: string) => new Date(`${value}T00:00:00Z`)
-const dayOf = (moment: Date) => moment.toISOString().slice(0, 10)
-
-const FREQ_OF: Record<Frequency, number> = {
-  DAILY: rrule.Frequency.DAILY,
-  WEEKLY: rrule.Frequency.WEEKLY,
-  MONTHLY: rrule.Frequency.MONTHLY,
-  YEARLY: rrule.Frequency.YEARLY,
-}
-
 const MONTH_LENGTHS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 /**
  * Whether no month the rule allows has any of its month days (the 30th of
- * February): such a rule never falls, and rrule would walk to the year
- * 9999 looking, since it checks UNTIL only on a day it finds.
+ * February): such a rule never falls.
  */
 export function monthDaysNeverFall(parts: RuleParts): boolean {
   if (!parts.byMonthDay.length) return false
@@ -232,35 +215,138 @@ export function monthDaysNeverFall(parts: RuleParts): boolean {
   return !months.some((month) => parts.byMonthDay.some((day) => Math.abs(day) <= MONTH_LENGTHS[month - 1]))
 }
 
+// Days as whole numbers, 1970-01-01 is 0: the walk's arithmetic.
+const dayNumber = (value: string) => Date.parse(`${value}T00:00:00Z`) / DAY_MS
+const dayText = (number: number) => new Date(number * DAY_MS).toISOString().slice(0, 10)
+// Monday 0 to Sunday 6 (1970-01-01 was a Thursday).
+const weekdayOfNumber = (number: number) => (((number + 3) % 7) + 7) % 7
+const LAST_DAY = dayNumber('9999-12-31')
+// A walk that has found nothing for this long (in days, and in steps of
+// the rule's frequency and interval) stops: the rule is taken as ended.
+const QUIET_DAYS = Math.round(HORIZON_YEARS * 365.25)
+const QUIET_STEPS = HORIZON_YEARS
+
+type Calendar = { year: number; month: number; date: number; length: number }
+const calendarOf = (number: number): Calendar => {
+  const moment = new Date(number * DAY_MS)
+  const year = moment.getUTCFullYear()
+  const month = moment.getUTCMonth() + 1
+  return { year, month, date: moment.getUTCDate(), length: new Date(Date.UTC(year, month, 0)).getUTCDate() }
+}
+const firstOfMonth = (year: number, month: number) => Date.UTC(year, month - 1, 1) / DAY_MS
+
 /**
- * The days the rule falls on from `start`, through UNTIL (and `stop`),
- * as `'YYYY-MM-DD'`: rrule does the walking, from the start each time it's
- * asked for more, four times as many as before.
+ * The days a rule falls on from `start`, through UNTIL, as `'YYYY-MM-DD'`,
+ * as RFC 5545 (and python-dateutil, which the backend's copy of this walk
+ * is checked against) expands them. The rule steps from the start's day,
+ * week (from WKST), month or year by its interval; each step's days are
+ * those its BY parts give (or the start's weekday, day of the month, month,
+ * as the RFC takes them when the rule leaves them out).
+ *
+ * `from` starts the walk at the step holding that day instead of at the
+ * start: the days before it aren't looked at. The walk stops on its own
+ * once it has found nothing for 28 years (and 28 steps), so a rule that
+ * never falls (every 7 days on a Monday, from a Tuesday) ends at once.
  */
-function* days(parts: RuleParts, start: string, stop?: string): Generator<string> {
+function* days(parts: RuleParts, start: string, from?: string): Generator<string> {
   if (monthDaysNeverFall(parts)) return
-  const last = [parts.until, stop].filter((each): each is string => !!each).sort()[0]
-  const weekdays = parts.byDay.map(({ nth, day }) => {
-    const weekday = rrule.Weekday.fromStr(WEEKDAY_CODES[day])
-    return nth === null ? weekday : weekday.nth(nth)
-  })
-  const rule = new rrule.RRule({
-    freq: FREQ_OF[parts.freq],
-    interval: parts.interval,
-    dtstart: toUtcDay(start),
-    byweekday: weekdays.length ? weekdays : null,
-    bymonthday: parts.byMonthDay.length ? parts.byMonthDay : null,
-    bymonth: parts.byMonth.length ? parts.byMonth : null,
-    until: last ? toUtcDay(last) : null,
-    // Monday (rrule's default) when the rule has no WKST.
-    wkst: parts.weekStart ?? 0,
-  })
-  let given = 0
-  for (let limit = 64; ; limit *= 4) {
-    const found = rule.all((_, count) => count < limit)
-    for (const moment of found.slice(given)) yield dayOf(moment)
-    given = found.length
-    if (found.length < limit) return
+  const first = dayNumber(start)
+  const until = parts.until ? dayNumber(parts.until) : LAST_DAY
+  const begin = Math.max(first, from ? dayNumber(from) : first)
+  const startDay = calendarOf(first)
+  const weekStart = parts.weekStart ?? 0
+  const plainDays = parts.byDay.filter((each) => each.nth === null).map((each) => each.day)
+  const nthDays = parts.byDay.filter((each) => each.nth !== null)
+  const hasDayParts = parts.byDay.length > 0 || parts.byMonthDay.length > 0
+  // The RFC's defaults, taken from the start when the rule leaves them out.
+  const weekdays = parts.freq === 'WEEKLY' && !parts.byDay.length ? [weekdayOfNumber(first)] : null
+  const monthDays =
+    !hasDayParts && (parts.freq === 'MONTHLY' || parts.freq === 'YEARLY') ? [startDay.date] : parts.byMonthDay
+  const months = parts.freq === 'YEARLY' && !hasDayParts && !parts.byMonth.length ? [startDay.month] : parts.byMonth
+
+  // Whether a day of a step is one of the rule's; `lo` and `hi` are the
+  // span an nth weekday counts in (its month, or a YEARLY rule's year).
+  const falls = (number: number, lo: number, hi: number): boolean => {
+    const { month, date, length } = calendarOf(number)
+    if (months.length && !months.includes(month)) return false
+    if (monthDays.length && !monthDays.some((day) => (day > 0 ? day === date : length + day + 1 === date))) return false
+    const weekday = weekdayOfNumber(number)
+    if (weekdays) return weekdays.includes(weekday)
+    // A plain weekday and an nth one both narrow the days, as in both libraries.
+    if (plainDays.length && !plainDays.includes(weekday)) return false
+    return (
+      !nthDays.length ||
+      nthDays.some(
+        ({ nth, day }) =>
+          day === weekday && (nth! > 0 ? Math.floor((number - lo) / 7) + 1 === nth : -(Math.floor((hi - number) / 7) + 1) === nth),
+      )
+    )
+  }
+
+  // A step's first and last day, and the span its nth weekdays count in.
+  type Step = { lo: number; hi: number; spanLo: number; spanHi: number }
+  let stepAt: (index: number) => Step
+  let indexOf: (number: number) => number
+  if (parts.freq === 'DAILY') {
+    stepAt = (index) => ({ lo: index, hi: index, spanLo: index, spanHi: index })
+    indexOf = (number) => number
+  } else if (parts.freq === 'WEEKLY') {
+    // Weeks counted from a day number that falls on the week's first day.
+    const shift = (((weekStart - 3) % 7) + 7) % 7
+    stepAt = (index) => {
+      const lo = index * 7 + shift
+      return { lo, hi: lo + 6, spanLo: lo, spanHi: lo + 6 }
+    }
+    indexOf = (number) => Math.floor((number - shift) / 7)
+  } else if (parts.freq === 'MONTHLY') {
+    stepAt = (index) => {
+      const lo = firstOfMonth(Math.floor(index / 12), (index % 12) + 1)
+      const hi = firstOfMonth(Math.floor((index + 1) / 12), ((index + 1) % 12) + 1) - 1
+      return { lo, hi, spanLo: lo, spanHi: hi }
+    }
+    indexOf = (number) => {
+      const { year, month } = calendarOf(number)
+      return year * 12 + month - 1
+    }
+  } else {
+    stepAt = (index) => {
+      const lo = firstOfMonth(index, 1)
+      const hi = firstOfMonth(index + 1, 1) - 1
+      return { lo, hi, spanLo: lo, spanHi: hi }
+    }
+    indexOf = (number) => calendarOf(number).year
+  }
+  // A YEARLY rule with BYMONTH counts its nth weekdays in each month.
+  const monthSpans = parts.freq === 'MONTHLY' || (parts.freq === 'YEARLY' && parts.byMonth.length > 0)
+
+  const firstIndex = indexOf(first)
+  let index = firstIndex + Math.max(0, Math.floor((indexOf(begin) - firstIndex) / parts.interval)) * parts.interval
+  let quietFrom = begin
+  let quietSteps = 0
+  for (;;) {
+    const step = stepAt(index)
+    if (step.lo > until || step.lo > LAST_DAY) return
+    let found = false
+    for (let number = Math.max(step.lo, begin); number <= Math.min(step.hi, until); number++) {
+      let lo = step.spanLo
+      let hi = step.spanHi
+      if (monthSpans) {
+        const { year, month, length } = calendarOf(number)
+        lo = firstOfMonth(year, month)
+        hi = lo + length - 1
+      }
+      if (falls(number, lo, hi)) {
+        found = true
+        yield dayText(number)
+      }
+    }
+    if (found) {
+      quietFrom = step.hi + 1
+      quietSteps = 0
+    } else if (++quietSteps >= QUIET_STEPS && step.hi - quietFrom >= QUIET_DAYS) {
+      return
+    }
+    index += parts.interval
   }
 }
 
@@ -317,11 +403,16 @@ export function atLocal(day: string, time: string, timeZone: string): Date {
   return new Date(wall - before)
 }
 
-/** Every occurrence from `start` on, in order, COUNT applied. */
-function* instants(value: Recurrence, start: string, parts = parseRule(value.rule)): Generator<Date> {
+/**
+ * Every occurrence from `start` on, in order, COUNT applied; with `from`,
+ * the walk starts at that day (a rule with COUNT always walks from its
+ * start, to count).
+ */
+function* instants(value: Recurrence, start: string, from?: string): Generator<Date> {
+  const parts = parseRule(value.rule)
   const times = [...new Set(value.times)].sort()
   let left = parts.count
-  for (const day of days(parts, start)) {
+  for (const day of days(parts, start, left === null ? from : undefined)) {
     // Sorted per day: across a DST change a later time can be the earlier instant.
     const moments = [...new Set(times.map((time) => atLocal(day, time, value.timeZone).getTime()))].sort((a, b) => a - b)
     for (const ms of moments) {
@@ -339,7 +430,9 @@ function* instants(value: Recurrence, start: string, parts = parseRule(value.rul
 export function nextOccurrences(value: Recurrence, after: Date, count: number): Date[] {
   const found: Date[] = []
   if (count <= 0) return found
-  for (const moment of instants(value, value.start)) {
+  // From the day before `after`'s day in the zone: no occurrence after it is earlier.
+  const from = dayText(dayNumber(wallClock(after, value.timeZone).day) - 1)
+  for (const moment of instants(value, value.start, from)) {
     if (moment.getTime() > after.getTime()) {
       found.push(moment)
       if (found.length === count) break

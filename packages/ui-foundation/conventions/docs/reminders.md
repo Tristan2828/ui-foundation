@@ -9,9 +9,9 @@
 - [The app's own icon](#the-apps-own-icon) · lines 156–186
 - [Home-screen shortcuts](#home-screen-shortcuts) · lines 188–204
 - [A reminder is the app's own row](#a-reminder-is-the-apps-own-row) · lines 206–261
-- [Repeating reminders](#repeating-reminders) · lines 263–340
-- [A Done button on the notification](#a-done-button-on-the-notification) · lines 342–385
-- [Testing](#testing) · lines 387–403
+- [Repeating reminders](#repeating-reminders) · lines 263–342
+- [A Done button on the notification](#a-done-button-on-the-notification) · lines 344–387
+- [Testing](#testing) · lines 389–405
 
 <!-- /index -->
 
@@ -279,7 +279,9 @@ the same rules and agree on every next occurrence.
   WKST (below).
   `start` is the first day it can fall on; each of `times` is an
   occurrence on every day the rule falls on, read in `timeZone`. A day a
-  month lacks is skipped (the 31st, Feb 29), as in RFC 5545.
+  month lacks is skipped (the 31st, Feb 29), as in RFC 5545. A rule
+  must fall within 28 years of its start, and one that then goes 28
+  years without a day is taken as ended: its next is none.
 - **Which day a week starts on (WKST)**: weeks start on Monday
   unless the rule says `WKST=SU` (or any weekday; `WKST=MO` is the
   default and isn't stored). It moves only an every-N-weeks rule with

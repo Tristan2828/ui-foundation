@@ -21,8 +21,8 @@ openapi/foundation.yaml, camelCase on the wire):
   from the schedule.
 
 **The days come from the rule; the times are put on them in the zone.**
-python-dateutil's rrule (dateutil.rrule, the reference RFC 5545 engine)
-walks the days, with no time and no zone, so its maths never meets a DST
+The days are walked as plain dates (`_days` below, the same walk as the
+package's), with no time and no zone, so the walk never meets a DST
 change; each day's times then become instants in the zone. A time a DST
 change skips (02:30 the night clocks spring forward) is read an hour on;
 a time it repeats (01:30 the night they fall back) is the first of the
@@ -42,13 +42,13 @@ Monday (no WKST) on the 8th. `WKST=MO` is the default and isn't stored.
 """
 
 import re
+from calendar import monthrange
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from dateutil import rrule as du
 from pydantic import Field, field_validator, model_validator
 
 from foundation_backend.schemas import CamelModel
@@ -81,7 +81,7 @@ class RuleParts:
 def _integers(name: str, value: str, low: int, high: int, *, zero: bool = False) -> tuple[int, ...]:
     found: list[int] = []
     for part in value.split(","):
-        if not re.fullmatch(r"[+-]?\d{1,3}", part):
+        if not re.fullmatch(r"[+-]?\d{1,4}", part):
             raise ValueError(f"{name} must be numbers; got {value!r}.")
         number = int(part)
         if not low <= number <= high or (number == 0 and not zero):
@@ -230,8 +230,7 @@ class Recurrence(CamelModel):
             raise ValueError("COUNT can't go with fromCompletion: each next one counts from when it's done.")
         if parts.until is not None and parts.until < self.start:
             raise ValueError("UNTIL is before the start.")
-        horizon = date(min(self.start.year + _HORIZON_YEARS, 9999), 12, 31)
-        if next(iter(_days(parts, self.start, horizon)), None) is None:
+        if next(_days(parts, self.start), None) is None:
             raise ValueError("The rule never falls on a day (no month has that day).")
         return self
 
@@ -244,45 +243,143 @@ class Recurrence(CamelModel):
         return zone(self.time_zone)
 
 
-_FREQ: dict[str, Literal[0, 1, 2, 3]] = {"DAILY": du.DAILY, "WEEKLY": du.WEEKLY, "MONTHLY": du.MONTHLY, "YEARLY": du.YEARLY}
-
-
 _MONTH_LENGTHS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+# A walk that has found nothing for this long (in days, and in steps of the
+# rule's frequency and interval) stops: the rule is taken as ended.
+_QUIET_DAYS = round(_HORIZON_YEARS * 365.25)
+_QUIET_STEPS = _HORIZON_YEARS
+_LAST_DAY = date.max.toordinal()
 
 
 def month_days_never_fall(parts: RuleParts) -> bool:
     """Whether no month the rule allows has any of its month days (the 30th
-    of February): such a rule never falls, and rrule would walk to the year
-    9999 looking, since it checks UNTIL only on a day it finds."""
+    of February): such a rule never falls."""
     if not parts.by_month_day:
         return False
     months = parts.by_month or tuple(range(1, 13))
     return not any(abs(day) <= _MONTH_LENGTHS[month - 1] for month in months for day in parts.by_month_day)
 
 
-def _days(parts: RuleParts, start: date, stop: date | None = None) -> Iterator[date]:
-    """The days the rule falls on from `start`, through UNTIL (and `stop`),
-    with no times and no zone: dateutil's rrule does the walking."""
+def _month_bounds(year: int, month: int) -> tuple[int, int]:
+    """A month's first and last day, as ordinals."""
+    first = date(year, month, 1).toordinal()
+    return first, first + monthrange(year, month)[1] - 1
+
+
+def _days(parts: RuleParts, start: date, begin_at: date | None = None) -> Iterator[date]:
+    """The days a rule falls on from `start`, through UNTIL, as RFC 5545
+    (and python-dateutil, which the tests check this walk against) expands
+    them. The rule steps from the start's day, week (from WKST), month or
+    year by its interval; each step's days are those its BY parts give (or
+    the start's weekday, day of the month, month, as the RFC takes them
+    when the rule leaves them out).
+
+    `begin_at` starts the walk at the step holding that day instead of at
+    the start: the days before it aren't looked at. The walk stops on its
+    own once it has found nothing for 28 years (and 28 steps), so a rule
+    that never falls (every 7 days on a Monday, from a Tuesday) ends at
+    once. The package's `days` in src/lib/recurrence.ts is the same walk."""
     if month_days_never_fall(parts):
         return
-    end = parts.until if stop is None else min(stop, parts.until) if parts.until else stop
-    weekdays = [du.weekday(day, nth) if nth is not None else du.weekday(day) for nth, day in parts.by_day]
-    rule = du.rrule(
-        _FREQ[parts.freq],
-        dtstart=datetime.combine(start, time()),
-        interval=parts.interval,
-        byweekday=weekdays or None,
-        bymonthday=list(parts.by_month_day) or None,
-        bymonth=list(parts.by_month) or None,
-        until=datetime.combine(end, time()) if end is not None else None,
-        # Monday unless the rule says: dateutil's own default is
-        # calendar.firstweekday(), which a process can change.
-        wkst=parts.week_start if parts.week_start is not None else du.MO,
-        cache=False,
-    )
-    for moment in rule:
-        yield moment.date()
+    first = start.toordinal()
+    until = parts.until.toordinal() if parts.until is not None else _LAST_DAY
+    begin = max(first, begin_at.toordinal()) if begin_at is not None else first
+    week_start = parts.week_start or 0
+    plain_days = {day for nth, day in parts.by_day if nth is None}
+    nth_days = [(nth, day) for nth, day in parts.by_day if nth is not None]
+    has_day_parts = bool(parts.by_day or parts.by_month_day)
+    # The RFC's defaults, taken from the start when the rule leaves them out.
+    weekdays = {start.weekday()} if parts.freq == "WEEKLY" and not parts.by_day else None
+    month_days = (start.day,) if not has_day_parts and parts.freq in ("MONTHLY", "YEARLY") else parts.by_month_day
+    months = (start.month,) if parts.freq == "YEARLY" and not has_day_parts and not parts.by_month else parts.by_month
+    # A YEARLY rule with BYMONTH counts its nth weekdays in each month.
+    month_spans = parts.freq == "MONTHLY" or (parts.freq == "YEARLY" and bool(parts.by_month))
 
+    def falls(number: int, lo: int, hi: int) -> bool:
+        day = date.fromordinal(number)
+        if months and day.month not in months:
+            return False
+        if month_days:
+            length = monthrange(day.year, day.month)[1]
+            if not any((each if each > 0 else length + each + 1) == day.day for each in month_days):
+                return False
+        weekday = day.weekday()
+        if weekdays is not None:
+            return weekday in weekdays
+        # A plain weekday and an nth one both narrow the days, as in both libraries.
+        if plain_days and weekday not in plain_days:
+            return False
+        return not nth_days or any(
+            each == weekday and ((number - lo) // 7 + 1 == nth if nth > 0 else -((hi - number) // 7 + 1) == nth)
+            for nth, each in nth_days
+        )
+
+    # A step's first and last day (the span its nth weekdays count in), and
+    # the step a day is in.
+    if parts.freq == "DAILY":
+
+        def step_at(index: int) -> tuple[int, int]:
+            return index, index
+
+        def index_of(number: int) -> int:
+            return number
+
+    elif parts.freq == "WEEKLY":
+        # Weeks counted from an ordinal that falls on the week's first day
+        # (ordinal 1, 0001-01-01, was a Monday).
+        shift = (week_start + 1) % 7
+
+        def step_at(index: int) -> tuple[int, int]:
+            return index * 7 + shift, index * 7 + shift + 6
+
+        def index_of(number: int) -> int:
+            return (number - shift) // 7
+
+    elif parts.freq == "MONTHLY":
+
+        def step_at(index: int) -> tuple[int, int]:
+            return _month_bounds(index // 12, index % 12 + 1)
+
+        def index_of(number: int) -> int:
+            day = date.fromordinal(number)
+            return day.year * 12 + day.month - 1
+
+    else:
+
+        def step_at(index: int) -> tuple[int, int]:
+            return date(index, 1, 1).toordinal(), date(index, 12, 31).toordinal()
+
+        def index_of(number: int) -> int:
+            return date.fromordinal(number).year
+
+    first_index = index_of(first)
+    index = first_index + max(0, (index_of(begin) - first_index) // parts.interval) * parts.interval
+    quiet_from = begin
+    quiet_steps = 0
+    while True:
+        if parts.freq == "YEARLY" and index > date.max.year or parts.freq == "MONTHLY" and index // 12 > date.max.year:
+            return
+        lo, hi = step_at(index)
+        if lo > until or lo > _LAST_DAY:
+            return
+        found = False
+        for number in range(max(lo, begin), min(hi, until) + 1):
+            if month_spans:
+                day = date.fromordinal(number)
+                span = _month_bounds(day.year, day.month)
+            else:
+                span = (lo, hi)
+            if falls(number, *span):
+                found = True
+                yield date.fromordinal(number)
+        if found:
+            quiet_from = hi + 1
+            quiet_steps = 0
+        else:
+            quiet_steps += 1
+            if quiet_steps >= _QUIET_STEPS and hi - quiet_from >= _QUIET_DAYS:
+                return
+        index += parts.interval
 
 
 def at_local(day: date, time_of_day: time, tz: tzinfo) -> datetime:
@@ -291,14 +388,16 @@ def at_local(day: date, time_of_day: time, tz: tzinfo) -> datetime:
     return datetime.combine(day, time_of_day, tzinfo=tz).astimezone(timezone.utc)
 
 
-def _instants(recurrence: Recurrence, start: date, parts: RuleParts | None = None) -> Iterator[datetime]:
+def _instants(recurrence: Recurrence, start: date, begin_at: date | None = None) -> Iterator[datetime]:
     """Every occurrence from `start` on, as UTC instants in order, COUNT
-    applied (each time of each day is one)."""
-    parts = parts or recurrence.parts
+    applied (each time of each day is one); with `begin_at`, the walk
+    starts at that day (a rule with COUNT always walks from its start, to
+    count)."""
+    parts = recurrence.parts
     tz = recurrence.tz
     times = [_time(each) for each in recurrence.times]
     left = parts.count
-    for day in _days(parts, start):
+    for day in _days(parts, start, begin_at if left is None else None):
         # Sorted per day: across a DST change a later time can be the earlier instant.
         for instant in sorted({at_local(day, each, tz) for each in times}):
             if left is not None:
@@ -321,7 +420,9 @@ def occurrences(recurrence: Recurrence, after: datetime, count: int) -> list[dat
     found: list[datetime] = []
     if count <= 0:
         return found
-    for instant in _instants(recurrence, recurrence.start):
+    # From the day before `after`'s day in the zone: no occurrence after it is earlier.
+    begin_at = after.astimezone(recurrence.tz).date() - timedelta(days=1) if after.date() > date.min else None
+    for instant in _instants(recurrence, recurrence.start, begin_at):
         if instant > after:
             found.append(instant)
             if len(found) == count:

@@ -190,6 +190,18 @@ describe('the way back: a phrase it reads again to the same rule', () => {
     expect(recurrencePhrase(read('every! 3 days until mar 1, 2028'), TODAY)).toBe('every! 3 days at 9am until mar 1, 2028')
   })
 
+  it('says the year of an until that reading from the start would put a year early', () => {
+    // Started last year: "until dec 1" would read back as 2026-12-01 counted
+    // from today, but the reader counts it from the start, 2025-12-01.
+    const lastYear: Recurrence = { rule: 'FREQ=DAILY;UNTIL=20261201', start: '2025-12-01', times: ['09:00'], timeZone: 'America/Chicago', fromCompletion: false }
+    const phrase = recurrencePhrase(lastYear, TODAY)
+    expect(phrase).toBe('every day at 9am until dec 1, 2026')
+    expect(read(phrase!, { start: lastYear.start })).toEqual(lastYear)
+    expect(read(phrase!).rule).toBe(lastYear.rule)
+    // Within a year of the start, and this year: no year.
+    expect(recurrencePhrase({ ...lastYear, start: '2026-01-01' }, TODAY)).toBe('every day at 9am until dec 1')
+  })
+
   it('says null for a rule it has no phrase for', () => {
     const value: Recurrence = { rule: 'FREQ=MONTHLY;BYMONTHDAY=1,15', start: TODAY, times: ['09:00'], timeZone: 'UTC', fromCompletion: false }
     expect(recurrencePhrase(value, TODAY)).toBeNull()

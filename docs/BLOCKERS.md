@@ -64,6 +64,24 @@ This is the only place a question for the developer goes, never a PR
   change made before the conflict could overwrite the other writer's
   value of that field with no one choosing to.
 
+- **The schedule walk is our own; `rrule` and python-dateutil stay
+  installed** (the same review, "Fix first" 7, plan step 8). Went ahead
+  with a day walk written out in `lib/recurrence.ts` and
+  `foundation_backend.recurrence`: neither library can stop a walk that
+  finds nothing (both run to the year 9999), and starting near `after`
+  needs the same control. Both libraries are now only the tests'
+  reference (each suite compares 300 random rules), yet stay runtime
+  dependencies (npm `rrule` in the package, `python-dateutil` in the
+  backend package), so no dependency changed in a patch. Moving them to
+  dev dependencies would drop them from every app's install; an app
+  that imports either itself would then need its own.
+- **A typed rule keeps the field's start; a cleared field too** (the
+  same review, plan step 8). Went ahead with `RecurrenceField` keeping
+  the last start it read or was given while the value is none, also
+  after the box is emptied, so a rule retyped from scratch keeps the
+  old start. A reset from outside (the value set to none by the form)
+  clears it. Starting from today after an emptied box instead would
+  mean a schedule started last year moves to today when retyped.
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
   - A mark's label is two lines, its value over its name; dropping to

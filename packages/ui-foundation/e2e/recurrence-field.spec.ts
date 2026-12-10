@@ -58,6 +58,21 @@ test('reads a phrase as it is typed, and says clearly what it cannot read', asyn
   await expect(page.getByTestId('water-value')).toHaveText('none')
 })
 
+test('a rule started last year keeps its start and its until through typing', async ({ page }) => {
+  await page.goto(story('default'))
+  const box = page.getByRole('textbox', { name: 'Pay the Rent', exact: true })
+  const value = page.getByTestId('rent-value')
+  // The until is this year, but read from the start (last year) "dec 1" would be last year's.
+  await expect(box).toHaveValue(/until dec 1, 2026$/)
+  await box.press('End')
+  await box.press('Space')
+  await expect(value).toHaveText('FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=20261201 · 2025-12-01 · 09:00 · schedule')
+  // Typed through moments it can't read (the value is none then): the start stays last year's.
+  await box.fill('')
+  await box.pressSequentially('every month on the 1st until dec 1, 2026')
+  await expect(value).toHaveText('FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=20261201 · 2025-12-01 · 09:00 · schedule')
+})
+
 test('a preset sets the rule from the start day, and keeps the times', async ({ page }) => {
   await page.goto(story('default'))
   const presets = field(page, 'Change the Filter').getByRole('group', { name: 'Presets' })
