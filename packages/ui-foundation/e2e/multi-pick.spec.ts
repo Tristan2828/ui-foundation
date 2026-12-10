@@ -262,3 +262,87 @@ test.describe('MultiPick Create', () => {
     })
   }
 })
+
+// filter={false}: a few fixed options, the chips alone.
+test.describe('MultiPick with no filter box', () => {
+  const days = (page: Page) => page.getByRole('group', { name: 'Days' })
+  const day = (page: Page, name: string) => days(page).getByRole('button', { name, exact: true })
+
+  test('the chips alone: no box, arrows along them, picks kept in the week\'s order', async ({ page }) => {
+    await page.goto(story('chips-alone'))
+    await expect(days(page).getByRole('button')).toHaveText(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+    // Negative control: the same picker with its box has one.
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
+    await day(page, 'Sun').click()
+    await day(page, 'Tue').click()
+    await expect(page.getByTestId('form-value')).toHaveText('Value: Mon, Tue, Fri, Sun')
+
+    await day(page, 'Tue').focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(day(page, 'Wed')).toBeFocused()
+    // Down and Up have nothing to move between: the caret stays.
+    await page.keyboard.press('ArrowUp')
+    await expect(day(page, 'Wed')).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('form-value')).toHaveText('Value: Mon, Tue, Wed, Fri, Sun')
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`the chips alone have no axe violations (${theme})`, async ({ page }) => {
+      await page.goto(story('chips-alone', theme))
+      await expect(days(page)).toBeVisible()
+      const results = await new AxeBuilder({ page }).disableRules(['landmark-one-main', 'page-has-heading-one', 'region']).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+})
+
+// Each state the picker has: loading, no options, read-only and a limit.
+test.describe('MultiPick states', () => {
+  test('loading says so in a status line; no options says the app\'s empty text', async ({ page }) => {
+    await page.goto(story('states'))
+    const loading = page.getByTestId('loading')
+    await expect(loading.getByRole('status').filter({ hasText: 'Loading…' })).toHaveText('Loading…')
+    await expect(loading.getByRole('group')).toHaveCount(0)
+    await expect(loading.getByText('No options.')).toHaveCount(0)
+    await expect(page.getByTestId('empty').getByText('No labels yet.')).toBeVisible()
+  })
+
+  test('read-only: the picks show and nothing changes', async ({ page }) => {
+    await page.goto(story('states'))
+    const group = page.getByRole('group', { name: 'Read-only labels' })
+    await expect(group.getByRole('button', { name: 'Finance', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(group.getByRole('button', { name: 'Design', exact: true })).toBeDisabled()
+    await expect(page.getByRole('searchbox', { name: 'Filter Read-only labels' })).toHaveAttribute('readonly', '')
+  })
+
+  test('a limit below the count: the first ones and any picked past them, then Show All', async ({ page }) => {
+    await page.goto(story('states'))
+    const group = page.getByRole('group', { name: 'Capped labels' })
+    await expect(group.getByRole('button')).toHaveText(['Finance', 'Design', 'Support', 'Facilities', 'Travel'])
+    await page.getByRole('button', { name: 'Show All 10 Capped labels' }).click()
+    await expect(group.getByRole('button')).toHaveCount(10)
+    await expect(page.getByRole('button', { name: /^Show All/ })).toHaveCount(0)
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`every state has no axe violations (${theme})`, async ({ page }) => {
+      await page.goto(story('states', theme))
+      await expect(page.getByTestId('loading').getByRole('status').filter({ hasText: 'Loading…' })).toBeVisible()
+      const results = await new AxeBuilder({ page }).disableRules(['landmark-one-main', 'page-has-heading-one', 'region']).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+})
+
+test('MultiPick in place: a pick refused after the field closed says why in a toast', async ({ page }) => {
+  await openInPlace(page)
+  await page.getByRole('button', { name: 'Edit Labels' }).click()
+  await chip(page, 'Archived').click()
+  await page.keyboard.press('Escape')
+  await expect(chips(page)).toHaveCount(0)
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: "Couldn't add Archived" })
+  await expect(toast).toBeVisible()
+  await expect(toast).toContainText('Archived is set by the archive job, not by hand.')
+  await expect(saved(page)).toHaveText('Finance, Support')
+})

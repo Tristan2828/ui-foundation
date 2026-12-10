@@ -1409,7 +1409,7 @@ shape:
   shows 30 before "Show All". Where a missing record stops the form, give
   the reference `onCreate(name)`: open the other entity's `FormDialog`
   with the name filled in, and resolve with the record it saves (or
-  `null` on Cancel).
+  `null` on Cancel), through `usePickerCreate`.
 - **Cards** (`<FormSection title>`) only on a form of eight fields or
   more, never in a dialog; a short form is one run of fields. Sub-record
   editors (`ListEditor`) sit in a card of their own.

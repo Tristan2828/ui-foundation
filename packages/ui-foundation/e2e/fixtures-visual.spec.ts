@@ -1349,6 +1349,72 @@ test.describe('a stored colour', () => {
   })
 })
 
+// A MultiPick's picked chips read apart from the rest at a glance, not by
+// the tick alone: a picked chip's edge clears 3:1 against an unpicked
+// one's, each painted over what's behind it, in both themes and each
+// palette.
+const PICK_STORIES = ['app-multipick--on-a-form', 'app-multipick--chips-alone']
+
+async function pickedEdgeContrast(page: import('@playwright/test').Page) {
+  return page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    const paint = (...colours: string[]) => {
+      ctx.clearRect(0, 0, 1, 1)
+      for (const colour of colours) {
+        ctx.fillStyle = '#000000'
+        ctx.fillStyle = colour
+        ctx.fillRect(0, 0, 1, 1)
+      }
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))
+    }
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => {
+        const c = v / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    // The chip's border over its own fill and every background behind it,
+    // outermost first:
+    // painted in that order, an opaque one covers what's under it.
+    const edge = (chip: Element) => {
+      const layers: string[] = []
+      for (let node: Element | null = chip.parentElement; node; node = node.parentElement) layers.unshift(getComputedStyle(node).backgroundColor)
+      const own = getComputedStyle(chip)
+      return luminance(paint('rgb(255, 255, 255)', ...layers, own.backgroundColor, own.borderTopColor))
+    }
+    const chips = Array.from(document.querySelectorAll('[data-slot=multi-pick] [data-slot=toggle-group-item]'))
+    const picked = chips.find((chip) => chip.getAttribute('aria-pressed') === 'true')
+    const unpicked = chips.find((chip) => chip.getAttribute('aria-pressed') === 'false')
+    if (!picked || !unpicked) return null
+    const [a, b] = [edge(picked), edge(unpicked)]
+    return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100
+  })
+}
+
+test.describe('a picked chip stands out from an unpicked one', () => {
+  for (const id of PICK_STORIES) {
+    for (const theme of ['light', 'dark', ...PALETTES] as const) {
+      test(`${id}: a picked chip's edge clears 3:1 against an unpicked one's (${theme})`, async ({ page }) => {
+        if (theme === 'light' || theme === 'dark') {
+          await page.goto(storyUrlById(id, theme))
+          if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
+        } else {
+          await page.goto(paletteUrl(id, theme))
+          await expectPalette(page, theme)
+        }
+        await expect(page.locator('[data-slot=multi-pick] [aria-pressed=true]').first()).toBeVisible()
+        const ratio = await pickedEdgeContrast(page)
+        if (process.env.PRINT_GLYPHS) console.log(id, theme, ratio)
+        expect(ratio).toBeGreaterThanOrEqual(3)
+      })
+    }
+  }
+})
+
 // The categorical slots: each resolves to its own colour on both surfaces,
 // in both themes and each palette. A slot whose token is missing (in one theme, or from
 // index.css's Tailwind colours) leaves its glyph the label's colour, which
