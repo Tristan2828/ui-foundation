@@ -38,11 +38,21 @@ async function pickCategory(page: Page, name: string) {
   await page.getByRole('option', { name }).click()
 }
 
+// Available From is a DateField: a box to type the day in, its calendar on
+// a button, with quick picks over the calendar (a day ahead).
+const availableFromField = (page: Page) =>
+  page.locator('[data-slot="date-field"]').filter({ has: page.locator('#widget-available-from') })
+const quickPicks = (page: Page) =>
+  page.locator('[data-slot="date-field-calendar"]').getByRole('group', { name: 'Quick Picks' })
+
 async function pickAvailableFromDate(page: Page) {
-  await page.locator('#widget-available-from').click()
-  // "Today" is always present in the currently-open month, regardless of
-  // what day the suite runs on — avoids a hardcoded date going stale.
-  await page.getByRole('button', { name: /^Today,/ }).click()
+  await availableFromField(page).getByRole('button', { name: 'Open Calendar' }).click()
+  // Today's quick pick is there whatever day the suite runs on: no
+  // hardcoded date going stale.
+  await quickPicks(page).getByRole('button', { name: /^Today,/ }).click()
+  // The focus comes back to the box once the calendar has closed: wait for
+  // it, or it lands after the next field has been reached.
+  await expect(page.locator('#widget-available-from')).toBeFocused()
 }
 
 // Multi choice: open the chips input and pick an option; Escape closes the
@@ -215,25 +225,32 @@ test.describe('widget form', () => {
     await expect(page.getByRole('cell', { name: 'Playwright Success Widget', exact: true })).toBeVisible()
   })
 
-  test('picking a date closes the calendar, so the next press is for the field under it', async ({ page }) => {
-    // November 2026 starts on a Sunday: six rows with weeks from Monday, the last one over Tags.
-    await page.clock.setFixedTime(new Date(2026, 10, 22, 12))
+  // A day ahead (add-an-entity.md "A date"): quick picks over the
+  // calendar, a pick sets the day and closes, and a typed day is read.
+  test('Available From: a quick pick sets the day and closes; a typed day is read', async ({ page }) => {
+    // Tuesday, Nov 24, 2026, at noon.
+    await page.clock.setFixedTime(new Date(2026, 10, 24, 12))
     await page.goto('/widgets/new')
     const date = page.locator('#widget-available-from')
-    const calendar = page.locator('[data-slot="popover-content"]')
-    await date.click()
-    await expect(calendar.locator('tbody tr')).toHaveCount(6)
-    await page.getByRole('button', { name: /^Today,/ }).click()
+    const calendar = page.locator('[data-slot="date-field-calendar"]')
+    await availableFromField(page).getByRole('button', { name: 'Open Calendar' }).click()
+    await expect(quickPicks(page).getByRole('button')).toHaveText([
+      'Today Tue, Nov 24',
+      'Tomorrow Wed, Nov 25',
+      'This Weekend Sat, Nov 28',
+      'Next Week Mon, Nov 30',
+    ])
+    await quickPicks(page).getByRole('button', { name: 'Next Week, Mon, Nov 30', exact: true }).click()
     await expect(calendar).toHaveCount(0)
     await expect(date).toBeFocused()
+    await expect(date).toHaveValue('Nov 30, 2026')
+    // Closed, so the next press is for the field under it.
     await pickTag(page, 'Bulky')
-    await expect(date).toHaveText('Nov 22, 2026')
+    await expect(date).toHaveValue('Nov 30, 2026')
 
-    // Picking the chosen day again keeps it.
-    await date.click()
-    await page.getByRole('button', { name: /^Today,/ }).click()
-    await expect(calendar).toHaveCount(0)
-    await expect(date).toHaveText('Nov 22, 2026')
+    await date.fill('12/3')
+    await date.press('Tab')
+    await expect(date).toHaveValue('Dec 3, 2026')
   })
 
   test('cancel: leaving a new widget unsaved asks first, then goes back to the list', async ({ page }) => {
@@ -255,7 +272,7 @@ test.describe('widget form', () => {
 
   test('the form standard: required marked, short fields sharing a row, a refused submit counted', async ({ page }) => {
     await page.goto('/widgets/new')
-    // Available From is a date picker's button, which takes no aria-required (its asterisk still shows).
+    // Available From is DateField's box, which takes no aria-required (its asterisk still shows).
     for (const id of ['widget-name', 'widget-category', 'widget-status', 'widget-price']) {
       await expect(page.locator(`#${id}`)).toHaveAttribute('aria-required', 'true')
     }
@@ -715,15 +732,15 @@ test('the Category box names a category outside the first page of results', asyn
   await expect(page.locator('#widget-category')).toHaveValue('Furniture')
 })
 
-// East of UTC, local midnight is the day before in UTC: the picker shows the
-// widget's own day wherever it runs.
+// East of UTC, local midnight is the day before in UTC: the date field shows
+// the widget's own day wherever it runs.
 test.describe('east of UTC', () => {
   test.use({ timezoneId: 'Pacific/Auckland', locale: 'en-US' })
 
-  test('the date picker shows the saved day, not the one before', async ({ page }) => {
+  test('the date field shows the saved day, not the one before', async ({ page }) => {
     await page.goto('/widgets/2/edit')
     await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
     // Standing Desk's availableFrom is 2026-03-01T00:00:00Z.
-    await expect(page.locator('#widget-available-from')).toHaveText('Mar 1, 2026')
+    await expect(page.locator('#widget-available-from')).toHaveValue('Mar 1, 2026')
   })
 })

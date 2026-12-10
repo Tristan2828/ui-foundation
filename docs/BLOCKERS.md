@@ -10,6 +10,31 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The template on the 6.26 to 6.28 APIs: what a person sees changed**
+  (the template's Widgets). Went ahead with each:
+  - The Widgets list's header is a `ListHeader` in DataTable's
+    `pageHeader`: the title shows the count, New Widget is its small
+    button, and **Show Deleted** is in its ⋯ menu, with a "Showing deleted
+    widgets." notice and Back to the List while it's on. The saved views'
+    **Deleted** pill is gone, and the views hide while the deleted widgets
+    show. Keeping a Deleted pill instead would mean a hand-built switch
+    beside the package's, which the playbook no longer teaches.
+  - Restore's toast is the package's "Restored <name>", with no Open
+    link to the widget it brought back. Keeping the link would mean
+    `deleted.rowActions` with the template's own Restore and toast.
+  - The empty states are DataTable's `empty`: nothing matching the
+    filters now offers **Clear Filters**, and "No widgets yet" has no
+    "Create one to get started." line under it. The deleted list's
+    "A deleted widget waits here until it's restored." line is gone too.
+  - Available From is `DateField`: a box to type the day in ("3/14",
+    "Mar 14") with the calendar on its button and Today, Tomorrow, This
+    Weekend and Next Week over it, in place of a button that opened a
+    calendar. `typing={false}` instead would keep the button alone, with
+    the quick picks.
+  - The form's and the toolbar's Status select keep their plain words
+    (from `WIDGET_STATUS.options`); the playbook's ChoiceButtons with each
+    kind's icon, for a status of two to four, would mean a different
+    control on the form and a change to its specs.
 - **OverviewPage: a tile with no value** (#558, the improvement review
   `docs/reviews/2026-12-09-widget-card-overview-improvements.md` I4).
   Blocked: needs a look, picked on an options page: the part's `line` in

@@ -407,15 +407,20 @@ A `reference` field copies Category's searchable combobox.
 ### A `single choice`
 
 A `single choice` copies Status's select — each option shows its label,
-never its wire value, from one `Record<value, label>`
-(`WIDGET_STATUS_LABELS`) read by the options, the trigger (through
-`<SelectValue>`'s children, which otherwise shows the raw value), the
-toolbar filter and every badge.
+never its wire value, from one table read by the options, the trigger
+(through `<SelectValue>`'s children, which otherwise shows the raw value),
+the toolbar filter and every badge. For a status that table is
+`defineStatuses` (`WIDGET_STATUS` in `widget-format.ts`: `options`,
+`labelOf`, `mark`); for any other choice, a `Record<value, label>`
+(`WIDGET_TAG_LABELS`).
 
 ### A `date-time`
 
-A `date-time` copies Available From's date picker, a `date` (a day, no time)
-is the foundation's `DateField` (see below).
+A `date-time` whose time doesn't matter copies Available From: the form
+holds its day as `DateField`'s `'YYYY-MM-DD'` and sends it at UTC midnight
+(`dayToAvailableFrom` in `widget-schema.ts`), with `quickPicks` for a day
+ahead. A `date` (a day, no time) is the foundation's `DateField` too (see
+below).
 
 ### A `yes/no`
 
@@ -1845,12 +1850,14 @@ soft one; copy it.
     gateway's `restore<Entity>`, a `useRestore<Entity>Mutation`, and mocks
     that move the record aside (`deletedWidgets` in `src/mocks/data.ts`).
   - *Screens:* `DeleteAction kind="soft"` with `restore`
-    (`delete-widget-action.tsx`; "Toasts and feedback"). The list has a
-    **Deleted** saved view (a `deleted` filter sent as `deleted=true`),
-    where the confirm's "Restore brings it back" happens: no `opens`, the
-    name plain text, nothing to edit in place, and one `rowActions` entry,
-    Restore, whose toast is `notify.done('Restored', name, { open })`
-    (`widgets-table.tsx`, `widgets-columns.tsx`'s `deleted`).
+    (`delete-widget-action.tsx`; "Toasts and feedback"). The list has
+    **Show Deleted** in its header's ⋯ (useTableUrlState's `deletedFilter:
+    'deleted'`, sent as `deleted=true`), where the confirm's "Restore
+    brings it back" happens: DataTable's `deleted` with `onRestore` makes
+    each row's one action Restore ("Restored <name>"), rows don't open and
+    the views step aside; the columns show the name as plain text and
+    nothing to edit in place (`widgets-table.tsx`, `widgets-columns.tsx`'s
+    `deleted`).
   - *MCP:* give the entity's `McpEntity` `delete` and `restore` (and add
     `deleted` to its filters). Chats then get `delete(url)`, marked
     destructive so the chat asks before each call, and `restore(url)`.

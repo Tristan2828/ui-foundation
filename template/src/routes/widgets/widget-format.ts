@@ -3,23 +3,26 @@
 // reads the same on both screens. Lookups and formatters only; the markup
 // stays with each screen. Not in widgets-columns.tsx: that file exports a
 // function, and these would make it a mixed module for fast refresh.
-import type { StatusKind } from '@tristan2828/ui-foundation'
+import { defineStatuses } from '@tristan2828/ui-foundation'
 import type { components } from '@/api/schema'
 
 type WidgetStatus = components['schemas']['WidgetStatus']
 type WidgetChecklistState = components['schemas']['WidgetChecklistState']
 
-// A status: its kind (the record standard's six: icon, colour and
-// word, StatusMark). Sort each value by what it *means*: a draft hasn't
-// started (planned), an active one is in use, an archived one stopped
-// without anything being wrong (ended, a muted grey, never red). The word
-// stays the status's own (WIDGET_STATUS_LABELS). See
+// The status, declared once: each value's kind (the record standard's
+// six: icon and colour) and its own word. Its cell, the view's badge, the
+// form's picker and the toolbar's filter all draw from this table
+// (`mark`, `labelOf`, `options`), so a status reads the same everywhere.
+// Sort each value by what it *means*: a draft hasn't started (planned),
+// an active one is in use, an archived one stopped without anything being
+// wrong (ended, a quiet plum, never red). Typed over the API's enum, so
+// tsc fails when openapi.yaml gains a value with no kind or word. See
 // docs/foundation/design-language.md "Status marks".
-export const STATUS_KIND: Record<WidgetStatus, StatusKind> = {
-  draft: 'planned',
-  active: 'active',
-  archived: 'ended',
-}
+export const WIDGET_STATUS = defineStatuses<WidgetStatus>({
+  draft: { kind: 'planned', label: 'Draft' },
+  active: { kind: 'active', label: 'Active' },
+  archived: { kind: 'ended', label: 'Archived' },
+})
 
 // Computed field (the server works it out): an enum → tone-mapped badge
 // like Status. Only `complete` earns a tone; an empty or unfinished list

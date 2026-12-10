@@ -23,7 +23,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { components } from '@/api/schema'
 import { useUploadImage } from './use-upload-image'
 import { useWidgetCategoriesByIdsQuery, useWidgetCategoriesQuery, widgetCategoryNames } from './use-widget-categories'
-import { DESCRIPTION_MAX_LENGTH, WIDGET_STATUS_LABELS, WIDGET_STATUSES } from './widget-schema'
+import { DESCRIPTION_MAX_LENGTH } from './widget-schema'
+import { WIDGET_STATUS } from './widget-format'
 
 type WidgetStatus = components['schemas']['WidgetStatus']
 
@@ -83,13 +84,13 @@ export function WidgetStatusSelect({
       <SelectTrigger id={id} aria-invalid={invalid} aria-label={ariaLabel} aria-describedby={ariaDescribedBy}>
         {/* Base UI's trigger shows the raw value unless told otherwise. */}
         <SelectValue placeholder="Select a status">
-          {(status: WidgetStatus | null) => (status ? WIDGET_STATUS_LABELS[status] : 'Select a status')}
+          {(status: WidgetStatus | null) => (status ? WIDGET_STATUS.labelOf(status) : 'Select a status')}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        {WIDGET_STATUSES.map((status) => (
-          <SelectItem key={status} value={status}>
-            {WIDGET_STATUS_LABELS[status]}
+        {WIDGET_STATUS.options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
           </SelectItem>
         ))}
       </SelectContent>
