@@ -29,6 +29,26 @@ This is the only place a question for the developer goes, never a PR
   `isLoading` and `isEmpty` became optional (they still win when given).
   A card given neither a query nor `isLoading` is loaded. Keeping them
   required instead would mean `query` couldn't stand alone.
+- **MultiPick's improvements: defaults taken** (the MultiPick review,
+  issues #550 to #553). Went ahead with each:
+  - The chips alone are `filter={false}`, chosen by the app; no count
+    turns the box off by itself. A count instead would mean a set that
+    grows past it changes how the picker looks under the user.
+  - A picked chip's edge is the foreground colour and an unpicked one's
+    the soft line (`--border`, not `--input`, which is the text colour on
+    Palm LCD): 6.79:1 or more apart in both themes and each palette
+    (`fixtures-visual.spec.ts` "a picked chip stands out"). The review
+    asked for the look to be picked on an options page; a solid fill
+    instead would need the category glyphs re-checked on it, and a
+    primary fill a 3:1 check of its own per palette.
+  - `usePickerCreate` cancels an open form when a second Create comes
+    (the first resolves `null`), and resolves `null` when the screen
+    goes. Refusing the second Create instead would mean a picker whose
+    Create does nothing while another picker's form is open. The
+    package's own MultiPick fixture uses it; MultiReference's and
+    ReferenceCombobox's fixtures still write their bridge.
+  - The missing-save warning reads Vite's `import.meta.env.DEV`; under a
+    bundler without it, it stays silent.
 - **ErrorState and PartEmpty's line size** (#547, the improvement review
   `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
   I4). Blocked: needs a look, picked on an options page, for one quiet

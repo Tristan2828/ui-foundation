@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1788
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1319–1391
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1393–1429
-  - [A link and its label](#a-link-and-its-label) · lines 1431–1455
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1457–1590
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1592–1701
-  - [In a table's rows](#in-a-tables-rows) · lines 1703–1780
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1782–1788
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1790–1856
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1858–1921
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1923–2009
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2011–2042
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2044–2077
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2079–2130
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2132–2206
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2152–2206
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2208–2482
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2426–2482
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2484–2518
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2520–2567
+- [18. Editable value](#18-editable-value) · lines 839–1808
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1338–1411
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1413–1449
+  - [A link and its label](#a-link-and-its-label) · lines 1451–1475
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1477–1610
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1612–1721
+  - [In a table's rows](#in-a-tables-rows) · lines 1723–1800
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1802–1808
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1810–1876
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1878–1941
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1943–2029
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2031–2062
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2064–2097
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2099–2150
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2152–2226
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2172–2226
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2228–2502
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2446–2502
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2504–2538
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2540–2587
 
 <!-- /index -->
 
@@ -960,6 +960,17 @@ Larger sets, or ones that grow with the data, keep `MultiReference`
 - **Keyboard:** opening puts the caret in the filter box; Down goes to
   the chips, Left/Right (Home/End) move along them, Space or Enter
   toggles one, Up goes back to the box.
+- **A few fixed options are the chips alone** (`filter={false}`): the
+  days of the week, a reminder's channels, any set of up to about eight
+  that never grows. No box, Left/Right along the chips, no Create;
+  saving, order and wrapping are the same. Never a hand-made
+  `ToggleGroup multiple` or a column of checkboxes for these. The choice
+  is the box's only: it never changes how a pick saves.
+- **The options' query loading is `loading`** ("Loading…" in a status
+  line), never `emptyText` set to a loading line; `emptyText` is for a
+  set that's loaded and empty ("No labels yet."). Neither `onValueChange`
+  nor `onPick`, outside `readOnly`, warns in development: its chips
+  would change nothing.
 - **Create "<typed>"** (`onCreate`): when what's typed names no
   option (ignoring case), a Create "<typed>" button shows under the
   chips; Enter in the box does the same when nothing matches, and Down
@@ -975,6 +986,13 @@ Larger sets, or ones that grow with the data, keep `MultiReference`
   again; typing clears it. The caret goes back to the box either way,
   and a screen reader hears "<name> created and picked." Never a "New
   <thing>" button beside the picker for this.
+- **The app's form is `usePickerCreate`**, never a promise written by
+  hand: `const create = usePickerCreate((name, done) => <NewLabelDialog
+  name={name} onDone={done} />)` gives `create.onCreate` for the picker
+  and `create.dialog` to render beside it. The form calls `done(saved)`
+  with the new option, or `done(null)` on Cancel. One form at a time: a
+  second Create cancels the first. The same hook serves
+  `MultiReference` and `ReferenceCombobox`.
 - Pass the record's value as `value`, not the control's `props.value`
   (the draft, which never moves here), and keep the field's `save`: the
   form's whole-set save, never called in place.
@@ -995,7 +1013,8 @@ labels: editInPlace({
   ),
 }),
 // TaskLabelsPicker: <MultiPick options={labels.map((l) => ({ id: l.id, label: l.name,
-//   icon: <TagIcon className={LABEL_COLOUR[l.slot]} /> }))} value onPick aria-label aria-describedby />
+//   icon: <TagIcon className={LABEL_COLOUR[l.slot]} /> }))} loading={labelsQuery.isPending}
+//   value onPick aria-label aria-describedby />
 // On the form, the same control with onValueChange={field.onChange} instead of onPick.
 ```
 
@@ -1380,7 +1399,8 @@ fields: [
   With `onCreate(name)`, Create "name" ends the list when what's typed
   names no record: the app opens the other entity's `FormDialog` with the
   name filled in and resolves with the record it saves (`null` on
-  Cancel); the field stays open meanwhile and saves the new record's id.
+  Cancel), through `usePickerCreate` (pattern 18's Create); the field
+  stays open meanwhile and saves the new record's id.
   The form's control is the same `ReferenceCombobox`; `MultiReference`
   takes the same `onCreate`.
 - **Keep the app's own control when it has one.** A field whose control
