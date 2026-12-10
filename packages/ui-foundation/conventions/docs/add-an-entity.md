@@ -39,20 +39,20 @@
   - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 923–934
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 936–982
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 984–998
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1000–1521
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1000–1523
   - [The record view](#the-record-view) · lines 1143–1337
-  - [Forms](#forms) · lines 1339–1425
-  - [Dialogs](#dialogs) · lines 1427–1460
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1462–1521
-- [What not to copy](#what-not-to-copy) · lines 1523–1550
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1552–1569
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1571–1631
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1633–1674
-- [Deleting](#deleting) · lines 1676–1706
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1708–1727
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1729–1738
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1741–1801
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1803–1836
+  - [Forms](#forms) · lines 1339–1427
+  - [Dialogs](#dialogs) · lines 1429–1462
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1464–1523
+- [What not to copy](#what-not-to-copy) · lines 1525–1552
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1554–1571
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1573–1633
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1635–1676
+- [Deleting](#deleting) · lines 1678–1708
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1710–1729
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1731–1740
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1743–1803
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1805–1838
 
 <!-- /index -->
 
@@ -1201,7 +1201,7 @@ A record uses the parts it has, in this order:
 
   ```tsx
   { title: 'Facts', placement: 'rail', facts: [
-    { label: 'Status', kind: 'status', status: STATUS_KINDS[record.status], word: STATUS_LABELS[record.status] },
+    { label: 'Status', ...TASK_STATUSES.fact(record.status) },
     { label: 'By', kind: 'text', text: formatDay(record.due) },
     { label: 'Areas', kind: 'badges', items: record.areas.map(areaLabel) },
     { label: 'Flags', kind: 'badges', items: [{ label: 'Pinned', icon: PinIcon, tone: 'info' }] },
@@ -1237,7 +1237,7 @@ A record uses the parts it has, in this order:
     `facts`:
 
     ```tsx
-    { label: 'Status', recordStatus: true, kind: 'status', status: STATUS_KINDS[record.status], word: STATUS_LABELS[record.status],
+    { label: 'Status', recordStatus: true, ...TASK_STATUSES.fact(record.status),
       // Editable in place:
       edit: inPlace.select({ ... }),
       // Or, changed only by an action (closing records a date and a reason):
@@ -1388,7 +1388,9 @@ shape:
   `{ value: 'done', label: 'Done', kind: 'done' }` draws the kind's icon
   in its colour before the word, the same as the record's `StatusMark`
   (`icon` overrides the kind's icon; an `icon` with no `kind` stays
-  uncoloured). Map the enum to kinds once and use that map for both.
+  uncoloured). Declare the enum's kinds and words once with
+  `defineStatuses` (design-language "Status marks") and take the
+  options from it: `options: TASK_STATUSES.options`.
   A status of five or more is an `OptionSelect` with the same `kind` on
   each option: the kind's icon in its colour before the words, on
   the trigger and on each item in its list (`inPlace.select` passes them
