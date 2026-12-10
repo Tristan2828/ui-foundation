@@ -494,10 +494,10 @@ deploy checks, the SPA mount, the OAuth sign-in) is the pip package
 the same version as the npm package and upgraded with it
 ([`ARCHITECTURE.md`](ARCHITECTURE.md) "backend-foundation").
 
-- The entity playbook covers the frontend only. A new entity's backend side
-  (model, migration, router) is written by hand against the spec,
-  following `backend/app/routers/widgets.py`. `npm run verify:backend`
-  fails until the backend matches `openapi.yaml`.
+- The entity playbook's step 10 builds a new entity's backend side (model,
+  schemas, migration, router, tests), copied from the Widgets demo's
+  `backend/app/routers/widgets.py` and its neighbours. `npm run
+  verify:backend` fails until the backend matches `openapi.yaml`.
 - Setup and hosting are in the app's `docs/cloud-postgres.md` (a hosted
   database), `docs/home-lab-postgres.md` (one on a server you run) and
   `docs/deploy.md`.

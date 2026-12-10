@@ -31,6 +31,13 @@ This is the only place a question for the developer goes, never a PR
   copy. Plan step 2 goes ahead without one. A `CODEOWNERS` entry with a
   required review instead would mean `main` no longer merges with no
   reviewer for those paths.
+- **A backend migration an app must copy is now a major** (the same
+  review, "Fix first" 3; plan step 4). Went ahead with the review's fix
+  in `AGENTS.md` "The rules": it joins the list of breaking changes, so
+  the next one bumps the major, as 6.3, 6.11, 6.13 and 6.16 would have.
+  Keeping such releases minor instead would rely on the synced upgrade
+  recipe alone (it now has every app read each skipped `CHANGELOG.md`
+  entry and copy the migrations it names).
 
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:

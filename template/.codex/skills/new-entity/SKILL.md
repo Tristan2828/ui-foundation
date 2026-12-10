@@ -8,7 +8,7 @@ Add a full CRUD entity end to end. The entity name is this skill's
 argument — if none was given, ask for one before proceeding.
 
 Follow `docs/foundation/add-an-entity.md` exactly, in order. Read its
-index, "Before anything: the entity plan" and "The steps" (steps 1 to 10)
+index, "Before anything: the entity plan" and "The steps" (steps 1 to 11)
 in full. Then reach "Step 6 in detail" and the sections after it through
 the index, reading each one the entity's plan calls for: every field type
 it has, and the standard for every screen it builds. Never guess

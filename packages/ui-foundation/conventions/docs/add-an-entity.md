@@ -3,55 +3,56 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 66–88
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 90–130
-- [The steps](#the-steps) · lines 132–352
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 134–140
-  - Step 2: `npm run gen:api` · lines 141–142
-  - Step 3: Add gateway tests in `tests/gateway/<entity>.test.ts`, derived from the spec · lines 143–151
-  - Step 4: Add MSW handlers in `src/mocks/<entity>.ts` · lines 152–157
-  - Step 5: Add a gateway module in `src/api/gateway/<entity>.ts` · lines 158–164
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 165–239
-  - Step 7: Register routes · lines 240–255
-  - Step 8: Add Playwright specs for all three screens · lines 256–336
-  - Step 9: Register the nav entry and route names · lines 337–350
-  - Step 10: `npm run verify`. · lines 351–352
-- [Step 6 in detail](#step-6-in-detail) · lines 354–975
-  - [A `reference`](#a-reference) · lines 359–361
-  - [A `single choice`](#a-single-choice) · lines 363–369
-  - [A `date-time`](#a-date-time) · lines 371–374
-  - [A `yes/no`](#a-yesno) · lines 376–383
-  - [A `multi choice`](#a-multi-choice) · lines 385–392
-  - [A `multi reference`](#a-multi-reference) · lines 394–406
-  - [Sub-records](#sub-records) · lines 408–427
-  - [A `computed` field](#a-computed-field) · lines 429–438
-  - [A `date`](#a-date) · lines 440–463
-  - [A `month-day`](#a-month-day) · lines 465–485
-  - [A `recurrence`](#a-recurrence) · lines 487–508
-  - [An image on a record](#an-image-on-a-record) · lines 510–562
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 564–623
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 625–640
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 642–650
-  - [The view](#the-view) · lines 652–775
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 777–838
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 840–898
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 900–911
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 913–959
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 961–975
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 977–1498
-  - [The record view](#the-record-view) · lines 1120–1314
-  - [Forms](#forms) · lines 1316–1402
-  - [Dialogs](#dialogs) · lines 1404–1437
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1439–1498
-- [What not to copy](#what-not-to-copy) · lines 1500–1527
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1529–1546
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1548–1608
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1610–1651
-- [Deleting](#deleting) · lines 1653–1683
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1685–1704
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1706–1715
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1718–1778
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1780–1813
+- [The reference files](#the-reference-files) · lines 67–93
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 95–135
+- [The steps](#the-steps) · lines 137–374
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 139–145
+  - Step 2: `npm run gen:api` · lines 146–147
+  - Step 3: Add gateway tests in `tests/gateway/<entity>.test.ts`, derived from the spec · lines 148–156
+  - Step 4: Add MSW handlers in `src/mocks/<entity>.ts` · lines 157–162
+  - Step 5: Add a gateway module in `src/api/gateway/<entity>.ts` · lines 163–169
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 170–244
+  - Step 7: Register routes · lines 245–260
+  - Step 8: Add Playwright specs for all three screens · lines 261–341
+  - Step 9: Register the nav entry and route names · lines 342–355
+  - Step 10: Build the backend side · lines 356–370
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 371–374
+- [Step 6 in detail](#step-6-in-detail) · lines 376–997
+  - [A `reference`](#a-reference) · lines 381–383
+  - [A `single choice`](#a-single-choice) · lines 385–391
+  - [A `date-time`](#a-date-time) · lines 393–396
+  - [A `yes/no`](#a-yesno) · lines 398–405
+  - [A `multi choice`](#a-multi-choice) · lines 407–414
+  - [A `multi reference`](#a-multi-reference) · lines 416–428
+  - [Sub-records](#sub-records) · lines 430–449
+  - [A `computed` field](#a-computed-field) · lines 451–460
+  - [A `date`](#a-date) · lines 462–485
+  - [A `month-day`](#a-month-day) · lines 487–507
+  - [A `recurrence`](#a-recurrence) · lines 509–530
+  - [An image on a record](#an-image-on-a-record) · lines 532–584
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 586–645
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 647–662
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 664–672
+  - [The view](#the-view) · lines 674–797
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 799–860
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 862–920
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 922–933
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 935–981
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 983–997
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 999–1520
+  - [The record view](#the-record-view) · lines 1142–1336
+  - [Forms](#forms) · lines 1338–1424
+  - [Dialogs](#dialogs) · lines 1426–1459
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1461–1520
+- [What not to copy](#what-not-to-copy) · lines 1522–1549
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1551–1568
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1570–1630
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1632–1673
+- [Deleting](#deleting) · lines 1675–1705
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1707–1726
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1728–1737
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1740–1800
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1802–1835
 
 <!-- /index -->
 
@@ -81,6 +82,10 @@ reference field, a multi choice and the rest), the app's own file to copy.
 - **When the app removes the demo:** write the section first, naming the
   file that now holds each pattern the demo showed. The template's own
   `AGENTS.md` has the section, filled in for the demo, as the shape.
+
+Copy a reference file's structure, not its every word: where the demo
+differs from a rule in this file or in `docs/foundation/` (a toast, a
+button's label, a message's wording), this file wins.
 
 The demo's referenced entity is `WidgetCategory` (`/widget-categories`,
 the `widget_categories` table), named for its widget so it never collides
@@ -167,7 +172,7 @@ is a filled-in example while the Widgets demo is still here).
    its "List" column, toolbar filters from its "Filter" column, form fields
    and labels from its field table, and field types by pattern. The rest
    of this step is under [Step 6 in detail](#step-6-in-detail), after
-   step 10, and is part of it: a heading for each field type, then the
+   step 11, and is part of it: a heading for each field type, then the
    view, the way between the screens and the columns. The files:
    - `src/routes/widgets/use-widgets.ts`, `use-widget-categories.ts` →
      `src/routes/<entity>/use-<entity>.ts` (TanStack Query hooks over the
@@ -348,8 +353,25 @@ is a filled-in example while the Widgets demo is still here).
    the rich-text editor, an open list, a list edited in place (an item
    open, one being added, a refused change), and the leave prompt, in
    both themes.
-10. **`npm run verify`.** Fix until it passes. Then stop (AGENTS.md
-    "Scope and Stopping").
+10. **Build the backend side**, if the app has a `backend/` (an app
+    without one, a Notion-backed one say, skips this step). Copy the
+    Widgets demo's backend the same way as step 6, one for one, shaped by
+    the plan: the model in `backend/app/models.py` (with `owner_id` and
+    `updated_at`), the wire schemas in `backend/app/schemas.py`, a
+    migration in `backend/migrations/versions/` after the app's head,
+    with a comment on the table and every column (AGENTS.md "Hard
+    Rules"), the router (`backend/app/routers/widgets.py`) included in
+    `backend/app/main.py`, and its tests (`backend/tests/test_widgets.py`),
+    signed in for real. Every write keeps to the sections after
+    [What not to copy](#what-not-to-copy): read by the saved `user_id`
+    after a commit, check the version on update, log the write, delete
+    the way the plan says. An app with AI chats gives the entity its
+    `McpEntity` in `backend/app/mcp_entities.py`
+    ([What a chat is told about an entity](#what-a-chat-is-told-about-an-entity)).
+11. **`npm run verify` and `npm run verify:backend`**, and
+    `scripts/check-backend-postgres.sh` where Docker runs (it applies the
+    migration and checks the comments). Fix until they pass. Then stop
+    (AGENTS.md "Scope and Stopping").
 
 ## Step 6 in detail
 
