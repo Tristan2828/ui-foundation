@@ -468,7 +468,7 @@ test.describe('widget form', () => {
     await expect(page.getByRole('button', { name: 'Move item 1 up' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Move item 2 down' })).toBeDisabled()
 
-    await page.getByRole('button', { name: 'Add Item' }).click()
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
     // The new row's text box takes focus, ready to type.
     await expect(page.getByLabel('Item 3 text')).toBeFocused()
     await page.keyboard.type('Test the scroll wheel')
@@ -550,7 +550,7 @@ test.describe('widget form', () => {
     await expect(page.getByRole('combobox', { name: 'Pairing 2 category' })).toHaveValue('Furniture')
     await expect(page.getByLabel('Pairing 2 note')).toHaveValue('')
 
-    await page.getByRole('button', { name: 'Add Pairing' }).click()
+    await page.getByRole('button', { name: 'Add pairing', exact: true }).click()
     // Each row has its own search: this one finds Electronics alone.
     const picker = page.getByRole('combobox', { name: 'Pairing 3 category' })
     await picker.fill('elec')
@@ -570,7 +570,7 @@ test.describe('widget form', () => {
   test('sub-records with a reference: a row with no pick is caught on its own row', async ({ page }) => {
     await page.goto('/widgets/2/edit')
     await expect(page.getByText('No pairings yet.')).toBeVisible()
-    await page.getByRole('button', { name: 'Add Pairing' }).click()
+    await page.getByRole('button', { name: 'Add pairing', exact: true }).click()
     await page.getByRole('button', { name: 'Save changes' }).click()
 
     await expect(page.getByText('Pick a category or remove the pairing')).toBeVisible()
