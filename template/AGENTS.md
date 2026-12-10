@@ -92,6 +92,8 @@ A small widget on a hub page is a `WidgetCard`, which holds all four for
 its own data, its error inside the card (folded, its `summary` follows
 the same states); a hub's place (a module, with
 one live number) is a `ModuleCard` in a `ModuleStrip`, the same way.
+A box of several things a screen draws itself is a `FactList` with its
+`emptyText` ("No guides yet."), never an empty list.
 Every screen has one Playwright test per state, forced via MSW overrides
 (`@tristan2828/ui-foundation/testing`).
 

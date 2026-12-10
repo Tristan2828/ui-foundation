@@ -191,6 +191,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityview--page-wide', mustShow: 'Sam Example' },
   // Several items in a fact, each marked by its kind's icon or a bullet.
   { id: 'app-factlist--links-box', mustShow: 'Moving day, the second weekend' },
+  // An app's own boxes: links drawn by the items, a removed record, meta lines, end slots, an empty line.
+  { id: 'app-factlist--own-box', mustShow: 'No prints yet.' },
   { id: 'app-entityview--facts-rail-only', mustShow: 'Not booked' },
   // Cards and no tabs: the rail level with the first card.
   { id: 'app-entityview--facts-rail-no-tabs', mustShow: 'Not booked' },
@@ -520,6 +522,7 @@ const GLYPH_STORIES: {
   { id: 'app-entityview--facts-rail' },
   // A list fact's kind icons and external-link mark.
   { id: 'app-factlist--links-box' },
+  { id: 'app-factlist--own-box' },
   // The status's hint mark and the badges' icons in the rail.
   { id: 'app-entityview--facts-rail-status' },
   { id: 'app-entityview--details-tab' },

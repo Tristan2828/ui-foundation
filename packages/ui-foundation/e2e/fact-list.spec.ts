@@ -53,3 +53,51 @@ test("an app's own box uses the same list, named by its aria-label", async ({ pa
   await expect(tasks.getByRole('listitem')).toHaveCount(3)
   await expect(tasks.locator('[data-slot=fact-list-mark] > span')).toHaveCount(3)
 })
+
+// An app's own boxes on FactList "Own box": items that draw their own
+// links, a removed record, a line under the words, something at the end,
+// and an empty list's own line.
+const OWN = 'http://localhost:6180/story.html?id=app-factlist--own-box&theme=light'
+
+test("an item's own links, a removed record and its meta line", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 900 })
+  await page.goto(OWN)
+  const guides = page.getByRole('list', { name: 'Guides about it' })
+  await expect(guides.getByRole('link', { name: 'Bleeding the radiators' })).toHaveAttribute('href', '/guides/4')
+  await expect(guides.getByRole('link', { name: /manual.*opens in a new tab/ })).toHaveAttribute('target', '_blank')
+  const removed = guides.locator('[data-slot=fact-list-item]').nth(2)
+  await expect(removed).toContainText('The old wiring planRemoved')
+  await expect(removed.getByRole('link')).toHaveCount(0)
+  // The meta line sits under the words, starting where they do.
+  const first = guides.locator('[data-slot=fact-list-item]').first()
+  const words = await rect(first.getByRole('link'))
+  const meta = await rect(first.locator('[data-slot=fact-list-meta]'))
+  expect(meta.top).toBeGreaterThanOrEqual(words.bottom - 1)
+  expect(Math.abs(meta.left - words.left)).toBeLessThan(1)
+})
+
+test("the end sits on the item's first line, after words that wrap beside it", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 900 })
+  await page.goto(OWN)
+  const linked = page.getByRole('list', { name: 'Linked items' })
+  const long = linked.locator('[data-slot=fact-list-item]').nth(1)
+  const link = long.getByRole('link')
+  const lines = await link.evaluate((node) => [...node.getClientRects()].map((r) => ({ top: r.top, right: r.right })))
+  expect(lines.length).toBeGreaterThan(1)
+  const button = await rect(long.getByRole('button', { name: /^Unlink A desk lamp/ }))
+  const mark = await rect(long.locator('[data-slot=fact-list-mark]'))
+  // Its button is on the first line's row, at the item's end, never over the words.
+  expect(button.top).toBeLessThan(lines[0].top + 8)
+  expect(Math.abs(button.top + button.height / 2 - (mark.top + mark.height / 2))).toBeLessThan(6)
+  for (const line of lines) expect(line.right).toBeLessThanOrEqual(button.left)
+})
+
+test('an emptied list shows its own line, not an empty list', async ({ page }) => {
+  await page.goto(OWN)
+  await expect(page.getByText('No prints yet.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Prints for it' })).toHaveCount(0)
+  const linked = page.getByRole('list', { name: 'Linked items' })
+  for (const name of ['Kitchen shelves', 'A desk lamp']) await linked.getByRole('button', { name: new RegExp(`^Unlink ${name}`) }).click()
+  await expect(page.getByText('Nothing linked yet.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Linked items' })).toHaveCount(0)
+})
