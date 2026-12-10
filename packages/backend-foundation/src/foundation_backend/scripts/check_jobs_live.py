@@ -56,6 +56,50 @@ async def main() -> None:
     await jobs._release_pg_lock(held, NAME)
     check(not await jobs.is_running(engine, NAME), "the lock wasn't released")
 
+    # is_running only reads pg_locks: it never takes the lock itself, or a
+    # GET /jobs at the wrong moment would make a scheduled tick skip.
+    try_lock = jobs._try_pg_lock
+
+    async def no_lock(*_: object) -> None:
+        raise AssertionError("is_running took the job's lock")
+
+    jobs._try_pg_lock = no_lock  # type: ignore[assignment]
+    try:
+        check(not await jobs.is_running(engine, NAME), "is_running is true with no lock held")
+        held = await try_lock(engine, NAME)
+        assert held is not None
+        check(await jobs.is_running(engine, NAME), "is_running doesn't see the lock in pg_locks")
+        check(not await jobs.is_running(engine, f"{NAME}-other"), "is_running sees another job's lock")
+        await jobs._release_pg_lock(held, NAME)
+    except AssertionError as exc:
+        check(False, str(exc))
+    finally:
+        jobs._try_pg_lock = try_lock
+
+    # A database error after the lock is taken (reading the last run)
+    # releases it: the advisory lock too, not only this process's.
+    async def boom(*_: object) -> None:
+        raise ConnectionError("database gone for a moment")
+
+    async def never(_: AsyncSession) -> str:
+        return "never"
+
+    unlucky = jobs.register_job(f"{NAME}-unlucky", every=timedelta(hours=1), run=never)
+    last_started = jobs._last_started
+    jobs._last_started = boom  # type: ignore[assignment]
+    try:
+        await jobs.run_scheduled(engine, unlucky)
+        check(False, "run_scheduled swallowed the database error")
+    except ConnectionError:
+        pass
+    finally:
+        jobs._last_started = last_started
+    check(not await jobs.is_running(engine, unlucky.name), "the lock leaked after a database error")
+    other = await jobs._try_pg_lock(engine, unlucky.name)
+    check(other is not None, "another connection can't take the lock after a database error")
+    assert other is not None
+    await jobs._release_pg_lock(other, unlucky.name)
+
     # A run through the whole path: lock, run, record, trim.
     old = datetime.now(timezone.utc) - timedelta(days=31)
     async with AsyncSession(engine) as session:

@@ -8,7 +8,7 @@
    @source points Tailwind at the package's compiled components, which it
    would otherwise skip (it never scans node_modules on its own). */
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import "./shadcn.css";
 @import "@fontsource-variable/geist";
 @import "./theme.css";
 

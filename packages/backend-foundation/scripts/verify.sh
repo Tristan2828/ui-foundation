@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The package's gate: mypy strict over the package (as the template's gate
+# The package's gate: the venv against requirements-lock.txt, then mypy strict over the package (as the template's gate
 # checks app/, not its tests), then pytest (SQLite). Root
 # `npm run verify:backend` runs this, then the template's
 # backend/scripts/verify.sh.
@@ -17,6 +17,7 @@ for candidate in ../../template/backend/.venv/Scripts/python ../../template/back
 done
 [ -n "$PY" ] || PY="$(command -v python)"
 
+"$PY" scripts/check_lock.py
 "$PY" -m mypy src
 "$PY" -m pytest -q
 

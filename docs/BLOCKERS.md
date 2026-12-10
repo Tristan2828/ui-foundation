@@ -47,6 +47,15 @@ This is the only place a question for the developer goes, never a PR
   on the newer version instead would mean fewer conflicts shown, but a
   change made before the conflict could overwrite the other writer's
   value of that field with no one choosing to.
+- **A push service's 400, 401 and 403 delete the subscription** (plan
+  step 7, `push.GONE_STATUSES`). Went ahead with: they count as gone, as
+  404 and 410 do, since the same request gets the same answer every time
+  (a subscription made with another VAPID key, most often), and the
+  device leaves the account's Devices list until reminders are allowed
+  on it again. Keeping them instead would mean a failed send per device on
+  every reminder for good; telling a bad subscription from a fault of the
+  backend's own (a VAPID token every service refuses) would need a
+  failure count per subscription, a new column and migration.
 
 - **The schedule walk is our own; `rrule` and python-dateutil stay
   installed** (the same review, "Fix first" 7, plan step 8). Went ahead
@@ -80,6 +89,26 @@ This is the only place a question for the developer goes, never a PR
   loses the rest of its message too. Cutting only at a line's start
   instead would keep those messages whole, but a driver that puts the
   detail on the same line would leak its row values again.
+
+- **Dependencies' own decisions** (the same review, plan step 10). Went
+  ahead with each:
+  - The Python lock is the repo's only, at
+    `packages/backend-foundation/requirements-lock.txt`: CI installs with
+    it and `verify:backend` checks the venv against it. An app gets no
+    lock. Shipping one in the template instead would mean every app keeps
+    it current on each upgrade (a step in `docs/consuming.md`'s recipe).
+  - `shadcn` is now a devDependency of the package, its CSS a checked
+    copy in `styles/shadcn.css`. An app that ran `npx shadcn` through the
+    package's copy still has its own (the template's devDependencies), and
+    `npx shadcn@4.23.0` fetches one anyway. Keeping it a dependency would
+    keep `cross-spawn` and the CLI's tree in every app's production install.
+  - `check-deps` refuses an alias, a git, URL or path spec and a dist-tag
+    in apps too (the CLI is shared). An app with such a spec fails
+    `verify:fast` after upgrading, by design. An app-only opt-out instead
+    would mean a flag in the allowlist.
+  - Dependabot covers npm, pip, Actions and `template/docker-compose.yml`.
+    `verify.yml`'s `postgres:18` service isn't read by Dependabot and still
+    moves by hand with the compose file.
 
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
