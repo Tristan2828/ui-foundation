@@ -96,10 +96,6 @@ This is the only place a question for the developer goes, never a PR
   past that); a value that fits keeps its size. A compact format
   ("$1.24M") instead would mean the app formats its own numbers short,
   or a new prop, and the full figure only in the detail.
-- **MultiPick's picked chip edge** (#552, shipped in 6.28.0): the
-  picked chip's edge is the foreground colour, the unpicked one's the
-  soft line. Blocked: the developer picks on the phase 2 options page
-  (keep it or an alternative).
 - **ImageField's improvements: defaults taken** (the ImageField review,
   issues #623 to #625). Went ahead with each:
   - The view side (#625) is its first step only: `viewFor(id)` makes the
@@ -118,11 +114,6 @@ This is the only place a question for the developer goes, never a PR
   section's failed load (`ErrorState size="line"`), before the playbook
   can name them. The design-language fault the review found with it
   (`empty={{ text?, action }}`) is fixed.
-- **FactList: what the review's items went ahead with, and the one
-  skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
-  - Blocked: needs a look: #567 (a state on an item's mark, the mark
-    tinted or replaced by a StatusMark). The review asks for an options
-    page in both themes and every palette first; not built.
 - **Markdown improvements (the 2026-12-09 Markdown review, #579 to
   #584): two skipped, three defaults taken.**
   - Blocked: needs the review's Q1. `headingFrom="text"` as the default
