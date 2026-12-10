@@ -95,8 +95,10 @@ function comments(file, text) {
   return out
 }
 
-// Generated or vendored: no one writes their comments.
+// Generated or vendored, so no one writes their comments; and this file,
+// whose comments are the patterns' examples.
 const SKIP = [
+  /^packages\/ui-foundation\/scripts\/check-comment-rule\.mjs$/,
   /(^|\/)node_modules\//,
   /package-lock\.json$/,
   /^packages\/ui-foundation\/src\/api\/schema\.ts$/,
