@@ -31,7 +31,10 @@ import { RelatedTable } from './related-table'
 //   before Nov 5); changing a filter by hand keeps the rest and the pills
 //   follow (e2e/data-table-views.spec.ts).
 // - HeaderAtTableEdge: the ListHeader passed as `pageHeader` shares the
-//   table's width (C3; e2e/list-header-width.spec.ts).
+//   table's width (C3; e2e/list-header-width.spec.ts). HeaderCountFromTable
+//   passes the header no count, so it shows the table's total (37);
+//   HeaderCountLoading is that while loading (no count), HeaderNoCount
+//   turns it off with `count={null}` (e2e/list-header-count.spec.ts).
 // - DateViews: Today is fixed at Nov 13, 2026 (e2e/date-filter.spec.ts).
 // - ViewCounts: Counts Loading / Counts Loaded switches the app's count
 //   query, so the spec can check that no pill moves when it lands
@@ -472,7 +475,9 @@ function DateViewsList() {
 
 const NARROW_COLUMNS = plantColumns.filter((column) => ['name', 'status', 'light'].includes(String((column as { accessorKey?: string }).accessorKey)))
 
-function HeaderAtTableEdgeList({ wide }: { wide: boolean }) {
+// `count`: the header's own (the plants' length), none given so the table
+// hands it its `total` (37: more than this page's rows), or `null` for none.
+function HeaderAtTableEdgeList({ wide, count = 'own', isLoading = false }: { wide: boolean; count?: 'own' | 'table' | 'none'; isLoading?: boolean }) {
   return (
     <div className="flex flex-col gap-4 p-4">
       <DataTable
@@ -480,7 +485,7 @@ function HeaderAtTableEdgeList({ wide }: { wide: boolean }) {
         pageHeader={
           <ListHeader
             title="Houseplants"
-            count={PLANTS.length}
+            {...(count === 'own' ? { count: PLANTS.length } : count === 'none' ? { count: null } : {})}
             deleted={{ shown: false, onShownChange: noop, noun: 'plants' }}
             newAction={{ label: 'New Plant', onClick: noop }}
           />
@@ -493,13 +498,13 @@ function HeaderAtTableEdgeList({ wide }: { wide: boolean }) {
         phoneRow={{ title: (plant) => plant.name, facts: (plant) => [`${plant.light} light`] }}
         toolbar={<FilterBar search={{ value: '', onChange: noop, placeholder: 'Search by name' }} />}
         data={PLANTS}
-        total={PLANTS.length}
+        total={count === 'own' ? PLANTS.length : 37}
         page={1}
         pageSize={50}
         onPageChange={noop}
         sorting={[]}
         onSortingChange={noop}
-        isLoading={false}
+        isLoading={isLoading}
         getRowId={(plant) => String(plant.id)}
         emptyTitle="No plants yet"
       />
@@ -749,6 +754,12 @@ export const DateViewsOverdue: StoryObj = { render: () => <InRouter element={<Da
 export const HeaderAtTableEdge: StoryObj = { name: 'Header at the table edge', render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} />} path="/" /> }
 
 export const HeaderAtTableEdgeWide: StoryObj = { name: 'Header at the table edge, wide', render: () => <InRouter element={<HeaderAtTableEdgeList wide />} path="/" /> }
+
+export const HeaderCountFromTable: StoryObj = { render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} count="table" />} path="/" /> }
+
+export const HeaderCountLoading: StoryObj = { render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} count="table" isLoading />} path="/" /> }
+
+export const HeaderNoCount: StoryObj = { render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} count="none" />} path="/" /> }
 
 export const ViewCounts: StoryObj = { render: () => <InRouter element={<ViewCountsList />} path="/" /> }
 

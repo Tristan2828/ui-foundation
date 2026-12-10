@@ -35,7 +35,7 @@ describe('ModuleCard', () => {
     expect(html).toContain('>open<')
   })
 
-  it('fails inside the card, with Retry, and keeps the band and the action', () => {
+  it("fails inside the card with the kind's title and Try Again, and keeps the band and the action", () => {
     const html = render(
       <ModuleCard
         title="Projects"
@@ -48,10 +48,18 @@ describe('ModuleCard', () => {
       />,
     )
     expect(html).toContain('data-state="error"')
-    expect(html).toContain('Couldn&#x27;t load')
-    expect(html).toMatch(/<button[^>]*>Retry<\/button>/)
+    expect(html).toContain('Connection problem')
+    expect(html).toMatch(/<button[^>]*>Try Again<\/button>/)
     expect(html).toContain('href="/projects?view=today"')
     expect(html).not.toContain('module-card-value')
+  })
+
+  it('offers no retry for a kind a retry cannot fix', () => {
+    const html = render(
+      <ModuleCard title="Projects" icon={ListTodoIcon} to="/projects" error={{ kind: 'auth', message: 'No access.' }} onRetry={() => {}} />,
+    )
+    expect(html).toContain('Not authorized')
+    expect(html).not.toContain('Try Again')
   })
 })
 
