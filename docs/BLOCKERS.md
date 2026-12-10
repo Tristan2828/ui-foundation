@@ -106,11 +106,6 @@ This is the only place a question for the developer goes, never a PR
     thumbnail open the photo in ImageViewer. Blocked for the rest (a
     view's photo tile that adds one when empty and replaces in its edit):
     needs homebase's item and print views to build it against.
-- **An inline value's pencil taking no room at rest** (#641, the
-  improvement review `docs/reviews/2026-12-09-editable-value-improvements.md`
-  I3). Blocked: needs a look, picked on an options page: the pencil
-  overlaying the space after the value at rest, with nothing beside it
-  moving on hover.
 - **ErrorState and PartEmpty's line size** (#547, the improvement review
   `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
   I4). Blocked: needs a look, picked on an options page, for one quiet
@@ -123,21 +118,6 @@ This is the only place a question for the developer goes, never a PR
   - Blocked: needs a look: #567 (a state on an item's mark, the mark
     tinted or replaced by a StatusMark). The review asks for an options
     page in both themes and every palette first; not built.
-- **Markdown improvements (the 2026-12-09 Markdown review, #579 to
-  #584): two skipped, three defaults taken.**
-  - Blocked: needs the review's Q1. `headingFrom="text"` as the default
-    (#579) changes the element of headings in text that starts below
-    `#`, so it wasn't built. The additive alternative would be a
-    `headingFrom` default an app sets once (a provider), which still
-    leaves every app to opt in.
-  - Blocked: needs a decision on #581, ticking task boxes in every
-    section with an `edit.markdown` editor. On by default is what the
-    issue asks, and changes what existing notes sections do (a box that
-    was a picture saves on a click); the review leaves "is ticking on by
-    default what a notes section wants?" to the developer, and EntityView
-    is in another lane tonight. The additive alternative would be an
-    opt-in (an `edit.markdown` option, or a section flag) that hands the
-    editor's save to the section's `<Markdown>` as `onTasksChange`.
 - **Release guards only the developer can set** (the December 2026
   review, `REVIEW-2026-12.md`, now in git history, "Fix first" 1).
   Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.
