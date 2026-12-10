@@ -387,15 +387,44 @@ describe("MSW mock conformance", () => {
     expect((await res.json()).assigneeEmail).toBeNull();
   });
 
+  // Status sorts in the enum's order (draft, active, archived), as the
+  // backend does on Postgres and SQLite alike, never alphabetically.
+  const STATUS_ORDER: Record<string, number> = { draft: 0, active: 1, archived: 2 };
+
   it.each([null, "status:asc", "status:desc"])("GET /widgets sorted by %s orders ties by id", async (sort) => {
     const res = await fetch(`http://localhost/api/widgets?limit=100${sort ? `&sort=${sort}` : ""}`);
     const { items } = (await res.json()) as { items: { id: number; status: string }[] };
     const sign = sort === "status:desc" ? -1 : 1;
+    if (sort === "status:asc") expect(items.map((w) => w.status)).toEqual(["draft", "draft", "active", "archived"]);
     for (let i = 1; i < items.length; i++) {
       const [a, b] = [items[i - 1], items[i]];
-      const byStatus = sort ? sign * a.status.localeCompare(b.status) : 0;
+      const byStatus = sort ? sign * (STATUS_ORDER[a.status] - STATUS_ORDER[b.status]) : 0;
       expect(byStatus < 0 || (byStatus === 0 && a.id < b.id), `${a.id} before ${b.id}`).toBe(true);
     }
+  });
+
+  it("GET /widgets sorted by price orders by amount, not as text", async () => {
+    const created = await fetch("http://localhost/api/widgets", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Five",
+        categoryId: 1,
+        status: "draft",
+        availableFrom: "2026-01-01T00:00:00Z",
+        price: "5.00",
+        description: "x",
+      }),
+    });
+    expect(created.status).toBe(201);
+    const res = await fetch("http://localhost/api/widgets?limit=100&sort=price:asc");
+    const { items } = (await res.json()) as { items: { price: string }[] };
+    expect(items.map((w) => w.price)).toEqual(["0.00", "5.00", "12.50", "24.99", "349.00"]);
+  });
+
+  it("GET /widget-categories by ids returns every one, past a search's limit", async () => {
+    const res = await fetch("http://localhost/api/widget-categories?ids=3&ids=1&limit=1");
+    expect(((await res.json()) as { id: number }[]).map((c) => c.id).sort()).toEqual([1, 3]);
   });
 
   it("DELETE /widgets/:id returns 204 with no body", async () => {

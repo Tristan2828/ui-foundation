@@ -338,6 +338,22 @@ async def test_categories_by_ids_returns_exactly_those_ignoring_unknown(
     assert sorted(c["id"] for c in res.json()) == [1, 3]
 
 
+async def test_categories_by_ids_returns_every_one_past_the_default_limit(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    # The list's default limit (20) is a search's: a lookup of 25 ids names all 25.
+    for n in range(2, 27):
+        session.add(WidgetCategory(id=n, name=f"Category {n:02}"))
+    await session.commit()
+    ids = list(range(1, 27))
+    res = await client.get("/api/widget-categories", params=[("ids", str(i)) for i in ids])
+    assert res.status_code == 200
+    assert sorted(c["id"] for c in res.json()) == ids
+    # A search keeps its limit, in name order.
+    searched = (await client.get("/api/widget-categories", params={"search": "category"})).json()
+    assert [c["name"] for c in searched] == [f"Category {n:02}" for n in range(2, 22)]
+
+
 # --- checklist: the sub-records pattern -----------------------------
 
 
@@ -520,6 +536,76 @@ async def test_sort_by_checklist_state_uses_the_enum_order_not_alphabetical(clie
     assert asc == ["Empty", "Half", "AllDone"]
     desc = [w["name"] for w in (await client.get("/api/widgets", params={"sort": "checklistState:desc", "limit": 100})).json()["items"] if w["name"] in names]
     assert desc == ["AllDone", "Half", "Empty"]
+
+
+async def test_sort_by_status_uses_the_enum_order_not_alphabetical(client: AsyncClient) -> None:
+    # Postgres sorts its native enum in declaration order, SQLite the names
+    # alphabetically: the router says the order, so both agree.
+    for status in ("archived", "active", "draft"):
+        res = await client.post("/api/widgets", json={**_NEW_WIDGET, "name": f"S-{status}", "status": status})
+        assert res.status_code == 201
+    names: dict[str, list[str]] = {}
+    for sort in ("status:asc", "status:desc"):
+        page = (await client.get("/api/widgets", params={"sort": sort, "limit": 100})).json()["items"]
+        names[sort] = [w["name"] for w in page if w["name"].startswith("S-")]
+    assert names["status:asc"] == ["S-draft", "S-active", "S-archived"]
+    assert names["status:desc"] == ["S-archived", "S-active", "S-draft"]
+
+
+# --- bounds: what Postgres can't store is a 422, never a 500 ---
+
+
+async def test_a_price_past_the_column_is_a_422(client: AsyncClient) -> None:
+    # Numeric(10, 2): 8 digits before the point.
+    assert (await client.post("/api/widgets", json={**_NEW_WIDGET, "price": "99999999.99"})).status_code == 201
+    res = await client.post("/api/widgets", json={**_NEW_WIDGET, "price": "100000000.00"})
+    assert res.status_code == 422
+    assert [item["loc"] for item in res.json()["detail"]] == [["body", "price"]]
+    patched = await client.patch("/api/widgets/1", json={"price": "123456789.00"})
+    assert patched.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("method", "url", "body"),
+    [
+        ("GET", "/api/widgets/2147483648", None),
+        ("PATCH", "/api/widgets/2147483648", {"name": "x"}),
+        ("DELETE", "/api/widgets/2147483648", None),
+        ("POST", "/api/widgets/2147483648/restore", None),
+        ("GET", "/api/widgets?categoryId=2147483648", None),
+        ("GET", "/api/widgets?extraCategoryIds=2147483648", None),
+        ("GET", "/api/widget-categories?ids=2147483648", None),
+        ("GET", "/api/files/2147483648", None),
+        ("POST", "/api/widgets", {**_NEW_WIDGET, "categoryId": 2147483648}),
+        ("POST", "/api/widgets", {**_NEW_WIDGET, "extraCategoryIds": [2147483648]}),
+        ("POST", "/api/widgets", {**_NEW_WIDGET, "pairings": [{"categoryId": 2147483648, "note": ""}]}),
+        ("PATCH", "/api/widgets/1", {"categoryId": 2147483648}),
+    ],
+)
+async def test_an_id_past_int4_is_a_422(client: AsyncClient, method: str, url: str, body: object) -> None:
+    res = await client.request(method, url, json=body)
+    assert res.status_code == 422, res.text
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"name": "a\x00b"},
+        {"description": "a\x00b"},
+        {"checklist": [{"text": "a\x00b", "done": False}]},
+        {"pairings": [{"categoryId": 1, "note": "a\x00b"}]},
+    ],
+)
+async def test_a_nul_character_is_a_422(client: AsyncClient, body: dict[str, object]) -> None:
+    created = await client.post("/api/widgets", json={**_NEW_WIDGET, **body})
+    assert created.status_code == 422, created.text
+    assert (await client.patch("/api/widgets/1", json=body)).status_code == 422
+    assert (await client.get("/api/widgets/1")).json()["name"] == "Wireless Mouse"
+
+
+@pytest.mark.parametrize("url", ["/api/widgets?search=a%00b", "/api/widget-categories?search=a%00b"])
+async def test_a_nul_in_a_search_is_a_422(client: AsyncClient, url: str) -> None:
+    assert (await client.get(url)).status_code == 422
 
 
 # --- PATCH null, unknown references, stable paging, search ---

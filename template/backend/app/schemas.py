@@ -11,9 +11,9 @@ re-exported here.
 
 from datetime import datetime
 from decimal import Decimal
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, EmailStr, Field, ValidationInfo, field_validator
+from pydantic import AfterValidator, ConfigDict, EmailStr, Field, ValidationInfo, field_validator
 from pydantic.alias_generators import to_camel
 
 from app.models import WidgetChecklistState, WidgetStatus, WidgetTag
@@ -39,7 +39,28 @@ from foundation_backend.schemas import (
     PushSubscriptionOut as PushSubscriptionOut,
 )
 
-PRICE_PATTERN = r"^\d+\.\d{2}$"
+# Within the column's Numeric(10, 2): at most 8 digits before the point. A
+# larger one is a 422 here, not an overflow (a 500) on Postgres.
+PRICE_PATTERN = r"^\d{1,8}\.\d{2}$"
+
+# Postgres's integer (int4), every id's column. An id past it is a 422 here,
+# not an out-of-range error (a 500) when it reaches the database.
+DB_ID_MAX = 2_147_483_647
+DbId = Annotated[int, Field(ge=1, le=DB_ID_MAX)]
+
+
+def _refuse_nul(v: str | None) -> str | None:
+    # Postgres's text can't hold a NUL character: refused as a field error
+    # (a 422), never an encoding error (a 500) at commit. SQLite would keep it.
+    if v is not None and "\x00" in v:
+        raise ValueError("can't contain a NUL character")
+    return v
+
+
+# A string the database stores.
+NoNul = AfterValidator(_refuse_nul)
+# The same for a query parameter that reaches the database (a search).
+NUL_FREE = r"^[^\x00]*$"
 
 
 class WidgetCategoryOut(CamelModel):
@@ -72,7 +93,7 @@ class ChecklistItem(CamelModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    text: str = Field(min_length=1, max_length=300)
+    text: Annotated[str, NoNul] = Field(min_length=1, max_length=300)
     done: bool
 
 
@@ -83,8 +104,8 @@ class WidgetPairing(CamelModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    category_id: int
-    note: str = Field(max_length=100)
+    category_id: DbId
+    note: Annotated[str, NoNul] = Field(max_length=100)
 
 
 class WidgetOut(CamelModel):
@@ -116,16 +137,16 @@ class WidgetOut(CamelModel):
 
 
 class WidgetCreate(CamelModel):
-    name: str = Field(min_length=1, max_length=200)
-    category_id: int
+    name: Annotated[str, NoNul] = Field(min_length=1, max_length=200)
+    category_id: DbId
     status: WidgetStatus = WidgetStatus.draft
     available_from: datetime
-    assignee_email: EmailStr | None = None
+    assignee_email: Annotated[EmailStr, NoNul] | None = None
     price: str = Field(pattern=PRICE_PATTERN)
-    description: str = Field(max_length=2000)
+    description: Annotated[str, NoNul] = Field(max_length=2000)
     tags: list[WidgetTag] = Field(default_factory=list, json_schema_extra={"uniqueItems": True})
     in_stock: bool = True
-    extra_category_ids: list[int] = Field(default_factory=list, json_schema_extra={"uniqueItems": True})
+    extra_category_ids: list[DbId] = Field(default_factory=list, json_schema_extra={"uniqueItems": True})
     checklist: list[ChecklistItem] = Field(default_factory=list, max_length=50)
     pairings: list[WidgetPairing] = Field(default_factory=list, max_length=20)
 
@@ -141,16 +162,16 @@ class WidgetUpdate(CamelModel):
 
     NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"assignee_email"})
 
-    name: str | None = Field(default=None, min_length=1, max_length=200)
-    category_id: int | None = None
+    name: Annotated[str, NoNul] | None = Field(default=None, min_length=1, max_length=200)
+    category_id: DbId | None = None
     status: WidgetStatus | None = None
     available_from: datetime | None = None
-    assignee_email: EmailStr | None = None
+    assignee_email: Annotated[EmailStr, NoNul] | None = None
     price: str | None = Field(default=None, pattern=PRICE_PATTERN)
-    description: str | None = Field(default=None, max_length=2000)
+    description: Annotated[str, NoNul] | None = Field(default=None, max_length=2000)
     tags: list[WidgetTag] | None = Field(default=None, json_schema_extra={"uniqueItems": True})
     in_stock: bool | None = None
-    extra_category_ids: list[int] | None = Field(default=None, json_schema_extra={"uniqueItems": True})
+    extra_category_ids: list[DbId] | None = Field(default=None, json_schema_extra={"uniqueItems": True})
     checklist: list[ChecklistItem] | None = Field(default=None, max_length=50)
     pairings: list[WidgetPairing] | None = Field(default=None, max_length=20)
     # Not a field to set: the version (WidgetOut.updatedAt) this update was

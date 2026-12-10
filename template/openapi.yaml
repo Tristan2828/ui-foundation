@@ -187,18 +187,22 @@ paths:
           explode: true
           schema:
             type: array
-            items: { type: integer }
+            items: { type: integer, minimum: 1, maximum: 2147483647 }
             maxItems: 100
           description: >
             Only these categories, e.g. "ids=1&ids=3" — how a form or table
             gets the names of references it already holds, whether or not
-            they match the current search. Unknown ids are left out.
+            they match the current search. Unknown ids are left out. With
+            ids, every one found is returned: `limit` doesn't apply.
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+          description: The most a search returns. Not applied with `ids`.
       responses:
         "200":
-          description: Matching categories, unpaginated (typeahead result set, not a table).
+          description: >
+            Matching categories, unpaginated (typeahead result set, not a
+            table), by name and then id.
           content:
             application/json:
               schema:
@@ -224,13 +228,15 @@ paths:
           schema:
             type: string
             pattern: "^(name|status|availableFrom|price|checklistState):(asc|desc)$"
-          description: 'Single sort field and direction, e.g. "name:asc".'
+          description: >
+            Single sort field and direction, e.g. "name:asc". status and
+            checklistState sort in their enum's order, price by amount.
         - name: status
           in: query
           schema: { $ref: "#/components/schemas/WidgetStatus" }
         - name: categoryId
           in: query
-          schema: { type: integer }
+          schema: { type: integer, minimum: 1, maximum: 2147483647 }
         - name: search
           in: query
           schema: { type: string }
@@ -261,7 +267,7 @@ paths:
           explode: true
           schema:
             type: array
-            items: { type: integer }
+            items: { type: integer, minimum: 1, maximum: 2147483647 }
           description: >
             Widgets linked to any of these categories through
             extraCategoryIds. Repeat the parameter once per id, e.g.
@@ -304,7 +310,7 @@ paths:
       - name: id
         in: path
         required: true
-        schema: { type: integer }
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
     get:
       operationId: getWidget
       summary: Get a single widget
@@ -358,7 +364,7 @@ paths:
       - name: id
         in: path
         required: true
-        schema: { type: integer }
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
     post:
       operationId: restoreWidget
       summary: Restore a deleted widget
@@ -420,7 +426,7 @@ paths:
       - name: id
         in: path
         required: true
-        schema: { type: integer }
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
     get:
       operationId: getFile
       summary: Get an uploaded picture's record
@@ -441,7 +447,7 @@ paths:
       - name: id
         in: path
         required: true
-        schema: { type: integer }
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
     get:
       operationId: getFileContent
       summary: The picture's bytes, what an <img> loads
@@ -909,6 +915,8 @@ components:
           description: Display label. Not one of the six forcing field types.
         categoryId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
           description: >
             Foreign key to WidgetCategory.id — forces a combobox with async search
             (Phase 4). Required: every widget belongs to a category.
@@ -929,7 +937,7 @@ components:
             optional (not required-when-present) validation (Phase 4).
         price:
           type: string
-          pattern: "^\\d+\\.\\d{2}$"
+          pattern: "^\\d{1,8}\\.\\d{2}$"
           description: >
             Decimal field, represented as a fixed-2-decimal-place string
             (never a float) to avoid binary rounding on money — forces
@@ -958,7 +966,7 @@ components:
             present on read, true when a create leaves it out.
         extraCategoryIds:
           type: array
-          items: { type: integer }
+          items: { type: integer, minimum: 1, maximum: 2147483647 }
           uniqueItems: true
           description: >
             Multi-reference field — links to any number of WidgetCategory records
@@ -1081,6 +1089,8 @@ components:
       properties:
         categoryId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
           description: >
             The category paired with (WidgetCategory.id). Unknown is a 422
             at this item's path, never a foreign-key 500.
