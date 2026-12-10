@@ -173,6 +173,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityview--many-tabs', mustShow: 'Shelf bracket' },
   { id: 'app-entityview--details-in-the-column', mustShow: 'No follow-ups' },
   { id: 'app-statusmark--all-kinds', mustShow: 'Renew the permit' },
+  // A kind's icon alone, decorative and named, and icon-only marks with their legend.
+  { id: 'app-statusmark--icon-alone', mustShow: 'Named icons on a card' },
+  { id: 'app-statusmark--icon-only-with-legend', mustShow: 'The key on a card' },
   { id: 'app-recorddialog--card', mustShow: 'Display Order' },
   // A record with tabs in the dialog, its 3B tab bar and counts.
   { id: 'app-recorddialog--tabs-open', mustShow: 'Open Full Page' },
@@ -198,6 +201,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityview--facts-rail-no-tabs', mustShow: 'Not booked' },
   // The status first with its action and hint, badges with icons, an editable strip.
   { id: 'app-entityview--facts-rail-status', mustShow: 'Close…' },
+  // The status fact as its icon alone, beside one with its word.
+  { id: 'app-entityview--facts-rail-status-icon', mustShow: 'Halfway' },
   // Long values in the rail, wrapped rather than cut; the Emoji fact as Noto's picture.
   { id: 'app-entityview--facts-rail-long', mustShow: 'Somewhat interested' },
   { id: 'app-entityview--facts-rail-long-in-a-dialog', mustShow: 'Fix the leaking tap' },
@@ -505,6 +510,8 @@ const GLYPH_STORIES: {
   // Each status kind's icon (5B) on the page, a card and a table row,
   // and the header's on the Details tab's record.
   { id: 'app-statusmark--all-kinds' },
+  { id: 'app-statusmark--icon-alone' },
+  { id: 'app-statusmark--icon-only-with-legend' },
   // The same kinds' icons on ChoiceButtons, picked (the primary tint) and not, on the page and a card.
   { id: 'app-formcontrols--status-choices' },
   // OptionSelect's kind icons on the trigger, on the page and a card, and in its open list.
@@ -528,6 +535,7 @@ const GLYPH_STORIES: {
   { id: 'app-factlist--own-box' },
   // The status's hint mark and the badges' icons in the rail.
   { id: 'app-entityview--facts-rail-status' },
+  { id: 'app-entityview--facts-rail-status-icon' },
   { id: 'app-entityview--details-tab' },
   // Each toast's icon in its tone on the popover surface, and the
   // offline bar's, an action error's and a job's (the spinner and check).

@@ -90,7 +90,15 @@ export { ReferenceCombobox, type ReferenceComboboxProps, type ReferenceRecord } 
 export { fieldRows, type FieldKind, type FieldRowItem, type FieldRowPlace, type FieldSize } from '@/lib/field-rows'
 export { KeyStats, type KeyStat, type KeyStatAction, type KeyStatsProps } from '@/components/app/key-stats'
 export { ActionHint, type ActionHintProps } from '@/components/app/action-hint'
-export { StatusMark, type StatusMarkProps } from '@/components/app/status-mark'
+export {
+  StatusIcon,
+  StatusLegend,
+  StatusMark,
+  type StatusIconProps,
+  type StatusLegendProps,
+  type StatusMarkProps,
+} from '@/components/app/status-mark'
+export { defineStatuses, type StatusEntry, type StatusTable } from '@/components/app/define-statuses'
 export {
   STATUS_KINDS,
   STATUS_KIND_ICONS,

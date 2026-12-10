@@ -53,8 +53,13 @@ import { Emoji } from './emoji'
 
 /** What a fact holds: one of the short kinds a rail can draw. */
 export type EntityViewFactValue =
-  /** A status, drawn as its StatusMark; `word` is the status's own ("As needed"). */
-  | { kind: 'status'; status: StatusKind; word?: string }
+  /**
+   * A status, drawn as its StatusMark; `word` is the status's own ("As needed").
+   * `iconOnly`: the kind's icon alone, the word its tooltip and what a
+   * screen reader reads, for a status whose word adds nothing ("Owned").
+   * Printed, it's the word.
+   */
+  | { kind: 'status'; status: StatusKind; word?: string; iconOnly?: boolean }
   /** Short text: a date, a number, a person's name. A long one wraps onto another line, never cut. `null` is empty. */
   | { kind: 'text'; text: string | number | null | undefined }
   /**
@@ -222,7 +227,11 @@ export function factValue(fact: EntityViewFactValue, label = '', printed = false
     case 'switch':
       return <FactSwitch fact={fact} label={label} />
     case 'status':
-      return <StatusMark kind={fact.status}>{fact.word}</StatusMark>
+      return (
+        <StatusMark kind={fact.status} iconOnly={fact.iconOnly && !printed}>
+          {fact.word}
+        </StatusMark>
+      )
     case 'text': {
       if (fact.text === null || fact.text === undefined || fact.text === '') return null
       const text = String(fact.text)

@@ -1823,3 +1823,36 @@ export const PageWideInDialog: StoryObj = {
     </div>
   ),
 }
+
+// A status fact drawn as its icon (`iconOnly`), for a status whose word
+// adds nothing: the word is its tooltip and what a screen reader reads.
+// Beside it, the same kind with its word. e2e/facts-rail-status.spec.ts.
+function StatusIconRecord() {
+  return (
+    <EntityView
+      isLoading={false}
+      back={{ to: '/', label: 'Comics' }}
+      title="The Long Winter, issue 3"
+      factsRail
+      sections={[
+        { title: 'Notes', tab: 'Notes', content: <Markdown>{'Bought at the fair, first printing.'}</Markdown> },
+        {
+          title: 'Facts',
+          placement: 'rail',
+          facts: [
+            { label: 'Owned', kind: 'status', status: 'done', word: 'Owned', iconOnly: true, recordStatus: true },
+            { label: 'Read', kind: 'status', status: 'paused', word: 'Halfway' },
+            { label: 'Series', kind: 'text', text: 'The Long Winter' },
+          ],
+        },
+      ]}
+    />
+  )
+}
+
+function StatusIconInRouter() {
+  const [router] = useState(() => createMemoryRouter([{ path: '*', element: <StatusIconRecord /> }]))
+  return <RouterProvider router={router} />
+}
+
+export const FactsRailStatusIcon: StoryObj = { name: 'Facts rail, status as its icon', render: () => <StatusIconInRouter /> }

@@ -4,6 +4,9 @@
 // group), and development says so, since a reader can't tell them apart.
 const KEYS = new WeakMap<object, string>()
 
+// The app's Vite sets import.meta.env; read so a build without it never throws.
+const DEV = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV)
+
 type Keyed = { title: string; tab?: string }
 
 /** Gives every section its key, once per render, before any is drawn. */
@@ -14,7 +17,7 @@ export function keySections(sections: readonly Keyed[]) {
     const count = (seen.get(base) ?? 0) + 1
     seen.set(base, count)
     KEYS.set(section, count === 1 ? base : `${base}#${count}`)
-    if (count === 2 && import.meta.env.DEV) {
+    if (count === 2 && DEV) {
       console.warn(
         `EntityView: two sections are titled "${section.title}"${section.tab ? ` on the ${section.tab} tab` : ''}. Give each a title of its own: a reader can't tell them apart.`,
       )
