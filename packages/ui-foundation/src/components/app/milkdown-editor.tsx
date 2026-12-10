@@ -101,7 +101,7 @@ import {
   schema,
 } from '@milkdown/kit/preset/commonmark'
 import type { NodeParserSpec } from '@milkdown/kit/transformer'
-import { extendListItemSchemaForTask, gfm, tableCellSchema, tableHeaderSchema, tableSchema } from '@milkdown/kit/preset/gfm'
+import { extendListItemSchemaForTask, remarkGFMPlugin, tableCellSchema, tableHeaderSchema, tableSchema } from '@milkdown/kit/preset/gfm'
 import type { Node as ProseNode } from '@milkdown/kit/prose/model'
 import { NodeSelection, Plugin, Selection, TextSelection, type EditorState } from '@milkdown/kit/prose/state'
 import { isInTable, selectedRect, TableMap } from '@milkdown/kit/prose/tables'
@@ -123,6 +123,7 @@ import {
   type PageSpan,
 } from './rich-text-page-links'
 import { escapePassedThrough, passEscapeThrough } from './escape-passthrough'
+import { GFM_OPTIONS } from '@/lib/markdown-gfm'
 import { calloutHandler, remarkCalloutNodes, type CalloutKind } from '@/lib/markdown-callout'
 import { formatTableWidths, remarkTableWidths } from '@/lib/markdown-table-widths'
 import { DEFAULT_HIGHLIGHT, highlightHandler, isHighlightColor, remarkHighlightNodes, type HighlightColor } from '@/lib/markdown-highlight'
@@ -152,7 +153,7 @@ import { CodeLanguagePicker } from './rich-text-code-language'
 import { droppedFiles, imageUploadPlugin, pastedImages, uploadImages, uploadPlaceholders } from './rich-text-image-upload'
 import { handleShortcut } from './rich-text-shortcuts'
 import { splitTaskItem, taskInputRule } from './rich-text-tasks'
-import { typedInputRules } from './rich-text-input-rules'
+import { gfmTyped, typedInputRules } from './rich-text-input-rules'
 import { edges } from './rich-text-edges'
 import { withEmptyParagraphChildren } from './rich-text-empty-paragraph'
 import { toggleHeadingInputRule, toggleHeadingRemark, withToggle } from './rich-text-toggle-heading'
@@ -935,6 +936,8 @@ export default function MilkdownEditor({
           ...markdownStyle(original),
           handlers: { ...options.handlers, callout: calloutHandler as never, highlight: highlightHandler as never },
         }))
+        // GFM read as the renderer reads it: only `~~` strikes through (src/lib/markdown-gfm.ts).
+        ctx.set(remarkGFMPlugin.options.key, GFM_OPTIONS)
         // Headings carry `toggle` (rich-text-toggle-heading.ts).
         ctx.update(headingSchema.key, withToggle)
         // An empty paragraph keeps its `children` (rich-text-empty-paragraph.ts).
@@ -1013,7 +1016,7 @@ export default function MilkdownEditor({
       })
       .use(edges)
       .use(COMMONMARK)
-      .use(gfm)
+      .use(gfmTyped)
       .use(tightListItem)
       .use(taskInputRule)
       .use(toggleHeadingRemark)

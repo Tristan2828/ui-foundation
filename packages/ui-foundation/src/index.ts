@@ -215,6 +215,7 @@ export type { CreatePage, PageLinkInfo, PageLinkResolver } from '@/lib/page-link
 export { countTasks, toggleTaskAt, type TaskCount } from '@/lib/markdown-tasks'
 export { NotesOutline, type NotesOutlineProps } from '@/components/app/notes-outline'
 export { useFoldHeadings } from '@/hooks/fold-store'
+export { foldKeyFor } from '@/lib/fold-key'
 export type { FoldHeading } from '@/lib/markdown-fold'
 export type { HeadingFrom, HeadingLevel, TableLook } from '@/components/app/prose-look'
 export { MockModeBanner } from '@/components/app/mock-mode-banner'

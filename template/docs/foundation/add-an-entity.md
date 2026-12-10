@@ -39,20 +39,20 @@
   - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 948–959
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 961–1007
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1009–1023
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1025–1548
-  - [The record view](#the-record-view) · lines 1168–1362
-  - [Forms](#forms) · lines 1364–1452
-  - [Dialogs](#dialogs) · lines 1454–1487
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1489–1548
-- [What not to copy](#what-not-to-copy) · lines 1550–1577
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1579–1596
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1598–1658
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1660–1701
-- [Deleting](#deleting) · lines 1703–1738
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1740–1759
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1761–1770
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1773–1833
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1835–1868
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1025–1550
+  - [The record view](#the-record-view) · lines 1168–1364
+  - [Forms](#forms) · lines 1366–1454
+  - [Dialogs](#dialogs) · lines 1456–1489
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1491–1550
+- [What not to copy](#what-not-to-copy) · lines 1552–1579
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1581–1598
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1600–1660
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1662–1703
+- [Deleting](#deleting) · lines 1705–1740
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1742–1761
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1763–1772
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1775–1835
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1837–1870
 
 <!-- /index -->
 
@@ -1192,7 +1192,9 @@ A record uses the parts it has, in this order:
 - **Sections** (no right rail): one column. The label/value facts
   are placed `rail`, which makes them the last tab, Details, on a record
   with tabs, and keeps them in the column on one without; the long text
-  (notes, a body) is folded by its toggle headings (`foldKey`;
+  (notes, a body) is folded by its toggle headings (`foldKey`, built
+  with `foldKeyFor(app, entity, id, field)` and the same on the
+  `<Markdown>`, its editor and its Outline;
   `## Safety {toggle="true"}`, the only headings that fold) with an
   Outline for a long one and Print Notes (`print`). A small box of short
   facts may sit beside the one tab it explains (placed `rail` with that

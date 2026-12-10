@@ -39,6 +39,7 @@
 //   reference to it and no link to its address): select all and delete
 //   leaves an empty text, not an invisible definition.
 import remarkGfm from 'remark-gfm'
+import { GFM_OPTIONS } from './markdown-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { widthsAfterTable } from './markdown-table-widths'
@@ -63,7 +64,7 @@ type Block = {
   urls: Set<string>
 }
 
-const processor = unified().use(remarkParse).use(remarkGfm)
+const processor = unified().use(remarkParse).use(remarkGfm, GFM_OPTIONS)
 
 function parse(markdown: string): MdNode {
   return processor.runSync(processor.parse(markdown)) as unknown as MdNode

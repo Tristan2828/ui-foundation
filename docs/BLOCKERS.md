@@ -69,6 +69,38 @@ This is the only place a question for the developer goes, never a PR
     maps (step 14 owns the template's source); moving it to
     `defineStatuses`, and its `widget-format.ts` comment that calls ended
     "a muted grey", is a follow-up.
+- **Markdown improvements (the 2026-12-09 Markdown review, #579 to
+  #584): two skipped, three defaults taken.**
+  - Blocked: needs the review's Q1. `headingFrom="text"` as the default
+    (#579) changes the element of headings in text that starts below
+    `#`, so it wasn't built. The additive alternative would be a
+    `headingFrom` default an app sets once (a provider), which still
+    leaves every app to opt in.
+  - Blocked: needs a decision on #581, ticking task boxes in every
+    section with an `edit.markdown` editor. On by default is what the
+    issue asks, and changes what existing notes sections do (a box that
+    was a picture saves on a click); the review leaves "is ticking on by
+    default what a notes section wants?" to the developer, and EntityView
+    is in another lane tonight. The additive alternative would be an
+    opt-in (an `edit.markdown` option, or a section flag) that hands the
+    editor's save to the section's `<Markdown>` as `onTasksChange`.
+  - Went ahead with links into the app (#580) as an opt-in prop,
+    `appLinks` (default `false`): a path or an address on the page's own
+    origin opens in this tab through the router. Making it the default
+    instead would change what every app's relative links do.
+  - Went ahead with a range (#583) being an en dash between two
+    non-spaces, or a hyphen between two digits, kept from wrapping by a
+    `white-space: nowrap` span round the dash and its neighbours (no word
+    joiner, so a copied range is what was written). A hyphen between
+    letters (`well-known`) and an em dash still wrap. Homebase's own
+    `keepRanges` takes any dash between non-spaces; matching it instead
+    would keep long hyphenated words from wrapping in a narrow cell.
+  - Went ahead with single tildes (#584) read as words everywhere: the
+    renderer, the editor, and the helpers that find tasks, folds and
+    headings (`src/lib/markdown-gfm.ts`), and the editor's typed rule
+    strikes only on `~~`. A note that relied on `~words~` striking
+    through now shows its tildes. Keeping single tildes would keep
+    `2~3 to 5~6` struck through.
 
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
