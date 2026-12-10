@@ -102,6 +102,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { edgeFadeStyle, useEdgeFade } from '@/hooks/use-edge-fade'
 import { PrintNotes, type PrintNotesSection } from './print-notes'
 import { EditInPlaceContext, type EditInPlace, type EditInPlaceList } from './edit-in-place'
+import { keySections, sectionKey } from './entity-view-section-keys'
 import { EditInPlaceStore } from './edit-in-place-store'
 import { EditableList } from './editable-list'
 import { editRowClass, onEditRowClick } from './edit-row'
@@ -145,7 +146,7 @@ export type EntityViewField = {
  */
 export type EntityViewSection = (
   | {
-      /** The section's heading (an <h2>). Unique on the page. */
+      /** The section's heading (an <h2>). Unique on its tab: two the same are told apart only by their place. */
       title: string
       fields: EntityViewField[]
     }
@@ -742,7 +743,7 @@ function Rail({
       className={cn(RAIL_LAYOUT.rail, RAIL_LAYOUT.sticky, 'flex min-w-0 flex-col gap-6')}
     >
       {sections.map((section) => (
-        <ViewSection key={section.title} section={section} inRail railFields={fields} />
+        <ViewSection key={sectionKey(section)} section={section} inRail railFields={fields} />
       ))}
     </aside>
   )
@@ -797,19 +798,19 @@ function TabBody({ tab, railFields }: { tab: ViewTab; railFields: EntityViewRail
     return (
       <div data-slot="entity-view-details" className={cn('flex w-full min-w-0 flex-col gap-6', !besideFactsRail && 'max-w-2xl')}>
         {tab.sections.map((section) => (
-          <ViewSection key={section.title} section={section} inRail railFields={railFields} />
+          <ViewSection key={sectionKey(section)} section={section} inRail railFields={railFields} />
         ))}
       </div>
     )
   }
-  const main = tab.sections.map((section) => <ViewSection key={section.title} section={section} />)
+  const main = tab.sections.map((section) => <ViewSection key={sectionKey(section)} section={section} />)
   if (tab.side.length === 0) return main
   return (
     <div className={TAB_SIDE.columns}>
       <div className={TAB_SIDE.main}>{main}</div>
       <aside aria-label={`${tab.name} Facts`} data-slot="entity-view-tab-side" className={TAB_SIDE.side}>
         {tab.side.map((section) => (
-          <ViewSection key={section.title} section={section} inRail railFields={railFields} side />
+          <ViewSection key={sectionKey(section)} section={section} inRail railFields={railFields} side />
         ))}
       </aside>
     </div>
@@ -1046,6 +1047,7 @@ export function EntityView({
 }: EntityViewProps) {
   // The record's status first among the sections in its place.
   const sections = statusSectionFirst(givenSections)
+  keySections(sections)
   // Editing in place: one store per view, and the leave-page prompt only
   // while a field is open (or one is always editable).
   const [store] = useState(() => new EditInPlaceStore({ onLost: toastLostEdit }))
@@ -1125,7 +1127,7 @@ export function EntityView({
       className={FACTS_RAIL.rail}
     >
       {railFacts.map((section) => (
-        <ViewSection key={section.title} section={section} inRail factsRail />
+        <ViewSection key={sectionKey(section)} section={section} inRail factsRail />
       ))}
     </aside>
   )
@@ -1148,7 +1150,7 @@ export function EntityView({
       {mainSections
         .filter((section) => !tabbed(section))
         .map((section) => (
-          <ViewSection key={section.title} section={section} />
+          <ViewSection key={sectionKey(section)} section={section} />
         ))}
       {tabList}
     </div>
@@ -1159,7 +1161,7 @@ export function EntityView({
       <div data-slot="entity-view-card-sections" className="flex flex-col gap-5">
         {sections.map((section) => (
           <ViewSection
-            key={section.title}
+            key={sectionKey(section)}
             section={section}
             inRail
             railFields={railFields}
@@ -1183,9 +1185,9 @@ export function EntityView({
       <>
         {shaped.above.map((section) =>
           section.placement === 'rail' ? (
-            <ViewSection key={section.title} section={section} inRail railFields={railFields} />
+            <ViewSection key={sectionKey(section)} section={section} inRail railFields={railFields} />
           ) : (
-            <ViewSection key={section.title} section={section} />
+            <ViewSection key={sectionKey(section)} section={section} />
           ),
         )}
         {tabList}
@@ -1208,7 +1210,7 @@ export function EntityView({
         {sections
           .filter((section) => !tabbed(section))
           .map((section) => (
-            <ViewSection key={section.title} section={section} />
+            <ViewSection key={sectionKey(section)} section={section} />
           ))}
         {tabList}
       </>
