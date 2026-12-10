@@ -158,7 +158,7 @@ per list; delete the section if there are none.
 
 ## View screen
 
-One record (`/<entity>/:id`), opened from its list as the List screen
+One record (`/<entities>/:id`), opened from its list as the List screen
 says: the same view in a dialog or on its page. Its shape is the one in
 add-an-entity.md "The record view": values edited in place, Delete in its
 header, and no Edit unless a field can't be edited in place, so the

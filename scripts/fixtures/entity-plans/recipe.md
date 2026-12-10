@@ -35,6 +35,7 @@ A recipe I might cook, with what it needs and whether I have it.
 
 ## List screen
 
+- Opens a record: `page` (its ingredients and Markdown notes are too much for a dialog).
 - Default sort: none (server order).
 - Page size: 10.
 
@@ -56,6 +57,7 @@ A recipe I might cook, with what it needs and whether I have it.
 ## Screens and access
 
 - Screens: list, view, create, edit, delete.
+- Deleting: soft-deleted, with Show Deleted and Restore.
 - Ownership: frontend only in this run (no backend); follow the Widget
   reference. The mocks compute `pantryState`.
 

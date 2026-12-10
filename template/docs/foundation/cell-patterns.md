@@ -717,7 +717,7 @@ export function FocusToggle({ item }: { item: Item }) {
 ## 16. Title linking to the record's view
 
 The column that names a record (its name or title), when the entity has a
-view (`/<entity>/:id`). Widget's Name column is the reference
+view (`/<entities>/:id`). Widget's Name column is the reference
 (`src/routes/widgets/widgets-columns.tsx`).
 
 ```tsx

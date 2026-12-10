@@ -226,9 +226,9 @@ export type EntityViewLayout = 'tabs' | 'column' | 'rail'
 export type EntityViewMobileOrder = 'rail-first' | 'main-first'
 
 /**
- * How a rail section's fields lay out: `stacked` (the default), each label
- * above its value; `beside`, the label to the left of its value, stacked
- * where the rail's list is narrower than 18rem (a small phone).
+ * How a rail section's fields lay out: `beside` (the default), the label
+ * to the left of its value, stacked where the rail's list is narrower than
+ * 18rem (a small phone); `stacked`, each label above its value.
  */
 export type EntityViewRailFields = 'stacked' | 'beside'
 

@@ -23,6 +23,7 @@ An invoice sent to a customer, tracked until it's paid.
 
 ## List screen
 
+- Opens a record: `page` (its Markdown notes are long writing).
 - Default sort: none (server order).
 - Page size: 10.
 
@@ -43,6 +44,7 @@ An invoice sent to a customer, tracked until it's paid.
 ## Screens and access
 
 - Screens: list, view, create, edit, delete.
+- Deleting: soft-deleted, with Show Deleted and Restore.
 - Ownership: frontend only in this run (no backend); follow the Widget
   reference.
 
