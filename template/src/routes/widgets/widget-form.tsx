@@ -72,7 +72,6 @@ const pickerDateFormatter = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
   month: 'short',
   day: 'numeric',
-  timeZone: 'UTC',
 })
 
 function WidgetFormSkeleton() {

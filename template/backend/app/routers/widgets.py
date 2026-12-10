@@ -10,9 +10,9 @@ it is saved with the write or not at all.
 
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import ColumnElement, case, exists, func
 from sqlmodel import col, select
@@ -40,9 +40,12 @@ from app.openapi_responses import (
 from foundation_backend.audit import Audit, get_audit, snapshot
 from foundation_backend.routers.auth import get_current_user
 from foundation_backend.versions import check_version, touch
-from app.schemas import Page, WidgetCreate, WidgetOut, WidgetUpdate
+from app.schemas import DB_ID_MAX, NUL_FREE, DbId, Page, WidgetCreate, WidgetOut, WidgetUpdate
 
 router = APIRouter(tags=["widgets"], dependencies=[Depends(get_current_user)])
+
+# An id the database could hold: one past int4 is a 422, not a 500.
+WidgetId = Annotated[int, Path(ge=1, le=DB_ID_MAX)]
 
 def checklist_state_expr() -> ColumnElement[str]:
     """The computed checklistState as SQL, so the list can filter and sort
@@ -68,9 +71,19 @@ def checklist_state_order() -> ColumnElement[int]:
     )
 
 
+def status_order() -> ColumnElement[int]:
+    """The enum's own order (draft < active < archived) on every database:
+    Postgres would sort its native enum so, SQLite and the mocks the names
+    alphabetically, unless told."""
+    return case(
+        *((Widget.status == status, index) for index, status in enumerate(WidgetStatus)),
+        else_=len(WidgetStatus),
+    )
+
+
 SORT_COLUMNS: dict[str, Any] = {
     "name": Widget.name,
-    "status": Widget.status,
+    "status": status_order(),
     "availableFrom": Widget.available_from,
     "price": Widget.price,
     "checklistState": checklist_state_order(),
@@ -127,12 +140,12 @@ async def list_widgets(
         default=None, pattern=r"^(name|status|availableFrom|price|checklistState):(asc|desc)$"
     ),
     status: WidgetStatus | None = None,
-    categoryId: int | None = None,
-    search: str | None = None,
+    categoryId: Annotated[int | None, Query(ge=1, le=DB_ID_MAX)] = None,
+    search: Annotated[str | None, Query(pattern=NUL_FREE)] = None,
     tags: list[WidgetTag] | None = Query(default=None),
     inStock: bool | None = None,
     checklistState: WidgetChecklistState | None = None,
-    extraCategoryIds: list[int] | None = Query(default=None),
+    extraCategoryIds: list[DbId] | None = Query(default=None),
     deleted: bool = False,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
@@ -208,7 +221,7 @@ async def create_widget(
 
 @router.get("/widgets/{widget_id}", response_model=WidgetOut, responses=GET_RESPONSES)
 async def get_widget(
-    widget_id: int,
+    widget_id: WidgetId,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> Widget:
@@ -217,7 +230,7 @@ async def get_widget(
 
 @router.patch("/widgets/{widget_id}", response_model=WidgetOut, responses=VERSIONED_UPDATE_RESPONSES)
 async def update_widget(
-    widget_id: int,
+    widget_id: WidgetId,
     payload: WidgetUpdate,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
@@ -268,7 +281,7 @@ async def update_widget(
 
 @router.delete("/widgets/{widget_id}", status_code=204, responses=DELETE_RESPONSES)
 async def delete_widget(
-    widget_id: int,
+    widget_id: WidgetId,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
     audit: Audit = Depends(get_audit),
@@ -284,7 +297,7 @@ async def delete_widget(
 
 @router.post("/widgets/{widget_id}/restore", response_model=WidgetOut, responses=GET_RESPONSES)
 async def restore_widget(
-    widget_id: int,
+    widget_id: WidgetId,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
     audit: Audit = Depends(get_audit),

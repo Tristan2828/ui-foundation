@@ -15,7 +15,7 @@ type WidgetTag = components["schemas"]["WidgetTag"];
 const WIDGET_TAGS: readonly WidgetTag[] = ["fragile", "bulky", "seasonal", "featured"];
 
 const REQUIRED_FIELDS = ["name", "categoryId", "status", "availableFrom", "price", "description"] as const;
-const PRICE_RE = /^\d+\.\d{2}$/;
+const PRICE_RE = /^\d{1,8}\.\d{2}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateWidgetInput(
@@ -149,8 +149,17 @@ function checklistStateOf(checklist: Widget["checklist"]): Widget["checklistStat
   return checklist.some((item) => !item.done) ? "open" : "complete";
 }
 
-// checklistState sorts in its enum order, not alphabetically.
+// status and checklistState sort in their enum order, not alphabetically,
+// and price by amount, not as text: as the backend sorts them.
 const CHECKLIST_STATE_ORDER: Record<Widget["checklistState"], number> = { none: 0, open: 1, complete: 2 };
+const STATUS_ORDER: Record<Widget["status"], number> = { draft: 0, active: 1, archived: 2 };
+
+function sortValue(widget: Widget, field: keyof Widget): unknown {
+  if (field === "checklistState") return CHECKLIST_STATE_ORDER[widget.checklistState];
+  if (field === "status") return STATUS_ORDER[widget.status];
+  if (field === "price") return Number(widget.price);
+  return widget[field];
+}
 
 // Ties (and every row, with no sort) go by ascending id in either
 // direction, as the backend's ORDER BY does, so paging is stable.
@@ -160,8 +169,8 @@ function sortWidgets(list: Widget[], sort: string | null): Widget[] {
   const [field, dir] = sort.split(":") as [keyof Widget, "asc" | "desc"];
   const sign = dir === "desc" ? -1 : 1;
   return [...list].sort((a, b) => {
-    const av = field === "checklistState" ? CHECKLIST_STATE_ORDER[a.checklistState] : a[field];
-    const bv = field === "checklistState" ? CHECKLIST_STATE_ORDER[b.checklistState] : b[field];
+    const av = sortValue(a, field) as string | number | null;
+    const bv = sortValue(b, field) as string | number | null;
     const order = av == null || bv == null ? 0 : av < bv ? -1 : av > bv ? 1 : 0;
     return order * sign || byId(a, b);
   });
@@ -184,7 +193,10 @@ export const handlers = [
     // Repeated ids=1&ids=3: exactly those, unknown ones left out (openapi.yaml).
     const ids = url.searchParams.getAll("ids").map(Number);
     let result = search ? widgetCategories.filter((c) => c.name.toLowerCase().includes(search)) : widgetCategories;
-    if (ids.length > 0) result = result.filter((c) => ids.includes(c.id));
+    // By name, then id, as the backend orders them.
+    result = [...result].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id));
+    // Every one of the ids asked for (at most 100): `limit` is a search's.
+    if (ids.length > 0) return HttpResponse.json(result.filter((c) => ids.includes(c.id)));
     return HttpResponse.json(result.slice(0, limit));
   }),
 
