@@ -49,8 +49,8 @@ export function SecondaryFilters({ children, active, onClear, label = 'Filters',
 
   const trigger = (
     // Named by its content, not an aria-label, so the name holds the visible
-    // text ("Filters 1") the way voice control reads it (WCAG 2.5.3, axe
-    // 4.14's label-content-name-mismatch): "Filters, 1 active". The comma
+    // text ("Filters 1") the way voice control reads it (WCAG 2.5.3, axe's
+    // label-content-name-mismatch): "Filters, 1 active". The comma
     // sits inside the label's span at font size 0: every child of the flex
     // button, and any sr-only or inline-block span, counts as a block and
     // gets a space before it in the name ("Filters , 1 active").

@@ -1,4 +1,4 @@
-// FilterDate's words while off (#473): "Any <label> Date" in the label's own
+// FilterDate's words while off: "Any <label> Date" in the label's own
 // case, with no second "Date" when the label ends in one. The trigger is
 // named by what it shows, so its accessible name carries the same words.
 import { renderToStaticMarkup } from 'react-dom/server'

@@ -1,4 +1,4 @@
-"""Widget soft delete (issue #137).
+"""Widget soft delete.
 
 A nullable `deleted_at`: null means live, a time means deleted then. DELETE
 /widgets/{id} sets it, POST /widgets/{id}/restore clears it, and nothing

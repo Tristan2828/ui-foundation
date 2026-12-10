@@ -2,8 +2,8 @@ import AxeBuilder from './axe'
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
-// A list's header as wide as its framed table (the list standard's
-// C3): with the ListHeader passed as DataTable's `pageHeader`, the header,
+// A list's header as wide as its framed table: with
+// the ListHeader passed as DataTable's `pageHeader`, the header,
 // the views and the card share the table's width, so New ends on the
 // card's right edge above a short table, and further out on a wider one
 // (up to the page's edge). A phone is unchanged.

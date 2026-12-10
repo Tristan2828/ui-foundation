@@ -1,5 +1,4 @@
-// Whether the app can reach its server (the dialogs and feedback
-// standard D9): what OfflineNotice reads. Offline when the browser says so
+// Whether the app can reach its server: what OfflineNotice reads. Offline when the browser says so
 // (`navigator.onLine`, its `offline` event) or when a request couldn't get
 // an answer at all (safeFetch's network failure); online again when the
 // browser says so or when any request gets an answer. One store for the

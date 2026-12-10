@@ -1,5 +1,5 @@
 """Password hashes (foundation_backend.security): scrypt for new hashes,
-PBKDF2 ones from before 4.122 still verified, and anything malformed a
+the older PBKDF2 ones still verified, and anything malformed a
 mismatch rather than an error."""
 
 import hashlib
@@ -10,7 +10,7 @@ from foundation_backend.security import hash_password, needs_rehash, verify_pass
 
 
 def pbkdf2_hash(password: str, iterations: int = 1) -> str:
-    """A hash as 4.121 and earlier wrote it (fewer iterations, for speed)."""
+    """A hash as the older PBKDF2 scheme wrote it (fewer iterations, for speed)."""
     salt = secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), iterations)
     return f"pbkdf2_sha256${iterations}${salt}${digest.hex()}"

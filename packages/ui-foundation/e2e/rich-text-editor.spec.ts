@@ -6,8 +6,8 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { MARKDOWN_FIXTURES } from '../src/components/app/rich-text-editor.fixtures'
 
-// RichTextEditor reports an edit a pause after typing stops (300 ms, F6
-// of the 2026-11-17 review): what it saved is read after that pause.
+// RichTextEditor reports an edit a pause after typing stops (300 ms):
+// what it saved is read after that pause.
 const afterPause = (page: Page) => page.waitForTimeout(400)
 
 // The rich-text editor's promise, in a real browser on the real editor:
@@ -2232,8 +2232,8 @@ test.describe('full screen', () => {
   })
 })
 
-// How it behaves as you type (the RichTextEditor review's typing
-// findings), on the RichTextEditor Typing story: each editor's Markdown
+// How it behaves as you type (the typing
+// behaviours), on the RichTextEditor Typing story: each editor's Markdown
 // beside it, as on the others.
 test.describe('typing', () => {
   const TYPING = 'http://localhost:6180/story.html?id=app-richtexteditor-typing--typing'
@@ -2407,7 +2407,7 @@ test.describe('typing', () => {
     await expect(saved(page, 'nested')).toHaveText('- one\n- two\n')
   })
 
-  // The review's section 5: Tab and Shift+Tab.
+  // Tab and Shift+Tab.
   test('Tab and Shift+Tab move a list item and stay in the text; in code they indent', async ({ page }) => {
     await caretAfter(page, 'nested', 'one')
     await page.keyboard.press('Tab')

@@ -1,4 +1,4 @@
-// ThemeProvider's script (#474): in the browser next-themes' inline script
+// ThemeProvider's script: in the browser next-themes' inline script
 // gets a data-block type, so React 19 doesn't warn "Encountered a script tag"
 // (e2e/dev-console.spec.ts watches that in React's development build); a
 // server render keeps the executable no-flash script; an app's own

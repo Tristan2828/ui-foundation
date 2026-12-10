@@ -1,4 +1,4 @@
-"""POST /mcp: the Model Context Protocol over streamable HTTP (issue #132),
+"""POST /mcp: the Model Context Protocol over streamable HTTP,
 so an AI chat (web, phone, desktop, CLI) can read and write the app's
 records. Stdlib and FastAPI only. Off unless MCP_ENABLED (404 then).
 

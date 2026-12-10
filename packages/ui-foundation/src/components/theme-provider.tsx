@@ -6,7 +6,7 @@ import { ThemeProvider as NextThemesProvider, type ThemeProviderProps } from 'ne
 //
 // next-themes renders an inline <script> (its no-flash theme script) inside
 // the tree. Rendered on the client, React never runs it, and React 19 warns
-// "Encountered a script tag" in development on every page (#474). In the
+// "Encountered a script tag" in development on every page. In the
 // browser it is given a data-block type, which React doesn't warn about and
 // which changes nothing: a script React creates on the client never ran
 // anyway, and next-themes applies the theme from its own effects. A server

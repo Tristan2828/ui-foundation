@@ -6,11 +6,11 @@ import { KeyStats } from './key-stats'
 import { OverviewPage, type OverviewPart } from './overview-page'
 import { WidgetCard, WidgetCardGroup, WidgetList, WidgetListItem } from './widget-card'
 
-// A made-up household module's overview (overview standard O1): a strip of
+// A made-up household module's overview: a strip of
 // key numbers, Needs you, then six parts as tiles (an accordion under
 // 48rem), one of them stale and one with nothing yet. Default opens one
 // part's detail below the grid; States is a part loading and one failing;
-// Card anatomy is WidgetCard taking the same anatomy (O4) on a hub, a
+// Card anatomy is WidgetCard taking the same anatomy on a hub, a
 // title linking with a chevron, a value, a line and freshness, folded on
 // a phone to its value. Axe and the glyph check measure them in both
 // themes (e2e/fixtures-visual.spec.ts); e2e/overview-page.spec.ts clicks

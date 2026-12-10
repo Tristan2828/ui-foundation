@@ -1,5 +1,5 @@
 // A save started as the page goes asks the browser to finish it
-// (`keepalive`) when its body fits the budget (src/lib/page-leaving.ts, F13).
+// (`keepalive`) when its body fits the budget (src/lib/page-leaving.ts).
 import { afterEach, describe, expect, it } from 'vitest'
 import { KEEPALIVE_MAX_BYTES, clearPageLeaving, keepaliveFor, markPageLeaving } from '../src/lib/page-leaving'
 

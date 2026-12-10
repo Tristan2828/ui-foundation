@@ -1,4 +1,4 @@
-"""The backend's dependency allowlist (#236): foundation_backend.scripts.check_deps
+"""The backend's dependency allowlist: foundation_backend.scripts.check_deps
 against small pyproject.toml and deps-allowlist.json files."""
 
 import json

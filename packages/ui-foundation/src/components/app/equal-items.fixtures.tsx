@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { EqualItems, type EqualItem, type EqualItemsLook } from './equal-items'
 import { IconAction } from './icon-action'
 
-// A few equal things in a record (R10), all made up: the three phases of a
+// A few equal things in a record, all made up: the three phases of a
 // training plan and three options (Basic, Plus, Pro), each in the four
 // looks, then the edges: long titles, an item with no fields, one item,
 // seven items and none. Axe, the token-colour check and the glyph check

@@ -10,7 +10,7 @@ import { ActionError } from './action-error'
 import { JobStatus, type JobProgress } from './job-status'
 import { OfflineNotice } from './offline-notice'
 
-// The dialogs and feedback standard's pieces on made-up books (D6 to D9):
+// The dialogs and feedback standard's pieces on made-up books:
 // an action's error beside its button, a job's progress beside its
 // button, the offline bar, and a list whose skeleton waits 300ms.
 // AllStates is every one on screen at once, for axe and the glyph check in

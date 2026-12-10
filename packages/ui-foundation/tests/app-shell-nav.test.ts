@@ -287,7 +287,7 @@ describe('Search on the bottom bar', () => {
   })
 })
 
-// N1: headings among a module's pages.
+// Headings among a module's pages.
 describe('children under headings', () => {
   const accounts: NavItem = { to: '/finance/accounts', label: 'Accounts', icon: TagIcon }
   const budget: NavItem = { to: '/finance/budget', label: 'Budget', icon: TagIcon }
@@ -315,7 +315,7 @@ describe('children under headings', () => {
   })
 })
 
-// N4: a section at the sidebar's foot.
+// A section at the sidebar's foot.
 describe("placement: 'bottom'", () => {
   it('puts the section after every other group, keeping the rest in order', () => {
     const tools = { label: 'Tools', placement: 'bottom' as const, items: [categories] }
@@ -327,7 +327,7 @@ describe("placement: 'bottom'", () => {
   })
 })
 
-// N7: where a phone's back arrow goes.
+// Where a phone's back arrow goes.
 describe('navBackTarget', () => {
   it('is the current entry on a page below it', () => {
     expect(navBackTarget(sectioned, '/tasks/3')).toEqual({ label: 'Tasks', to: '/tasks' })

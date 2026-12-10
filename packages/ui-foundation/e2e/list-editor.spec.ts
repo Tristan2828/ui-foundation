@@ -158,7 +158,7 @@ test('Duplicate inserts the copy after its original and opens it, until the max'
   await expect(page.getByTestId('workout-saved')).toContainText('"weight":55')
 })
 
-// On a phone (#628) each row shows the item and one ⋯ button whose menu
+// On a phone each row shows the item and one ⋯ button whose menu
 // holds Move Up, Move Down and Remove, so a long item keeps the row's width;
 // from md up the buttons sit beside it.
 test.describe('a phone row', () => {

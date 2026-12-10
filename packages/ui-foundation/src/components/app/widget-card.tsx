@@ -56,7 +56,7 @@
 // switch). A trailing control is labelled by the row's text: pass a
 // function and it gets the id to put in `aria-labelledby`.
 //
-// One card anatomy (overview standard O4), shared with OverviewPage's
+// One card anatomy, shared with OverviewPage's
 // parts: `to` makes the title the link to everything the card sums up,
 // with a chevron after it; `value` is its headline in the numeric type,
 // `line` one muted line under it, and `freshness` how old the number is
@@ -100,7 +100,7 @@ export interface WidgetCardProps<D = unknown> {
   /**
    * Makes the title the link to everything the card sums up, with a
    * chevron after it ("Net worth ›"): the overview standard's one way a
-   * card links its list (O4). Use it in place of `link`, not beside it.
+   * card links its list. Use it in place of `link`, not beside it.
    */
   to?: To
   /** The card's headline: a number or a word or two ("$412,300", "On track"), in the numeric type. */
@@ -139,8 +139,7 @@ export interface WidgetCardProps<D = unknown> {
   /** The empty state's one line: "Nothing waiting". */
   emptyMessage: string
   /**
-   * A card with nothing yet that offers a way to start (overview standard
-   * O5): `{ text, action }` draws "Nothing here yet" and one button, the
+   * A card with nothing yet that offers a way to start: `{ text, action }` draws "Nothing here yet" and one button, the
    * foundation's Empty at card size (PartEmpty), in place of the plain
    * `emptyMessage` line. `text` defaults to "Nothing here yet".
    */

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 import { sectionsNote } from '../src/components/app/rich-text-long-note.fixtures'
 
-// Typing in a long note (F6 of the 2026-11-17 review): about 5,000 words
+// Typing in a long note (a perf budget): about 5,000 words
 // with 13 tables, typed into under 4× CPU throttling (Chrome's DevTools
 // Protocol), the speed of a mid-range phone. Before the fix each key ran
 // the whole merge back to Markdown and re-rendered every table's grips:

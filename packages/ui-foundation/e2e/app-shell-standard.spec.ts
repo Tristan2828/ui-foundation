@@ -4,10 +4,10 @@ import { expect, test } from './test'
 
 // The navigation standard in AppShell (the app/AppShell Standard stories,
 // on a record below Finance's Accounts): a long module's pages under
-// small headings (N1), the current entry's tint and bar (N2), counts read
-// with what they count and a dot on the rail (N3), a Tools section at the
-// sidebar's foot (N4), the phone's back arrow (N7) and an area's sheet as
-// tiles (N8). Axe in both themes at both widths, the sheet open.
+// small headings, the current entry's tint and bar, counts read
+// with what they count and a dot on the rail, a Tools section at the
+// sidebar's foot, the phone's back arrow and an area's sheet as
+// tiles. Axe in both themes at both widths, the sheet open.
 const story = (id: string, theme?: 'light' | 'dark') =>
   `http://localhost:6180/story.html?id=app-appshell--${id}${theme ? `&theme=${theme}` : ''}`
 

@@ -1,4 +1,4 @@
-"""foundation_backend.jobs and foundation_backend.routers.jobs — scheduled jobs (issue #136).
+"""foundation_backend.jobs and foundation_backend.routers.jobs — scheduled jobs.
 
 On SQLite, so the lock under test is this process's. The advisory lock
 across processes, and job_runs' timestamps on Postgres, are
