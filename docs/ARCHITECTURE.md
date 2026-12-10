@@ -281,7 +281,10 @@ the reasons for each choice are in their comments):
   from, or if a harness project is in none of its three runs, or in two
   (`HARNESS_SHARDED`, `HARNESS_PHONE`, `HARNESS_PERF`). A step added to
   either `verify` script, or a new harness project, needs the matching
-  change in `verify.yml`.
+  change in `verify.yml`. The same goes for the backend: the root's and
+  the template's `verify:backend` are pinned, and `verify-backend` must
+  still run both `scripts/verify.sh`. It also fails if an
+  `e2e/*.spec.ts` has no test in the harness's run (not in `testMatch`).
 - **Docs-only changes skip.** Every required job starts, and each part's
   step after checkout, `.github/scripts/docs-only.sh`, reads the change's files: a PR's
   from the pulls API (a renamed file counts on both names), a push's from
@@ -292,7 +295,16 @@ the reasons for each choice are in their comments):
   3,000 files), an event it doesn't know, a release. A list it can't read
   fails the job. Markdown anywhere else is shipped, synced or a script's
   input (`scripts/fixtures/entity-plans/`), so it runs everything.
-  `.github/scripts/docs-only.test.sh` holds its cases.
+  `.github/scripts/docs-only.test.sh` holds its cases. Agent sessions do
+  read the root's `.claude/`, so `checks` runs
+  `.github/scripts/check-agent-files.mjs` before its skip, on every change:
+  the JSON parses, `settings.json`'s hooks name tracked executable files,
+  the shell scripts parse, each skill's front matter has its name and a
+  description.
+- **PR checks run again on `edited`** as well as on a push, so a PR
+  retargeted to another base isn't judged by its old base's result (that
+  diff may have been docs only). A title or description edit re-runs them
+  too.
 - **A newer push to a PR cancels its older runs** of `verify` and
   `package`. Never on `main`.
 - **Playwright's system packages come from the Actions cache**
@@ -321,9 +333,9 @@ Rules learned the hard way:
   tag, so every result belongs to one immutable tree.
 - **A package e2e spec runs only once it's listed.** The package's
   `playwright.harness.config.ts` names its specs in `testMatch`, so a new
-  `e2e/<name>.spec.ts` is silently skipped (and `playwright test <path>`
-  says "No tests found") until it's added there. Check that the run's test
-  count went up.
+  `e2e/<name>.spec.ts` doesn't run (and `playwright test <path>` says
+  "No tests found") until it's added there. `check-ci-split.mjs` fails in
+  CI until it is.
 - **React's development warnings show only in a dev server.** The harness
   and the template's Playwright suite run production builds, where React
   warns about nothing. `e2e/dev-console.spec.ts` starts its own Vite dev

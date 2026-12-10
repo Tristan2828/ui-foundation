@@ -8,8 +8,10 @@
 #
 # Docs only means every changed path is one of:
 #   docs/**   .claude/** (the root's, not the template's)   a root *.md
-# Nothing in CI, scripts/, the package or the template reads them, and
-# release.yml doesn't count them as released. Markdown elsewhere is shipped
+# Nothing in scripts/, the package or the template reads them, and
+# release.yml doesn't count them as released. Agent sessions read the
+# root's .claude/, so verify.yml's checks job reads it on every change,
+# before this skip (check-agent-files.mjs). Markdown elsewhere is shipped
 # or synced (conventions, template/docs, template/AGENTS.md) or is a script's
 # input (scripts/fixtures/entity-plans/*.md), so it runs everything.
 #
