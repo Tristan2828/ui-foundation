@@ -62,6 +62,31 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+- **Links and today read without colour** (#466). Under Graphite and
+  Silver the link colour is a near-white beside near-white text
+  (1.09:1), so links outside written text are now underlined at rest,
+  the line at 40% of the link's colour and full on hover (3.5:1 on a
+  card under Silver): Button's and Badge's `link` variants,
+  `FACT_LINK_CLASS` (a fact's value, a FactList item), DataTable's View
+  All and OverviewPage's links. MonthCalendar's heading for today drops
+  the link colour and " · Today" for a Today pill. Every palette and
+  theme gets the underline. A test that read the heading's text as
+  "<day> · Today" reads "<day>, Today" (the comma is for a screen
+  reader).
+- **Silver's chart series are colours** (#467): `--chart-1` to
+  `--chart-5` under `graphite-silver` are the categorical slots 1 to 5
+  (4.5:1 to 8.5:1 on a card), not five greys. The other palettes and
+  the default themes are unchanged; the package's own charts never read
+  these tokens.
+- **MultiPick's chips: no edge until picked.** An unpicked chip is a
+  quiet word with no edge (muted words, 4.5:1 or more); a picked one has
+  the foreground edge, foreground words, the muted fill and the tick.
+- **An item's state in a FactList** (#567) is a StatusMark in `end`,
+  the word after the title; the mark stays the item's kind
+  (`design-language.md`, synced). No API change.
+
 ## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
 
 npm package and `ui-foundation-backend` 6.29.1. Nothing an app runs

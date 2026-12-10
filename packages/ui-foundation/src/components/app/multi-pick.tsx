@@ -378,11 +378,12 @@ export function MultiPick<Id extends string | number>({
                 aria-busy={saving || undefined}
                 aria-describedby={refused.has(option.id) ? errorId(option.id) : undefined}
                 title={option.label}
-                // The edge says picked at a glance, not only the tick: an
-                // unpicked chip's is the soft line (--border), a picked
-                // one's the foreground, 3:1 apart in both themes and every
-                // palette (--input is the text colour on Palm LCD).
-                className="max-w-full min-w-0 border-border aria-pressed:border-foreground"
+                // Picked at a glance, not only by the tick: an unpicked
+                // chip is a quiet word with no edge (muted words, 4.5:1 or
+                // more), a picked one has the foreground edge and words.
+                // `not-aria-pressed:` keeps the bare `text-muted-foreground`
+                // class off the chip, which a fact's hover rules reach into.
+                className="max-w-full min-w-0 border-transparent not-aria-pressed:text-muted-foreground aria-pressed:border-foreground aria-pressed:text-foreground"
               >
                 {option.icon && (
                   <span aria-hidden="true" className="inline-flex shrink-0">

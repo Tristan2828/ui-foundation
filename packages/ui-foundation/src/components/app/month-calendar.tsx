@@ -396,9 +396,15 @@ export function MonthCalendar({
             className="flex flex-col gap-1"
           >
             <div className="flex items-center gap-2">
-              <h3 className={cn('mr-auto text-sm font-semibold', picked === today ? 'text-link' : 'text-foreground')}>
+              {/* Today's heading carries a pill, the grid's today mark, not only a colour. */}
+              <h3 className="mr-auto flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
                 {dayLabel(picked)}
-                {picked === today && ' · Today'}
+                {picked === today && (
+                  <span data-slot="month-calendar-today" className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                    <span className="sr-only">, </span>
+                    Today
+                  </span>
+                )}
               </h3>
               {dayActions?.(picked)}
             </div>

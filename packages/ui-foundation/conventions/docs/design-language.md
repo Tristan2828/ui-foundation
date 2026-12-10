@@ -3,59 +3,59 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 68–160
-- [Glow](#glow) · lines 162–181
-- [Semantic tones](#semantic-tones) · lines 183–211
-- [The three badge styles](#the-three-badge-styles) · lines 213–230
-- [Status marks](#status-marks) · lines 232–328
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 330–359
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 361–372
-- [Logos and brand marks](#logos-and-brand-marks) · lines 374–414
-- [Emoji](#emoji) · lines 416–456
-- [Categorical colour](#categorical-colour) · lines 458–523
-- [Heat scale](#heat-scale) · lines 525–577
-- [Depth ramps](#depth-ramps) · lines 579–646
-- [A stored colour](#a-stored-colour) · lines 648–695
-- [Shapes and sizes](#shapes-and-sizes) · lines 697–718
-- [Typography](#typography) · lines 720–923
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 754–786
-  - [Written text (notes)](#written-text-notes) · lines 788–923
-- [Density](#density) · lines 925–1054
-  - [Rows on this device](#rows-on-this-device) · lines 998–1026
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1028–1054
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1056–1185
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1187–1259
-- [Error states](#error-states) · lines 1261–1294
-- [Notices](#notices) · lines 1296–1336
-- [Which chart](#which-chart) · lines 1338–1350
-- [A value over time](#a-value-over-time) · lines 1352–1487
-  - [Several values over time](#several-values-over-time) · lines 1406–1444
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1446–1487
-- [A list as a board](#a-list-as-a-board) · lines 1489–1611
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1554–1611
-- [A list as cards](#a-list-as-cards) · lines 1613–1660
-- [Images full screen](#images-full-screen) · lines 1662–1708
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1710–1760
-- [A value against named marks](#a-value-against-named-marks) · lines 1762–1811
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1813–1860
-- [A record's dated history](#a-records-dated-history) · lines 1862–1914
-- [A few equal things](#a-few-equal-things) · lines 1916–2031
-- [An overview page](#an-overview-page) · lines 2033–2100
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2102–2166
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2168–2264
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2266–2326
-- [Picking at random](#picking-at-random) · lines 2328–2359
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2361–2428
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2430–2449
-- [A quick add line](#a-quick-add-line) · lines 2451–2479
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2481–2506
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2508–2534
-- [A month calendar](#a-month-calendar) · lines 2536–2569
-- [A settings page](#a-settings-page) · lines 2571–2629
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2631–2722
-- [A bare shell](#a-bare-shell) · lines 2724–2758
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2760–2826
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2792–2826
+- [Palettes](#palettes) · lines 68–177
+- [Glow](#glow) · lines 179–198
+- [Semantic tones](#semantic-tones) · lines 200–228
+- [The three badge styles](#the-three-badge-styles) · lines 230–247
+- [Status marks](#status-marks) · lines 249–345
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 347–376
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 378–389
+- [Logos and brand marks](#logos-and-brand-marks) · lines 391–431
+- [Emoji](#emoji) · lines 433–473
+- [Categorical colour](#categorical-colour) · lines 475–540
+- [Heat scale](#heat-scale) · lines 542–594
+- [Depth ramps](#depth-ramps) · lines 596–663
+- [A stored colour](#a-stored-colour) · lines 665–712
+- [Shapes and sizes](#shapes-and-sizes) · lines 714–735
+- [Typography](#typography) · lines 737–940
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 771–803
+  - [Written text (notes)](#written-text-notes) · lines 805–940
+- [Density](#density) · lines 942–1071
+  - [Rows on this device](#rows-on-this-device) · lines 1015–1043
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1045–1071
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1073–1202
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1204–1276
+- [Error states](#error-states) · lines 1278–1311
+- [Notices](#notices) · lines 1313–1353
+- [Which chart](#which-chart) · lines 1355–1367
+- [A value over time](#a-value-over-time) · lines 1369–1504
+  - [Several values over time](#several-values-over-time) · lines 1423–1461
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1463–1504
+- [A list as a board](#a-list-as-a-board) · lines 1506–1628
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1571–1628
+- [A list as cards](#a-list-as-cards) · lines 1630–1677
+- [Images full screen](#images-full-screen) · lines 1679–1725
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1727–1777
+- [A value against named marks](#a-value-against-named-marks) · lines 1779–1828
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1830–1877
+- [A record's dated history](#a-records-dated-history) · lines 1879–1931
+- [A few equal things](#a-few-equal-things) · lines 1933–2048
+- [An overview page](#an-overview-page) · lines 2050–2117
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2119–2183
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2185–2281
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2283–2348
+- [Picking at random](#picking-at-random) · lines 2350–2381
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2383–2450
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2452–2471
+- [A quick add line](#a-quick-add-line) · lines 2473–2501
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2503–2528
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2530–2556
+- [A month calendar](#a-month-calendar) · lines 2558–2591
+- [A settings page](#a-settings-page) · lines 2593–2651
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2653–2744
+- [A bare shell](#a-bare-shell) · lines 2746–2780
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2782–2848
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2814–2848
 
 <!-- /index -->
 
@@ -149,6 +149,23 @@ status colours as text are `--success-text`, `--warning-text` and
 keep the deeper shades with white text. Field borders (`--input`)
 measure 2.9 against the page, under 3:1; axe doesn't check
 borders.
+
+**A link is underlined at rest, not marked by colour alone.** Under
+Silver `--link` is a near-white beside near-white text (1.09:1), so
+every link outside written text (the `link` Button and Badge, a fact's
+value, a FactList item, a table's "See all", an overview's link) has
+an underline at 40% of its colour (`underline decoration-link/40`)
+that turns full on hover; under Silver it measures 3.5:1 on a card.
+`FACT_LINK_CLASS` is that look. A state works the same way: MonthCalendar's
+heading for today carries a Today pill (the grid's today mark), and a
+WidgetCard's title underlines on hover.
+
+**Chart series under Silver** (`--chart-1` to `--chart-5`, for an app's
+own chart library) are the categorical slots 1 to 5 (blue, orange,
+green, purple, pink), each 4.5:1 or more on a card, not the palette's
+greys. The other palettes keep theirs (the main colour's steps, its
+second colour and the border). The package's own charts draw in text
+tones and don't read these tokens.
 
 **An app's own axe specs** check its palettes instead of light and dark:
 `defineA11ySuite({ …, palettes: ['graphite-periwinkle'] })` (and
@@ -2311,6 +2328,11 @@ uses `FactList` and `FactListItem` directly:
   note), inside the hanging indent. **`end`** sits at the item's end on
   its first line (a small `icon-xs` button such as Unlink, a badge, a
   StatusMark) and never squeezes the words: they wrap beside it.
+- **An item's state** (a task done, blocked, dropped) is a StatusMark in
+  `end`, its word after the title: `end={<StatusMark kind="done" />}`.
+  The mark stays the item's kind; it is never tinted or swapped for the
+  status icon, so a state never reads by colour alone and a list of
+  tasks reads the same as a table of them.
 - **Empty:** `emptyText` is the muted line drawn in place of the list
   when it has no items ("No guides yet."), never an empty list a screen
   reader still announces by its name. Return nothing instead only where

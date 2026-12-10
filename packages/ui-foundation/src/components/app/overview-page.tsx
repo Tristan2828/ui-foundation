@@ -206,7 +206,7 @@ function OverviewLinkItem({ link }: { link: OverviewLink }) {
       data-slot="overview-link"
       className={cn(
         'inline-flex max-w-full items-center gap-1.5 rounded-sm py-1 type-body font-medium text-link underline-offset-4 outline-none',
-        'hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11',
+        'underline decoration-link/40 hover:decoration-link focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11',
       )}
     >
       {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}

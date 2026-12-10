@@ -577,7 +577,7 @@ export function ViewAllLink({ viewAll, total, navigator }: { viewAll: DataTableV
     <a
       data-slot="data-table-view-all"
       href={navigator ? navigator.createHref(viewAll.to) : viewAll.to}
-      className="self-start rounded-sm type-body font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="self-start rounded-sm type-body font-medium text-link underline decoration-link/40 hover:decoration-link underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       onClick={(event) => {
         if (!navigator || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()

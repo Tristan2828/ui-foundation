@@ -1322,6 +1322,19 @@
   --palette-main-second: var(--palette-graphite-silver-second);
 }
 
+/* Silver's main colour is neutral, so its steps would make five greys of
+   the chart series. Its series are the categorical slots instead (.dark's
+   lighter shades): 4.5 to 8.5 on a card. Also on a subtree that turns
+   dark itself, which would take the shared block's greys again. */
+.dark[data-palette="graphite-silver"],
+[data-palette="graphite-silver"] .dark {
+  --chart-1: var(--category-1);
+  --chart-2: var(--category-2);
+  --chart-3: var(--category-3);
+  --chart-4: var(--category-4);
+  --chart-5: var(--category-5);
+}
+
 .dark[data-palette="graphite-green"] {
   --palette-main-accent: var(--palette-graphite-green-accent);
   --palette-main-accent-light: var(--palette-graphite-green-accent-light);

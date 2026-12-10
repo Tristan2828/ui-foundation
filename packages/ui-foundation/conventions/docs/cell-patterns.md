@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1813
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1340–1413
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1415–1451
-  - [A link and its label](#a-link-and-its-label) · lines 1453–1477
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1479–1612
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1614–1723
-  - [In a table's rows](#in-a-tables-rows) · lines 1725–1805
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1807–1813
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1815–1881
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1883–1946
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1948–2034
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2036–2067
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2069–2102
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2104–2155
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2157–2231
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2177–2231
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2233–2507
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2451–2507
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2509–2543
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2545–2592
+- [18. Editable value](#18-editable-value) · lines 839–1816
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1343–1416
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1418–1454
+  - [A link and its label](#a-link-and-its-label) · lines 1456–1480
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1482–1615
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1617–1726
+  - [In a table's rows](#in-a-tables-rows) · lines 1728–1808
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1810–1816
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1818–1884
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1886–1949
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1951–2037
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2039–2070
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2072–2105
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2107–2158
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2160–2234
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2180–2234
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2236–2510
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2454–2510
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2512–2546
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2548–2595
 
 <!-- /index -->
 
@@ -933,8 +933,11 @@ Backspace in the empty input, or unpicking it in the list.
 multi field whose options are few (up to about 25) and all loaded (a
 dozen labels, a short tag list) uses `MultiPick` instead, on the form
 and in place: every option a toggle chip with its icon or colour where
-the app draws one (`icon`), the picked ones pressed with a check, and a
-filter box above them, not in front of them. The chips wrap at every
+the app draws one (`icon`), and a filter box above them, not in front
+of them. An unpicked chip is a quiet word with no edge (its words in
+`--muted-foreground`); a picked one has the foreground edge, foreground
+words, the muted fill and a check, so a glance finds the picks in every
+palette. The chips wrap at every
 width; past 30 options (`limit`) it shows the picked ones and the
 first 30, then "Show All N", and a filter searches them all. The options
 can be the app's list of records (its query's rows as `{ id, label }`,
