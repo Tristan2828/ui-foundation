@@ -1,0 +1,47 @@
+# Version updates, weekly, minor and patch grouped into one PR per
+# ecosystem; a major opens its own. Security updates come from the alerts
+# whatever this says. Each PR runs the same required checks as any other
+# and nothing merges it: it waits for the developer like every PR.
+version: 2
+updates:
+  # The workspaces root: package-lock.json covers the package and the template.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Both pyproject.toml files, and requirements-lock.txt, the lock CI
+  # installs with (packages/backend-foundation/scripts/check_lock.py).
+  - package-ecosystem: pip
+    directories:
+      - /packages/backend-foundation
+      - /template/backend
+    schedule:
+      interval: weekly
+    groups:
+      pip-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Installed editable from this repo, never from PyPI here.
+      - dependency-name: ui-foundation-backend
+
+  # The SHAs pinned in the workflows and the composite actions.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # postgres in template/docker-compose.yml. verify.yml's service uses the
+  # same image and moves with it by hand (Dependabot doesn't read services).
+  - package-ecosystem: docker-compose
+    directory: /template
+    schedule:
+      interval: weekly

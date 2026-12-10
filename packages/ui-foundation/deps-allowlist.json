@@ -15,7 +15,6 @@
     "@base-ui/react",
     "@fontsource-variable/geist",
     "tw-animate-css",
-    "shadcn",
     "sonner",
     "next-themes",
     "react-day-picker",
@@ -51,6 +50,7 @@
     "msw",
     "openapi-typescript",
     "openapi-response-validator",
-    "js-yaml"
+    "js-yaml",
+    "shadcn"
   ]
 }

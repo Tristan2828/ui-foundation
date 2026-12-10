@@ -35,10 +35,10 @@ if command -v python3 >/dev/null 2>&1; then
     # packages/backend-foundation rather than PyPI.
     if command -v uv >/dev/null 2>&1; then
       [ -x .venv/bin/python ] || uv venv -q .venv
-      uv pip install -q --python .venv/bin/python -e ../../packages/backend-foundation -e ".[dev]" >&2
+      uv pip install -q --python .venv/bin/python -c ../../packages/backend-foundation/requirements-lock.txt -e ../../packages/backend-foundation -e ".[dev]" >&2
     else
       [ -x .venv/bin/python ] || python3 -m venv .venv
-      .venv/bin/python -m pip install -q -e ../../packages/backend-foundation -e ".[dev]" >&2
+      .venv/bin/python -m pip install -q -c ../../packages/backend-foundation/requirements-lock.txt -e ../../packages/backend-foundation -e ".[dev]" >&2
     fi
   )
 fi
