@@ -224,17 +224,27 @@ async def _release(held: _Held) -> None:
         _local[held.name].release()
 
 
+# A bigint advisory lock as pg_locks shows it: the key's high 32 bits in
+# classid, the low 32 in objid, objsubid 1, in this database.
+_PG_LOCK_HELD = text(
+    "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted"
+    " AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
+    " AND classid::bigint = :high AND objid::bigint = :low AND objsubid = 1)"
+)
+
+
 async def is_running(engine: AsyncEngine, name: str) -> bool:
-    """Whether the job is running here or, on Postgres, in any process."""
+    """Whether the job is running here or, on Postgres, in any process.
+    Postgres's side is read from pg_locks, never by taking the lock: a
+    look (GET /jobs) at the moment a tick starts mustn't make it skip."""
     if _local.get(name, asyncio.Lock()).locked():
         return True
     if not _is_postgres(engine):
         return False
-    conn = await _try_pg_lock(engine, name)
-    if conn is None:
-        return True
-    await _release_pg_lock(conn, name)
-    return False
+    key = _lock_key(name) & 0xFFFFFFFFFFFFFFFF
+    async with engine.connect() as conn:
+        held = await conn.scalar(_PG_LOCK_HELD, {"high": key >> 32, "low": key & 0xFFFFFFFF})
+    return bool(held)
 
 
 # ---------------------------------------------------------------- inside a run
@@ -457,18 +467,28 @@ async def run_scheduled(engine: AsyncEngine, job: Job) -> JobRunRecord:
     held = await _acquire(engine, job.name)
     if held is None:
         return await _record(engine, job.name, "schedule", started_at, "skipped", summary="Already running.")
-    last = await _last_started(engine, job.name)
-    # Less than `every` ago means another process ran it. The slack is for
-    # this process's own timer, which can wake a little early (by a clock
-    # tick, ~16 ms on Windows): at most a second, a tenth of a short interval.
-    slack = min(timedelta(seconds=1), every / 10)
-    if last is not None and started_at - last < every - slack:
+    # From here the lock is released whatever happens before the run takes
+    # it over: one database error reading the last run would otherwise
+    # leave the job "Already running", here and in every replica, until a
+    # restart.
+    try:
+        last = await _last_started(engine, job.name)
+        # Less than `every` ago means another process ran it. The slack is for
+        # this process's own timer, which can wake a little early (by a clock
+        # tick, ~16 ms on Windows): at most a second, a tenth of a short interval.
+        slack = min(timedelta(seconds=1), every / 10)
+        ran_recently = last is not None and started_at - last < every - slack
+        defaults = job.params.model_validate({}) if job.params is not None and not ran_recently else None
+    except BaseException:
+        await _release(held)
+        raise
+    if ran_recently:
+        assert last is not None
         await _release(held)
         ago = int((started_at - last).total_seconds())
         return await _record(
             engine, job.name, "schedule", started_at, "skipped", summary=f"Ran {ago} s ago, in another process."
         )
-    defaults = job.params.model_validate({}) if job.params is not None else None
     return await _run_held(engine, job, "schedule", held, defaults)
 
 

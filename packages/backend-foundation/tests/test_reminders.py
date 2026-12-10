@@ -16,6 +16,7 @@ from sqlmodel import Field, SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import jobs, push, reminders
+from foundation_backend.recurrence_models import RecurringReminderFields
 from foundation_backend.reminders_models import Reminder
 
 
@@ -77,6 +78,30 @@ def test_the_day_is_the_local_one_not_utcs() -> None:
     assert (
         reminders.due_on(time_of_day=time(23, 30), days=tuesdays, tz=CHICAGO_WINTER, last_sent_on=None, now=late_tuesday)
         == date(2026, 10, 20)
+    )
+
+
+def test_a_reminder_just_before_midnight_is_still_due_just_after() -> None:
+    # 23:55 on Wednesday, first checked at 00:01 on Thursday (a slow run, a
+    # restart): inside the grace, so it goes out, as Wednesday's.
+    wednesdays = reminders.parse_days("wed")
+    thursday_0001 = datetime(2026, 10, 22, 6, 1, tzinfo=timezone.utc)  # 00:01 in UTC-6
+
+    def due(now: datetime, last_sent_on: date | None = None) -> date | None:
+        return reminders.due_on(
+            time_of_day=time(23, 55), days=wednesdays, tz=CHICAGO_WINTER, last_sent_on=last_sent_on, now=now
+        )
+
+    assert due(thursday_0001) == date(2026, 10, 21)
+    assert due(thursday_0001, last_sent_on=date(2026, 10, 21)) is None
+    assert due(thursday_0001 + reminders.REMINDER_GRACE) is None
+    # Thursday's own days don't come into it: a Thursday reminder isn't Wednesday's.
+    assert (
+        reminders.due_on(
+            time_of_day=time(23, 55), days=reminders.parse_days("thu"), tz=CHICAGO_WINTER, last_sent_on=None,
+            now=thursday_0001,
+        )
+        is None
     )
 
 
@@ -342,6 +367,58 @@ async def test_the_registered_job_passes_its_senders_on(
     assert calls == [
         {"model": None, "senders": {"email": send_email}, "channels": channels, "on_sent": None, "done_action": done_action}
     ]
+
+
+class NaggingReminder(RecurringReminderFields, table=True):
+    """A repeating reminder's table (tests/test_recurrence.py has the rest
+    of them; that module needs a time zone database, this one doesn't)."""
+
+    __tablename__ = "nagging_reminders"
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id")
+    title: str
+    body: str = ""
+    url: str = "/"
+    time_of_day: time | None = Field(default=None, sa_column=Column(Time(), nullable=True))
+    days: str | None = None
+    time_zone: str = "UTC"
+    enabled: bool = True
+    last_sent_on: date | None = None
+    created_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+async def test_a_device_gone_mid_send_still_stamps_a_repeating_reminder(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # send_push deletes a gone subscription and commits, which expires the
+    # reminder's row; the stamp that follows must load it again, or the run
+    # fails unstamped and sends to the other devices again every minute.
+    calls: list[str] = []
+
+    async def send_push(session: AsyncSession, user_id: int, title: str, *_: object, **__: object) -> push.PushResult:
+        calls.append(title)
+        await session.commit()
+        return push.PushResult(sent=1, removed=1)
+
+    monkeypatch.setattr(push, "send_push", send_push)
+    daily = {"rule": "FREQ=DAILY", "start": "2026-11-01", "times": ["09:00"], "timeZone": "UTC"}
+    session.add(
+        NaggingReminder(
+            user_id=1, title="Water the plants", recurrence=daily, nag_every_minutes=15, nag_limit=1,
+            created_at=datetime(2026, 10, 1, tzinfo=timezone.utc),
+        )
+    )
+    await session.commit()
+
+    nine = datetime(2026, 11, 5, 9, 0, tzinfo=timezone.utc)
+    run = await reminders.send_due_reminders(session, now=nine, model=NaggingReminder)
+    assert run == "1 due: 1 sent, 1 gone"
+    session.expire_all()
+    stored = (await session.exec(select(NaggingReminder))).one()
+    assert stored.sent_at is not None and stored.sent_at.replace(tzinfo=timezone.utc) == nine
+    assert await reminders.send_due_reminders(session, now=nine + timedelta(minutes=1), model=NaggingReminder) is None
+    assert calls == ["Water the plants"]
 
 
 def test_push_and_reminder_tables_are_registered_only_when_used() -> None:

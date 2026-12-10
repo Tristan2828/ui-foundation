@@ -47,6 +47,15 @@ This is the only place a question for the developer goes, never a PR
   on the newer version instead would mean fewer conflicts shown, but a
   change made before the conflict could overwrite the other writer's
   value of that field with no one choosing to.
+- **A push service's 400, 401 and 403 delete the subscription** (plan
+  step 7, `push.GONE_STATUSES`). Went ahead with: they count as gone, as
+  404 and 410 do, since the same request gets the same answer every time
+  (a subscription made with another VAPID key, most often), and the
+  device leaves the account's Devices list until reminders are allowed
+  on it again. Keeping them instead would mean a failed send per device on
+  every reminder for good; telling a bad subscription from a fault of the
+  backend's own (a VAPID token every service refuses) would need a
+  failure count per subscription, a new column and migration.
 
 - **The schedule walk is our own; `rrule` and python-dateutil stay
   installed** (the same review, "Fix first" 7, plan step 8). Went ahead
