@@ -92,6 +92,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'patterns-cellpatterns--icons-with-one-tooltip', mustShow: 'Standing mat' },
   { id: 'patterns-cellpatterns--dependency-list', mustShow: '2 holds' },
   { id: 'app-countlink--default', mustShow: 'Move house' },
+  { id: 'app-countlink--in-a-table', mustShow: 'Shed' },
   // <ColorSwatch>: a stored colour beside its name, its ring on every surface.
   { id: 'app-colorswatch--default', mustShow: 'On a muted surface' },
   { id: 'app-colorswatch--invalid-and-missing', mustShow: 'Typed wrong' },
@@ -1576,11 +1577,12 @@ test.describe('count link', () => {
     await page.goto(storyUrlById(STORY, 'light'))
     const three = page.getByRole('link', { name: '3 open tasks in Kitchen remodel', exact: true })
     await expect(three).toHaveText('3')
-    await expect(three).toHaveAttribute('href', '/tasks?project=1')
+    // The link names every condition the count has: a named filter opens the list without its default view's.
+    await expect(three).toHaveAttribute('href', '/tasks?project=1&status=todo&status=doing')
     // Singular for one.
     await expect(page.getByRole('link', { name: '1 open task in Garden', exact: true })).toHaveText('1')
     // Found by what it shows, as speech input would.
-    await expect(page.getByRole('link', { name: /^12 / })).toHaveAttribute('href', '/tasks?project=4')
+    await expect(page.getByRole('link', { name: /^12 / })).toHaveAttribute('href', '/tasks?project=4&status=todo&status=doing')
     // Zero is a value, not a link.
     await expect(page.getByRole('row', { name: /Taxes/ })).toContainText('0')
     await expect(page.getByRole('row', { name: /Taxes/ }).getByRole('link')).toHaveCount(0)
@@ -1605,6 +1607,7 @@ test.describe('count link', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible()
     await expect(page.getByText('Filtered to Garden.')).toBeVisible()
+    await expect(page.getByText('Status: todo, doing.')).toBeVisible()
   })
 
   for (const theme of ['light', 'dark'] as const) {

@@ -35,17 +35,17 @@
   - [In a table's rows](#in-a-tables-rows) · lines 1703–1777
   - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1779–1785
 - [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1787–1853
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1855–1909
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1911–1993
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 1995–2020
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2022–2055
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2057–2108
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2110–2184
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2130–2184
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2186–2441
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2390–2441
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2443–2477
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2479–2526
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1855–1918
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1920–2002
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2004–2029
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2031–2064
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2066–2117
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2119–2193
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2139–2193
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2195–2450
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2399–2450
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2452–2486
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2488–2535
 
 <!-- /index -->
 
@@ -1860,15 +1860,15 @@ to them. The count is a `computed` integer (the entity plan's type).
 The package ships it: `CountLink`.
 
 ```tsx
-import { CountLink } from '@tristan2828/ui-foundation'
+import { CountLink, tableHref } from '@tristan2828/ui-foundation'
 
 cell: ({ row }) => {
   const { id, name, openTaskCount: count } = row.original
   return (
     <CountLink
       count={count}
-      to={`/tasks?project=${id}`}
-      label={`open ${count === 1 ? 'task' : 'tasks'} in ${name}`}
+      to={tableHref('/tasks', { project: id, status: ['todo', 'doing'] })}
+      label={{ one: `open task in ${name}`, other: `open tasks in ${name}` }}
     />
   )
 }
@@ -1876,35 +1876,44 @@ cell: ({ row }) => {
 
 What the component decides, so a cell doesn't have to: underlined at
 rest, in foreground (not `text-link`); zero a plain `0`, not a link and
-not an em dash (zero is a value, pattern 11); and an accessible name
-that is the count, then `label` (`3 open tasks in Kitchen remodel`), so
-the link is found by what it shows (`getByRole('link', { name: /^3 / })`).
+not an em dash (zero is a value, pattern 11); an accessible name that is
+the count, then `label` (`3 open tasks in Kitchen remodel`), so the link
+is found by what it shows (`getByRole('link', { name: /^3 / })`), the
+label's form for one or for many picked from the count; and, on a touch
+screen, a target at least 24px square centred on the digit, inside its
+cell, with the digit and the row unchanged.
 
 What the cell decides:
 
-- **`label` says what's counted and which row**, singular for one
-  (`open task in Garden`).
-- **The target is the other entity's list, filtered by the URL**:
-  `/<other>?<filterName>=<id>`, the same query string `useTableUrlState`
-  reads (a multi-value filter takes the id the same way). Back, forward,
-  a refresh and saved views keep working, and the other list needs a
-  filter by this reference (`Filter: yes` in its plan).
-- **The count and the list it opens must agree.** If the target list
-  narrows by default (hides finished records unless asked), the count
-  applies the same condition, and the word in the name says so (`open`
-  tasks). Where the list has a filter for that condition, prefer putting
-  it in the link too (`?project=7&status=open`), so the list shows what
-  was counted even if its default changes. Say the rule in the field's
+- **`label` says what's counted and which row**, in both forms
+  (`{ one: 'open task in Garden', other: 'open tasks in Garden' }`) or as
+  a function of the count. Never a `count === 1 ? … : …` of its own; the
+  same choice elsewhere is `plural(count, one, other)`.
+- **The target is the other entity's list, filtered by the URL**, built
+  with `tableHref(path, filters)`: one value as `?name=value`, several
+  as the name repeated, the way `useTableUrlState` reads them. Back,
+  forward, a refresh and saved views keep working, and the other list
+  needs a filter by this reference (`Filter: yes` in its plan).
+- **The link carries every condition the count has.** A URL that names
+  any filter opens the list without its default view's filters, so if
+  the count leaves out finished records and the link only names the
+  project, the list shows finished ones beside a count of open ones. Put
+  the counted condition in the link (`status: ['todo', 'doing']`), and
+  give the target list a filter for it if it has none. The word in the
+  label says so (`open` tasks). Say the rule in the field's
   `description` in `openapi.yaml` (`Tasks in this project that aren't
-  done; what /tasks?project=<id> lists`), so the backend, the mocks and
-  the next agent count the same thing.
-- **Sorted on the server, as a number**, like any computed field: the
-  scalar subquery is the sort expression, with a stable tiebreak (the
-  name, then the id) so rows with the same count don't change places
-  between pages.
+  done; what /tasks?project=<id>&status=todo&status=doing lists`), so the
+  backend, the mocks and the next agent count the same thing.
+- **Counted and sorted on the server, as a number**, like any computed
+  field: `ui-foundation-backend`'s `related_count(Task, Task.project_id,
+  Project.id, <the same condition>)` is the column (a `column_property`,
+  or a field in the list's `select`) and the sort expression;
+  `count_order(count, Project.name, Project.id, descending=...)` adds the
+  stable tiebreak (the name, then the id, always ascending) so rows with
+  the same count don't change places between pages.
 - **Cost:** one correlated subquery per row read. Fine at an app's scale;
-  give the other table's foreign key column an index, since every row's
-  count reads it.
+  give the other table's foreign key column an index in the migration,
+  since every row's count reads it.
 - **On the record's view**, the same `CountLink` beside its label (`Open
   tasks: 3`), with the record's name in `label` like the table's.
 

@@ -57,7 +57,8 @@ export { ColorSwatch, type ColorSwatchProps } from '@/components/app/color-swatc
 export { storedColor } from '@/lib/stored-color'
 export { ColorField, type ColorFieldProps } from '@/components/app/color-field'
 export { COLOR_CHOICES, type ColorChoice } from '@/lib/color-choices'
-export { CountLink, type CountLinkProps } from '@/components/app/count-link'
+export { CountLink, type CountLabel, type CountLinkProps } from '@/components/app/count-link'
+export { plural } from '@/lib/plural'
 export {
   DataTable,
   type DataTableCardLayout,
@@ -487,6 +488,7 @@ export {
   type WidgetLayoutOptions,
   type WidgetLayoutStore,
 } from '@/hooks/use-widget-layout'
+export { tableHref, type TableHrefFilters } from '@/hooks/table-url-changes'
 export type { TableView, UrlChanges } from '@/hooks/table-url-changes'
 export { useDebouncedValue } from '@/hooks/use-debounced-value'
 export { useDocumentTitle } from '@/hooks/use-document-title'

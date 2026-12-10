@@ -218,3 +218,27 @@ export function activeViewOf<F extends string, M extends string, V extends strin
     (Object.keys(multiFilters) as M[]).every((name) => sameItems(multiFilters[name], view.multiFilters?.[name] ?? []))
   return (Object.keys(views) as V[]).find((id) => matches(views[id])) ?? null
 }
+
+/** A list's filters for `tableHref`: a value, several (a multi-value filter), or nothing. */
+export type TableHrefFilters = Record<string, string | number | boolean | readonly (string | number)[] | null | undefined>
+
+/**
+ * A list's address with its filters, encoded the way useTableUrlState reads
+ * them: one value as `?name=value`, several as the name repeated, and a
+ * null, empty or `[]` filter left out. For a link that opens another list
+ * filtered (a CountLink): name every condition the count has, since a URL
+ * that names any filter opens the list without its default view's.
+ *
+ *   tableHref('/tasks', { categoryIds: [3], status: ['todo', 'doing'] })
+ *   // '/tasks?categoryIds=3&status=todo&status=doing'
+ */
+export function tableHref(path: string, filters: TableHrefFilters): string {
+  const params = new URLSearchParams()
+  for (const [name, value] of Object.entries(filters)) {
+    if (value === null || value === undefined || value === '') continue
+    if (Array.isArray(value)) for (const item of value) params.append(name, String(item))
+    else params.set(name, String(value))
+  }
+  const query = params.toString()
+  return query ? `${path}?${query}` : path
+}
