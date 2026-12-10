@@ -4,7 +4,7 @@
 // conflict with this tab's own save), and a 409 refetches the record.
 import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
-import type { AppError } from '../src/api/contracts'
+import type { AppError, Page } from '../src/api/contracts'
 import { recordUpdateMutationOptions, type RecordUpdateOptions } from '../src/hooks/use-record-update'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
@@ -101,6 +101,67 @@ describe('useRecordUpdate with a version', () => {
     server.elsewhere('One, from the phone')
     await expect(save({ text: 'One two' })).rejects.toMatchObject({ kind: 'conflict' })
     expect(client.getQueryData<Note>(detailKey)?.updatedAt).toBe(server.record.updatedAt)
+    // Keep Mine, pressed the moment the conflict shows.
+    await save({ text: 'One two' })
+    expect(server.bodies.map((body) => body.baseUpdatedAt)).toEqual(['v0', 'v1-elsewhere'])
+    expect(server.record.text).toBe('One two')
+    unsubscribe()
+  })
+
+  it('Keep Mine saves on the newer version with another save still waiting; that one was made on the old version', async () => {
+    const { client, server, save } = setup(versioned)
+    // The view's query, its read slow to answer.
+    const view = new QueryObserver(client, {
+      queryKey: detailKey,
+      queryFn: () => new Promise<Note>((done) => setTimeout(() => done({ ...server.record }), 50)),
+      staleTime: Infinity,
+    })
+    const unsubscribe = view.subscribe(() => undefined)
+    server.elsewhere('One, from the phone')
+    const refused = save({ text: 'One two' })
+    // Another field's save, made before the conflict showed: it waits its turn.
+    const waiting = save({ text: 'One two three' })
+    await expect(refused).rejects.toMatchObject({ kind: 'conflict' })
+    // Keep Mine, pressed the moment the conflict shows, while the other still waits.
+    const keepMine = save({ text: 'One two' })
+    // The waiting save was made on the version refused, so it is refused too.
+    await expect(waiting).rejects.toMatchObject({ kind: 'conflict' })
+    await keepMine
+    expect(server.bodies.map((body) => body.baseUpdatedAt)).toEqual(['v0', 'v0', 'v1-elsewhere'])
+    expect(server.record.text).toBe('One two')
+    unsubscribe()
+  })
+
+  it('a conflict on a record cached only in a list rejects once the list has the newer version', async () => {
+    const client = new QueryClient()
+    const server = versionedServer({ id: 1, text: 'One', updatedAt: 'v0' })
+    const listKey = [...listsKey, { page: 1 }] as const
+    // The table's query, its read slow to answer; no detail is cached.
+    const table = new QueryObserver(client, {
+      queryKey: listKey,
+      queryFn: () =>
+        new Promise<Page<Note>>((done) =>
+          setTimeout(() => done({ items: [{ ...server.record }], total: 1, page: 1, pageSize: 10 }), 50),
+        ),
+      staleTime: Infinity,
+    })
+    const unsubscribe = table.subscribe(() => undefined)
+    await vi.waitFor(() => expect(client.getQueryData(listKey)).toBeDefined())
+    const options = recordUpdateMutationOptions<Note, NoteUpdate>(client, {
+      id: 1,
+      detailKey,
+      listsKey,
+      update: server.update,
+      name: () => 'the note',
+      optimistic: false,
+      toastOnError: false,
+      withVersion: versioned,
+    })
+    const save = (change: NoteUpdate) => new MutationObserver(client, options).mutate(change)
+
+    server.elsewhere('One, from the phone')
+    await expect(save({ text: 'One two' })).rejects.toMatchObject({ kind: 'conflict' })
+    expect(client.getQueryData<Page<Note>>(listKey)?.items[0].updatedAt).toBe(server.record.updatedAt)
     // Keep Mine, pressed the moment the conflict shows.
     await save({ text: 'One two' })
     expect(server.bodies.map((body) => body.baseUpdatedAt)).toEqual(['v0', 'v1-elsewhere'])
