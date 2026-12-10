@@ -115,6 +115,8 @@ function fakeSpeech() {
   // Each line as spoken, so a test can end it (onend) as the browser would.
   const lines: SpeechSynthesisUtterance[] = []
   let cancels = 0
+  // What the browser reports, for hush(): a test sets them.
+  const state = { speaking: false, pending: false }
   class Utterance {
     volume = 1
     lang = ''
@@ -129,11 +131,18 @@ function fakeSpeech() {
           spoken.push({ text: line.text, volume: line.volume, lang: line.lang })
         },
         cancel: () => void cancels++,
+        get speaking() {
+          return state.speaking
+        },
+        get pending() {
+          return state.pending
+        },
       },
       SpeechSynthesisUtterance: Utterance as unknown as new (text?: string) => SpeechSynthesisUtterance,
     },
     spoken,
     lines,
+    state,
     get cancels() {
       return cancels
     },
@@ -383,6 +392,67 @@ describe('recovering from an interruption', () => {
     await settle()
     expect(audio.contexts[0].state).toBe('running')
     expect(recovered).not.toHaveBeenCalled()
+  })
+
+  // The start click books while the context is still starting, its clock standing still.
+  const bookedAtGo = () => {
+    const audio = fakeAudio('suspended')
+    let wall = 1000
+    const cues = createAudioCues({ AudioContext: audio.AudioContext, now: () => wall })
+    const recovered = vi.fn()
+    cues.onCuesRecovered(recovered)
+    return { audio, cues, recovered, advance: (ms: number) => (wall += ms) }
+  }
+
+  it('a first run with cues booked at the click takes back those to come, keeps those due now, and calls back once', async () => {
+    const { audio, cues, recovered } = bookedAtGo()
+    const clip = (text: string) => ({ text, data: new TextEncoder().encode(text).buffer as ArrayBuffer })
+    await cues.loadLines([clip('Get ready'), clip('3')])
+    cues.unlockAudio()
+    const context = audio.contexts[0]
+    cues.say('Get ready')
+    cues.chime()
+    cues.say('3', { at: 5000 })
+    cues.chime({ at: 6000 })
+    expect(context.state).toBe('suspended')
+    expect(recovered).not.toHaveBeenCalled()
+    await settle()
+    expect(context.state).toBe('running')
+    expect(audio.strikes.map((strike) => strike.cancelled)).toEqual([false, true])
+    expect(audio.played.map((line) => [line.text, line.cancelled])).toEqual([
+      ['Get ready', false],
+      ['3', true],
+    ])
+    expect(recovered).toHaveBeenCalledTimes(1)
+  })
+
+  it('a later run with no stop between calls back nothing more', async () => {
+    const { audio, cues, recovered } = bookedAtGo()
+    cues.unlockAudio()
+    cues.chime({ at: 6000 })
+    await settle()
+    audio.contexts[0].change('running')
+    cues.unlockAudio()
+    await settle()
+    expect(recovered).toHaveBeenCalledTimes(1)
+  })
+
+  it('cuesInSync() is true while the context is starting, and anchored from its first run', async () => {
+    const { audio, cues, advance } = bookedAtGo()
+    cues.unlockAudio()
+    const context = audio.contexts[0]
+    cues.chime()
+    cues.chime({ at: 9000 })
+    // The clock stands still while the context starts.
+    advance(2000)
+    expect(cues.cuesInSync()).toBe(true)
+    await settle()
+    // From the first run on, drift counts from then, not from the click.
+    advance(1000)
+    context.currentTime += 1
+    expect(cues.cuesInSync()).toBe(true)
+    advance(1000)
+    expect(cues.cuesInSync()).toBe(false)
   })
 
   it('a callback that unsubscribed is not called, and one that throws does not stop the others', async () => {
@@ -749,20 +819,45 @@ describe('spoken lines as clips', () => {
     ])
   })
 
-  it('hush() stops every line sounding or booked, and the speech, and leaves chimes', async () => {
+  it('hush() stops every line sounding or booked and held speech, and leaves chimes', async () => {
     const { audio, speech, cues, fallbacks } = await loaded(['Get ready', '4'])
     cues.say('Get ready')
     cues.say('4', { at: 3000 })
     cues.say('Last one', { at: 4000 })
     cues.chime({ at: 5000 })
-    const cancels = speech.cancels
     cues.hush()
     expect(audio.played.every((line) => line.cancelled)).toBe(true)
     expect(audio.strikes.map((strike) => strike.cancelled)).toEqual([false])
-    expect(speech.cancels).toBe(cancels + 1)
     const before = speech.spoken.length
     fallbacks.at(-1)!.callback()
     expect(speech.spoken).toHaveLength(before)
+  })
+
+  it('hush() leaves the browser speech alone when no line is speaking or pending', async () => {
+    const { speech, cues } = await loaded(['Get ready'])
+    cues.say('Get ready')
+    cues.say('Get ready', { at: 3000 })
+    cues.hush()
+    expect(speech.cancels).toBe(0)
+  })
+
+  it('hush() cancels the speech while a fallback line is speaking', async () => {
+    const { speech, cues } = await loaded(['Get ready'])
+    cues.say('Last one')
+    const cancels = speech.cancels
+    cues.hush()
+    expect(speech.cancels).toBe(cancels + 1)
+  })
+
+  it('hush() cancels the speech the browser reports speaking or pending', async () => {
+    const { speech, cues } = await loaded(['Get ready'])
+    speech.state.pending = true
+    cues.hush()
+    expect(speech.cancels).toBe(1)
+    speech.state.pending = false
+    speech.state.speaking = true
+    cues.hush()
+    expect(speech.cancels).toBe(2)
   })
 
   it('a clip line starting now cuts off the speech still speaking', async () => {

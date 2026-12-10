@@ -26,6 +26,13 @@
 // never comes). cuesInSync() catches the case
 // where no statechange came, by comparing the audio clock with Date.now().
 //
+// A screen books at its start click, while the context is still starting and
+// its clock stands still. That isn't drift: cuesInSync() is true until the
+// context first runs. Its first run anchors the comparison afresh, takes back
+// the bookings still to come (a booking whose start the clock has reached,
+// such as a line said at the click, plays on) and fires onCuesRecovered()
+// once, so the screen books once more from where its run is.
+//
 // Spoken lines are clips (loadLines(), from the app's /voice/lines, which
 // useVoiceLines fetches): say() books a loaded line's clip on the audio clock
 // like a chime, in the same bookings, so cancelCues(), cuesInSync() and a
@@ -81,7 +88,8 @@ export type VoiceLineClip = { text: string; data: ArrayBuffer }
 
 export type AudioCuesEnvironment = {
   AudioContext?: new () => AudioContext
-  speechSynthesis?: Pick<SpeechSynthesis, 'speak' | 'cancel'>
+  /** `speaking` and `pending` let hush() leave alone a speech that has nothing to stop. */
+  speechSynthesis?: Pick<SpeechSynthesis, 'speak' | 'cancel'> & Partial<Pick<SpeechSynthesis, 'speaking' | 'pending'>>
   SpeechSynthesisUtterance?: new (text?: string) => SpeechSynthesisUtterance
   vibrate?: (pattern: number | number[]) => boolean
   /** The clock `at` is read on (default `Date.now`). */
@@ -104,15 +112,18 @@ export type AudioCues = {
    * Calls `callback` when the audio runs again after something stopped it (a
    * call, a notification, speech, the lock screen on iOS). The package has
    * already taken back every booked strike by then, since they would strike
-   * late, so the callback books again from where the run is now. Returns the
-   * unsubscribe.
+   * late, so the callback books again from where the run is now. Also called
+   * once when the context first runs with cues booked from the start click:
+   * those still to come are taken back by then (one already due plays on).
+   * Returns the unsubscribe.
    */
   onCuesRecovered: (callback: () => void) => () => void
   /**
    * False when the audio clock has drifted from `Date.now()` by more than
    * 250 ms since the bookings were made, or the audio is stopped: rebook
-   * (`cancelCues()`, then book again). True when nothing is booked. Check it
-   * on a tick, for where no recovery was announced. `now` is for tests.
+   * (`cancelCues()`, then book again). True when nothing is booked, and until
+   * the context first runs. Check it on a tick, for where no recovery was
+   * announced. `now` is for tests.
    */
   cuesInSync: (now?: number) => boolean
   /**
@@ -134,7 +145,10 @@ export type AudioCues = {
    * dropped if the page is hidden by then.
    */
   say: (text: string, options?: SayOptions) => void
-  /** Stops every line sounding, being spoken or booked. Chimes ring on. */
+  /**
+   * Stops every line sounding, being spoken or booked. Chimes ring on. The
+   * browser's speech is cancelled only when a line is speaking or pending.
+   */
   hush: () => void
   /** A vibration pattern in milliseconds; Android only, a no-op elsewhere. */
   vibrate: (pattern: number | number[]) => void
@@ -290,6 +304,29 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
   // Safari's own "interrupted" isn't in the DOM types, hence the string.
   const stoppedState = (state: string) => state !== 'running' && state !== 'closed'
 
+  const announceRecovery = () => {
+    for (const callback of [...recovered]) {
+      try {
+        callback()
+      } catch {
+        // One screen's callback failing mustn't keep the others from rebooking.
+      }
+    }
+  }
+
+  // The context's first run, after the start click: what was booked while it
+  // was starting was booked on a clock standing still. The bookings still to
+  // come are taken back (one whose start has come plays on, and held speech
+  // is left to its own timer), the comparison is anchored from now, and the
+  // screen books once more from where its run is.
+  const firstRun = (ctx: AudioContext) => {
+    if (booked.size === 0) return
+    for (const booking of [...booked]) unbook(ctx, booking)
+    recut()
+    anchor = { audio: ctx.currentTime, wall: now() }
+    announceRecovery()
+  }
+
   // Called on every statechange, on the page becoming visible again and
   // after unlockAudio()'s resume: notices the audio stopping (and resumes
   // it) and running again (and says so).
@@ -297,19 +334,17 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     const ctx = context
     if (!ctx) return
     if (ctx.state === 'running') {
-      everRan = true
+      if (!everRan) {
+        everRan = true
+        firstRun(ctx)
+        return
+      }
       if (!stopped) return
       stopped = false
       for (const booking of [...booked]) unbook(ctx, booking, true)
       held.clear()
       anchor = null
-      for (const callback of [...recovered]) {
-        try {
-          callback()
-        } catch {
-          // One screen's callback failing mustn't keep the others from rebooking.
-        }
-      }
+      announceRecovery()
     } else if (everRan && stoppedState(ctx.state)) {
       stopped = true
       if (!speaking) resume(ctx)
@@ -404,6 +439,16 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     }
   }
 
+  // Whether a line of the browser's speech is speaking or waiting to.
+  const speechBusy = () => {
+    if (speaking) return true
+    try {
+      return !!(env.speechSynthesis?.speaking || env.speechSynthesis?.pending)
+    } catch {
+      return false
+    }
+  }
+
   const stopSpeech = () => {
     try {
       env.speechSynthesis?.cancel()
@@ -484,7 +529,7 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
       return () => void recovered.delete(callback)
     },
     cuesInSync(at = now()) {
-      if (!context || !anchor || booked.size === 0) return true
+      if (!context || !everRan || !anchor || booked.size === 0) return true
       if (stopped) return false
       const audioElapsed = (context.currentTime - anchor.audio) * 1000
       return Math.abs(audioElapsed - (at - anchor.wall)) <= SYNC_MARGIN
@@ -528,7 +573,7 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
         const ctx = context
         for (const booking of [...booked]) if (booking.line) unbook(ctx, booking, true)
       }
-      stopSpeech()
+      if (speechBusy()) stopSpeech()
     },
     vibrate(pattern) {
       try {
@@ -583,7 +628,10 @@ export const cancelCues: AudioCues['cancelCues'] = () => browserCues().cancelCue
  * Returns the unsubscribe (call it in an effect's cleanup).
  */
 export const onCuesRecovered: AudioCues['onCuesRecovered'] = (callback) => browserCues().onCuesRecovered(callback)
-/** False when booked chimes have drifted from `Date.now()` (or the audio is stopped): rebook. */
+/**
+ * False when booked chimes have drifted from `Date.now()` (or the audio is
+ * stopped): rebook. True until the audio first runs.
+ */
 export const cuesInSync: AudioCues['cuesInSync'] = (now) => browserCues().cuesInSync(now)
 /**
  * Holds and decodes the clips of a screen's lines (useVoiceLines calls it),
@@ -597,7 +645,7 @@ export const hasLine: AudioCues['hasLine'] = (text) => browserCues().hasLine(tex
  * else the browser's speech. A no-op with neither.
  */
 export const say: AudioCues['say'] = (text, options) => browserCues().say(text, options)
-/** Stops every line sounding, spoken or booked; chimes ring on. */
+/** Stops every line sounding, spoken or booked; chimes ring on. Leaves idle speech alone. */
 export const hush: AudioCues['hush'] = () => browserCues().hush()
 /** A vibration pattern in ms; Android only, a no-op elsewhere. */
 export const vibrate: AudioCues['vibrate'] = (pattern) => browserCues().vibrate(pattern)

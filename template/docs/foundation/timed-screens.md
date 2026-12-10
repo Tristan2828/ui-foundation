@@ -6,11 +6,11 @@
 - [The view](#the-view) · lines 38–110
   - [The dark stage](#the-dark-stage) · lines 75–110
 - [The clock](#the-clock) · lines 112–142
-- [Sound](#sound) · lines 144–210
-- [Background tabs](#background-tabs) · lines 212–278
-  - [Interruptions](#interruptions) · lines 247–278
-- [Motion](#motion) · lines 280–284
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 286–444
+- [Sound](#sound) · lines 144–212
+- [Background tabs](#background-tabs) · lines 214–287
+  - [Interruptions](#interruptions) · lines 249–287
+- [Motion](#motion) · lines 289–293
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 295–453
 
 <!-- /index -->
 
@@ -169,7 +169,9 @@ Browsers block sound until the person has clicked or tapped. So:
   starting while another sounds cuts that one off. Book a screen's lines
   with its chimes, in the same rebook. `hush()` stops every line sounding
   or booked and leaves chimes; call it when the session stops, the view
-  closes, or the voice is turned off.
+  closes, or the voice is turned off. It cancels the browser's speech only
+  when a fallback line is speaking or waiting to, so with every line a clip
+  it never touches iOS's speech.
 - **A line with no clip falls back to the browser's speech** (not loaded
   yet, a backend with the voice off, a clip that failed). A future `at`
   holds it until then (`cancelCues()` and `hush()` take it back), and it's
@@ -258,11 +260,18 @@ its run is now, so it rebooks:
   has been taken back, since each would have struck late, so the callback
   books again from the run's position, the same way as when counting
   starts. Subscribe in an effect and return the unsubscribe from its
-  cleanup. The context's first run, after the start click, isn't a
-  recovery.
+  cleanup.
+- **The start click books on a clock standing still.** The context is
+  still starting when the click books its first cues. Its first run takes
+  back the bookings still to come and calls back once, the same callback,
+  so the screen books once more from where its run is. A booking whose
+  start has come plays on: a line said at the click ("Get ready") is kept.
+  A first run with nothing booked calls back nothing.
 - **`cuesInSync()`** is false when the audio clock has drifted from
   `Date.now()` by more than 250 ms since the bookings were made, or the
-  audio is stopped. It's true when nothing is booked. Check it on a tick,
+  audio is stopped. It's true when nothing is booked, and until the
+  context first runs (counted from then on), so the ticks while it starts
+  don't rebook. Check it on a tick,
   for where no recovery was announced: when it's false, `cancelCues()` and
   book again.
 
