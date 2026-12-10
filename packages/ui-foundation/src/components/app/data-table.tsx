@@ -39,6 +39,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ListTreeIcon,
+  RotateCcwIcon,
   Settings2Icon,
   TableIcon,
   XIcon,
@@ -63,6 +64,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { ArtworkAspect } from './artwork'
 import { EditInPlaceContext } from './edit-in-place'
+import { notify } from './notify'
 import { EditInPlaceStore } from './edit-in-place-store'
 import { LeaveGuard } from './editable-value'
 import { toastLostEdit } from './lost-edit-toast'
@@ -188,9 +190,30 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    */
   error?: AppError | null
   onRetry?: () => void
-  emptyTitle: string
+  /** The empty state's title. Required unless `empty` is given; it wins over `empty`'s words. */
+  emptyTitle?: string
+  /** A line under it; wins over `empty`'s. */
   emptyDescription?: string
+  /** A button under it; wins over `empty`'s. */
   emptyAction?: React.ReactNode
+  /**
+   * The empty states worked out from the list's state, in the package's
+   * words, so the app passes a noun: "No plants yet" with `newAction`;
+   * with `filtered`, "No plants match your filters", "Try different
+   * filters." and Clear Filters (`onClearFilters`); while `deleted` is
+   * shown, "No deleted plants". `emptyTitle`, `emptyDescription` and
+   * `emptyAction` still win when given.
+   */
+  empty?: DataTableEmpty
+  /**
+   * The list's deleted records, for an entity with soft delete: while
+   * `shown`, each row's action is Restore (its toast "Restored <name>",
+   * `rowName`), rows stop opening, the views are hidden, and the empty
+   * state is "No deleted <noun>". `shown` and the switch come from
+   * useTableUrlState's `deleted` (ListHeader's "Show Deleted" takes the
+   * same).
+   */
+  deleted?: DataTableDeleted<TData>
   toolbar?: React.ReactNode
   getRowId?: (row: TData) => string
   /**
@@ -590,6 +613,30 @@ export type DataTableCardLayout<TData> = {
 }
 
 export type DataTableWidth = 'full' | 'content'
+
+/** DataTable's `empty`: the words of its empty states, from a noun. */
+export type DataTableEmpty = {
+  /** The records, plural and in lower case: "plants". */
+  noun: string
+  /** Whether any filter is on (useTableUrlState's `filtered`). */
+  filtered?: boolean
+  /** Takes every filter off (useTableUrlState's `clearFilters`): Clear Filters, while `filtered`. */
+  onClearFilters?: () => void
+  /** Under "No <noun> yet": the New button ("Add Plant"), an element. */
+  newAction?: ReactNode
+}
+
+/** DataTable's `deleted`: the list showing its soft-deleted records. */
+export type DataTableDeleted<TData> = {
+  /** Whether the deleted records are what the list shows (useTableUrlState's `deleted.shown`). */
+  shown: boolean
+  /** "plants", for "No deleted plants": `empty`'s noun unless set, else "records". */
+  noun?: string
+  /** Restores a row: the gateway's restore, or the mutation's `mutateAsync`. A rejection says so in a toast. */
+  onRestore: (row: TData) => Promise<unknown> | void
+  /** The deleted rows' own actions, in place of Restore alone. */
+  rowActions?: (row: TData) => readonly DataTableRowAction[]
+}
 
 export type DataTableTotals = {
   /** Goes in the first visible column, as the row's header. */
@@ -1224,6 +1271,39 @@ function useStickyHeadings(containerRef: React.RefObject<HTMLDivElement | null>,
   return { scrollsSideways, headHeight }
 }
 
+// `empty` and `deleted`: an empty list's words, by what it is showing.
+function emptyStateWords(
+  empty: DataTableEmpty | undefined,
+  deleted: DataTableDeleted<never> | undefined,
+): { title: string; description?: string; action?: ReactNode } | null {
+  if (deleted?.shown) return { title: `No deleted ${deleted.noun ?? empty?.noun ?? 'records'}` }
+  if (!empty) return null
+  if (empty.filtered) {
+    return {
+      title: `No ${empty.noun} match your filters`,
+      description: 'Try different filters.',
+      action: empty.onClearFilters ? (
+        <Button variant="outline" onClick={empty.onClearFilters}>
+          Clear Filters
+        </Button>
+      ) : undefined,
+    }
+  }
+  return { title: `No ${empty.noun} yet`, action: empty.newAction }
+}
+
+// `deleted`'s Restore: the app's restore, then "Restored <name>" (its
+// Undo-less toast), or the reason it was refused.
+function restoreRow<TData>(deleted: DataTableDeleted<TData>, row: TData, rowName: ((row: TData) => string) | undefined) {
+  const name = rowName?.(row).trim() || 'the record'
+  Promise.resolve()
+    .then(() => deleted.onRestore(row))
+    .then(
+      () => notify.done('Restored', name),
+      (error: unknown) => notify.failed(`Couldn't restore ${name}: ${error instanceof Error ? error.message : String(error)}`),
+    )
+}
+
 // `rowActions`: the column DataTable adds for them, pinned last. Its cell
 // reads the app's function through context, so the column stays the same
 // object between renders (a new one would remount every cell, and close a
@@ -1278,6 +1358,8 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   emptyTitle,
   emptyDescription,
   emptyAction,
+  empty,
+  deleted,
   toolbar,
   getRowId,
   pinFirstColumn,
@@ -1300,13 +1382,13 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   groupings,
   grouping: groupingProp,
   onGroupingChange,
-  opens,
+  opens: opensProp,
   detailPanel,
   onRowClick: onRowClickProp,
   detailRow,
   onDetailRowChange,
   detailLabel = 'Details',
-  views,
+  views: viewsProp,
   activeView = null,
   onViewChange,
   viewsLabel = 'Views',
@@ -1316,13 +1398,29 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   pageHeader,
   pageBar,
   columnsMenu,
-  rowActions,
+  rowActions: rowActionsProp,
   rowName,
   phoneRow,
   limit,
   viewAll,
   look = 'plain',
 }: DataTableProps<TData, TView>) {
+  // `deleted`: while the deleted records show, nothing opens, the views
+  // step aside and each row's action is Restore.
+  const deletedShown = Boolean(deleted?.shown)
+  const opens: DataTableOpens<TData> | undefined = deletedShown ? { kind: 'rows' } : opensProp
+  const views = deletedShown ? undefined : viewsProp
+  const rowActions: ((row: TData) => readonly DataTableRowAction[]) | undefined =
+    deleted && deletedShown
+      ? (deleted.rowActions ??
+        ((row) => [{ label: 'Restore', icon: RotateCcwIcon, onSelect: () => restoreRow(deleted, row, rowName) }]))
+      : rowActionsProp
+  // `empty`: the state's words, unless the app gave its own.
+  const emptyWords = emptyStateWords(empty, deleted)
+  const shownEmptyTitle = emptyTitle ?? emptyWords?.title ?? ''
+  const shownEmptyDescription = emptyDescription ?? emptyWords?.description
+  const shownEmptyAction = emptyAction ?? emptyWords?.action
+
   // The switch's own state, for a table that doesn't pass `layout`.
   const [ownLayout, setOwnLayout] = useState('table')
   const requestedLayout = layoutProp ?? ownLayout
@@ -1872,10 +1970,10 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   ) : isEmpty ? (
     <Empty data-state="empty">
       <EmptyHeader>
-        <EmptyTitle>{emptyTitle}</EmptyTitle>
-        {emptyDescription && <EmptyDescription>{emptyDescription}</EmptyDescription>}
+        <EmptyTitle>{shownEmptyTitle}</EmptyTitle>
+        {shownEmptyDescription && <EmptyDescription>{shownEmptyDescription}</EmptyDescription>}
       </EmptyHeader>
-      {emptyAction}
+      {shownEmptyAction}
     </Empty>
   ) : null
 
