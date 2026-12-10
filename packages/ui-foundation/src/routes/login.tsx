@@ -32,6 +32,7 @@ import {
   type CodeFormValues,
   type LoginFormValues,
 } from './login-schema'
+import { placeFieldErrors } from '@/lib/form-errors'
 import { returnPath } from './return-path'
 
 export type LoginRouteProps = {
@@ -134,14 +135,17 @@ function PasswordStep({
       onResult(await login(values.email, values.password))
     } catch (err) {
       const error = err as AppError
-      if (error.kind === 'validation' && error.fieldErrors) {
-        for (const [field, messages] of Object.entries(error.fieldErrors)) {
-          form.setError(field as keyof LoginFormValues, { message: messages[0] })
-        }
-      } else {
+      const allOnFields =
+        error.kind === 'validation' &&
+        error.fieldErrors &&
+        !placeFieldErrors(error.fieldErrors, LOGIN_FORM_DEFAULTS, (field, message) =>
+          form.setError(field as keyof LoginFormValues, { message }),
+        )
+      if (!allOnFields) {
         // 401 lands here as one form-level message — never bound to the
         // email or password field individually, so a failed attempt can't
-        // be used to confirm which part was wrong. So does a 429.
+        // be used to confirm which part was wrong. So does a 429, and a
+        // 422 that names no field of this form (a sentence).
         setSubmitError(error)
       }
     } finally {

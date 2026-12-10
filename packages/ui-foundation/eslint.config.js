@@ -12,8 +12,8 @@ const INTERNAL_BOUNDARIES = [
     message: 'Only src/api/gateway/ may call transport/.',
   },
   {
-    group: ['**/auth-provider', '**/auth/auth-provider'],
-    message: 'Import from src/auth/use-auth instead — auth-provider.tsx is the only file that knows how auth works.',
+    group: ['**/auth-provider', '**/auth/auth-provider', '**/auth/session'],
+    message: 'Import from src/auth/use-auth instead — auth-provider.tsx (with its session.ts) is the only file that knows how auth works.',
   },
 ]
 
@@ -81,6 +81,11 @@ export default defineConfig([
   {
     files: ['tests/**/*.{ts,tsx}', 'e2e/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', ...TOKEN_SYNTAX_RULES] },
+  },
+  {
+    // The session's own unit test.
+    files: ['tests/auth-session.test.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
   {
     // Node code: the build script, the CLI and the lint config itself.
