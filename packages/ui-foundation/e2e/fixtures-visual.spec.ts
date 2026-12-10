@@ -723,6 +723,9 @@ const SWEEP_EXTRAS = new Map<string, { mustShow?: string; waitFor?: string }>([
 const SWEEP_SKIP = new Map<string, string>([])
 
 test.describe('every fixture has zero axe violations in both themes', () => {
+  // The largest states (an open emoji grid, a 5,000-word note) take axe
+  // longer than the default 30 s on a busy machine.
+  test.describe.configure({ timeout: 90_000 })
   for (const { id } of listedFixtures) {
     if (SWEEP_SKIP.has(id)) continue
     const { mustShow, waitFor } = SWEEP_EXTRAS.get(id) ?? {}

@@ -14,6 +14,9 @@ function reportsOf(page: Page): Request[] {
 }
 
 test.describe('error reporting', () => {
+  // Two tests throw on purpose, to see the error reported.
+  test.use({ pageErrors: { allow: [/a stray error on /] } })
+
   test('a server failure of the widgets list is reported once, with the route pattern and no query string', async ({
     page,
   }) => {

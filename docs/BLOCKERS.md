@@ -39,6 +39,15 @@ This is the only place a question for the developer goes, never a PR
   recipe alone (it now has every app read each skipped `CHANGELOG.md`
   entry and copy the migrations it names).
 
+- **`/testing`'s `test` fails on page errors by default** (plan step 11,
+  [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "The safety net"). Went ahead
+  with `pageErrors: 'fail'` as the default, like `mswBypass`: an app's
+  test whose page throws or logs a `console.error` turns red on the
+  upgrade, and the app fixes the error or allows it by its text
+  (`test.use({ pageErrors: { allow: [/…/] } })`). Defaulting to `'allow'`
+  instead would keep the release quietly additive, but no existing app
+  would get the check until it opts in.
+
 - **Saves waiting when another save of the record hits a conflict**
   (plan step 3, `useRecordUpdate` with `withVersion`). Went ahead with:
   each is sent on the version it was made on, so it's refused too and its
