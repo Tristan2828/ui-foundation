@@ -257,3 +257,13 @@ This is the only place a question for the developer goes, never a PR
   and both engines agree. Changing it (to the month's last day, say) is a
   decision on what the rule means, in both packages. Step 15's other
   lows are `DEFERRED.md` rows.
+
+- **Reading a value off a chart by pointer, touch or keys** (the
+  2026-12-09 charts review, #576). Blocked: needs a look. The issue says
+  so itself: the rule drawn at the point, and where the readout sits on
+  the plot's plate (over the line, at the plot's top, beside the
+  legend), on LineChart, MultiLineChart and StackedAreaChart. The
+  behaviour (one Tab stop, Left/Right/Home/End, touch that follows the
+  finger, a polite announcement, Escape back to the mark) is additive
+  once the look is picked; an options page of two or three readout
+  places in both themes would settle it.

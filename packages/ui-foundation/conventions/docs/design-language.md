@@ -3,55 +3,56 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 64–156
-- [Glow](#glow) · lines 158–177
-- [Semantic tones](#semantic-tones) · lines 179–207
-- [The three badge styles](#the-three-badge-styles) · lines 209–226
-- [Status marks](#status-marks) · lines 228–271
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 273–302
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 304–315
-- [Logos and brand marks](#logos-and-brand-marks) · lines 317–357
-- [Emoji](#emoji) · lines 359–399
-- [Categorical colour](#categorical-colour) · lines 401–466
-- [Heat scale](#heat-scale) · lines 468–520
-- [Depth ramps](#depth-ramps) · lines 522–589
-- [A stored colour](#a-stored-colour) · lines 591–638
-- [Shapes and sizes](#shapes-and-sizes) · lines 640–661
-- [Typography](#typography) · lines 663–850
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 697–729
-  - [Written text (notes)](#written-text-notes) · lines 731–850
-- [Density](#density) · lines 852–981
-  - [Rows on this device](#rows-on-this-device) · lines 925–953
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 955–981
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 983–1100
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1102–1174
-- [Notices](#notices) · lines 1176–1203
-- [A value over time](#a-value-over-time) · lines 1205–1340
-  - [Several values over time](#several-values-over-time) · lines 1259–1297
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1299–1340
-- [A list as a board](#a-list-as-a-board) · lines 1342–1452
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1395–1452
-- [A list as cards](#a-list-as-cards) · lines 1454–1501
-- [Images full screen](#images-full-screen) · lines 1503–1549
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1551–1587
-- [A value against named marks](#a-value-against-named-marks) · lines 1589–1638
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1640–1686
-- [A few equal things](#a-few-equal-things) · lines 1688–1803
-- [An overview page](#an-overview-page) · lines 1805–1870
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1872–1936
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1938–2029
-- [Picking at random](#picking-at-random) · lines 2031–2062
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2064–2131
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2133–2152
-- [A quick add line](#a-quick-add-line) · lines 2154–2182
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2184–2208
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2210–2236
-- [A month calendar](#a-month-calendar) · lines 2238–2271
-- [A settings page](#a-settings-page) · lines 2273–2330
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2332–2401
-- [A bare shell](#a-bare-shell) · lines 2403–2437
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2439–2505
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2471–2505
+- [Palettes](#palettes) · lines 65–157
+- [Glow](#glow) · lines 159–178
+- [Semantic tones](#semantic-tones) · lines 180–208
+- [The three badge styles](#the-three-badge-styles) · lines 210–227
+- [Status marks](#status-marks) · lines 229–272
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 274–303
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 305–316
+- [Logos and brand marks](#logos-and-brand-marks) · lines 318–358
+- [Emoji](#emoji) · lines 360–400
+- [Categorical colour](#categorical-colour) · lines 402–467
+- [Heat scale](#heat-scale) · lines 469–521
+- [Depth ramps](#depth-ramps) · lines 523–590
+- [A stored colour](#a-stored-colour) · lines 592–639
+- [Shapes and sizes](#shapes-and-sizes) · lines 641–662
+- [Typography](#typography) · lines 664–851
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 698–730
+  - [Written text (notes)](#written-text-notes) · lines 732–851
+- [Density](#density) · lines 853–982
+  - [Rows on this device](#rows-on-this-device) · lines 926–954
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 956–982
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 984–1101
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1103–1175
+- [Notices](#notices) · lines 1177–1204
+- [Which chart](#which-chart) · lines 1206–1218
+- [A value over time](#a-value-over-time) · lines 1220–1355
+  - [Several values over time](#several-values-over-time) · lines 1274–1312
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1314–1355
+- [A list as a board](#a-list-as-a-board) · lines 1357–1467
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1410–1467
+- [A list as cards](#a-list-as-cards) · lines 1469–1516
+- [Images full screen](#images-full-screen) · lines 1518–1564
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1566–1602
+- [A value against named marks](#a-value-against-named-marks) · lines 1604–1653
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1655–1701
+- [A few equal things](#a-few-equal-things) · lines 1703–1818
+- [An overview page](#an-overview-page) · lines 1820–1885
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1887–1951
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1953–2044
+- [Picking at random](#picking-at-random) · lines 2046–2077
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2079–2146
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2148–2167
+- [A quick add line](#a-quick-add-line) · lines 2169–2197
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2199–2223
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2225–2251
+- [A month calendar](#a-month-calendar) · lines 2253–2286
+- [A settings page](#a-settings-page) · lines 2288–2345
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2347–2416
+- [A bare shell](#a-bare-shell) · lines 2418–2452
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2454–2520
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2486–2520
 
 <!-- /index -->
 
@@ -1201,6 +1202,20 @@ under its own header.
   region in its place, so one appearing or clearing later is announced.
   Elsewhere, put it in a status region that is rendered before it
   changes.
+
+## Which chart
+
+One table to choose from; each row's section has the rest. A figure the
+package has no chart for (bars, a pie, a share of 100%) is a request for
+the foundation, never a chart drawn in the app.
+
+| What it shows | Use | Not | Always set |
+|---|---|---|---|
+| One value over time (a price, a weight, a balance) | `LineChart` ("A value over time") | a table of dates, a hand-drawn SVG | `label`, `formatX`, `formatY` (or `levels`), `mark`, `isLoading`; `height` in a card |
+| Several values over time on one scale (net worth beside assets and debts) | `MultiLineChart` ("Several values over time") | several LineCharts stacked, more than five series | `label`, a `tone` per series by meaning, `formatX`, `formatY`, `isLoading`; `height` in a card |
+| Amounts that add up to a total, over time (a portfolio by class) | `StackedAreaChart` ("Parts of a whole over time") | MultiLineChart (the total gets lost), more than six bands | `label`, one shared `xs`, `formatX`, `formatY`, `isLoading`; `height` in a card |
+| One value against named points (a reading against its thresholds, a price against a target) | `MarkedScale` ("A value against named marks") | a Progress bar, a row of numbers | `label`, `min`, `max`, `value`, `marks`, the page's own `format` |
+| Done of total (steps, items) | `ProgressRing` (cell-patterns.md "The compact form") | a percentage in words alone | `done`, `total` |
 
 ## A value over time
 
