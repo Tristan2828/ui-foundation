@@ -202,6 +202,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityview--facts-rail-no-tabs', mustShow: 'Not booked' },
   // The status first with its action and hint, badges with icons, an editable strip.
   { id: 'app-entityview--facts-rail-status', mustShow: 'Close…' },
+  // The status fact as its icon alone, beside one with its word.
+  { id: 'app-entityview--facts-rail-status-icon', mustShow: 'Halfway' },
   // Long values in the rail, wrapped rather than cut; the Emoji fact as Noto's picture.
   { id: 'app-entityview--facts-rail-long', mustShow: 'Somewhat interested' },
   { id: 'app-entityview--facts-rail-long-in-a-dialog', mustShow: 'Fix the leaking tap' },
@@ -534,6 +536,7 @@ const GLYPH_STORIES: {
   { id: 'app-factlist--own-box' },
   // The status's hint mark and the badges' icons in the rail.
   { id: 'app-entityview--facts-rail-status' },
+  { id: 'app-entityview--facts-rail-status-icon' },
   { id: 'app-entityview--details-tab' },
   // Each toast's icon in its tone on the popover surface, and the
   // offline bar's, an action error's and a job's (the spinner and check).

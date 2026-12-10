@@ -42,20 +42,20 @@
 - [A few equal things](#a-few-equal-things) · lines 1904–2019
 - [An overview page](#an-overview-page) · lines 2021–2088
 - [A record's header and empty values](#a-records-header-and-empty-values) · lines 2090–2154
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2156–2248
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2250–2310
-- [Picking at random](#picking-at-random) · lines 2312–2343
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2345–2412
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2414–2433
-- [A quick add line](#a-quick-add-line) · lines 2435–2463
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2465–2489
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2491–2517
-- [A month calendar](#a-month-calendar) · lines 2519–2552
-- [A settings page](#a-settings-page) · lines 2554–2612
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2614–2705
-- [A bare shell](#a-bare-shell) · lines 2707–2741
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2743–2809
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2775–2809
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2156–2252
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2254–2314
+- [Picking at random](#picking-at-random) · lines 2316–2347
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2349–2416
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2418–2437
+- [A quick add line](#a-quick-add-line) · lines 2439–2467
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2469–2493
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2495–2521
+- [A month calendar](#a-month-calendar) · lines 2523–2556
+- [A settings page](#a-settings-page) · lines 2558–2616
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2618–2709
+- [A bare shell](#a-bare-shell) · lines 2711–2745
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2747–2813
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2779–2813
 
 <!-- /index -->
 
@@ -2209,6 +2209,10 @@ of the title.
   Details), edited in place there; a status that changes only through an
   action stays read-only, with the action as a small button under it and
   a tooltip saying why.
+  A status whose word adds nothing beside its label ("Owned" under
+  Owned) can be its icon alone: `iconOnly: true` on the `status` fact,
+  the word its tooltip and what a screen reader reads, printed as the
+  word.
 - **An action under a fact** (`action`): a small outline button under
   the value, its words a verb ("Close…", an ellipsis when it opens a
   dialog). For the status above, and for any read-only fact that one
