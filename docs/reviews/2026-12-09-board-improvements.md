@@ -79,7 +79,9 @@ it again (**I5**, a question for the developer).
 
 - **Value:** medium. **Effort:** medium. **Confidence:** medium. It's
   settled by checking whether the December plan's `useRecordUpdate` step
-  (step 3) changes how a save is keyed.
+  (step 3) changes how a save is keyed. It
+  landed as #526 while this review was open: each record's saves now have
+  their own mutation key, but a save is still a per-record hook.
 - **Track:** structure. App screen: homebase's task board.
 - **What it would do:** a board's `onMove` could call one save that takes
   the record at call time, instead of each card registering its own per-id
