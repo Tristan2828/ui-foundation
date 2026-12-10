@@ -253,6 +253,7 @@ export {
   sessionStageLit,
   sessionStageMain,
   sessionStageQuiet,
+  type SessionAlign,
   type SessionStageProps,
   type SessionStageTone,
   type SessionViewProps,

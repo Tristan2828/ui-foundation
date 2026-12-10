@@ -6,7 +6,11 @@
 //
 // Optional: a "Full screen" control that also asks the browser for real
 // fullscreen and quietly isn't there where the browser can't (iOS Safari
-// on a phone), and keepAwake, which holds a screen wake lock while open.
+// on a phone), and keepAwake, which holds a screen wake lock while open and
+// its condition holds (`keepAwake={running}`). `align="center"` centres the
+// content. `chrome="auto"` is for a reader or player: the header steps aside
+// after a pause and comes back on the pointer moving, a tap or a key, or
+// focus reaching it; Esc closes the view either way.
 // `dark` renders the view in the dark theme whatever the app's (the dark
 // stage): the dark tokens are scoped to the view, so the page under
 // it keeps its own. SessionStage, below, is the stage under the header.
@@ -26,7 +30,11 @@ export type SessionViewProps = {
   /** Names the view for screen readers, and heads it on screen. */
   title: React.ReactNode
   children: React.ReactNode
-  /** Hold a screen wake lock while the view is open (useWakeLock). */
+  /**
+   * Hold a screen wake lock while the view is open and this is true
+   * (useWakeLock). Any condition: `keepAwake={running}` keeps the screen lit
+   * only while the run counts, with no second useWakeLock beside the view.
+   */
   keepAwake?: boolean
   /** Show a "Full screen" control that asks the browser for real fullscreen too. */
   fullscreenControl?: boolean
@@ -34,9 +42,29 @@ export type SessionViewProps = {
   initialFocus?: DialogPrimitive.Popup.Props['initialFocus']
   /** Render the view with the dark theme's tokens, whatever the app's theme. */
   dark?: boolean
+  /** `center` centres `children` in the view both ways (a timed screen's run); default `start`. */
+  align?: SessionAlign
+  /**
+   * `auto` (a reader or player): the header lies over the content and steps
+   * aside after a pause, coming back while the pointer moves, on a tap or a
+   * key, and while focus is in it. Focus starts on the view itself unless
+   * `initialFocus` says otherwise. Default `always`: the header always shows.
+   */
+  chrome?: 'always' | 'auto'
   /** On the area below the header, which holds `children`. */
   className?: string
 }
+
+export type SessionAlign = 'start' | 'center'
+
+// The safe variants keep content taller than the view scrollable from its top.
+const ALIGN: Record<SessionAlign, string | undefined> = {
+  start: undefined,
+  center: 'items-center-safe justify-center-safe',
+}
+
+// How long the header of a `chrome="auto"` view stays after the last movement.
+const CHROME_PAUSE = 3000
 
 export function SessionView({
   open,
@@ -47,10 +75,14 @@ export function SessionView({
   fullscreenControl = false,
   initialFocus,
   dark = false,
+  align = 'start',
+  chrome = 'always',
   className,
 }: SessionViewProps) {
   useWakeLock(open && keepAwake)
   const fullscreen = useDocumentFullscreen(open)
+  const popup = React.useRef<HTMLDivElement>(null)
+  const auto = chrome === 'auto'
 
   return (
     <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
@@ -58,7 +90,8 @@ export function SessionView({
         <DialogPrimitive.Popup
           data-slot="session-view"
           data-look={dark ? 'dark' : undefined}
-          initialFocus={initialFocus}
+          ref={popup}
+          initialFocus={initialFocus ?? (auto ? popup : undefined)}
           className={cn(
             'fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none',
             // theme.css's .dark block remaps the tokens for this subtree only.
@@ -68,7 +101,7 @@ export function SessionView({
             'duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
           )}
         >
-          <header className="flex items-center gap-1 px-4 py-2">
+          <SessionHeader auto={auto}>
             <DialogTitle className="min-w-0 flex-1 truncate type-section-title">{title}</DialogTitle>
             {fullscreenControl && fullscreen.supported && (
               <Button
@@ -84,11 +117,77 @@ export function SessionView({
             <DialogClose render={<Button variant="ghost" size="icon" aria-label="Close" />}>
               <XIcon />
             </DialogClose>
-          </header>
-          <div className={cn('flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-4', className)}>{children}</div>
+          </SessionHeader>
+          <div className={cn('flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-4', auto && 'pt-4', ALIGN[align], className)}>
+            {children}
+          </div>
         </DialogPrimitive.Popup>
       </DialogPortal>
     </Dialog>
+  )
+}
+
+// The header. With `auto` it lies over the content, below the top inset, and
+// steps aside (faded out, but still in the dialog's focus order and named
+// for screen readers) once CHROME_PAUSE passes with no pointer movement, tap
+// or key; any of those brings it back, and it stays while the pointer is on
+// it or focus is in it. Mounted with the popup, so each open starts shown.
+function SessionHeader({ auto, children }: { auto: boolean; children: React.ReactNode }) {
+  const [shown, setShown] = React.useState(true)
+  const held = React.useRef({ pointer: false, focus: false })
+  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  const schedule = React.useCallback(() => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      if (!held.current.pointer && !held.current.focus) setShown(false)
+    }, CHROME_PAUSE)
+  }, [])
+
+  React.useEffect(() => {
+    if (!auto) return
+    // The view covers the viewport, so any movement on the page is on it.
+    const wake = () => {
+      setShown(true)
+      schedule()
+    }
+    schedule()
+    window.addEventListener('pointermove', wake)
+    window.addEventListener('pointerdown', wake)
+    window.addEventListener('keydown', wake)
+    return () => {
+      clearTimeout(timer.current)
+      window.removeEventListener('pointermove', wake)
+      window.removeEventListener('pointerdown', wake)
+      window.removeEventListener('keydown', wake)
+    }
+  }, [auto, schedule])
+
+  if (!auto) return <header className="flex items-center gap-1 px-4 py-2">{children}</header>
+
+  const hold = (which: 'pointer' | 'focus', on: boolean) => {
+    held.current[which] = on
+    if (on) setShown(true)
+    else schedule()
+  }
+
+  return (
+    <header
+      data-chrome={shown ? 'shown' : 'hidden'}
+      onPointerEnter={() => hold('pointer', true)}
+      onPointerLeave={() => hold('pointer', false)}
+      onFocus={() => hold('focus', true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hold('focus', false)
+      }}
+      className={cn(
+        'absolute inset-x-0 top-[env(safe-area-inset-top)] z-10 flex items-center gap-1 bg-background/90 px-4 py-2 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]',
+        'transition-opacity duration-200 motion-reduce:transition-none',
+        !shown && 'pointer-events-none opacity-0',
+      )}
+    >
+      {children}
+    </header>
   )
 }
 
@@ -161,6 +260,8 @@ export type SessionStageProps = React.ComponentProps<'div'> & {
   tone?: SessionStageTone
   /** A soft wash of the tone behind the centre of the stage. */
   glow?: boolean
+  /** `center` centres the stage's content both ways; default `start`. */
+  align?: SessionAlign
 }
 
 // The stage: the area a timed screen draws its run in, filling the view
@@ -169,7 +270,7 @@ export type SessionStageProps = React.ComponentProps<'div'> & {
 // radial wash of the tone on the page colour, fading out to the edges. Made
 // for a dark SessionView, where the wash reads as light; on a light page it
 // is a faint tint.
-export function SessionStage({ tone = 'neutral', glow = false, className, style, ...props }: SessionStageProps) {
+export function SessionStage({ tone = 'neutral', glow = false, align = 'start', className, style, ...props }: SessionStageProps) {
   const t = STAGE_TONES[tone]
   return (
     <div
@@ -178,6 +279,7 @@ export function SessionStage({ tone = 'neutral', glow = false, className, style,
       data-glow={glow || undefined}
       className={cn(
         'relative flex min-h-0 flex-1 flex-col',
+        ALIGN[align],
         glow &&
           'bg-[radial-gradient(ellipse_70%_60%_at_50%_52%,color-mix(in_oklab,var(--stage-tone)_var(--stage-wash),var(--background))_0,var(--background)_75%)]',
         className,

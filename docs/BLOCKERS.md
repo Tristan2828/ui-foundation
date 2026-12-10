@@ -251,6 +251,20 @@ This is the only place a question for the developer goes, never a PR
     file instead would mean exporting a function from a component file
     (fast refresh's lint rule) and no unit test.
 
+- **SessionView's `align` and `chrome="auto"`** (the SessionView review,
+  #606 and #608). Went ahead with each:
+  - `align` is on both `SessionView` and `SessionStage`, since a stage
+    fills the view and centring the view alone doesn't centre a stage's
+    run. Only on `SessionView` instead would leave the stage centred by
+    `className`, as now.
+  - The header of a `chrome="auto"` view steps aside after 3 seconds, a
+    fixed pause, and focus starts on the view itself unless
+    `initialFocus` is given. A `chromePause` prop, or focus on the first
+    control as in a plain view, instead would mean the header held up on
+    open until focus moves.
+  - Not settled yet: the review's check, moving Homebase's comic reader
+    onto it and seeing what the reader still draws itself, is Homebase's.
+
 - **"Every month" done on 31 January is next due 31 March** (the
   December 2026 review, "The package: shell, dates, pickers, charts").
   Plan step 15 left it as it is: RFC 5545 skips a month with no 31st,
