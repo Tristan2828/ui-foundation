@@ -257,3 +257,10 @@ This is the only place a question for the developer goes, never a PR
   and both engines agree. Changing it (to the month's last day, say) is a
   decision on what the rule means, in both packages. Step 15's other
   lows are `DEFERRED.md` rows.
+
+- **Timeline's error state replaces its entries** (the 2026-12-09
+  Timeline review, #615). Went ahead with `error` drawing ErrorState in
+  the timeline's place and winning over `isLoading`, as `Board` does.
+  Keeping entries already loaded on screen with the error above them
+  instead (as `DataTable` does on a failed refetch) would mean the app
+  passes the error only when nothing has loaded, or a second prop.
