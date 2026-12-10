@@ -32,6 +32,10 @@ import { RelatedTable } from './related-table'
 //   follow (e2e/data-table-views.spec.ts).
 // - HeaderAtTableEdge: the ListHeader passed as `pageHeader` shares the
 //   table's width (C3; e2e/list-header-width.spec.ts).
+// - BoundSearch: useTableUrlState's `search` and `choices`: the box bound
+//   in one line, the query's term once typing pauses, and a status and a
+//   room the list doesn't know dropped from the URL it opens on
+//   (e2e/table-url-search.spec.ts).
 // - DateViews: Today is fixed at Nov 13, 2026 (e2e/date-filter.spec.ts).
 // - ViewCounts: Counts Loading / Counts Loaded switches the app's count
 //   query, so the spec can check that no pill moves when it lands
@@ -507,6 +511,47 @@ function HeaderAtTableEdgeList({ wide }: { wide: boolean }) {
   )
 }
 
+// --- a search box and choices bound by useTableUrlState ----------------------
+
+// `search` binds the box to the `search` filter, `searchTerm` is what the
+// query would get once typing pauses, and `choices` drops a status or a
+// room the list doesn't know (it opens on `?status=bogus&rooms=Attic&rooms=Hall`).
+function BoundSearchList() {
+  const { filters, multiFilters, search, searchTerm } = useTableUrlState(FILTERS, MULTI, {}, {
+    search: { filter: 'search', placeholder: 'Search by name', label: 'Search plants' },
+    choices: { status: STATUSES, rooms: ROOMS },
+  })
+  const status: Status | '' = filters.status
+  const rows = PLANTS.filter((plant) => plant.name.toLowerCase().includes(searchTerm.toLowerCase()))
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <h1 className="type-page-title">Houseplants</h1>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 type-body" data-testid="bound-state">
+        <dt>Query</dt>
+        <dd data-testid="query">{searchTerm || 'none'}</dd>
+        <dt>Status</dt>
+        <dd data-testid="status">{status || 'any'}</dd>
+        <dt>Rooms</dt>
+        <dd data-testid="rooms">{multiFilters.rooms.join(', ') || 'any'}</dd>
+      </dl>
+      <DataTable
+        columns={plantColumns}
+        opens={{ kind: 'page', to: (plant) => `/plants/${plant.id}` }}
+        toolbar={<FilterBar search={search} />}
+        data={rows}
+        total={rows.length}
+        page={1}
+        pageSize={50}
+        onPageChange={noop}
+        sorting={[]}
+        onSortingChange={noop}
+        isLoading={false}
+        emptyTitle="No plants match"
+      />
+    </div>
+  )
+}
+
 function Opened() {
   const { id } = useParams()
   return <p className="p-4 type-body">Opened plant {id}</p>
@@ -749,6 +794,10 @@ export const DateViewsOverdue: StoryObj = { render: () => <InRouter element={<Da
 export const HeaderAtTableEdge: StoryObj = { name: 'Header at the table edge', render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} />} path="/" /> }
 
 export const HeaderAtTableEdgeWide: StoryObj = { name: 'Header at the table edge, wide', render: () => <InRouter element={<HeaderAtTableEdgeList wide />} path="/" /> }
+
+export const BoundSearch: StoryObj = {
+  render: () => <InRouter element={<BoundSearchList />} path="/?status=bogus&rooms=Attic&rooms=Hall" />,
+}
 
 export const ViewCounts: StoryObj = { render: () => <InRouter element={<ViewCountsList />} path="/" /> }
 
