@@ -336,6 +336,31 @@ test.describe('DataTable stickyGroupHeadings', () => {
         expect(onTop).toBe('THEAD')
       })
 
+      // `stickyToolbar`: the framed card's own top bar pins too, and the
+      // header and headings sit below it, with or without a page bar above.
+      for (const pageBar of [false, true]) {
+        test(`the framed card's top bar pins, the bands under it${pageBar ? ', below a page bar' : ''}`, async ({ page }) => {
+          await page.goto(stickyStory(pageBar ? 'sticky-groups-framed-below-a-bar' : 'sticky-groups-framed'))
+          await expect(page.getByText('Thursday')).toBeVisible()
+          await page.evaluate(async () => {
+            const row = [...document.querySelectorAll('tbody tr')].find((r) => r.textContent?.includes('Entry 18'))!
+            row.scrollIntoView({ block: 'start' })
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+          })
+          const above = pageBar ? (await page.getByTestId('page-bar').boundingBox())!.height : 0
+          const bar = (await page.locator('[data-slot="data-table-top-bar"]').boundingBox())!
+          expect(bar.y).toBeCloseTo(above, 0)
+          await expect(page.getByRole('textbox', { name: 'Search entries' })).toBeInViewport()
+          const head = (await page.locator('thead th').first().boundingBox())!
+          expect(head.y).toBeCloseTo(bar.y + bar.height, 0)
+          const heading = page.locator('[data-slot="table-group-heading"]').filter({ hasText: 'Tuesday' }).locator('th')
+          expect((await heading.boundingBox())!.y).toBeCloseTo(head.y + head.height, 0)
+          // Just under the bar, the column header is on top, not a row.
+          const onTop = await page.evaluate((y) => document.elementFromPoint(60, y)?.closest('thead, [data-slot="table-group-heading"]')?.tagName ?? '', bar.y + bar.height + 4)
+          expect(onTop).toBe('THEAD')
+        })
+      }
+
       test('below a bar, a table wider than its box fits its box under the bar', async ({ page }) => {
         await page.goto(stickyStory('sticky-groups-wide-below-a-bar'))
         await expect(page.getByText('Thursday')).toBeVisible()

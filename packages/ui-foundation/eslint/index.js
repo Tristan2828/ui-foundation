@@ -74,6 +74,88 @@ export const TABLE_OPENS = {
     "Say how this list opens a record: DataTable's `opens` (dialog, dialog-only, page, panel or rows). See add-an-entity.md \"How a list opens a record\".",
 }
 
+// A list whose every item is only a link (`<ul>` of `<li><Link>…</Link></li>`)
+// is a FactList: each item marked, a wrapped title indented after its
+// mark, the package's link look (design-language.md "A list of things in
+// a box"). A list inside a <nav>, or one with a `role` (a menu, a
+// listbox), is left alone. On in an app with
+// `uiFoundation({ warnBareLinkLists: true })`, as a warning.
+const LINK_ELEMENTS = new Set(['Link', 'NavLink', 'a'])
+const jsxName = (element) => (element.openingElement.name.type === 'JSXIdentifier' ? element.openingElement.name.name : null)
+const jsxContent = (children) =>
+  children.filter(
+    (child) =>
+      !(child.type === 'JSXText' && child.value.trim() === '') &&
+      !(child.type === 'JSXExpressionContainer' && child.expression.type === 'JSXEmptyExpression'),
+  )
+const holdsOnlyALink = (li) => {
+  const content = jsxContent(li.children)
+  return content.length === 1 && content[0].type === 'JSXElement' && LINK_ELEMENTS.has(jsxName(content[0]))
+}
+// `items.map((item) => <li>…</li>)`: the <li> it returns.
+function mappedItem(expression) {
+  if (expression.type !== 'CallExpression' || expression.callee.type !== 'MemberExpression') return null
+  if (expression.callee.property.type !== 'Identifier' || expression.callee.property.name !== 'map') return null
+  const callback = expression.arguments[0]
+  if (!callback || (callback.type !== 'ArrowFunctionExpression' && callback.type !== 'FunctionExpression')) return null
+  let body = callback.body
+  if (body.type === 'BlockStatement') body = body.body.find((statement) => statement.type === 'ReturnStatement')?.argument
+  return body?.type === 'JSXElement' && jsxName(body) === 'li' ? body : null
+}
+
+export const BARE_LINK_LIST_RULE = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: 'A list whose every item is only a link is a FactList.' },
+    messages: {
+      factList:
+        "A list of links is a FactList: FactListItem's `to` or `href` draws each link, marked, indented when it wraps, in the package's link look. See design-language.md \"A list of things in a box\".",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      JSXElement(node) {
+        const tag = jsxName(node)
+        if (tag !== 'ul' && tag !== 'ol') return
+        if (node.openingElement.attributes.some((attribute) => attribute.type === 'JSXAttribute' && attribute.name.name === 'role')) return
+        for (let parent = node.parent; parent; parent = parent.parent) {
+          if (parent.type === 'JSXElement' && jsxName(parent) === 'nav') return
+        }
+        const items = []
+        for (const child of jsxContent(node.children)) {
+          const item =
+            child.type === 'JSXElement' && jsxName(child) === 'li'
+              ? child
+              : child.type === 'JSXExpressionContainer'
+                ? mappedItem(child.expression)
+                : null
+          if (!item) return
+          items.push(item)
+        }
+        if (items.length > 0 && items.every(holdsOnlyALink)) context.report({ node: node.openingElement, messageId: 'factList' })
+      },
+    }
+  },
+}
+
+/** The package's own lint rules, as an ESLint plugin (`ui-foundation/<rule>`). */
+export const FOUNDATION_PLUGIN = { rules: { 'bare-link-list': BARE_LINK_LIST_RULE } }
+
+// A list's columns built once, not in render: TanStack's `flexRender` treats
+// each column's `cell` as a component, so columns rebuilt on every render
+// remount every cell (focus lost, an open editor closed, sorting reset).
+// Flags an array or a call written straight into DataTable's or
+// RelatedTable's `columns`; a module constant, a variable or a `useMemo`
+// result passes. On in an app with `uiFoundation({ requireStableColumns: true })`.
+export const STABLE_COLUMNS = {
+  selector:
+    "JSXOpeningElement[name.name=/^(DataTable|RelatedTable)$/] > JSXAttribute[name.name='columns'] > JSXExpressionContainer > " +
+    ":matches(ArrayExpression, CallExpression:not([callee.name='useMemo']):not([callee.property.name='useMemo']))",
+  message:
+    'Build the columns once, not in render: a module constant, or `useMemo(() => buildXColumns(), [])`. Columns rebuilt on every render remount every cell. See add-an-entity.md "Keep column definitions stable".',
+}
+
 // The rules every TypeScript file gets, before any boundary rule.
 export function baseConfig() {
   return {
@@ -131,8 +213,10 @@ function appImportPatterns({ allowGateway }) {
 
 /**
  * The lint config for an app built on the foundation.
- * @param {{ ignores?: string[], requireTableOpens?: boolean }} [options] `ignores`: extra paths to ignore, on top
- *   of build output and generated files; `requireTableOpens`: every DataTable must say how it opens a record (`opens`)
+ * @param {{ ignores?: string[], requireTableOpens?: boolean, warnBareLinkLists?: boolean, requireStableColumns?: boolean }} [options]
+ *   `ignores`: extra paths to ignore, on top of build output and generated files; `requireTableOpens`: every DataTable
+ *   must say how it opens a record (`opens`); `warnBareLinkLists`: a warning on a list whose every item is only a link
+ *   (a FactList); `requireStableColumns`: a table's `columns` isn't built inline in render
  */
 export default function uiFoundation(options = {}) {
   return defineConfig([
@@ -156,10 +240,20 @@ export default function uiFoundation(options = {}) {
           ...TOKEN_SYNTAX_RULES,
           NO_BARE_FETCH,
           ...(options.requireTableOpens ? [TABLE_OPENS] : []),
+          ...(options.requireStableColumns ? [STABLE_COLUMNS] : []),
         ],
         'no-restricted-imports': ['error', { patterns: appImportPatterns({ allowGateway: false }) }],
       },
     },
+    ...(options.warnBareLinkLists
+      ? [
+          {
+            files: ['src/**/*.tsx'],
+            plugins: { 'ui-foundation': FOUNDATION_PLUGIN },
+            rules: { 'ui-foundation/bare-link-list': 'warn' },
+          },
+        ]
+      : []),
     {
       // App-added shadcn primitives: CLI-installed, and shadcn's convention
       // exports a component alongside its `*Variants` helper from one file
