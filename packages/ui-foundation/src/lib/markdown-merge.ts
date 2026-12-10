@@ -246,8 +246,9 @@ const STRETCH_FROM = 20_000
 //   first wholly after it, and those two must parse back as they were (a
 //   fence opened by the edit that swallows what follows, or a line that
 //   turns the paragraph above into a heading, changes them).
-// - A text with a link definition: it changes what every reference in the
-//   text means, wherever the edit is.
+// - A text with a link or footnote definition: it changes what every
+//   reference in the text means (a footnote reference with no definition
+//   in reach is plain text), wherever the edit is.
 // The blocks are the ones the whole parse gives (tests/markdown-merge.test.ts
 // "stretches").
 function reparsed(markdown: string): Block[] | null {
@@ -256,7 +257,7 @@ function reparsed(markdown: string): Block[] | null {
   // start and end.
   let base: { text: string; list: Block[]; prefix: number; suffix: number } | null = null
   for (const [text, list] of parsed) {
-    if (list.some((block) => block.type === 'definition')) continue
+    if (list.some(definesLabel)) continue
     const limit = Math.min(text.length, markdown.length)
     let prefix = 0
     while (prefix < limit && text.charCodeAt(prefix) === markdown.charCodeAt(prefix)) prefix++
@@ -285,10 +286,23 @@ function reparsed(markdown: string): Block[] | null {
     block !== undefined && block.type === was.type && block.start === was.start + by && block.end === was.end + by && block.key === was.key
   if (left >= 0 && !same(stretch[0], list[left], 0)) return null
   if (right >= 0 && !same(stretch.at(-1), list[right], moved)) return null
-  if (stretch.some((block) => block.type === 'definition')) return null
+  if (stretch.some(definesLabel)) return null
   mergeStats.stretches += 1
   const after = right >= 0 ? list.slice(right + 1).map((block) => ({ ...block, start: block.start + moved, end: block.end + moved })) : []
   return [...list.slice(0, Math.max(left, 0)), ...stretch, ...after]
+}
+
+// A block that gives a label its meaning for references anywhere in the text.
+const definesLabel = (block: Block) => block.type === 'definition' || block.type === 'footnoteDefinition'
+
+// Where a block's first line starts: a block indented by a few spaces
+// (CommonMark allows three) starts at its indent, so its source keeps it.
+// Written after a block the editor wrote, `- a\n  - b` without its indent
+// would be a nested list.
+function lineStart(markdown: string, offset: number): number {
+  let start = offset
+  while (start > 0 && (markdown[start - 1] === ' ' || markdown[start - 1] === '\t')) start--
+  return start === 0 || markdown[start - 1] === '\n' || markdown[start - 1] === '\r' ? start : offset
 }
 
 // The blocks of `markdown`, or of its stretch from `from` to `to` (parsed
@@ -299,14 +313,17 @@ function parseBlocks(markdown: string, from = 0, to = markdown.length): Block[] 
   const tree = parse(text)
   const children = tree.children ?? []
   const definitions = new Map<string, MdNode>()
-  for (const child of children) if (child.type === 'definition') definitions.set(String(child.identifier), child)
+  // The first definition of a label is the one that counts (CommonMark).
+  for (const child of children) {
+    if (child.type === 'definition' && !definitions.has(String(child.identifier))) definitions.set(String(child.identifier), child)
+  }
   const out: Block[] = []
   for (let index = 0; index < children.length; index++) {
     const child = children[index]
     // A table's widths are part of it: the comment is taken with the table.
     const widths = child.type === 'table' ? widthsAfterTable(child, children[index + 1]) : null
     const last = widths ? children[++index] : child
-    const start = from + (child.position?.start.offset ?? 0)
+    const start = lineStart(markdown, from + (child.position?.start.offset ?? 0))
     const end = from + (last.position?.end.offset ?? 0)
     const key = meaning(child, definitions)
     out.push({
@@ -533,6 +550,20 @@ export function mergeMarkdown(original: string, baseline: string, current: strin
   const shownNow = edited.filter((block) => block.type !== 'definition').map((block) => block.key)
   if (JSON.stringify(saved) !== JSON.stringify(shownNow)) throw new MarkdownMergeError()
   return out
+}
+
+/**
+ * An edit to save, or why it can't be: `read` gives the editor's
+ * serialization now, and anything it or the merge throws (a refusal, or a
+ * fault in either) comes back as `refused` rather than thrown, so the
+ * editor reports every one and never loses one in a timer.
+ */
+export function mergeEdit(original: string, baseline: string, read: () => string): { saved: string } | { refused: unknown } {
+  try {
+    return { saved: mergeMarkdown(original, baseline, read()) }
+  } catch (error) {
+    return { refused: error }
+  }
 }
 
 // One block of a rebased text, and the text it comes from.

@@ -8,7 +8,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { describe, expect, it } from 'vitest'
 import { MARKDOWN_FIXTURES } from '../src/components/app/rich-text-editor.fixtures'
-import { MarkdownMergeError, markdownStyle, mergeMarkdown, mergeParts, mergeStats } from '../src/lib/markdown-merge'
+import { MarkdownMergeError, markdownStyle, mergeEdit, mergeMarkdown, mergeParts, mergeStats } from '../src/lib/markdown-merge'
 
 const processor = unified().use(remarkParse).use(remarkGfm)
 
@@ -213,6 +213,81 @@ describe('mergeMarkdown', () => {
     const baseline = 'Para one.\n\n* b\n'
     const current = '- a\n\n* b\n'
     expect(() => mergeMarkdown(original, baseline, current)).toThrow(MarkdownMergeError)
+  })
+})
+
+// Notes the merge used to refuse every edit to: blocks indented by a few
+// spaces, footnotes in a long note, a label defined twice.
+describe('notes that stay editable', () => {
+  // Each fixture with "Intro" edited: the rest comes back byte for byte.
+  for (const name of ['indentedList', 'indentedFence', 'indentedQuote', 'footnotes']) {
+    it(`${name}: editing the first block keeps every other block as written`, () => {
+      const { markdown, editorWrites } = MARKDOWN_FIXTURES[name]
+      const current = editorWrites.replace('Intro', 'Intro Edited')
+      expect(mergeMarkdown(markdown, editorWrites, current)).toBe(markdown.replace('Intro', 'Intro Edited'))
+    })
+  }
+
+  it('duplicateDefinitions: editing the paragraph that uses them saves, its footnotes kept as written', () => {
+    const { markdown, editorWrites } = MARKDOWN_FIXTURES.duplicateDefinitions
+    const merged = mergeMarkdown(markdown, editorWrites, editorWrites.replace('See', 'See Edited'))
+    // Written by the editor, so its link is inline, to the first definition's address.
+    expect(merged).toContain('See Edited [the guide](https://example.com/first)')
+    expect(merged).toContain('[^n]: First note.\n\n[^n]: Second note.\n\nOutro.\n')
+  })
+
+  it('an indented block after a block the editor wrote keeps its first line\'s indent', () => {
+    const { blocks } = mergeParts
+    const [, list] = blocks('Intro.\n\n  - a\n  - b\n')
+    expect(list.source).toBe('  - a\n  - b')
+  })
+
+  it('the first of two definitions of a label is the one a reference means', () => {
+    const original = '[a][x]\n\n[x]: https://first.example\n\n[x]: https://second.example\n\nEnd.\n'
+    const baseline = '[a](https://first.example)\n\nEnd.\n'
+    expect(mergeMarkdown(original, baseline, baseline.replace('End.', 'End, edited.'))).toBe(original.replace('End.', 'End, edited.'))
+  })
+
+  // Past the size where only the changed stretch is parsed (STRETCH_FROM).
+  // The footnote's reference at the start, its definition at the end:
+  // an edit to the reference is a stretch that doesn't reach the definition.
+  function longNote(head: string, tail: string) {
+    const paragraphs = Array.from({ length: 1500 }, (_value, index) => `Paragraph ${index} of the long note.`)
+    return `${head}\n\n${paragraphs.join('\n\n')}\n\n${tail}\n`
+  }
+
+  it('a long note with a footnote: an edit to the paragraph using it saves', () => {
+    const markdown = longNote('The note is here.[^1]', '[^1]: The footnote.')
+    expect(markdown.length).toBeGreaterThan(20_000)
+    const current = markdown.replace('The note is here.', 'The note is here, edited.')
+    expect(mergeMarkdown(markdown, markdown, current)).toBe(current)
+  })
+
+  it('a long note with a footnote is parsed whole, as with a link definition', () => {
+    const { blocks, parseBlocks } = mergeParts
+    const base = longNote('Uses it.[^n]', '[^n]: Its text.')
+    blocks(base)
+    const edited = base.replace('Uses it.', 'Uses it, edited.')
+    expect(blocks(edited)).toEqual(parseBlocks(edited))
+  })
+})
+
+// What the editor's emit gets: an edit to save, or why not, whatever threw.
+describe('mergeEdit', () => {
+  it('gives the text to save', () => {
+    expect(mergeEdit('One.\n', 'One.\n', () => 'One, edited.\n')).toEqual({ saved: 'One, edited.\n' })
+  })
+
+  it("gives the merge's refusal instead of throwing it", () => {
+    const outcome = mergeEdit('Para one.\n\n- b\n', 'Para one.\n\n* b\n', () => '- a\n\n* b\n')
+    expect('refused' in outcome && outcome.refused).toBeInstanceOf(MarkdownMergeError)
+  })
+
+  it('gives any other throw, from reading the editor or from the merge, instead of throwing it', () => {
+    const fault = new TypeError('serializer fault')
+    expect(mergeEdit('One.\n', 'One.\n', () => {
+      throw fault
+    })).toEqual({ refused: fault })
   })
 })
 

@@ -74,6 +74,24 @@ test.describe('rich-text round trip', () => {
     })
   }
 
+  // Blocks indented by a few spaces, and footnotes: editing the paragraph
+  // before them keeps each as written, its first line's indent included.
+  for (const name of ['indentedList', 'indentedFence', 'indentedQuote', 'footnotes']) {
+    test(`${name}: editing the first paragraph keeps the rest as written`, async ({ page }) => {
+      const { markdown } = MARKDOWN_FIXTURES[name]
+      // At its start: the middle of a paragraph can be a footnote's mark.
+      await editor(page, name).locator('p').first().click({ position: { x: 4, y: 6 } })
+      await expect(editor(page, name)).toBeFocused()
+      await page.waitForTimeout(100)
+      await page.keyboard.press('End')
+      await page.keyboard.type(' Edited')
+      await afterPause(page)
+      const firstLine = markdown.slice(0, markdown.indexOf('\n'))
+      await expect.poll(() => saved(page, name).textContent()).toBe(markdown.replace(firstLine, `${firstLine} Edited`))
+      await expect(page.locator(`[data-fixture="${name}"]`).getByText(/can't be saved/)).toHaveCount(0)
+    })
+  }
+
   test('headings render under the page outline, from <h3>', async ({ page }) => {
     const headings = page.locator('[data-fixture="headings"]')
     await expect(headings.locator('h3')).toHaveText('Title')
@@ -2059,6 +2077,21 @@ test.describe('paste and addresses', () => {
     const markdown = await text(page, 'links')
     expect(markdown).not.toContain('javascript')
     expect(markdown).toContain('evil link and [good link](https://ok.example/)')
+  })
+
+  test('pasted HTML stores the address linkHref makes of a link, never the one pasted', async ({ page }) => {
+    await caretAtEnd(page, 'links')
+    await page.keyboard.press('Enter')
+    await paste(page, 'links', {
+      // A scheme then a digit reads as a host and port: saved as https://.
+      'text/html': '<p><a href="javascript:0;alert(1)">digit link</a> and <a href="example.com/guide">bare link</a></p>',
+      'text/plain': 'digit link and bare link',
+    })
+    await expect(editor(page, 'links').getByText('bare link')).toBeVisible()
+    const markdown = await text(page, 'links')
+    expect(markdown).not.toMatch(/\]\(javascript:/)
+    expect(markdown).toMatch(/\[digit link\]\(<?https:\/\/javascript:0;alert/)
+    expect(markdown).toContain('[bare link](https://example.com/guide)')
   })
 
   test('plain lines stay lines: single line breaks are hard breaks', async ({ page }) => {
