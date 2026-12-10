@@ -36,6 +36,17 @@ test.describe('app shell navigation', () => {
     })
   }
 
+  // An address no route matches: the app's own page, inside the shell,
+  // never React Router's stock error.
+  test('an unknown address shows Page not found inside the shell, with a way home', async ({ page }) => {
+    await page.goto('/no-such-page')
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+    await expect(page.getByText('Unexpected Application Error')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Widgets' })).toBeVisible()
+    await page.getByRole('button', { name: 'Go to Home' }).click()
+    await expect(page.getByRole('button', { name: 'Get Started' })).toBeVisible()
+  })
+
   test('every sidebar nav entry is clickable and navigates', async ({ page }) => {
     await page.goto('/')
     for (const { label, title, content } of NAV_ENTRIES) {

@@ -688,3 +688,42 @@ test.describe('widget form: two writers', () => {
     expect(await storedName(page)).toBe('Standing Desk Pro')
   })
 })
+
+// The search shows only its first page (20 by default): a widget whose
+// category isn't on it still shows the category's name, looked up by id.
+test('the Category box names a category outside the first page of results', async ({ page }) => {
+  await page.goto('/widgets/2')
+  await expect(page.getByRole('heading', { name: 'Standing Desk' })).toBeVisible()
+  await waitForMswReady(page)
+  await page.evaluate(() => {
+    const { worker, http, HttpResponse } = window.__msw
+    const all = [
+      ...Array.from({ length: 30 }, (_, i) => ({ id: 100 + i, name: `Aisle ${String(i).padStart(2, '0')}` })),
+      { id: 2, name: 'Furniture' },
+    ]
+    worker.use(
+      http.get('*/api/widget-categories', ({ request }) => {
+        const ids = new URL(request.url).searchParams.getAll('ids').map(Number)
+        if (ids.length > 0) return HttpResponse.json(all.filter((c) => ids.includes(c.id)))
+        return HttpResponse.json(all.slice(0, 20))
+      }),
+    )
+  })
+  // A client-side move, so the handler above stays.
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
+  await expect(page.locator('#widget-category')).toHaveValue('Furniture')
+})
+
+// East of UTC, local midnight is the day before in UTC: the picker shows the
+// widget's own day wherever it runs.
+test.describe('east of UTC', () => {
+  test.use({ timezoneId: 'Pacific/Auckland', locale: 'en-US' })
+
+  test('the date picker shows the saved day, not the one before', async ({ page }) => {
+    await page.goto('/widgets/2/edit')
+    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
+    // Standing Desk's availableFrom is 2026-03-01T00:00:00Z.
+    await expect(page.locator('#widget-available-from')).toHaveText('Mar 1, 2026')
+  })
+})

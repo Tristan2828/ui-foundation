@@ -184,7 +184,9 @@ one change. An app with no `backend/` skips the backend steps.
    read each version's entry after the app's, up to and including the new
    one, and list what each asks of an app: a migration to copy, a file,
    prop or route to change, an upgrade section in the foundation repo's
-   `docs/consuming.md`. A minor release can need a migration too, so read
+   `docs/consuming.md`. The table at the changelog's top, "What an app
+   must do, by version", lists those in one place; the entries have the
+   details. A minor release can need a migration too, so read
    them all; the GitHub release notes don't carry these steps.
 2. **Bump both pins:**
    ```bash

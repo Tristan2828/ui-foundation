@@ -1,7 +1,7 @@
 // The widgets table. A thin consumer of the foundation's DataTable
 // composite: this file owns widget-specific state (the QuerySpec, the
 // column defs) and none of the table's rendering logic.
-import { PlusIcon } from 'lucide-react'
+import { ArchiveRestoreIcon, PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
@@ -11,6 +11,7 @@ import {
   DataTable,
   MultiChoice,
   MultiReference,
+  notify,
   SecondaryFilters,
   useDebouncedValue,
   useTableUrlState,
@@ -35,7 +36,7 @@ import {
 import { CategoryNamesContext } from './category-names-context'
 import { buildWidgetsColumns } from './widgets-columns'
 import { useWidgetCategoriesByIdsQuery, useWidgetCategoriesQuery, widgetCategoryNames } from './use-widget-categories'
-import { useWidgetsQuery } from './use-widgets'
+import { useRestoreWidgetMutation, useWidgetsQuery } from './use-widgets'
 
 // A visual-only caption above each toolbar filter, so the field stays
 // identifiable once a value is picked and the control shows that value
@@ -78,7 +79,9 @@ const IN_STOCK_FILTER_LABELS: Record<string, string> = {
 // A computed field filters like any single choice: the server evaluates it.
 const PROGRESS_FILTER_ALL = 'all'
 const PROGRESS_FILTER_ALL_LABEL = 'Any Progress'
-const FILTERS = ['search', 'status', 'inStock', 'checklistState'] as const
+// `deleted`: 'true' lists only the deleted widgets (the Deleted view), each
+// with Restore; anything else, the live ones.
+const FILTERS = ['search', 'status', 'inStock', 'checklistState', 'deleted'] as const
 const MULTI_FILTERS = ['tags', 'extraCategoryIds'] as const
 const SEARCH_DEBOUNCE_MS = 300
 // Saved views: one press sets every filter and the sort at once, clearing
@@ -87,15 +90,18 @@ const SEARCH_DEBOUNCE_MS = 300
 // changes, then the table goes back to every column (useTableUrlState's
 // activeView). Restock is for working through what's out of stock: the
 // In Stock switch stays, so a restocked widget is flipped from its row.
-const VIEWS: Record<'all' | 'restock', TableView<(typeof FILTERS)[number], (typeof MULTI_FILTERS)[number]>> = {
+// Deleted is where a deleted widget waits until Restore brings it back
+// (DeleteAction's confirm sends people here).
+const VIEWS: Record<'all' | 'restock' | 'deleted', TableView<(typeof FILTERS)[number], (typeof MULTI_FILTERS)[number]>> = {
   all: {},
   restock: {
     filters: { inStock: 'false' },
     sort: [{ id: 'name', desc: false }],
     columns: ['name', 'category', 'assigneeEmail', 'price', 'inStock'],
   },
+  deleted: { filters: { deleted: 'true' } },
 }
-const VIEW_LABELS: Record<keyof typeof VIEWS, string> = { all: 'All Widgets', restock: 'Restock' }
+const VIEW_LABELS: Record<keyof typeof VIEWS, string> = { all: 'All Widgets', restock: 'Restock', deleted: 'Deleted' }
 
 export function WidgetsTableRoute() {
   // Page, sort and filters live in the URL (?page=2&sort=name:asc&...), so
@@ -114,6 +120,7 @@ export function WidgetsTableRoute() {
     applyView,
   } = useTableUrlState(FILTERS, MULTI_FILTERS, VIEWS)
   const search = filters.search
+  const showDeleted = filters.deleted === 'true'
   const statusFilter = filters.status || STATUS_FILTER_ALL
   const progressFilter = (CHECKLIST_STATES as readonly string[]).includes(filters.checklistState)
     ? filters.checklistState
@@ -152,9 +159,10 @@ export function WidgetsTableRoute() {
         extraCategoryIds: extraCategoryFilter,
         inStock: inStockFilter === IN_STOCK_FILTER_ALL ? undefined : inStockFilter === 'true',
         checklistState: progressFilter === PROGRESS_FILTER_ALL ? undefined : progressFilter,
+        deleted: showDeleted || undefined,
       },
     }),
-    [page, sorting, debouncedSearch, statusFilter, tagsFilter, inStockFilter, extraCategoryFilter, progressFilter],
+    [page, sorting, debouncedSearch, statusFilter, tagsFilter, inStockFilter, extraCategoryFilter, progressFilter, showDeleted],
   )
 
   const widgetsQuery = useWidgetsQuery(query)
@@ -177,7 +185,16 @@ export function WidgetsTableRoute() {
 
   // Built once: names reach the cells through CategoryNamesContext, so a
   // name arriving never rebuilds (and so remounts) the table's cells.
-  const columns = useMemo(() => buildWidgetsColumns(), [])
+  const columns = useMemo(() => buildWidgetsColumns({ deleted: showDeleted }), [showDeleted])
+
+  // Restore, a deleted row's one action: the row leaves the list, so the
+  // toast says so and opens the widget it brought back.
+  const restoreWidget = useRestoreWidgetMutation()
+  const restore = (widget: { id: number; name: string }) =>
+    restoreWidget.mutate(widget.id, {
+      onSuccess: () => notify.done('Restored', widget.name, { open: `/widgets/${widget.id}` }),
+      onError: (error) => notify.failed(`Couldn't restore ${widget.name}: ${error.message}`),
+    })
 
   // The filters behind the toolbar's Filters button that are on, each a
   // chip beside it (SecondaryFilters): search, status and tags, used most,
@@ -227,7 +244,13 @@ export function WidgetsTableRoute() {
       <CategoryNamesContext.Provider value={names}>
         <DataTable
           columns={columns}
-          opens={{ kind: 'page', to: (widget) => `/widgets/${widget.id}` }}
+          // A deleted widget has no view to open: only Restore.
+          opens={showDeleted ? undefined : { kind: 'page', to: (widget) => `/widgets/${widget.id}` }}
+          rowActions={
+            showDeleted
+              ? (widget) => [{ label: 'Restore', icon: ArchiveRestoreIcon, onSelect: () => restore(widget) }]
+              : undefined
+          }
           data={widgetsQuery.data?.items ?? []}
           total={widgetsQuery.data?.total ?? 0}
           page={page}
@@ -238,12 +261,22 @@ export function WidgetsTableRoute() {
           isLoading={widgetsQuery.isLoading}
           error={widgetsQuery.error}
           onRetry={() => widgetsQuery.refetch()}
-          emptyTitle={hasActiveFilters ? 'No widgets match your filters' : 'No widgets yet'}
+          emptyTitle={
+            hasActiveFilters
+              ? 'No widgets match your filters'
+              : showDeleted
+                ? 'No deleted widgets'
+                : 'No widgets yet'
+          }
           emptyDescription={
-            hasActiveFilters ? 'Try different filters.' : 'Create one to get started.'
+            hasActiveFilters
+              ? 'Try different filters.'
+              : showDeleted
+                ? 'A deleted widget waits here until it’s restored.'
+                : 'Create one to get started.'
           }
           emptyAction={
-            !hasActiveFilters && (
+            !hasActiveFilters && !showDeleted && (
               <Button size="sm" nativeButton={false} render={<Link to="/widgets/new" />}>
                 Create Widget
               </Button>
