@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.29.1 | None | Nothing |
 | 6.29.0 | None | A schedule on the 29th to 31st falls on a short month's last day instead of skipping it (a test that expected the skip changes) |
 | 6.28.0 | None | An empty `EditableValue` shows the dash (a test expecting nothing there reads it); the rest is optional |
 | 6.27.0 | None | An app importing `ui/alert` gets a lint warning (fails `--max-warnings 0`) until it moves to Notice, ActionError or ErrorState; a single `~` no longer strikes through (write `~~`); optional: Postgres 19 for the dev database |
@@ -60,6 +61,34 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
+
+npm package and `ui-foundation-backend` 6.29.1. Nothing an app runs
+changes.
+
+- **The entity playbook** (`add-an-entity.md`, synced), from a Fresh UI
+  Build of an Invoice on 6.29.0 that passed: a plural `<entities>` name
+  for the folder, gateway, mocks, hooks, table and addresses (one
+  record's files stay singular), as the template has them; step 2 stages
+  the regenerated `schema.d.ts` before `verify`; the view's phone-width
+  wording matches what the view does (a `rail` section's labels sit
+  beside their values). `cell-patterns.md` and `entity-plan-template.md`
+  follow.
+- **Comments say what's true now:** release tags, issue numbers, review
+  IDs and decision dates are gone from about 135 files' comments and
+  docstrings (migrations included), checked to change no code.
+- **Tests:** the keyboard file-picker race (three specs) and the phone
+  upload specs' caret and timing races are fixed; the template's
+  `widget-view.spec.ts` routes example.com to a stand-in page.
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.29.1, then `npx ui-foundation sync` (the playbook's text changes).
+2. `npm run verify`.
+
+No migration.
 
 ## 6.29.0 — Monthly on the 31st falls on the month's last day; the template on the new APIs
 
