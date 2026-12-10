@@ -277,7 +277,11 @@ function readDate(reader: Reader, from: string, after: string): string {
     return `${year}-${pad(month)}-${pad(day)}`
   }
   if (day < 1 || day > (month === 2 ? 29 : DAYS_IN(2001, month))) throw new Refusal(`“${text}” isn't a day.`)
-  // The next one on or after `from` (Feb 29: the next leap year's).
+  return nextOnOrAfter(month, day, from)
+}
+
+/** The next `month` `day` on or after `from` (Feb 29: the next leap year's): a day said with no year. */
+function nextOnOrAfter(month: number, day: number, from: string): string {
   for (let year = Number(from.slice(0, 4)); ; year++) {
     if (day > DAYS_IN(year, month)) continue
     const candidate = `${year}-${pad(month)}-${pad(day)}`
@@ -404,10 +408,17 @@ function phraseTime(time: string): string {
   return minute ? `${clock}:${pad(minute)}${half}` : `${clock}${half}`
 }
 
-function phraseDate(day: string, today?: string): string {
+/**
+ * A day as words, its year left out when it's `today`'s year, from today
+ * on, and counting from each of `readFrom` (the days the reader may count
+ * a day with no year from) gives this day back.
+ */
+function phraseDate(day: string, today?: string, readFrom: string[] = []): string {
   const [year, month, date] = day.split('-').map(Number)
   const words = `${MONTH_WORDS[month - 1]} ${date}`
-  return today && Number(today.slice(0, 4)) === year && day >= today ? words : `${words}, ${year}`
+  const plain =
+    today && Number(today.slice(0, 4)) === year && day >= today && readFrom.every((from) => nextOnOrAfter(month, date, from) === day)
+  return plain ? words : `${words}, ${year}`
 }
 
 const WEEKDAYS_MO_FR = 'MO,TU,WE,TH,FR'
@@ -485,7 +496,12 @@ export function recurrencePhrase(value: Recurrence, today?: string, options: Rec
   const words = [`${value.fromCompletion ? 'every!' : 'every'} ${body}`]
   if (options.times !== false) words.push(`at ${value.times.map(phraseTime).join(', ')}`)
   if (today && value.start > today) words.push(`starting ${phraseDate(value.start, today)}`)
-  if (parts.until) words.push(`until ${phraseDate(parts.until, today && value.start > today ? value.start : today)}`)
+  // The reader counts an "until" with no year from the start: the one
+  // said, else the one it's given (a field's own), else today.
+  if (parts.until) {
+    const said = !!today && value.start > today
+    words.push(`until ${phraseDate(parts.until, said ? value.start : today, said ? [value.start] : [value.start, today ?? value.start])}`)
+  }
   if (parts.count !== null) words.push(`for ${parts.count} times`)
   const weekStart = parts.weekStart ?? 0
   if (weekStartMatters(parts) && weekStart !== WEEKDAY_CODES.indexOf(options.weekStart ?? 'MO')) {

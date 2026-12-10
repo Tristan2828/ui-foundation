@@ -45,6 +45,8 @@ const SECOND_TUESDAY: Recurrence = {
   fromCompletion: false,
 }
 const NEVER: Recurrence = { ...SECOND_TUESDAY, rule: 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30' }
+// Started last year, ending this year: its phrase says the until's year.
+const RENT: Recurrence = { ...SECOND_TUESDAY, rule: 'FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=20261201', start: '2025-12-01' }
 
 function Value({ testId, value }: { testId: string; value: Recurrence | null }) {
   return (
@@ -58,6 +60,7 @@ function Fields() {
   const [filter, setFilter] = useState<Recurrence | null>(SECOND_TUESDAY)
   const [water, setWater] = useState<Recurrence | null>(null)
   const [stored, setStored] = useState<Recurrence | null>(NEVER)
+  const [rent, setRent] = useState<Recurrence | null>(RENT)
   const problem = stored ? recurrenceProblem(stored) : null
   return (
     <FieldGroup className="max-w-xl">
@@ -75,6 +78,11 @@ function Fields() {
         <FieldLabel htmlFor="stored-repeats">Imported</FieldLabel>
         <RecurrenceField id="stored-repeats" value={stored} onChange={setStored} presets={false} {...fixed} />
         <Value testId="stored-value" value={stored} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="rent-repeats">Pay the Rent</FieldLabel>
+        <RecurrenceField id="rent-repeats" value={rent} onChange={setRent} {...fixed} />
+        <Value testId="rent-value" value={rent} />
       </Field>
     </FieldGroup>
   )

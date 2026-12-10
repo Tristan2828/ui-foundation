@@ -3,6 +3,7 @@ rendered to cached WAV clips, with a fake engine (no model, no extra)."""
 
 import io
 import math
+import os
 import wave
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -132,6 +133,51 @@ async def test_both_need_a_session(engine: FakeEngine) -> None:
         assert (await anonymous.post("/api/voice/lines", json={"texts": ["4"]})).status_code == 401
         assert (await anonymous.get(f"/api/voice/lines/{voice.line_id('4')}")).status_code == 401
     assert engine.rendered == []
+
+
+async def test_new_lines_are_limited_per_user_and_cached_ones_are_free(
+    client: AsyncClient, engine: FakeEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "VOICE_RENDERS_PER_USER_PER_HOUR", 3)
+    assert (await client.post("/api/voice/lines", json={"texts": ["a", "b", "a"]})).status_code == 200
+    # Cached: asked again as often as a screen likes.
+    for _ in range(5):
+        assert (await client.post("/api/voice/lines", json={"texts": ["a", "b"]})).status_code == 200
+    over = await client.post("/api/voice/lines", json={"texts": ["a", "c", "d"]})
+    assert over.status_code == 429
+    assert 1 <= int(over.headers["retry-after"]) <= 60 * 60
+    assert engine.rendered == ["a", "b"]
+    # The one new line left this hour.
+    assert (await client.post("/api/voice/lines", json={"texts": ["c"]})).status_code == 200
+    assert engine.rendered == ["a", "b", "c"]
+
+
+def test_the_cache_is_trimmed_to_its_cap_least_recently_used_first(
+    engine: FakeEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a, b = voice.render_lines(["a", "b"])
+    path_a, path_b = voice.clip_path(a.id), voice.clip_path(b.id)
+    assert path_a is not None and path_b is not None
+    size = path_a.stat().st_size
+    # b written after a, but a asked for again since: b is the one to go.
+    os.utime(path_a, (500, 500))
+    os.utime(path_b, (1000, 1000))
+    voice.render_lines(["a"])
+    monkeypatch.setattr(config, "VOICE_CACHE_MAX_MB", 2.5 * size / (1024 * 1024))
+    (c,) = voice.render_lines(["c"])
+    assert path_a.is_file() and not path_b.is_file()
+    assert voice.read_clip(c.id) is not None
+    # A trimmed line is rendered again when asked for.
+    voice.render_lines(["b"])
+    assert engine.rendered == ["a", "b", "c", "b"]
+
+
+def test_trimming_never_deletes_the_requests_own_clips(engine: FakeEngine, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "VOICE_CACHE_MAX_MB", 0)
+    lines = voice.render_lines(["a", "b"])
+    assert all(voice.read_clip(line.id) is not None for line in lines)
+    voice.render_lines(["c"])
+    assert [voice.read_clip(line.id) for line in lines] == [None, None]
 
 
 async def test_off_unless_voice_enabled(client: AsyncClient, engine: FakeEngine, monkeypatch: pytest.MonkeyPatch) -> None:

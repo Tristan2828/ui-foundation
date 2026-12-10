@@ -83,6 +83,10 @@ paths:
     post:
       operationId: register
       summary: Create an account and immediately log in, receiving a session cookie
+      description: >
+        Each client IP may try REGISTER_MAX_PER_IP times an hour (5 by
+        default), made or refused; past it the backend answers 429 with
+        Retry-After, an HTTPErrorBody, until the hour frees one.
       tags: [auth]
       requestBody:
         required: true
@@ -341,7 +345,10 @@ paths:
         one per text in the same order; a line rendered before is never
         rendered again. The text goes in the body, never a URL. 404 when the
         backend has the voice turned off (the screen falls back to the
-        browser's speech).
+        browser's speech). A user may have VOICE_RENDERS_PER_USER_PER_HOUR
+        new lines rendered an hour (300 by default; cached ones are free);
+        past it the backend answers 429 with Retry-After, and the screen
+        falls back the same way.
       tags: [voice]
       requestBody:
         required: true

@@ -31,6 +31,14 @@ This is the only place a question for the developer goes, never a PR
   copy. Plan step 2 goes ahead without one. A `CODEOWNERS` entry with a
   required review instead would mean `main` no longer merges with no
   reviewer for those paths.
+- **A backend migration an app must copy is now a major** (the same
+  review, "Fix first" 3; plan step 4). Went ahead with the review's fix
+  in `AGENTS.md` "The rules": it joins the list of breaking changes, so
+  the next one bumps the major, as 6.3, 6.11, 6.13 and 6.16 would have.
+  Keeping such releases minor instead would rely on the synced upgrade
+  recipe alone (it now has every app read each skipped `CHANGELOG.md`
+  entry and copy the migrations it names).
+
 - **Saves waiting when another save of the record hits a conflict**
   (plan step 3, `useRecordUpdate` with `withVersion`). Went ahead with:
   each is sent on the version it was made on, so it's refused too and its
@@ -39,6 +47,39 @@ This is the only place a question for the developer goes, never a PR
   on the newer version instead would mean fewer conflicts shown, but a
   change made before the conflict could overwrite the other writer's
   value of that field with no one choosing to.
+
+- **The schedule walk is our own; `rrule` and python-dateutil stay
+  installed** (the same review, "Fix first" 7, plan step 8). Went ahead
+  with a day walk written out in `lib/recurrence.ts` and
+  `foundation_backend.recurrence`: neither library can stop a walk that
+  finds nothing (both run to the year 9999), and starting near `after`
+  needs the same control. Both libraries are now only the tests'
+  reference (each suite compares 300 random rules), yet stay runtime
+  dependencies (npm `rrule` in the package, `python-dateutil` in the
+  backend package), so no dependency changed in a patch. Moving them to
+  dev dependencies would drop them from every app's install; an app
+  that imports either itself would then need its own.
+- **A typed rule keeps the field's start; a cleared field too** (the
+  same review, plan step 8). Went ahead with `RecurrenceField` keeping
+  the last start it read or was given while the value is none, also
+  after the box is emptied, so a rule retyped from scratch keeps the
+  old start. A reset from outside (the value set to none by the form)
+  clears it. Starting from today after an emptied box instead would
+  mean a schedule started last year moves to today when retyped.
+- **A pasted `javascript:0;…` link is saved as `https://javascript:0;…`**
+  (the same review, "Fix first" 8, plan step 9). Went ahead with paste
+  storing what `linkHref` returns, as asked: the address can't run code,
+  but it reads oddly. Changing `linkHref` instead, so a scheme followed by
+  a digit is refused (a link that loses its link, as `javascript:alert(1)`
+  does), would also refuse `localhost:3000` typed without `http://` in
+  the link box and link cells.
+
+- **`scrub` cuts from `DETAIL:`, `HINT:` or `CONTEXT:` wherever a word
+  starts** (the same review, "Fix first" 5, plan step 6). Went ahead with
+  the safer side: a browser error whose message happens to hold `HINT:`
+  loses the rest of its message too. Cutting only at a line's start
+  instead would keep those messages whole, but a driver that puts the
+  detail on the same line would leak its row values again.
 
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:

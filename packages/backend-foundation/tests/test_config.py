@@ -74,7 +74,7 @@ def reload_config(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[dict[st
 
     def reload(env: dict[str, str]) -> ModuleType:
         monkeypatch.setattr(dotenv, "load_dotenv", lambda *args, **kwargs: False)
-        for name in ("DATABASE_URL", "DATABASE_SSL"):
+        for name in ("DATABASE_URL", "DATABASE_SSL", "APP_ENV"):
             monkeypatch.delenv(name, raising=False)
         for name, value in env.items():
             monkeypatch.setenv(name, value)
@@ -103,3 +103,23 @@ def test_an_explicit_database_ssl_wins_over_the_urls_sslmode(
     assert off.DATABASE_SSL is False
     on = reload_config({"DATABASE_URL": "postgresql://u:p@host/db?sslmode=disable", "DATABASE_SSL": "true"})
     assert on.DATABASE_SSL is True
+
+
+@pytest.mark.parametrize("given", ["prod", "Production", "staging", "test"])
+def test_an_app_env_that_is_neither_refuses_to_start(
+    reload_config: Callable[[dict[str, str]], ModuleType], given: str
+) -> None:
+    # Read as development, each would turn every production check off.
+    with pytest.raises(RuntimeError, match="APP_ENV is"):
+        reload_config({"APP_ENV": given})
+
+
+@pytest.mark.parametrize(("given", "read"), [("production", "production"), (" production\n", "production"), ("development", "development"), ("", "development")])
+def test_app_env_reads_production_or_development(
+    reload_config: Callable[[dict[str, str]], ModuleType], given: str, read: str
+) -> None:
+    assert reload_config({"APP_ENV": given}).APP_ENV == read
+
+
+def test_app_env_unset_is_development(reload_config: Callable[[dict[str, str]], ModuleType]) -> None:
+    assert reload_config({}).APP_ENV == "development"

@@ -1,0 +1,446 @@
+{
+  "$comment": "Recurrences both engines check alike: tests/recurrence.test.ts (normalizeRecurrence) in this package and packages/backend-foundation/tests/test_recurrence.py (Recurrence.model_validate). A case with `rule` is accepted and stored with that rule (and `times`, when given); one with `refused` is refused by both. 2026-11-01 is a Sunday.",
+  "cases": [
+    {
+      "name": "a rule in any order and case, stored in one",
+      "recurrence": {
+        "rule": "byday=fr,mo;freq=weekly;interval=1",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=WEEKLY;BYDAY=MO,FR"
+    },
+    {
+      "name": "times sorted, each once",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "17:00",
+          "09:00",
+          "17:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY",
+      "times": [
+        "09:00",
+        "17:00"
+      ]
+    },
+    {
+      "name": "COUNT of four digits",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=1000",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY;COUNT=1000"
+    },
+    {
+      "name": "COUNT at its most",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=9999",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY;COUNT=9999"
+    },
+    {
+      "name": "24 times of day",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY"
+    },
+    {
+      "name": "WKST=MO is left out",
+      "recurrence": {
+        "rule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;WKST=MO",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU"
+    },
+    {
+      "name": "a leap day, years ahead",
+      "recurrence": {
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29"
+    },
+    {
+      "name": "UNTIL on the start",
+      "recurrence": {
+        "rule": "FREQ=DAILY;UNTIL=20261101",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY;UNTIL=20261101"
+    },
+    {
+      "name": "refused: COUNT over 9999",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=10000",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: 25 times of day",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00",
+          "07:00",
+          "08:00",
+          "09:00",
+          "10:00",
+          "11:00",
+          "12:00",
+          "13:00",
+          "14:00",
+          "15:00",
+          "16:00",
+          "17:00",
+          "18:00",
+          "19:00",
+          "20:00",
+          "21:00",
+          "22:00",
+          "23:00",
+          "23:30"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a rule over 200 characters",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: no times",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a time past 23:59",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "24:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: an unknown zone",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "Mars/Olympus_Mons",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a start that isn't a day",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-02-30",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: an UNTIL that isn't a day",
+      "recurrence": {
+        "rule": "FREQ=DAILY;UNTIL=20270230",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: UNTIL before the start",
+      "recurrence": {
+        "rule": "FREQ=DAILY;UNTIL=20261031",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: UNTIL and COUNT",
+      "recurrence": {
+        "rule": "FREQ=DAILY;UNTIL=20270301;COUNT=3",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: COUNT with every!",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=3",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": true
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: INTERVAL 0",
+      "recurrence": {
+        "rule": "FREQ=DAILY;INTERVAL=0",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: INTERVAL over 999",
+      "recurrence": {
+        "rule": "FREQ=DAILY;INTERVAL=1000",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: an nth weekday on a weekly rule",
+      "recurrence": {
+        "rule": "FREQ=WEEKLY;BYDAY=2TU",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: BYMONTHDAY 0",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=0",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: BYMONTHDAY on a weekly rule",
+      "recurrence": {
+        "rule": "FREQ=WEEKLY;BYMONTHDAY=3",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: an unsupported part",
+      "recurrence": {
+        "rule": "FREQ=DAILY;BYHOUR=9",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a part twice",
+      "recurrence": {
+        "rule": "FREQ=DAILY;FREQ=WEEKLY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: never falls, Feb 30",
+      "recurrence": {
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: never falls, every 7 days on a Monday from a Sunday",
+      "recurrence": {
+        "rule": "FREQ=DAILY;INTERVAL=7;BYDAY=MO",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: never falls, every 4 years on Feb 29 from the year after a leap year",
+      "recurrence": {
+        "rule": "FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29",
+        "start": "2025-01-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: never falls, every 12 months in March from November",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY;INTERVAL=12;BYMONTH=3",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    }
+  ]
+}

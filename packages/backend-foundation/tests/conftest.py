@@ -5,9 +5,10 @@ NOT stand in for the Postgres-specific checks an app's
 (timestamp columns, Alembic migrations).
 """
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 from typing import Any
 
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
@@ -16,10 +17,20 @@ from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from foundation_backend import rate_window
 from foundation_backend.db import get_session
 from foundation_backend.models import User
 from foundation_backend.testing.signed_in import session_cookie
 from tests.minimal_app import app
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_window() -> Iterator[None]:
+    """Each test starts with no requests counted (register, voice, MCP, OAuth):
+    rate_window keeps its counts in this process's memory."""
+    rate_window.reset()
+    yield
+    rate_window.reset()
 
 
 @pytest_asyncio.fixture

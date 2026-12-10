@@ -3,7 +3,8 @@ getFileContent. Pictures for a record or for text (a widget's description
 in the template): the picture itself as the request body, its type read
 from its bytes, its bytes kept in Postgres beside its row, and served
 behind the session with the headers foundation_backend.uploads sets. No
-list and no delete: a file is reached through what points at it.
+list and no delete: a file is reached through what points at it. Each user
+may store FILES_MAX_MB_PER_USER in all; past it an upload is refused.
 """
 
 import hashlib
@@ -13,8 +14,11 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
+from sqlalchemy import func
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app import config
 from app.db import get_session
 from app.models import StoredFile, StoredFileContent, User
 from app.openapi_responses import GET_RESPONSES, SERVER_ERROR, UNAUTHORIZED, VALIDATION, ResponsesDict
@@ -76,6 +80,11 @@ async def upload_file(
     content_type = image_type(data)
     if content_type is None:
         raise _refuse(REFUSED)
+    used = (
+        await session.exec(select(func.coalesce(func.sum(StoredFile.byte_size), 0)).where(col(StoredFile.owner_id) == user.id))
+    ).one()
+    if used + len(data) > config.FILES_MAX_MB_PER_USER * 1024 * 1024:
+        raise _refuse(f"You've used your {config.FILES_MAX_MB_PER_USER} MB of uploads.")
     stored = StoredFile(
         owner_id=user.id or 0,
         content_type=content_type,

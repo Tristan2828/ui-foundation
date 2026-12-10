@@ -6,8 +6,14 @@ The check runs before the password is checked, so an answer over the
 limit says nothing about the password. A wrong TOTP code counts as a
 failure too. A wrong read key (read_keys.py) counts against its
 IP as a wrong password does; it names no account. A session starting
-clears that account's and that IP's failures; a right password alone doesn't when the account has a second
-step, or a known password would reset the count for guessing codes.
+clears that account's failures, never the IP's: a person signing in to
+their own account mustn't reset the count for guessing at others'. A right
+password alone doesn't clear them when the account has a second step, or a
+known password would reset the count for guessing codes.
+
+Each key fits `login_failures.key` (64 characters): a client IP longer than
+that (a header the client chose) is kept as its sha256, so the insert
+can't fail and drop both failures with it.
 
 The per-account limit lets anyone lock an account out for its window by
 failing on purpose. That's the usual trade-off, kept short by the
@@ -19,7 +25,7 @@ import math
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request
-from sqlmodel import col, delete, or_, select
+from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend.config import (
@@ -33,6 +39,14 @@ from foundation_backend.models import LoginFailure
 
 IP = "ip"
 ACCOUNT = "account"
+# login_failures.key's length.
+KEY_MAX_LENGTH = 64
+
+
+def _bounded(key: str) -> str:
+    """The key as it is when it fits the column, else its sha256 (64 hex
+    characters): still one key per value, never a failed insert."""
+    return key if len(key) <= KEY_MAX_LENGTH else hashlib.sha256(key.encode()).hexdigest()
 
 
 def client_ip(request: Request) -> str:
@@ -41,10 +55,10 @@ def client_ip(request: Request) -> str:
     if CLIENT_IP_HEADER:
         value = request.headers.get(CLIENT_IP_HEADER, "").strip()
         if value:
-            return value
+            return _bounded(value)
     # Otherwise right only behind a proxy uvicorn trusts (--proxy-headers,
     # FORWARDED_ALLOW_IPS), as the template's Dockerfile runs it.
-    return request.client.host if request.client is not None else "unknown"
+    return _bounded(request.client.host) if request.client is not None else "unknown"
 
 
 def account_key(email: str) -> str:
@@ -112,14 +126,10 @@ async def record_failure(session: AsyncSession, ip: str, account: str | None) ->
     await session.commit()
 
 
-async def clear_failures(session: AsyncSession, ip: str, account: str) -> None:
-    """Forgets this IP's and this account's failures. Doesn't commit: the
-    session that starts commits it."""
+async def clear_failures(session: AsyncSession, account: str) -> None:
+    """Forgets this account's failures, and only its: the IP's stay, so
+    signing in to an account of one's own never resets the count for
+    guessing at another's. Doesn't commit: the session that starts commits it."""
     await session.exec(
-        delete(LoginFailure).where(
-            or_(
-                (col(LoginFailure.kind) == IP) & (col(LoginFailure.key) == ip),
-                (col(LoginFailure.kind) == ACCOUNT) & (col(LoginFailure.key) == account),
-            )
-        )
+        delete(LoginFailure).where(col(LoginFailure.kind) == ACCOUNT, col(LoginFailure.key) == account)
     )

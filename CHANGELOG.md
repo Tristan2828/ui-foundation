@@ -7,6 +7,120 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.23.0 — The December 2026 review's first fixes
+
+npm package and `ui-foundation-backend` 6.23.0. Fixes from the December
+2026 review (`docs/REVIEW-2026-12.md`, plan steps 1 to 6, 8 and 9). Two
+changed backend defaults need an app's attention; they ship in a minor at
+the developer's call.
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.23.0, then `npx ui-foundation sync`.
+2. **Jobs are no one's to run by hand until the app says.**
+   `POST /api/jobs/{name}/run` answers 403, and a run's `log`, `error`
+   and `params` read `[]`, null and null. To keep the old behaviour
+   (everyone signed in runs and reads), add this beside the app's jobs:
+   ```python
+   from foundation_backend.routers.jobs import allow_jobs, any_signed_in_user
+   allow_jobs(run=any_signed_in_user)
+   ```
+   Only do that in an app with sign-up closed. Otherwise name the
+   accounts, for example
+   `allow_jobs(run=lambda user, job: user.email == "me@example.com")`.
+   `read=` is a separate rule if wanted.
+3. **`APP_ENV` is `production` or `development`.** Unset or empty is
+   development. Any other value (`prod`, `Production`) stops the app at
+   startup. Fix the value in the app's environment.
+4. Decide whether sign-up stays open: `docs/deploy.md`'s new checklist
+   step 6.
+5. `npm run verify` and `npm run verify:backend`.
+
+No migration. `login_limits.clear_failures` now takes
+`(session, account)`; only the package's own routes called it. Nothing in
+an app's `openapi.yaml` has to change: `check-contract` passes as before.
+
+### Backend
+
+- **Sign-up and the limits behind it.**
+  - `POST /auth/register` allows `REGISTER_MAX_PER_IP` tries per client
+    IP an hour (5, made or refused), then 429. It hashes the password
+    before its first query, so no database connection is held across the
+    hash.
+  - A successful sign-in clears only that account's failures, no longer
+    the IP's.
+  - A client IP longer than 64 characters is kept as its hash, so a long
+    `CLIENT_IP_HEADER` value can't make both failures go unrecorded.
+  - `allow_jobs(run=, read=)` in `foundation_backend.routers.jobs` says
+    who may run a job by hand and read a run's details (above).
+  - Voice: each user gets `VOICE_RENDERS_PER_USER_PER_HOUR` new lines
+    (300; cached ones are free; then 429 and the browser's speech).
+    `VOICE_DIR` is capped at `VOICE_CACHE_MAX_MB` (500), least recently
+    used clips first.
+  - The template's uploads are capped at `FILES_MAX_MB_PER_USER` (500)
+    per user, then a 422 on `file`.
+- **Error reports carry no row values.** `scrub` (every error report,
+  the log line, job-run errors and MCP tool failures) now also cuts
+  Postgres's `DETAIL:`, `HINT:` and `CONTEXT:` lines. Before, a unique
+  violation's `Key (email)=(…) already exists` reached the log and the
+  error-reporting DSN. It also caps the input before scrubbing and no
+  longer backtracks, so a crafted 16 kB client stack can't hold the event
+  loop for a second.
+
+### Package
+
+- **`useRecordUpdate` keeps a save with its record.** On a screen that
+  changes record without remounting (the template's `widgets/:id`
+  route), a save that was in flight or waiting its turn was handed the
+  new record's options: its answer or refusal landed on the new record,
+  and a queued change was sent to it. Each record's saves now have their
+  own mutation key. Two Keep Mine holes are closed: with another save of
+  the record still waiting, Keep Mine is sent on the newer version (it
+  got a second 409); for a record cached only in a list, the conflict
+  waits for the list's refetch. A refetch that started while a save was
+  out no longer writes the old record back over the saved one.
+- **Schedules: a rule that never falls stops at once, and a next
+  occurrence no longer walks from the start.** `lib/recurrence.ts` and
+  `foundation_backend.recurrence` walk a rule's days themselves, the same
+  code on both sides, from near the moment asked about. A rule that goes
+  28 years without a day now has no next occurrence, found at once
+  (before, about a second walking to the year 9999). npm `rrule` and
+  python-dateutil are now the tests' reference and stay dependencies.
+  `recurrencePhrase` says an until's year when reading it from the start
+  would land a year early. `RecurrenceField` keeps its start through a
+  phrase it can't read. Both sides now check alike
+  (`recurrence-validation.json`): the backend takes COUNT up to 9999, and
+  the browser refuses more than 24 times and a rule over 200 characters.
+- **Rich text: notes the merge refused stay editable.** A note with a
+  list, code fence or quote indented by a few spaces, a long note with
+  footnotes, or a label defined twice can be edited again; an untouched
+  indented block keeps its first line's indent. A pasted link or image
+  stores the address `linkHref` makes of it (`example.com` gains
+  `https://`). Anything that stops a save, not only the merge's refusal,
+  shows the field's message and reaches `onProblem`; an unexpected fault
+  also goes to `reportError`.
+
+### Conventions and docs (synced)
+
+- **The upgrade recipe and the entity playbook cover the backend.** The
+  synced "Upgrading the Foundation" bumps both pins to one version, reads
+  every skipped release's `CHANGELOG.md` entry, copies the migrations
+  they name from `foundation_backend/migrations/`, and runs
+  `npm run verify:backend` as well as `npm run verify`.
+  `docs/foundation/add-an-entity.md` gains step 10, the entity's backend
+  side, with verify as step 11; where the Widgets demo differs from the
+  playbook, the playbook wins.
+
+### Repo only (nothing ships)
+
+- `release.yml` releases `main` only: `decide` fails on any other ref,
+  and both publish jobs refuse one. Running it or tagging by hand is the
+  developer's.
+- CI: a check reads the root `.claude/` files on every change; PR checks
+  re-run on `edited`; `check-ci-split.mjs` pins `verify:backend` and
+  fails on an `e2e/*.spec.ts` with no tests in the harness run.
+
 ## 6.22.1 — LineChart's target label keeps clear of the marked value
 
 npm package and `ui-foundation-backend` 6.22.1 (the backend is unchanged

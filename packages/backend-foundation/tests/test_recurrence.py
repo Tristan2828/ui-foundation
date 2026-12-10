@@ -10,6 +10,8 @@ package (`pip install tzdata` in the venv); CI's Linux has one.
 """
 
 import json
+import random
+import time as clock
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
@@ -17,6 +19,7 @@ from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pytest
+from dateutil import rrule as du
 from pydantic import ValidationError
 from sqlalchemy import Column, DateTime, Time
 from sqlmodel import Field, SQLModel, select
@@ -34,6 +37,7 @@ from foundation_backend.recurrence import (
     next_after,
     next_after_completion,
     occurrences,
+    WEEKDAYS,
     parse_rule,
     step,
     week_start_matters,
@@ -46,6 +50,8 @@ CASES: list[dict[str, Any]] = json.loads(CASES_FILE.read_text(encoding="utf-8"))
 # the same rule's days under WKST=SU; the package's suite checks them too.
 SHAPES_FILE = CASES_FILE.with_name("recurrence-shapes.json")
 SHAPES: list[dict[str, Any]] = json.loads(SHAPES_FILE.read_text(encoding="utf-8"))["shapes"]
+# Recurrences both engines accept or refuse alike; the package's suite reads them too.
+VALIDATION: list[dict[str, Any]] = json.loads(CASES_FILE.with_name("recurrence-validation.json").read_text(encoding="utf-8"))["cases"]
 
 try:
     ZoneInfo("America/Chicago")
@@ -86,6 +92,113 @@ def test_the_shared_cases_cover_what_they_must() -> None:
     names = " ".join(case["name"] for case in CASES)
     for needed in ("fall-back", "spring-forward", "31st", "feb 29", "last day", "count", "until", "every!", "WKST"):
         assert needed in names
+
+
+@pytest.mark.parametrize("case", VALIDATION, ids=[case["name"] for case in VALIDATION])
+def test_the_shared_validation_cases(case: dict[str, Any]) -> None:
+    if case.get("refused"):
+        with pytest.raises(ValidationError):
+            Recurrence.model_validate(case["recurrence"])
+        return
+    recurrence = Recurrence.model_validate(case["recurrence"])
+    assert recurrence.rule == case["rule"]
+    if "times" in case:
+        assert recurrence.times == case["times"]
+
+
+# ------------------------------------------------------------------ the walk
+
+
+def _timed(work: Any) -> tuple[Any, float]:
+    began = clock.perf_counter()
+    result = work()
+    return result, clock.perf_counter() - began
+
+
+def test_the_walk_stops_at_once_on_a_rule_that_never_falls() -> None:
+    # Every 7 days on a Monday, from a Sunday: every day it lands on is a Sunday.
+    began = clock.perf_counter()
+    with pytest.raises(ValidationError, match="never falls"):
+        rule("FREQ=DAILY;INTERVAL=7;BYDAY=MO", zone="UTC")
+    assert clock.perf_counter() - began < 0.3
+    with pytest.raises(ValidationError, match="never falls"):
+        rule("FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29", start="2025-01-01")
+
+
+def test_the_walk_starts_near_after_not_at_a_start_long_ago() -> None:
+    # 1900-01-01 plus a multiple of 3 days: the interval still counts from the start.
+    daily = rule("FREQ=DAILY;INTERVAL=3", start="1900-01-01", zone="UTC")
+    found, seconds = _timed(lambda: occurrences(daily, at("2026-11-12T12:00:00Z"), 3))
+    assert [iso(each) for each in found] == ["2026-11-14T09:00:00Z", "2026-11-17T09:00:00Z", "2026-11-20T09:00:00Z"]
+    assert seconds < 0.05
+    fortnightly = rule("FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=SU", start="1990-01-03", zone="UTC")
+    assert [iso(each) for each in occurrences(fortnightly, at("2026-11-12T12:00:00Z"), 3)] == [
+        "2026-11-15T09:00:00Z",
+        "2026-11-18T09:00:00Z",
+        "2026-11-29T09:00:00Z",
+    ]
+    months = rule("FREQ=MONTHLY;INTERVAL=5;BYDAY=-1FR", start="1950-03-01", zone="UTC")
+    assert [iso(each) for each in occurrences(months, at("2026-11-12T12:00:00Z"), 2)] == ["2026-11-27T09:00:00Z", "2027-04-30T09:00:00Z"]
+
+
+def test_count_counts_from_the_start_however_far_back() -> None:
+    ten = rule("FREQ=DAILY;COUNT=10", start="2026-01-01", zone="UTC")
+    assert next_after(ten, at("2026-01-05T12:00:00Z")) == at("2026-01-06T09:00:00Z")
+    assert next_after(ten, at("2026-01-10T12:00:00Z")) is None
+
+
+_DU_FREQ = {"DAILY": du.DAILY, "WEEKLY": du.WEEKLY, "MONTHLY": du.MONTHLY, "YEARLY": du.YEARLY}
+
+
+def test_the_walk_falls_on_the_days_dateutil_gives_for_300_random_rules() -> None:
+    """python-dateutil's rrule, RFC 5545's reference engine, as the
+    reference for the walk: random rules, from a random day on."""
+    chance = random.Random(7)
+    compared = 0
+    while compared < 300:
+        freq = chance.choice(list(_DU_FREQ))
+        bits = [f"FREQ={freq}"]
+        if chance.random() < 0.5:
+            bits.append(f"INTERVAL={chance.randint(1, 5)}")
+        if chance.random() < 0.33:
+            bits.append("BYMONTH=" + ",".join(str(each) for each in sorted({chance.randint(1, 12), chance.randint(1, 12)})))
+        if freq != "WEEKLY" and chance.random() < 0.33:
+            days = {chance.choice([1, 15, 29, 30, 31, -1, -2]), chance.choice([1, 10, -1, 31])}
+            bits.append("BYMONTHDAY=" + ",".join(str(each) for each in days))
+        if chance.random() < 0.5:
+            nth = freq in ("MONTHLY", "YEARLY")
+            picked = {f"{chance.choice([1, 2, 5, -1, -2]) if nth and chance.random() < 0.5 else ''}{chance.choice(WEEKDAYS)}" for _ in range(2)}
+            bits.append("BYDAY=" + ",".join(picked))
+        if chance.random() < 0.25:
+            bits.append("WKST=" + chance.choice(WEEKDAYS))
+        start = date(chance.randint(2020, 2027), chance.randint(1, 12), chance.randint(1, 28))
+        try:
+            recurrence = rule(";".join(bits), start=start.isoformat(), times=["00:00"], zone="UTC")
+        except ValidationError:
+            continue
+        parts = recurrence.parts
+        reference = du.rrule(
+            _DU_FREQ[parts.freq],
+            dtstart=datetime.combine(start, time()),
+            interval=parts.interval,
+            byweekday=[du.weekday(day, nth) if nth is not None else du.weekday(day) for nth, day in parts.by_day] or None,
+            bymonthday=list(parts.by_month_day) or None,
+            bymonth=list(parts.by_month) or None,
+            wkst=parts.week_start or 0,
+            until=datetime.combine(start + timedelta(days=6 * 365), time()),
+        )
+        every: list[date] = []
+        for moment in reference:
+            every.append(moment.date())
+            if len(every) == 30:
+                break
+        if len(every) < 2:
+            continue
+        after = chance.choice(every[:-1])
+        want = [day for day in every if day > after]
+        got = [each.date() for each in occurrences(recurrence, datetime.combine(after, time(12), tzinfo=UTC), len(want))]
+        assert got == want, f"{recurrence.rule} from {start}, after {after}"
+        compared += 1
 
 
 # --------------------------------------------------------- week start (WKST)

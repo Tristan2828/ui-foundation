@@ -25,7 +25,8 @@ direction and the queue) and any open item in
 - **Everything the package exports is a contract with every app.** Prefer
   additive changes: a new optional prop, a new export. A breaking change
   (a removed or renamed export, a changed prop, a changed synced file an
-  app relies on) needs a major version bump in
+  app relies on, a `ui-foundation-backend` change that needs a migration
+  an app must copy) needs a major version bump in
   `packages/ui-foundation/package.json`, a `CHANGELOG.md` entry and upgrade
   steps in `docs/consuming.md`. Then stop and let the developer decide
   (`docs/OPERATOR.md` "Versions").

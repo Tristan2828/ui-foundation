@@ -50,7 +50,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create an account and immediately log in, receiving a session cookie */
+        /**
+         * Create an account and immediately log in, receiving a session cookie
+         * @description Each client IP may try REGISTER_MAX_PER_IP times an hour (5 by default), made or refused; past it the backend answers 429 with Retry-After, an HTTPErrorBody, until the hour frees one.
+         */
         post: operations["register"];
         delete?: never;
         options?: never;
@@ -248,7 +251,7 @@ export interface paths {
         put?: never;
         /**
          * Render a screen's spoken lines to clips, and answer each one's id
-         * @description For useVoiceLines. Each text is trimmed, then 1 to 200 characters; 1 to 100 texts (422 otherwise). Answers once every line is rendered, one per text in the same order; a line rendered before is never rendered again. The text goes in the body, never a URL. 404 when the backend has the voice turned off (the screen falls back to the browser's speech).
+         * @description For useVoiceLines. Each text is trimmed, then 1 to 200 characters; 1 to 100 texts (422 otherwise). Answers once every line is rendered, one per text in the same order; a line rendered before is never rendered again. The text goes in the body, never a URL. 404 when the backend has the voice turned off (the screen falls back to the browser's speech). A user may have VOICE_RENDERS_PER_USER_PER_HOUR new lines rendered an hour (300 by default; cached ones are free); past it the backend answers 429 with Retry-After, and the screen falls back the same way.
          */
         post: operations["renderVoiceLines"];
         delete?: never;

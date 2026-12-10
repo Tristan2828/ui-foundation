@@ -141,7 +141,8 @@ src/main.tsx                           FoundationProviders (theme, query client,
   `JOBS_ENABLED`. A Postgres advisory lock keeps a job to one run at a
   time across processes, and a run within `every` of the last skips, so
   replicas don't double up. A job with `every=None` runs only by hand
-  (`POST /jobs/{name}/run`, with parameters checked against its model);
+  (`POST /jobs/{name}/run`, with parameters checked against its model,
+  by the accounts the app names with `allow_jobs`: no one by default);
   a run reports progress (in the process's memory, `GET /jobs/{name}`)
   and keeps a log with its row (6.13).
 - **Reminders** (4.17, #167, off by default) are Web Push. The package's
@@ -155,13 +156,18 @@ src/main.tsx                           FoundationProviders (theme, query client,
   contract's `Recurrence` (an RFC 5545 RRULE without DTSTART, a start
   day, times of day, an IANA zone, from completion or not), an
   `x-optional` component an app's schemas reference. The package's
-  `lib/recurrence.ts` (npm `rrule`) and `foundation_backend.recurrence`
-  (python-dateutil) walk only the days, as midnights with no zone, then
-  put each day's times on them in the zone, so neither library's time
-  zone handling is used and a DST change can't move a time. Both read
-  one fixture (`packages/ui-foundation/tests/fixtures/recurrence-cases.json`);
-  a second (`recurrence-shapes.json`) pins rule shapes' days for both
-  suites.
+  `lib/recurrence.ts` and `foundation_backend.recurrence` walk only the
+  days, as plain dates with no zone, then put each day's times on them in
+  the zone, so a DST change can't move a time. The walk is the same code
+  on both sides, written out rather than a library's: it starts at the
+  step holding the day asked about (not at the rule's start) and stops
+  after 28 years with no day, which neither npm `rrule` nor
+  python-dateutil can be made to do (both walk to the year 9999 looking
+  for a day that never comes). Each suite checks the walk against its
+  library on random rules. Both suites read three fixtures in
+  `packages/ui-foundation/tests/fixtures/`: `recurrence-cases.json` (next
+  occurrences), `recurrence-shapes.json` (rule shapes' days) and
+  `recurrence-validation.json` (what each side accepts and refuses).
 - **Auth** is session cookies, same-origin. `AuthProvider` owns the session
   query, ends the session on any 401, clears user-scoped cache on every
   session change, and tells "logged out" apart from "backend down". Apps

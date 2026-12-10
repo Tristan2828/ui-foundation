@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse
 from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from foundation_backend import config, login_limits, totp
+from foundation_backend import config, login_limits, rate_window, totp
 from foundation_backend.config import (
     COOKIE_SECURE,
     PENDING_LOGIN_MAX_TRIES,
@@ -74,7 +74,8 @@ LOGIN_RESPONSES = {
 LOGIN_TOTP_RESPONSES = {**UNAUTHORIZED, **SIGN_IN_EXPIRED, **VALIDATION, **RATE_LIMITED, **SERVER_ERROR}
 SIGN_IN_TIMED_OUT = "Your sign-in timed out. Enter your email and password again."
 TOO_MANY_CODES = "Too many wrong codes. Enter your email and password again."
-REGISTER_RESPONSES = {**VALIDATION, **SERVER_ERROR}
+REGISTER_RESPONSES = {**VALIDATION, **RATE_LIMITED, **SERVER_ERROR}
+TOO_MANY_REGISTRATIONS = "Too many new accounts from here. Try again later."
 CHANGE_PASSWORD_RESPONSES = {**UNAUTHORIZED, **VALIDATION, **RATE_LIMITED, **SERVER_ERROR}
 WRONG_CURRENT_PASSWORD = "That isn't your current password."
 
@@ -172,9 +173,27 @@ async def _start_session(user: User, response: Response, session: AsyncSession) 
 @register_router.post("/auth/register", response_model=UserOut, responses=REGISTER_RESPONSES)
 async def register(
     body: RegisterRequest,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_session),
 ) -> User:
+    # Every try counts, made or not: each costs a hash, and a made one a
+    # row for good. Counted in this worker's memory (rate_window.py).
+    wait = rate_window.hit(
+        "register",
+        login_limits.client_ip(request),
+        config.REGISTER_MAX_PER_IP,
+        config.REGISTER_IP_WINDOW_SECONDS,
+    )
+    if wait is not None:
+        raise HTTPException(status_code=429, detail=TOO_MANY_REGISTRATIONS, headers={"Retry-After": str(wait)})
+
+    # scrypt (32 MiB) is deliberately slow work; run inline in an async
+    # handler it stalls every other request on the event loop. Before the
+    # first query: the session takes its pooled connection then, and
+    # mustn't hold it across the hash.
+    password_hash = await run_in_threadpool(hash_password, body.password)
+
     stmt = select(User).where(User.email == body.email)
     result = await session.exec(stmt)
     if result.first() is not None:
@@ -185,9 +204,6 @@ async def register(
             [{"loc": ("body", "email"), "msg": "email already registered", "type": "value_error.email_exists"}]
         )
 
-    # scrypt (32 MiB) is deliberately slow work; run inline in
-    # an async handler it stalls every other request on the event loop.
-    password_hash = await run_in_threadpool(hash_password, body.password)
     user = User(email=body.email, name=body.name, password_hash=password_hash)
     session.add(user)
     await session.commit()
@@ -235,7 +251,7 @@ async def login(
         # reset the count for guessing codes.
         return await _start_pending_login(user, session)
 
-    await login_limits.clear_failures(session, ip, account)
+    await login_limits.clear_failures(session, account)
     return await _start_session(user, response, session)
 
 
@@ -298,7 +314,7 @@ async def login_totp(
         raise HTTPException(status_code=401, detail="That code isn't right. Check it and try again.")
 
     await session.delete(pending)
-    await login_limits.clear_failures(session, ip, account)
+    await login_limits.clear_failures(session, account)
     response.delete_cookie(PENDING_COOKIE_NAME, path=PENDING_COOKIE_PATH)
     return await _start_session(user, response, session)
 

@@ -106,4 +106,27 @@ export const MARKDOWN_FIXTURES: Record<string, MarkdownFixture> = {
     markdown: "# Plan\n\nIntro with a [link](https://example.com).\n\n- [ ] Task one\n- [x] Task two\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n1. Step\n   - sub\n",
     editorWrites: "# Plan\n\nIntro with a [link](https://example.com).\n\n- [ ] Task one\n- [x] Task two\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n1. Step\n   - sub\n",
   },
+  // Blocks indented by a few spaces (CommonMark allows up to three): an
+  // edit elsewhere keeps each as written, its first line's indent included.
+  indentedList: {
+    markdown: "Intro.\n\n  - a\n  - b\n\n  1. one\n  2. two\n\nOutro.\n",
+    editorWrites: "Intro.\n\n- a\n- b\n\n1. one\n2. two\n\nOutro.\n",
+  },
+  indentedFence: {
+    markdown: "Intro.\n\n  ```js\n  let a = 1\n  ```\n\nOutro.\n",
+    editorWrites: "Intro.\n\n```js\nlet a = 1\n```\n\nOutro.\n",
+  },
+  indentedQuote: {
+    markdown: "Intro.\n\n  > a\n  > b\n\nOutro.\n",
+    editorWrites: "Intro.\n\n> a\n> b\n\nOutro.\n",
+  },
+  footnotes: {
+    markdown: "Intro with a note.[^1]\n\n[^1]: The note.\n\nOutro.\n",
+    editorWrites: "Intro with a note.[^1]\n\n[^1]: The note.\n\nOutro.\n",
+  },
+  // Two definitions of one label: the first is the one that counts.
+  duplicateDefinitions: {
+    markdown: "See [the guide][g] and a note.[^n]\n\n[g]: https://example.com/first\n[g]: https://example.com/second\n\n[^n]: First note.\n\n[^n]: Second note.\n\nOutro.\n",
+    editorWrites: "See [the guide](https://example.com/first) and a note.[^n]\n\n[^n]: First note.\n\n[^n]: Second note.\n\nOutro.\n",
+  },
 }

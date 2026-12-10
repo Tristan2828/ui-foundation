@@ -11,6 +11,8 @@ import pytest_asyncio
 from fastapi import APIRouter
 from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -18,7 +20,7 @@ from foundation_backend.db import get_session
 from tests.minimal_app import app
 from foundation_backend.models import Session as UserSession
 from foundation_backend.models import User
-from foundation_backend import security
+from foundation_backend import config, security
 from foundation_backend.routers import auth as auth_router
 from foundation_backend.schemas import PASSWORD_MAX_LENGTH
 from foundation_backend.security import generate_session_token, hash_password, hash_token
@@ -147,6 +149,67 @@ async def test_register_creates_user_and_logs_in(register_client: AsyncClient) -
     me_response = await register_client.get("/api/auth/me")
     assert me_response.status_code == 200
     assert me_response.json()["email"] == "new-user@example.com"
+
+
+async def test_register_is_limited_per_ip_made_or_refused(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "REGISTER_MAX_PER_IP", 2)
+
+    async def override_get_session() -> AsyncGenerator[AsyncSession, None]:
+        yield session
+
+    app.dependency_overrides[get_session] = override_get_session
+
+    def from_ip(ip: str) -> AsyncClient:
+        return AsyncClient(transport=ASGITransport(app=app, client=(ip, 50000)), base_url="http://test")
+
+    body = {"email": "limited@example.com", "name": "Limited", "password": "a-strong-password"}
+    try:
+        async with from_ip("10.1.0.1") as client:
+            assert (await client.post("/api/auth/register", json=body)).status_code == 200
+            # A refused one (the email is taken) counts too.
+            assert (await client.post("/api/auth/register", json=body)).status_code == 422
+            over = await client.post("/api/auth/register", json={**body, "email": "third@example.com"})
+            assert over.status_code == 429
+            assert 1 <= int(over.headers["retry-after"]) <= config.REGISTER_IP_WINDOW_SECONDS
+            assert over.json() == {"detail": auth_router.TOO_MANY_REGISTRATIONS}
+        async with from_ip("10.1.0.2") as other:
+            assert (await other.post("/api/auth/register", json={**body, "email": "other@example.com"})).status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+    emails = (await session.exec(select(User.email))).all()
+    assert "third@example.com" not in emails
+
+
+async def test_register_hashes_before_its_first_query(
+    register_client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The session takes its pooled connection at its first query; the
+    # 32 MiB hash mustn't run while it is held.
+    order: list[str] = []
+    bind = session.bind
+    assert isinstance(bind, AsyncEngine)
+
+    def on_query(*_: object) -> None:
+        order.append("query")
+
+    def hashing(password: str) -> str:
+        order.append("hash")
+        return hash_password(password)
+
+    event.listen(bind.sync_engine, "before_cursor_execute", on_query)
+    monkeypatch.setattr(auth_router, "hash_password", hashing)
+    try:
+        response = await register_client.post(
+            "/api/auth/register",
+            json={"email": "order@example.com", "name": "Order", "password": "a-strong-password"},
+        )
+    finally:
+        event.remove(bind.sync_engine, "before_cursor_execute", on_query)
+    assert response.status_code == 200
+    assert order[0] == "hash"
+    assert order.count("hash") == 1
 
 
 async def test_register_duplicate_email_is_422_with_field_error(register_client: AsyncClient) -> None:

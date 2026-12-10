@@ -2,7 +2,7 @@
 name = "ui-foundation-backend"
 # The release workflow writes the release's version here, the same as
 # @tristan2828/ui-foundation's (packages/ui-foundation/package.json).
-version = "6.22.1"
+version = "6.23.0"
 description = "The auth and security layer shared by FastAPI + SQLModel backends built on ui-foundation: sessions, sign-in limits, TOTP, error reporting, deploy checks, AI chats' OAuth."
 readme = "README.md"
 license = "MIT"
@@ -22,8 +22,8 @@ dependencies = [
   "pydantic>=2.14.3,<2.15",
   "python-dotenv>=1.2.4,<1.3",
   "email-validator>=2.4.0,<2.5",
-  # Recurrence rules (foundation_backend.recurrence): its rrule, RFC 5545's
-  # repeat rules, rather than date maths of our own.
+  # RFC 5545's reference engine: tests/test_recurrence.py checks
+  # foundation_backend.recurrence's own walk against its rrule.
   "python-dateutil>=2.9.0.post0,<2.10",
 ]
 
