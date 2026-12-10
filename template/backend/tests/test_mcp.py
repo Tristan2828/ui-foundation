@@ -1,4 +1,4 @@
-"""AI chats through MCP (issue #132): the OAuth sign-in (foundation_backend.routers.oauth),
+"""AI chats through MCP: the OAuth sign-in (foundation_backend.routers.oauth),
 the /mcp endpoint and its tools (foundation_backend.routers.mcp, .mcp_tools),
 through this app's entities (app/mcp_entities.py).
 
@@ -262,7 +262,7 @@ async def _burst(session: AsyncSession, addresses: int, minutes_ago: int) -> Non
 
 
 async def test_a_burst_of_registrations_cannot_hold_the_cap(web: AsyncClient, session: AsyncSession) -> None:
-    # Three addresses at 20 an hour fill the default cap of 50 (issue #491).
+    # Three addresses at 20 an hour fill the default cap of 50.
     await _burst(session, addresses=3, minutes_ago=30)
     assert len((await session.exec(select(OAuthClient))).all()) == config.MCP_MAX_CLIENTS
     # Half an hour on, a real chat still registers: at the cap, registrations

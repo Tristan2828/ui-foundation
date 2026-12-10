@@ -1,4 +1,4 @@
-"""Widget in_stock — the yes/no field (3.4.0).
+"""Widget in_stock — the yes/no field.
 
 A plain NOT NULL boolean with a server default of true, so existing rows
 (the 0001 seed, anything a dev database holds) are in stock without a

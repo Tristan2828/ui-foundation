@@ -1,4 +1,4 @@
-// A few equal things in a record (record page standard R10): the phases of
+// A few equal things in a record: the phases of
 // a plan, the stores a price is compared at, a handful of options. One data
 // shape, five looks, each the record picks for what it shows:
 //
@@ -591,8 +591,7 @@ function Stepper({
 }
 
 /**
- * A few equal, related things inside a record view (record page standard
- * R10): one data shape, five looks.
+ * A few equal, related things inside a record view: one data shape, five looks.
  *
  * ```tsx
  * <EqualItems

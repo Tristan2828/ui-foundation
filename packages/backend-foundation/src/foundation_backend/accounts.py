@@ -1,4 +1,4 @@
-"""Retiring an account (#472): disabling it, enabling it again, and
+"""Retiring an account: disabling it, enabling it again, and
 removing it with what references it.
 
 **Disabling is the default.** `disable_user` stamps `users.disabled_at`

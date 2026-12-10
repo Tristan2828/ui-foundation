@@ -555,7 +555,7 @@ export function EditableField({
           // and `max-w-full` then wrapped a short value mid-word. In
           // spacing steps, not rem: at Large and Extra Large the margins
           // grow with --spacing, and a fixed 0.75rem left the record's
-          // title 3-5px short of its one line (4.145).
+          // title 3-5px short of its one line.
           layout === 'block' ? 'flex w-full' : cn('inline-flex align-top', row ? 'max-w-full' : 'max-w-[calc(100%+var(--spacing)*3)]'),
           className,
         )}

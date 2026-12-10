@@ -330,7 +330,7 @@
    * Amber and Green are Periwinkle's lightness and strength in OKLCH, at
    * their own hue. Silver is the neutral one, no hue: its links and
    * picked states are near-white, so they need a cue besides colour
-   * (#466), and its chart series are greys (#467).
+   * (the accent alone can't mark them), and its chart series are greys.
    */
   --palette-graphite-background: #171717;
   --palette-graphite-panel: #222222;
@@ -582,8 +582,7 @@
    * The default is what the table always had.
    */
   --table-cell-px: 0.5rem;
-  /* Compact rows by default (the shared style guide, chosen from the
-     review screenshots on 2026-11-04): 4px around the line, a 32px
+  /* Compact rows by default (the shared style guide): 4px around the line, a 32px
      header. data-density="compact" keeps them so and tightens a hub's
      cards; comfortable opens them up. */
   --table-cell-py: 0.25rem;

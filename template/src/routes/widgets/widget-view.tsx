@@ -178,7 +178,7 @@ function widgetEdits(
     // Notes, as rich text, edited where they're read (`inline`): no click
     // to open, the caret goes where you click, and it saves as it's typed
     // (a pause after typing stops). Ctrl/Cmd+Enter or Esc saves now; Enter
-    // is a new line. Notes are inline by default (the developer, 2026-11-17).
+    // is a new line. Notes are inline by default.
     description: form.edit('description', {
       kind: 'long-text',
       inline: true,

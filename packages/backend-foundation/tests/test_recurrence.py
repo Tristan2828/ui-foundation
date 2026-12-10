@@ -1,4 +1,4 @@
-"""foundation_backend.recurrence (#326): rules, next occurrences in a zone,
+"""foundation_backend.recurrence: rules, next occurrences in a zone,
 the steps of a repeating reminder, and the send-reminders job on rows
 that repeat.
 

@@ -1,5 +1,5 @@
 // Delete, in the widget view's header: the foundation's DeleteAction (the
-// dialogs and feedback standard D1). An icon opens the confirm, which
+// An icon opens the confirm, which
 // says the delete is soft ("It goes to Deleted, and Restore brings it
 // back."); a failed delete keeps it open with the reason and Try again.
 // Once it's deleted, the caller leaves the page (onDeleted) and the toast

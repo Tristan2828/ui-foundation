@@ -1,4 +1,4 @@
-"""Widget checklist — the sub-records pattern (3.6.0).
+"""Widget checklist — the sub-records pattern.
 
 A child table: one row per item, with its own id and a `position`,
 because order is part of the data. The API reads and writes the list

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
 
-// The first module's review fixes, in a real browser: the open
+// The first module's look fixes, in a real browser: the open
 // tab's name in the theme colour, a picked choice in it too, a status
 // choice's icons in their kinds' colours, the column header row's fill,
 // the ⋯ menu on one line, and no strip in a small card dialog. Axe and

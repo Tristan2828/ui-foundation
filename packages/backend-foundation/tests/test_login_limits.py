@@ -1,4 +1,4 @@
-"""Failed sign-in limits (login_limits.py, issue #124): per client IP
+"""Failed sign-in limits (login_limits.py): per client IP
 and per account, counted in login_failures, checked before the password.
 
 The test account's hash uses 1 PBKDF2 iteration (verify_password reads the

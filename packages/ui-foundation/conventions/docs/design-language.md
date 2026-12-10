@@ -139,7 +139,7 @@ portaled to `<body>` wear it too. An installed app's colours follow it with
 `pwa({ palette })`. For Palm LCD that is the ink and the green.
 
 **The accent is never small text.** It fails 4.5:1 as small text on
-every palette's cards (4.3 to 4.9): it is the ring, the primary fill and
+every palette's cards (between 4.3 and 4.9): it is the ring, the primary fill and
 the active item's tint.
 Links are accent light (`--link`, 9.1:1 or more on cards; the `link` Button
 variant is `text-link`), and so is the theme colour as text
@@ -446,7 +446,7 @@ inside text (notes, rich text) stay the device's.
 - **`PillFilter`'s `lead`:** a topic's `<Emoji className="size-3.5">`
   before its label inside the pill. Decorative: the pill is still named
   by its label.
-- **The parts that draw an emoji beside its words** (4.145), each
+- **The parts that draw an emoji beside its words**, each
   decorative, the words still naming the thing:
   - a facts rail's `kind: 'emoji'` fact: `size-5`, alone as the value, so
     named by the emoji itself; printed as the character;

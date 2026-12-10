@@ -2,7 +2,7 @@ import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
 
-// EntityView's facts rail (record standard A1): beside the record's body on a laptop, folded into Details on a phone.
+// EntityView's facts rail: beside the record's body on a laptop, folded into Details on a phone.
 // Axe in both themes and every palette is fixtures-visual.spec.ts's; the rail itself is measured here.
 const HARNESS = 'http://localhost:6180/story.html?id='
 

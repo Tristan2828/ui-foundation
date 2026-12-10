@@ -1,4 +1,4 @@
-// A list's filter toolbar (the list page standard, L4), for DataTable's
+// A list's filter toolbar, for DataTable's
 // `toolbar`: search, the list's most-used filters out ("primary", usually
 // two), and the rest behind a Filters button (SecondaryFilters, its chips
 // beside it). No captions over the controls: each names itself, "Any

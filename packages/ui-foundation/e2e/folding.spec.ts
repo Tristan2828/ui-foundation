@@ -2,8 +2,8 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
 import { FOLDING_SAMPLE } from '../src/components/app/folding.fixtures'
 
-// RichTextEditor reports an edit a pause after typing stops (300 ms, F6
-// of the 2026-11-17 review): what it saved is read after that pause.
+// RichTextEditor reports an edit a pause after typing stops (300 ms):
+// what it saved is read after that pause.
 const afterPause = (page: Page) => page.waitForTimeout(400)
 
 // Folding by headings (`foldKey`) and NotesOutline, on the Folding stories

@@ -58,7 +58,7 @@ export type MultiChoiceProps<T extends string> = {
   id?: string
   placeholder?: string
   /**
-   * A toolbar filter that names itself (the list page standard, L4): with
+   * A toolbar filter that names itself: with
    * picks it shows "<label>: <first> +N" in place of a chip per pick, so
    * it stays one line; with none, the `placeholder` ("Any status"). Picks
    * come off in the list, or with Backspace. Leave it out on a form, where

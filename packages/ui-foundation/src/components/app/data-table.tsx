@@ -425,8 +425,8 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   /** The table's own entry in the switch: "Table" with a table icon unless set ("Rows", for a list-like table). */
   tableLayout?: { label?: string; icon?: IconComponent }
   /**
-   * The list's saved views as pills above the toolbar (the list page
-   * standard, L3): useTableUrlState's views, by id, each with a `label`, in
+   * The list's saved views as pills above the toolbar:
+   * useTableUrlState's views, by id, each with a `label`, in
    * their order. One is pressed while it's `activeView`; none once the
    * filters move off every view. Under 48rem they stay on one line that
    * scrolls sideways. A view with `columns` shows those while it's on, over
@@ -462,7 +462,7 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   /** The pills' group name: "Views" unless set. */
   viewsLabel?: string
   /**
-   * The list page's header (the list standard's C3): its
+   * The list page's header: its
    * `<ListHeader>`, drawn above the views. In the framed look with
    * `width="content"` the header, the views and the card share one width,
    * the table's, so the header's ⋯ and New end on the card's right edge
@@ -476,13 +476,13 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * A bar between the page header and the list: something about
    * the whole page that belongs above its rows, such as a deals bar, an
    * "Allow reminders" notice or a budget's totals. Drawn under
-   * `pageHeader` and above the views, so C3 holds: the header, the bar and
+   * `pageHeader` and above the views, so the header, the bar and
    * the card are still one box as wide as the table, and the bar never
    * widens it (it wraps in that width instead).
    */
   pageBar?: ReactNode
   /**
-   * A Columns menu at the end of the toolbar (L5): a tick for every column
+   * A Columns menu at the end of the toolbar: a tick for every column
    * but the first (the name) and the row actions, remembered on this device
    * under `storageKey`. Until something is ticked it starts from
    * `visibleColumns` (or every column). While a view with `columns` is on,
@@ -491,7 +491,7 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    */
   columnsMenu?: DataTableColumnsMenu
   /**
-   * A row's actions (L9), in a column of their own pinned to the right edge,
+   * A row's actions, in a column of their own pinned to the right edge,
    * its header for screen readers only. One action is its icon (its label
    * the tooltip and name), two or more a ⋯ menu. A row with none gets an
    * empty cell. A click on them never opens the row.
@@ -505,7 +505,7 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    */
   rowName?: (row: TData) => string
   /**
-   * Under 48rem, a row list in place of the table (L11): the name, the
+   * Under 48rem, a row list in place of the table: the name, the
    * status at the line's end, and one muted line of the facts that matter.
    * The whole row is the target, 44px at least, and opens as `opens` says
    * (a link to the record, so a long press or a modified click works as
@@ -516,7 +516,7 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   phoneRow?: DataTablePhoneRow<TData>
   /**
    * At most this many rows, with no pagination bar: a record's list of
-   * related records (R8, or RelatedTable). The caller still fetches only
+   * related records (RelatedTable). The caller still fetches only
    * that many; `data` past it isn't shown.
    */
   limit?: number
@@ -2365,7 +2365,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       ? ({ '--data-table-last-width': `${lastWidth}px` } as CSSProperties)
       : undefined
 
-  // C3: with a header, the header, views and card are one box as wide as
+  // With a header, the header, views and card are one box as wide as
   // the table (the box fits its content, the card fills the box), so the
   // header ends where the card does. CSS only: nothing is measured.
   const sharedWidth = Boolean(pageHeader || pageBar) && fitsColumns

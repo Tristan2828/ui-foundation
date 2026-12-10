@@ -1,6 +1,6 @@
 import { expect, test } from './test'
 
-// EqualItems (record standard R10, app/EqualItems): what markup tests
+// EqualItems (app/EqualItems): what markup tests
 // can't say. Featured's toggles work from the keyboard, several open at
 // once, and every part has its accessible name; cards and panels sit side
 // by side on a laptop and stack on a phone, and no look scrolls the page

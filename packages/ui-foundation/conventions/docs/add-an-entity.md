@@ -1315,7 +1315,7 @@ A record uses the parts it has, in this order:
   - `text` is a date, a number or a person's name. `badges` are a few
     short labels. `emoji` is the record's emoji (`{ label: 'Emoji', kind:
     'emoji', emoji: record.emoji }`), drawn as Noto's picture.
-  - **Nothing in the rail is ever cut**, at any Text Size (4.145): a value
+  - **Nothing in the rail is ever cut**, at any Text Size: a value
     too long for its line wraps onto another (text, a badge inside its
     badge, a link, a record, a list item), and unbroken text breaks
     anywhere. The same in Details. The rail is 300px, 375px at Large and
