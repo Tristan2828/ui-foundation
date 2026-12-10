@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import * as rruleModule from 'rrule'
 import { describe, expect, it } from 'vitest'
 import {
   atLocal,
@@ -11,6 +12,7 @@ import {
   parseRule,
   recurrenceFromWeekdays,
   recurrenceProblem,
+  WEEKDAY_CODES,
   weekStartMatters,
   type Recurrence,
 } from '@/lib/recurrence'
@@ -47,6 +49,25 @@ describe('the shared cases', () => {
     expect(value.rule).toBe(each.recurrence.rule)
     expect(nextOccurrences(value, new Date(each.after), each.count).map(iso)).toEqual(each.next)
     if (each.doneAt) expect(iso(nextAfterCompletion(value, new Date(each.doneAt)))).toBe(each.nextAfterDone)
+  })
+})
+
+// Recurrences both engines accept or refuse alike
+// (tests/fixtures/recurrence-validation.json); the backend's suite reads it too.
+type Validation = { name: string; recurrence: Recurrence; rule?: string; times?: string[]; refused?: true }
+const VALIDATION = (
+  JSON.parse(readFileSync(path.join(import.meta.dirname, 'fixtures/recurrence-validation.json'), 'utf8')) as { cases: Validation[] }
+).cases
+
+describe('the shared validation cases', () => {
+  it.each(VALIDATION.map((each) => [each.name, each] as const))('%s', (_, each) => {
+    if (each.refused) {
+      expect(recurrenceProblem(each.recurrence)).not.toBeNull()
+      return
+    }
+    const value = normalizeRecurrence(each.recurrence)
+    expect(value.rule).toBe(each.rule)
+    if (each.times) expect(value.times).toEqual(each.times)
   })
 })
 
@@ -155,6 +176,98 @@ describe('times in a zone', () => {
       '2044-02-29T09:00:00Z',
       '2048-02-29T09:00:00Z',
     ])
+  })
+})
+
+describe('the walk', () => {
+  const timed = <T,>(work: () => T) => {
+    const began = performance.now()
+    const result = work()
+    return { result, ms: performance.now() - began }
+  }
+
+  it('stops at once on a rule that never falls, instead of walking to the year 9999', () => {
+    // Every 7 days on a Monday, from a Sunday: every day it lands on is a Sunday.
+    const never = rule('FREQ=DAILY;INTERVAL=7;BYDAY=MO', { timeZone: 'UTC' })
+    const refused = timed(() => recurrenceProblem(never))
+    expect(refused.result).toContain('never falls on a day')
+    expect(refused.ms).toBeLessThan(150)
+    const next = timed(() => nextOccurrence(never, new Date('2026-11-01T00:00:00Z')))
+    expect(next.result).toBeNull()
+    expect(next.ms).toBeLessThan(150)
+    // A leap day every 4 years from the year after a leap year: never.
+    expect(recurrenceProblem(rule('FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29', { start: '2025-01-01' }))).toContain('never falls')
+  })
+
+  it('starts near `after`, not at a start long ago', () => {
+    const daily = rule('FREQ=DAILY;INTERVAL=3', { timeZone: 'UTC', start: '1900-01-01' })
+    const next = timed(() => nextOccurrences(daily, new Date('2026-11-12T12:00:00Z'), 3))
+    // 1900-01-01 plus a multiple of 3 days: the interval still counts from the start
+    // (the days python-dateutil gives, walking from 1900).
+    expect(next.result.map(iso)).toEqual(['2026-11-14T09:00:00Z', '2026-11-17T09:00:00Z', '2026-11-20T09:00:00Z'])
+    expect(next.ms).toBeLessThan(50)
+    const fortnightly = rule('FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=SU', { timeZone: 'UTC', start: '1990-01-03' })
+    expect(nextOccurrences(fortnightly, new Date('2026-11-12T12:00:00Z'), 3).map(iso)).toEqual([
+      '2026-11-15T09:00:00Z',
+      '2026-11-18T09:00:00Z',
+      '2026-11-29T09:00:00Z',
+    ])
+    const months = rule('FREQ=MONTHLY;INTERVAL=5;BYDAY=-1FR', { timeZone: 'UTC', start: '1950-03-01' })
+    expect(nextOccurrences(months, new Date('2026-11-12T12:00:00Z'), 2).map(iso)).toEqual(['2026-11-27T09:00:00Z', '2027-04-30T09:00:00Z'])
+  })
+
+  it('counts COUNT from the start, however far back', () => {
+    const ten = rule('FREQ=DAILY;COUNT=10', { timeZone: 'UTC', start: '2026-01-01' })
+    expect(nextOccurrence(ten, new Date('2026-01-05T12:00:00Z'))).toEqual(new Date('2026-01-06T09:00:00Z'))
+    expect(nextOccurrence(ten, new Date('2026-01-10T12:00:00Z'))).toBeNull()
+  })
+
+  // npm's rrule (RFC 5545's rules, as python-dateutil has them) as the
+  // reference for the walk: random rules, from a random day on.
+  const rrule = (Reflect.get(rruleModule, 'default') as typeof rruleModule | undefined) ?? rruleModule
+  it('falls on the days rrule gives, for 300 random rules', () => {
+    let seed = 7
+    const random = (count: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648
+      return seed % count
+    }
+    const pick = <T,>(items: readonly T[]) => items[random(items.length)]
+    const freqs = { DAILY: rrule.Frequency.DAILY, WEEKLY: rrule.Frequency.WEEKLY, MONTHLY: rrule.Frequency.MONTHLY, YEARLY: rrule.Frequency.YEARLY }
+    let compared = 0
+    while (compared < 300) {
+      const freq = pick(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'] as const)
+      const bits = [`FREQ=${freq}`]
+      if (random(2)) bits.push(`INTERVAL=${1 + random(5)}`)
+      if (random(3) === 0) bits.push(`BYMONTH=${[...new Set([1 + random(12), 1 + random(12)])].join(',')}`)
+      if (freq !== 'WEEKLY' && random(3) === 0) bits.push(`BYMONTHDAY=${[...new Set([pick([1, 15, 29, 30, 31, -1, -2]), pick([1, 10, -1, 31])])].join(',')}`)
+      if (random(2)) {
+        const nth = freq === 'MONTHLY' || freq === 'YEARLY'
+        bits.push(`BYDAY=${[...new Set([0, 1].map(() => `${nth && random(2) ? pick([1, 2, 5, -1, -2]) : ''}${pick(WEEKDAY_CODES)}`))].join(',')}`)
+      }
+      if (random(4) === 0) bits.push(`WKST=${pick(WEEKDAY_CODES)}`)
+      const start = `${2020 + random(8)}-${String(1 + random(12)).padStart(2, '0')}-${String(1 + random(28)).padStart(2, '0')}`
+      const value = rule(bits.join(';'), { start, times: ['00:00'], timeZone: 'UTC' })
+      if (recurrenceProblem(value)) continue
+      const parts = parseRule(value.rule)
+      const until = new Date(Date.parse(`${start}T00:00:00Z`) + 6 * 365 * 86_400_000)
+      const reference = new rrule.RRule({
+        freq: freqs[parts.freq],
+        interval: parts.interval,
+        dtstart: new Date(`${start}T00:00:00Z`),
+        byweekday: parts.byDay.length ? parts.byDay.map(({ nth, day }) => (nth === null ? rrule.Weekday.fromStr(WEEKDAY_CODES[day]) : rrule.Weekday.fromStr(WEEKDAY_CODES[day]).nth(nth))) : null,
+        bymonthday: parts.byMonthDay.length ? parts.byMonthDay : null,
+        bymonth: parts.byMonth.length ? parts.byMonth : null,
+        wkst: parts.weekStart ?? 0,
+        until,
+      })
+      const all = reference.all((_, count) => count < 30).map((moment) => moment.toISOString().slice(0, 10))
+      if (all.length < 2) continue
+      const after = all[random(all.length - 1)]
+      const want = all.filter((day) => day > after)
+      const got = nextOccurrences(value, new Date(`${after}T12:00:00Z`), want.length).map((moment) => moment.toISOString().slice(0, 10))
+      expect(got, `${value.rule} from ${start}, after ${after}`).toEqual(want)
+      compared += 1
+    }
   })
 })
 

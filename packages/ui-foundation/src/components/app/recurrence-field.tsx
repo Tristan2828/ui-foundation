@@ -197,8 +197,13 @@ export function RecurrenceField({
   const [text, setText] = useState(() => (value ? phraseOf(value) : ''))
   const [problem, setProblem] = useState<string | null>(null)
   const [known, setKnown] = useState<Recurrence | null>(value)
+  // The start of the last value read or given: a phrase typed through a
+  // moment it can't be read (the value is none then) keeps it. A value
+  // from outside sets it, a none from outside (a reset) clears it.
+  const [keptStart, setKeptStart] = useState<string | null>(value?.start ?? null)
   if (!same(known, value)) {
     setKnown(value)
+    setKeptStart(value?.start ?? null)
     if (value !== null || problem === null) {
       setText(value ? phraseOf(value) : '')
       setProblem(null)
@@ -207,6 +212,7 @@ export function RecurrenceField({
 
   const emit = (next: Recurrence | null, why: string | null) => {
     setKnown(next)
+    if (next) setKeptStart(next.start)
     setProblem(why)
     onProblem?.(why)
     onChange(next)
@@ -222,7 +228,7 @@ export function RecurrenceField({
       today: day,
       timeZone: zone,
       times: value?.times ?? defaultTimes,
-      start: value?.start,
+      start: value?.start ?? keptStart ?? undefined,
       weekStart,
       readTimes: times,
     })
@@ -230,7 +236,7 @@ export function RecurrenceField({
     else emit(null, result.error)
   }
 
-  const start = value?.start ?? day
+  const start = value?.start ?? keptStart ?? day
   const options = presetsFor(start, locale, weekStart)
   const pressed: PresetId | null = value
     ? (options.find((option) => option.rule !== null && sameDays(option.rule, value.rule))?.id ?? 'custom')
