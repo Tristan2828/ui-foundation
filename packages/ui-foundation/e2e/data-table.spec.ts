@@ -325,6 +325,28 @@ test.describe('DataTable highlightRow (#156)', () => {
     })
   }
 
+  test("a hand-built Table's highlighted row wears the same wash and bar as DataTable's", async ({ page }) => {
+    const look = async (story_: string) => {
+      await page.goto(story(story_))
+      const row = page.locator('tbody tr', { has: page.getByRole('cell', { name: 'Finance', exact: true }) })
+      await expect(row).toHaveAttribute('data-highlighted')
+      return row.locator('td').evaluateAll((tds) =>
+        tds.map((td, index) => ({
+          background: getComputedStyle(td).backgroundColor,
+          bar: index === 0 ? getComputedStyle(td).boxShadow : null,
+        })),
+      )
+    }
+    const fromTable = await look('highlighted')
+    const handBuilt = await look('highlighted-hand-built')
+    expect(handBuilt[0]).toEqual(fromTable[0])
+    expect(handBuilt.map((cell) => cell.background)).toEqual(handBuilt.map(() => fromTable[0]!.background))
+    const plain = page.locator('tbody tr', { has: page.getByRole('cell', { name: 'Health', exact: true }) })
+    await expect(plain).not.toHaveAttribute('data-highlighted')
+    const results = await new AxeBuilder({ page }).include('tbody tr[data-highlighted]').withRules(['color-contrast']).analyze()
+    expect(results.violations).toEqual([])
+  })
+
   test('muted text inside a highlighted row clears 4.5:1 (axe on the row in light, the tighter theme)', async ({ page }) => {
     await page.goto(story('highlighted'))
     await expect(page.getByRole('cell', { name: 'Finance', exact: true })).toBeVisible()
@@ -514,6 +536,12 @@ test.describe('DataTable list look (4.83)', () => {
       expect(results.violations).toEqual([])
     })
   }
+
+  test('with no getRowId, a row with an id is keyed by its id, not its index', async ({ page }) => {
+    await page.goto(story('list-look'))
+    await expect(recipeRow(page, 'Recipe 1')).toHaveAttribute('data-row-key', '1')
+    await expect(recipeRow(page, 'Recipe 3')).toHaveAttribute('data-row-key', '3')
+  })
 
   test('the hand cursor on rows that open; the arrow on rows edited in place, with the same highlight', async ({ page }) => {
     await page.goto(story('list-look'))

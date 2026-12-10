@@ -362,6 +362,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable--sticky-groups-wide', mustShow: 'Thursday' },
   { id: 'app-datatable--sticky-groups-below-a-bar', mustShow: 'Thursday' },
   { id: 'app-datatable--sticky-groups-wide-below-a-bar', mustShow: 'Thursday' },
+  { id: 'app-datatable--sticky-groups-framed', mustShow: 'Thursday' },
+  { id: 'app-datatable--sticky-groups-framed-below-a-bar', mustShow: 'Thursday' },
   // DataTable's card layouts: a feed's grid and compact list under
   // day headings, and covers with a round Read button and a placeholder.
   { id: 'app-datatable-layouts--feed', mustShow: 'Earlier This Week' },
@@ -371,6 +373,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable--grouped-no-matches', mustShow: 'No text items' },
   // A highlighted row's wash, with muted text inside it.
   { id: 'app-datatable--highlighted', mustShow: 'Health' },
+  { id: 'app-datatable--highlighted-hand-built', mustShow: 'Health' },
   // A list's look: no stripes, content width, Notes cut to one
   // line, the rows-per-page menu; and the striped, full-width opt-ins.
   { id: 'app-datatable--list-look', mustShow: '1–50 of 120' },

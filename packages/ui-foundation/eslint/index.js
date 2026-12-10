@@ -142,6 +142,20 @@ export const BARE_LINK_LIST_RULE = {
 /** The package's own lint rules, as an ESLint plugin (`ui-foundation/<rule>`). */
 export const FOUNDATION_PLUGIN = { rules: { 'bare-link-list': BARE_LINK_LIST_RULE } }
 
+// A list's columns built once, not in render: TanStack's `flexRender` treats
+// each column's `cell` as a component, so columns rebuilt on every render
+// remount every cell (focus lost, an open editor closed, sorting reset).
+// Flags an array or a call written straight into DataTable's or
+// RelatedTable's `columns`; a module constant, a variable or a `useMemo`
+// result passes. On in an app with `uiFoundation({ requireStableColumns: true })`.
+export const STABLE_COLUMNS = {
+  selector:
+    "JSXOpeningElement[name.name=/^(DataTable|RelatedTable)$/] > JSXAttribute[name.name='columns'] > JSXExpressionContainer > " +
+    ":matches(ArrayExpression, CallExpression:not([callee.name='useMemo']):not([callee.property.name='useMemo']))",
+  message:
+    'Build the columns once, not in render: a module constant, or `useMemo(() => buildXColumns(), [])`. Columns rebuilt on every render remount every cell. See add-an-entity.md "Keep column definitions stable".',
+}
+
 // The rules every TypeScript file gets, before any boundary rule.
 export function baseConfig() {
   return {
@@ -199,9 +213,10 @@ function appImportPatterns({ allowGateway }) {
 
 /**
  * The lint config for an app built on the foundation.
- * @param {{ ignores?: string[], requireTableOpens?: boolean, warnBareLinkLists?: boolean }} [options] `ignores`: extra
- *   paths to ignore, on top of build output and generated files; `requireTableOpens`: every DataTable must say how it
- *   opens a record (`opens`); `warnBareLinkLists`: a warning on a list whose every item is only a link (a FactList)
+ * @param {{ ignores?: string[], requireTableOpens?: boolean, warnBareLinkLists?: boolean, requireStableColumns?: boolean }} [options]
+ *   `ignores`: extra paths to ignore, on top of build output and generated files; `requireTableOpens`: every DataTable
+ *   must say how it opens a record (`opens`); `warnBareLinkLists`: a warning on a list whose every item is only a link
+ *   (a FactList); `requireStableColumns`: a table's `columns` isn't built inline in render
  */
 export default function uiFoundation(options = {}) {
   return defineConfig([
@@ -225,6 +240,7 @@ export default function uiFoundation(options = {}) {
           ...TOKEN_SYNTAX_RULES,
           NO_BARE_FETCH,
           ...(options.requireTableOpens ? [TABLE_OPENS] : []),
+          ...(options.requireStableColumns ? [STABLE_COLUMNS] : []),
         ],
         'no-restricted-imports': ['error', { patterns: appImportPatterns({ allowGateway: false }) }],
       },
