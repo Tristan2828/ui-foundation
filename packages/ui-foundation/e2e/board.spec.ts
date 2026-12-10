@@ -244,3 +244,88 @@ test('an ordered board’s cards have no grip: a grab hand over them', async ({ 
   await page.goto(story('ordered'))
   expect(await card(page, 'Repaint the fence').evaluate((el) => getComputedStyle(el).cursor)).toBe('grab')
 })
+
+// A column loaded by its own query (#532): its own loading and error, the
+// others showing their cards.
+test.describe('a column of its own query', () => {
+  const region = (page: Page, name: string) => page.getByRole('region', { name: new RegExp(`^${name}( \\d+)?$`) })
+
+  test('loading: skeletons and no count in it, the other columns showing their cards', async ({ page }) => {
+    await page.goto(story('column-states'))
+    const planned = region(page, 'Planned')
+    await expect(planned).toHaveAttribute('aria-busy', 'true')
+    await expect(planned.getByRole('heading')).toHaveText('Planned')
+    await expect(planned).not.toContainText('Fix the gate latch')
+    await expect(column(page, 'Idea')).toContainText('Repaint the fence')
+    await expect(column(page, 'Finished')).toContainText('Clear the garage')
+  })
+
+  test('a loading column still takes a drop', async ({ page }) => {
+    await page.goto(story('column-states'))
+    await card(page, 'Repaint the fence').dragTo(region(page, 'Planned'))
+    await expect(column(page, 'Idea')).not.toContainText('Repaint the fence')
+    await expect(page.getByRole('status')).toHaveText('Moved Repaint the fence to Planned')
+  })
+
+  test('failed: an error with its own Retry in the column, the others as they are', async ({ page }) => {
+    await page.goto(story('column-states'))
+    const active = region(page, 'Active')
+    await expect(active).toContainText('Connection problem')
+    await expect(active.getByRole('heading', { name: 'Active', exact: true })).toBeVisible()
+    await expect(column(page, 'Idea')).toContainText('Repaint the fence')
+    await active.getByRole('button', { name: /retry|try again/i }).click()
+    await expect(column(page, 'Active')).toContainText('Build a bookshelf')
+  })
+
+  test('no cards yet with a column still loading is the board, not its empty state', async ({ page }) => {
+    await page.goto(story('column-still-loading'))
+    await expect(page.getByText('No projects yet')).toHaveCount(0)
+    await expect(region(page, 'Idea')).toHaveAttribute('aria-busy', 'true')
+    await expect(column(page, 'Planned')).toContainText('No planned projects')
+  })
+})
+
+// A move that saves (#533): onMove's promise.
+test.describe('a move that saves', () => {
+  test('the card is busy until the save is done', async ({ page }) => {
+    await page.goto(story('saving-moves'))
+    await page.getByRole('button', { name: 'Move Fix the gate latch' }).click()
+    await page.getByRole('menuitemradio', { name: 'Finished' }).click()
+    const moved = card(page, 'Fix the gate latch')
+    await expect(moved).toHaveAttribute('aria-busy', 'true')
+    await expect(moved).toContainText('Saving…')
+    await page.getByRole('button', { name: 'Finish the Save' }).click()
+    await expect(moved).not.toHaveAttribute('aria-busy', /.*/)
+    await expect(moved).not.toContainText('Saving…')
+    await expect(column(page, 'Finished')).toContainText('Fix the gate latch')
+  })
+
+  test('a refused save is said, and the focus follows the card back', async ({ page }) => {
+    await page.goto(story('saving-moves'))
+    const button = page.getByRole('button', { name: 'Move Fix the gate latch' })
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await expect(column(page, 'Finished')).toContainText('Fix the gate latch')
+    await expect(page.getByRole('status')).toHaveText('Moved Fix the gate latch to Finished')
+    // Refused from the page's own button: the focus is on it, so it isn't taken.
+    await page.getByRole('button', { name: 'Refuse the Save' }).click()
+    await expect(column(page, 'Planned')).toContainText('Fix the gate latch')
+    await expect(page.getByRole('status')).toHaveText("Couldn't move Fix the gate latch: it's back in Planned")
+    await expect(card(page, 'Fix the gate latch')).not.toHaveAttribute('aria-busy', /.*/)
+  })
+
+  test('a refusal while the focus is lost puts it on the card where it is again', async ({ page }) => {
+    await page.goto(story('saving-moves'))
+    await page.getByRole('button', { name: 'Move Fix the gate latch' }).focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await expect(column(page, 'Finished').getByRole('button', { name: 'Move Fix the gate latch' })).toBeFocused()
+    // The app refuses with nothing focused in between (a blur, as a toast taking no focus).
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.evaluate(() => (Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Refuse the Save') as HTMLButtonElement).click())
+    await expect(column(page, 'Planned').getByRole('button', { name: 'Move Fix the gate latch' })).toBeFocused()
+  })
+})

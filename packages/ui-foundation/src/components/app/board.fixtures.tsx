@@ -129,6 +129,105 @@ export const States: StoryObj = {
   ),
 }
 
+// Each column loaded by its own query: Planned still loading (skeleton
+// cards, no count, still taking a drop), Active failed with its own Retry,
+// the rest showing their cards. Retry loads Active. e2e/board.spec.ts.
+function ColumnStatesBoard() {
+  const [projects, setProjects] = useState(PROJECTS)
+  const [activeFailed, setActiveFailed] = useState(true)
+  const columns = COLUMNS.map((column) =>
+    column.value === 'planned'
+      ? { ...column, isLoading: true }
+      : column.value === 'active'
+        ? { ...column, error: activeFailed ? ERROR : null, onRetry: () => setActiveFailed(false) }
+        : column,
+  )
+  return (
+    <Board
+      aria-label="Projects by stage"
+      columns={columns}
+      items={projects}
+      getId={(project) => project.id}
+      getColumn={(project) => project.stage}
+      getName={(project) => project.name}
+      renderCard={(project) => <ProjectCard project={project} />}
+      onMove={(project, stage) => setProjects((all) => all.map((p) => (p.id === project.id ? { ...p, stage } : p)))}
+    />
+  )
+}
+
+export const ColumnStates: StoryObj = { render: () => <ColumnStatesBoard /> }
+
+// No cards anywhere yet, one column still loading: the board, not its empty state.
+export const ColumnStillLoading: StoryObj = {
+  render: () => (
+    <Board
+      aria-label="Projects by stage"
+      columns={COLUMNS.map((column) => (column.value === 'idea' ? { ...column, isLoading: true } : column))}
+      items={[] as Project[]}
+      getId={(project) => project.id}
+      getColumn={(project) => project.stage}
+      getName={(project) => project.name}
+      renderCard={(project) => <ProjectCard project={project} />}
+      emptyTitle="No projects yet"
+    />
+  ),
+}
+
+// A move that saves: onMove returns the save's promise, so the card is busy
+// (its own "Saving" line here, from renderCard's `saving`) until the save
+// is done, and a refused save puts the card back and says so. The two
+// buttons settle the save in flight. e2e/board.spec.ts.
+function SavingBoard() {
+  const [projects, setProjects] = useState(PROJECTS)
+  const [settle, setSettle] = useState<{ done: () => void; refuse: () => void } | null>(null)
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-2">
+        <Button variant="outline" size="sm" disabled={!settle} onClick={() => settle?.done()}>
+          Finish the Save
+        </Button>
+        <Button variant="outline" size="sm" disabled={!settle} onClick={() => settle?.refuse()}>
+          Refuse the Save
+        </Button>
+      </div>
+      <Board
+        aria-label="Projects by stage"
+        columns={COLUMNS}
+        items={projects}
+        getId={(project) => project.id}
+        getColumn={(project) => project.stage}
+        getName={(project) => project.name}
+        renderCard={(project, { saving }) => (
+          <>
+            <ProjectCard project={project} />
+            {saving && <span className="type-caption text-muted-foreground">Saving…</span>}
+          </>
+        )}
+        onMove={(project, stage) => {
+          const before = project.stage
+          setProjects((all) => all.map((p) => (p.id === project.id ? { ...p, stage } : p)))
+          return new Promise<void>((resolve, reject) => {
+            setSettle({
+              done: () => {
+                setSettle(null)
+                resolve()
+              },
+              refuse: () => {
+                setSettle(null)
+                setProjects((all) => all.map((p) => (p.id === project.id ? { ...p, stage: before } : p)))
+                reject(new Error('refused'))
+              },
+            })
+          })
+        }}
+      />
+    </div>
+  )
+}
+
+export const SavingMoves: StoryObj = { render: () => <SavingBoard /> }
+
 // Order, groups and the header's slots. Each story keeps its own
 // projects in state, so a move shows, and prints the last onMove call in a
 // sr-only line (e2e/board.spec.ts reads it).

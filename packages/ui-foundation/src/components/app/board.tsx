@@ -279,6 +279,9 @@ export function Board<T, V extends string, G extends string = string>({
   const [phoneColumn, setPhoneColumn] = useState<V | undefined>(undefined)
   // The cards whose move is saving (onMove's promise not settled), by id.
   const [saving, setSaving] = useState<ReadonlySet<string>>(() => new Set())
+  // Counts refusals, so the focus check below runs on one even when the app
+  // put the card back before its save's promise said so.
+  const [refusals, setRefusals] = useState(0)
   // A move from the menu, until its card is where it was sent. A card moved
   // to another column is remounted there, so the button that had the focus
   // is gone: its new one takes the focus, or the board does.
@@ -309,7 +312,7 @@ export function Board<T, V extends string, G extends string = string>({
     const active = document.activeElement
     if (active !== null && active !== document.body && active !== button) return
     ;(button ?? board).focus()
-  }, [items, getId, getColumn, getGroup])
+  }, [items, getId, getColumn, getGroup, refusals])
 
   if (error) {
     return (
@@ -386,6 +389,7 @@ export function Board<T, V extends string, G extends string = string>({
       setAnnouncement(`Couldn't move ${getName(item)}: it's back in ${whereLabel(from, fromGroup)}`)
       // The card goes back (the app's optimistic update rolls back): the focus follows it there.
       moved.current = { id, value: from, group: fromGroup }
+      setRefusals((count) => count + 1)
     }
     setSaving((was) => new Set(was).add(id))
     result.then(

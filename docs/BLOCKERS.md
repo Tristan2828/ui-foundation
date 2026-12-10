@@ -286,6 +286,18 @@ This is the only place a question for the developer goes, never a PR
     file instead would mean exporting a function from a component file
     (fast refresh's lint rule) and no unit test.
 
+- **Board's saving mark on a card** (the Board review, #533). Went ahead
+  with `onMove` returning the save's promise (over an `isSaving`
+  predicate): the board then knows when a save settles and announces a
+  refusal. While it saves the card is `aria-busy` and `renderCard` gets
+  `{ saving }`, but the board draws no mark of its own. Blocked: needs the
+  developer's look at the mark on a card (the review's "Needs a look"):
+  where it sits and what it is (the foundation's `Saving`, a dimmed card).
+  Until then an app draws its own from `saving`.
+- **Board's columns of their own query** (#532). Went ahead with a
+  loading column taking a drop (as the review says) and a failed one not:
+  the cards it would hold are unknown. Its footer hides with its count.
+
 - **"Every month" done on 31 January is next due 31 March** (the
   December 2026 review, "The package: shell, dates, pickers, charts").
   Plan step 15 left it as it is: RFC 5545 skips a month with no 31st,
