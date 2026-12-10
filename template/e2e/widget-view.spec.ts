@@ -287,6 +287,32 @@ test.describe('widget view', () => {
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toHaveCount(0)
   })
 
+  // "It goes to Deleted, and Restore brings it back": the list's Deleted
+  // view, a Restore on each row, after the Undo toast has gone.
+  test('delete: the Deleted view lists it, and Restore brings it back', async ({ page }) => {
+    await page.goto('/widgets/3')
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+    await expect(page).toHaveURL('/widgets')
+
+    const views = page.getByRole('group', { name: 'Saved views' })
+    await views.getByRole('button', { name: 'Deleted' }).click()
+    await expect(page).toHaveURL(/[?&]deleted=true/)
+    await expect(views.getByRole('button', { name: 'Deleted' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toHaveCount(0)
+    // Nothing to open or flip on a deleted widget.
+    await expect(page.getByRole('link', { name: 'Fountain Pen' })).toHaveCount(0)
+    await expect(page.getByRole('switch')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Restore Fountain Pen' }).click()
+    await expect(page.getByText('Restored Fountain Pen')).toBeVisible()
+    await expect(page.getByText('No deleted widgets')).toBeVisible()
+
+    await views.getByRole('button', { name: 'All Widgets' }).click()
+    await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toBeVisible()
+  })
+
   test('delete: Undo in the toast restores the widget', async ({ page }) => {
     await page.goto('/widgets/3')
     await page.getByRole('button', { name: 'Delete' }).click()

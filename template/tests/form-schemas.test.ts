@@ -30,6 +30,14 @@ describe('widgetFormSchema', () => {
     expect(messages.name).toBe('Name is required')
   })
 
+  it('takes a price up to 8 digits before the point, the column\'s limit', () => {
+    expect(widgetFormSchema.safeParse({ ...validWidget, price: '99999999.99' }).success).toBe(true)
+    const tooBig = widgetFormSchema.safeParse({ ...validWidget, price: '100000000.00' })
+    expect(fieldMessages(tooBig).price).toBe('Enter a price below 100,000,000.00')
+    const malformed = widgetFormSchema.safeParse({ ...validWidget, price: '9.5' })
+    expect(fieldMessages(malformed).price).toBe('Enter a price with exactly two decimal places, e.g. 19.99')
+  })
+
   it('defaults inStock to true and accepts either boolean, but not a missing value', () => {
     expect(WIDGET_FORM_DEFAULTS.inStock).toBe(true)
     expect(widgetFormSchema.safeParse({ ...validWidget, inStock: false }).success).toBe(true)

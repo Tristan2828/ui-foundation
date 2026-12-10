@@ -18,6 +18,7 @@ app's chain, renumbered, and run before the new version serves.
 | Version | Migration | What else an app must do |
 |---|---|---|
 | 6.25.0 | None | Nothing; an `onCuesRecovered` callback now also runs once just after Go, so one that assumed only interruptions (a log line, a message) allows for it |
+| 6.24.1 | None | Nothing; an app from the template may take its fixes by hand (the entry below) |
 | 6.24.0 | None | Fix (or allow by its text) any page error or `console.error` its tests now fail on; an own endpoint that answers 200/201 with an empty or non-JSON body answers 204; pages posting to the API from another origin pass `cross_site_writes=True` |
 | 6.23.1 | None | `npm update dompurify`; move any `npm:` alias, git, URL, `file:` or dist-tag spec in `package.json` to a registry range (`check-deps` refuses them) |
 | 6.23.0 | None | Jobs answer 403 to a run by hand until the app calls `allow_jobs(...)`; `APP_ENV` must be `production`, `development` or unset; decide whether sign-up stays open (`docs/deploy.md` step 6) |
@@ -91,6 +92,53 @@ npm package and `ui-foundation-backend` 6.25.0.
 4. `npm run verify`.
 
 No backend change and no migration.
+
+## 6.24.1 — The template's fixes, and the docs as a control surface
+
+npm package and `ui-foundation-backend` 6.24.1 (the backend is unchanged
+but for the version). The last two steps of the December 2026 review:
+step 14 (the template) and step 17 (the docs). Nothing to change in an
+app but the version.
+
+### How an app adopts it
+
+1. Bump both packages to 6.24.1, then `npx ui-foundation sync`.
+2. Optional, for an app from the template: the template's fixes below
+   are in `template/` at `v6.24.1`; copy the ones the app's own Widgets-
+   shaped screens need.
+
+### The template
+
+- The Available From picker shows the saved day east of UTC; it showed
+  the day before.
+- A widget's category names past the 20th show. The lookup by id sends
+  its own `limit` (more than 100 ids in several requests), and
+  `GET /widget-categories?ids=` returns every id asked for; `limit`
+  applies to a search only. The typeahead orders by name, then id.
+- The widgets list has a **Deleted** view, where a deleted widget waits
+  with **Restore** ("Restored X", with Open). The entity playbook
+  (`add-an-entity.md`, synced) describes it.
+- The form's Category box names a category that isn't on the search's
+  first page.
+- Status sorts in its enum's order (draft, active, archived) on every
+  database and in the mock; the mock sorts price by amount.
+- What Postgres answered with a 500 is a 422: a price over 8 digits
+  before the point, an id outside 1 to 2147483647, a NUL in stored text
+  or a search.
+- An unknown address shows a "Page not found" page inside the app.
+
+### Docs (repo only)
+
+- `DEFERRED.md` is one line per item, each linking to its own file in
+  `docs/deferred/`, so one read covers the queue. The December 2026
+  review's findings no step fixed are rows there, and
+  `REVIEW-2026-12.md` is deleted (it is in git history).
+- `BLOCKERS.md` lost the items that were answered two majors ago.
+- `check-comment-rule.mjs` (in the package's `verify:fast`) fails on a
+  new release tag, issue number, review ID or date in a code comment or
+  in `conventions/`; its baseline holds today's 47 and only shrinks.
+- The table above says what each 6.x release asks of an app; the synced
+  "Upgrading the Foundation" points at it.
 
 ## 6.24.0 — The December 2026 review: safety net, session, tables, shell, OAuth
 

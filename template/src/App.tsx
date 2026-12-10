@@ -8,6 +8,7 @@ import {
 } from '@tristan2828/ui-foundation'
 import { NAV_ITEMS } from '@/nav'
 import { HomeRoute } from '@/routes/home'
+import { NotFoundRoute } from '@/routes/not-found'
 import { WidgetFormRoute } from '@/routes/widgets/widget-form'
 import { WidgetViewRoute } from '@/routes/widgets/widget-view'
 import { WidgetsTableRoute } from '@/routes/widgets/widgets-table'
@@ -31,6 +32,8 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <AppShell title="UI Foundation" nav={NAV_ITEMS} version={BUILD_VERSION} />,
+    // The shell's own error (a child's is caught by the child's).
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <HomeRoute />, errorElement: <RouteErrorBoundary /> },
       {
@@ -59,6 +62,8 @@ const router = createBrowserRouter([
         element: <ChangePasswordRoute />,
         errorElement: <RouteErrorBoundary />,
       },
+      // Last: any address above doesn't match.
+      { path: '*', element: <NotFoundRoute />, errorElement: <RouteErrorBoundary /> },
     ],
   },
 ])
