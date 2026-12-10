@@ -38,11 +38,17 @@
 //   and its new neighbours (`beforeId`, `afterId`) on an ordered column.
 //   The app makes it optimistic (useRecordUpdate), so placing cards by
 //   `getColumn` on the record shows a move at once, and a refusal puts the
-//   card back.
+//   card back. When `onMove` returns the save's promise, the card is
+//   `aria-busy` until it settles (`renderCard`'s `saving`, for the app's
+//   mark), and a refusal is said in the status line, the focus going back
+//   to the card's menu button where the card is again.
 // - States: `isLoading` (skeleton columns), `error` (ErrorState with
 //   `onRetry`), and an empty board (`emptyTitle`, `emptyDescription`,
 //   `emptyAction`), each for the board as a whole; an empty column is not
-//   an empty state, only a muted line.
+//   an empty state, only a muted line. A column loaded by a query of its
+//   own has its own `isLoading` (skeleton cards under its heading, its
+//   count waiting, still taking a drop) and `error` (a compact ErrorState
+//   with its `onRetry`), while the other columns show their cards.
 //
 // Columns share the width, at least 16rem each, and scroll sideways with
 // snap points when they don't fit. A phone shows one column at a time,
@@ -137,6 +143,23 @@ export type BoardColumn<V extends string, G extends string = string> = {
   lead?: boolean
   /** Its name in the phone's row of counts. Default: its name. */
   shortName?: string
+  /**
+   * This column's cards are loading (a column with a query of its own):
+   * skeleton cards under its heading, its count waiting, while the other
+   * columns show theirs. It still takes a drop. The board's `isLoading`
+   * is for a board loaded by one query.
+   */
+  isLoading?: boolean
+  /** This column's cards failed to load: a compact ErrorState in the column, the others as they are. */
+  error?: AppError | null
+  /** The column's Retry, with its `error`. */
+  onRetry?: () => void
+}
+
+/** What a card is drawn with, beside its record. */
+export type BoardCardState = {
+  /** Its move is saving: `onMove` returned a promise that hasn't settled. */
+  saving: boolean
 }
 
 /** A value a card can be moved to from its Move menu. */
@@ -152,9 +175,14 @@ export type BoardProps<T, V extends string, G extends string = string> = {
   getColumn: (item: T) => V
   /** What the Move button calls the record: "Move <name>". */
   getName: (item: T) => string
-  renderCard: (item: T) => ReactNode
-  /** Saves the record's new value, and its place. Omitted: a read-only board. */
-  onMove?: (item: T, value: V, place: BoardPlace<G>) => void
+  /** The card's content. `saving` is true while its move saves (with `onMove` returning the save's promise). */
+  renderCard: (item: T, state: BoardCardState) => ReactNode
+  /**
+   * Saves the record's new value, and its place. Omitted: a read-only
+   * board. Return the save's promise (useRecordUpdate's `mutateAsync`) and
+   * the card is busy until it settles, and a refusal is announced.
+   */
+  onMove?: (item: T, value: V, place: BoardPlace<G>) => void | Promise<unknown>
   /** The Move menu's choices. Default: the columns, by their `name`. */
   moveTo?: readonly BoardMoveTarget<V>[]
   /** The columns' heading level: 2 under the page's h1 (the default), deeper under a section. */
@@ -249,6 +277,8 @@ export function Board<T, V extends string, G extends string = string>({
   const [pages, setPages] = useState<{ key: string | undefined; open: Record<string, number> }>({ key: pageKey, open: {} })
   const [folded, setFolded] = useState<Record<string, boolean>>({})
   const [phoneColumn, setPhoneColumn] = useState<V | undefined>(undefined)
+  // The cards whose move is saving (onMove's promise not settled), by id.
+  const [saving, setSaving] = useState<ReadonlySet<string>>(() => new Set())
   // A move from the menu, until its card is where it was sent. A card moved
   // to another column is remounted there, so the button that had the focus
   // is gone: its new one takes the focus, or the board does.
@@ -305,7 +335,9 @@ export function Board<T, V extends string, G extends string = string>({
   const inColumn = (item: T, column: BoardColumn<V, G>) =>
     getColumn(item) === column.value && (column.groups === undefined || column.groups.some((group) => group.value === groupOf(item)))
   const shown = items.filter((item) => columns.some((column) => inColumn(item, column)))
-  if (shown.length === 0) {
+  // A column still loading, or failed, isn't empty: the board shows it.
+  const waiting = (column: BoardColumn<V, G>) => column.isLoading === true || !!column.error
+  if (shown.length === 0 && !columns.some(waiting)) {
     return (
       <div data-slot="board" data-state="empty">
         <Empty>
@@ -338,7 +370,28 @@ export function Board<T, V extends string, G extends string = string>({
   const save = (item: T, value: V, place: BoardPlace<G>, message: string, pending?: Pending) => {
     setAnnouncement(message)
     if (pending) moved.current = pending
-    onMove?.(item, value, place)
+    const id = String(getId(item))
+    const from = getColumn(item)
+    const fromColumn = columns.find((candidate) => candidate.value === from)
+    const fromGroup = fromColumn?.groups ? groupOf(item) : undefined
+    const result = onMove?.(item, value, place)
+    if (!result || typeof result.then !== 'function') return
+    const settle = (refused: boolean) => {
+      setSaving((was) => {
+        const next = new Set(was)
+        next.delete(id)
+        return next
+      })
+      if (!refused) return
+      setAnnouncement(`Couldn't move ${getName(item)}: it's back in ${whereLabel(from, fromGroup)}`)
+      // The card goes back (the app's optimistic update rolls back): the focus follows it there.
+      moved.current = { id, value: from, group: fromGroup }
+    }
+    setSaving((was) => new Set(was).add(id))
+    result.then(
+      () => settle(false),
+      () => settle(true),
+    )
   }
   const find = (id: string) => items.find((candidate) => String(getId(candidate)) === id)
 
@@ -454,10 +507,12 @@ export function Board<T, V extends string, G extends string = string>({
             : undefined
         }
         onDragEnd={onMove ? endDrag : undefined}
+        aria-busy={saving.has(id) || undefined}
+        data-saving={saving.has(id) || undefined}
         className={cn('glow-edge gap-2 px-3 py-3', onMove && 'cursor-grab active:cursor-grabbing', ordering && dragId === id && 'opacity-50')}
       >
         <div className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">{renderCard(item)}</div>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">{renderCard(item, { saving: saving.has(id) })}</div>
           {onMove && (
             <CardMenu
               id={id}
@@ -522,9 +577,21 @@ export function Board<T, V extends string, G extends string = string>({
     const ordering = isOrdered(column)
     const headingId = `${columnId(column.value)}-heading`
     let body: ReactNode
-    let count: number
+    let count: number | undefined
     let handlers: ReturnType<typeof zoneHandlers> | undefined
-    if (column.groups) {
+    if (column.error) {
+      // Its own failure: the column says so, the others show their cards.
+      body = <ErrorState error={column.error} onRetry={column.onRetry} size="compact" className="rounded-md bg-background" />
+    } else if (column.isLoading) {
+      // Its cards on their way: skeletons, and the count waits. A drop still lands.
+      body = (
+        <>
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </>
+      )
+      if (ordering && !column.groups) handlers = zoneHandlers(zoneKey(column.value), column.value, undefined, [])
+    } else if (column.groups) {
       const groups = column.groups.map((group) => ({ group, cards: zoneItems(column.value, group.value) }))
       count = column.count ?? groups.reduce((sum, { cards }) => sum + cards.length, 0)
       const GroupHeading = `h${Math.min(headingLevel + 1, 6)}` as 'h3'
@@ -583,10 +650,15 @@ export function Board<T, V extends string, G extends string = string>({
         actionSpace={anyAction}
         className={counts ? cn(COUNTS_COLUMN_WIDTH, chosen !== column.value && 'hidden lg:flex') : COLUMN_WIDTH}
         handlers={handlers}
-        onDrop={onMove && !ordering && !column.groups ? (id) => moveToValueByDrag(id, column.value) : undefined}
+        state={column.error ? 'error' : column.isLoading ? 'loading' : undefined}
+        onDrop={
+          onMove && !column.error && ((!ordering && !column.groups) || (column.isLoading && column.groups))
+            ? (id) => moveToValueByDrag(id, column.value)
+            : undefined
+        }
       >
         {body}
-        {column.footer && <div className="px-1 type-caption text-muted-foreground">{column.footer}</div>}
+        {column.footer && !waiting(column) && <div className="px-1 type-caption text-muted-foreground">{column.footer}</div>}
       </BoardColumnView>
     )
   })
@@ -633,7 +705,7 @@ export function Board<T, V extends string, G extends string = string>({
                 chosen === column.value ? 'border-primary bg-primary/10 text-foreground' : 'border-transparent bg-muted/50 text-muted-foreground',
               )}
             >
-              <span className="text-base font-semibold tabular-nums">{total}</span>{' '}
+              <span className="text-base font-semibold tabular-nums">{waiting(column) ? '\u00a0' : total}</span>{' '}
               <span className="max-w-full truncate text-[0.6875rem] font-medium">{column.shortName ?? columnName(column)}</span>
             </button>
           )
@@ -653,13 +725,17 @@ function BoardColumnView<V extends string, G extends string>({
   actionSpace,
   className,
   handlers,
+  state,
   onDrop,
   children,
 }: {
   id?: string
   headingId?: string
   column: BoardColumn<V, G>
-  count: number
+  /** Undefined while the column's cards load or failed: the count waits. */
+  count: number | undefined
+  /** The column's own state, when it isn't its cards. */
+  state?: 'loading' | 'error'
   headingLevel: 2 | 3 | 4 | 5 | 6
   actionSpace: boolean
   className: string
@@ -680,7 +756,7 @@ function BoardColumnView<V extends string, G extends string>({
   const heading = (
     <Heading id={headingId} className={slotted ? 'flex items-center gap-2 type-label' : 'flex items-center gap-2 px-1 pt-0.5 type-label'}>
       {column.label}
-      <span className="font-normal tabular-nums text-muted-foreground">{count}</span>
+      {count !== undefined && <span className="font-normal tabular-nums text-muted-foreground">{count}</span>}
     </Heading>
   )
   return (
@@ -688,6 +764,8 @@ function BoardColumnView<V extends string, G extends string>({
       id={id}
       aria-labelledby={headingId}
       data-slot="board-column"
+      data-state={state}
+      aria-busy={state === 'loading' || undefined}
       data-over={over || undefined}
       className={cn(
         column.lead
