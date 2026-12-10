@@ -82,6 +82,14 @@ This is the only place a question for the developer goes, never a PR
   old start. A reset from outside (the value set to none by the form)
   clears it. Starting from today after an emptied box instead would
   mean a schedule started last year moves to today when retyped.
+- **A pasted `javascript:0;…` link is saved as `https://javascript:0;…`**
+  (the same review, "Fix first" 8, plan step 9). Went ahead with paste
+  storing what `linkHref` returns, as asked: the address can't run code,
+  but it reads oddly. Changing `linkHref` instead, so a scheme followed by
+  a digit is refused (a link that loses its link, as `javascript:alert(1)`
+  does), would also refuse `localhost:3000` typed without `http://` in
+  the link box and link cells.
+
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
   - A mark's label is two lines, its value over its name; dropping to

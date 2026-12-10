@@ -6,9 +6,11 @@
 //   task item with its tick, and `language-*` on code a code block's
 //   language.
 // - cleanPasted, on what ProseMirror read from the HTML: raw HTML chips
-//   become their text; a link whose address linkHref refuses
-//   (`javascript:`) keeps its words, not the link; an image whose address
-//   is refused is dropped, and one carried in the HTML as `data:` is taken
+//   become their text; a link keeps the address linkHref makes of its
+//   own (`example.com` gains https://), and one linkHref refuses
+//   (`javascript:`) keeps its words, not the link; an image keeps the
+//   address linkHref makes of its own, one whose address is refused is
+//   dropped, and one carried in the HTML as `data:` is taken
 //   out to be uploaded (with `upload`) or said no to; and in a table cell,
 //   the blocks join with spaces, as a GFM cell is one line.
 // - pastePlainText, for a paste with no HTML: read as Markdown (still no
@@ -180,9 +182,17 @@ function dataImageFile(src: string, index: number): File | null {
 
 type Cleaned = { content: Fragment; images: File[]; droppedImages: number }
 
+/** `clean` on its own, for tests/rich-text-paste.test.ts. Not exported by the package. */
+export function cleanFragment(fragment: Fragment): { content: Fragment; images: File[]; droppedImages: number } {
+  const found: Cleaned = { content: Fragment.empty, images: [], droppedImages: 0 }
+  const content = clean(fragment, found)
+  return { ...found, content }
+}
+
 function clean(fragment: Fragment, found: Cleaned): Fragment {
   const nodes: ProseNode[] = []
-  fragment.forEach((node) => {
+  fragment.forEach((pastedNode) => {
+    let node = pastedNode
     const schema = node.type.schema
     if (node.type.name === 'html') {
       // Raw HTML as Milkdown's chip becomes the text it shows.
@@ -198,15 +208,24 @@ function clean(fragment: Fragment, found: Cleaned): Fragment {
         else found.droppedImages++
         return
       }
-      if (!src || linkHref(src) === null) {
+      const href = src ? linkHref(src) : null
+      if (!href) {
         found.droppedImages++
         return
       }
+      if (href !== src) node = node.type.create({ ...node.attrs, src: href }, node.content, node.marks)
     }
-    // A link linkHref refuses keeps its words.
+    // A link stores the address linkHref returns, never the one pasted (which
+    // linkHref may have read as something else); one it refuses, or reads
+    // as no address, keeps its words.
+    let marks = node.marks
     const link = schema.marks.link
-    const refused = link ? node.marks.find((mark) => mark.type === link && linkHref(String(mark.attrs.href ?? '')) === null) : undefined
-    const marks = refused ? refused.removeFromSet(node.marks) : node.marks
+    const pasted = link ? marks.find((mark) => mark.type === link) : undefined
+    if (pasted) {
+      const href = linkHref(String(pasted.attrs.href ?? ''))
+      marks = pasted.removeFromSet(marks)
+      if (href) marks = link.create({ ...pasted.attrs, href }).addToSet(marks)
+    }
     if (node.isText) nodes.push(schema.text(node.text ?? '', marks))
     else nodes.push(node.type.create(node.attrs, clean(node.content, found), marks))
   })

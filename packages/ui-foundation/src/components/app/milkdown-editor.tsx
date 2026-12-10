@@ -127,7 +127,7 @@ import { calloutHandler, remarkCalloutNodes, type CalloutKind } from '@/lib/mark
 import { formatTableWidths, remarkTableWidths } from '@/lib/markdown-table-widths'
 import { DEFAULT_HIGHLIGHT, highlightHandler, isHighlightColor, remarkHighlightNodes, type HighlightColor } from '@/lib/markdown-highlight'
 import { textTopHeading } from '@/lib/markdown-top-heading'
-import { MarkdownMergeError, markdownStyle, mergeMarkdown } from '@/lib/markdown-merge'
+import { MarkdownMergeError, markdownStyle, mergeEdit } from '@/lib/markdown-merge'
 import { holdPendingEdit } from '@/lib/pending-edits'
 import { foldStore, headingStore, listenForOtherTabs } from '@/hooks/fold-store'
 import { toggleFold } from '@/lib/markdown-fold'
@@ -597,27 +597,32 @@ export default function MilkdownEditor({
       release = null
       const editor = editorRef.current
       if (!editor || baseline === null) return
-      const view = editor.action((ctx) => ctx.get(editorViewCtx))
-      const current = runs ? runs.markdown(view.state.doc) : editor.action(getMarkdown())
-      // Not checked yet (the note changed a lot since it opened): its runs
-      // warmed again, and checked against this when nothing's typed meanwhile.
-      if (runs?.state() === 'unchecked') {
-        warming?.()
-        warming = warmRuns(view, view.state.doc, current)
-      }
-      try {
-        const merged = mergeMarkdown(original, baseline, current)
+      const outcome = mergeEdit(original, baseline, () => {
+        const view = editor.action((ctx) => ctx.get(editorViewCtx))
+        const current = runs ? runs.markdown(view.state.doc) : editor.action(getMarkdown())
+        // Not checked yet (the note changed a lot since it opened): its runs
+        // warmed again, and checked against this when nothing's typed meanwhile.
+        if (runs?.state() === 'unchecked') {
+          warming?.()
+          warming = warmRuns(view, view.state.doc, current)
+        }
+        return current
+      })
+      if ('saved' in outcome) {
         setRefused(null)
         latest.current.onProblem?.(null)
-        latest.current.onChange(merged)
-        setLength(merged.length)
-      } catch (error) {
-        if (!(error instanceof MarkdownMergeError)) throw error
-        // onChange isn't called: the app keeps the last text that could
-        // be saved, and the field says why it stopped.
-        setRefused(REFUSED_EDIT)
-        latest.current.onProblem?.(REFUSED_EDIT)
+        latest.current.onChange(outcome.saved)
+        setLength(outcome.saved.length)
+        return
       }
+      // Whatever stopped it (the merge's refusal, or a fault in serializing
+      // or merging): onChange isn't called, the app keeps the last text that
+      // could be saved, and the field and onProblem say it stopped. A fault
+      // is reported as well: thrown from a pause's timer or pagehide, it
+      // would reach no one.
+      setRefused(REFUSED_EDIT)
+      latest.current.onProblem?.(REFUSED_EDIT)
+      if (!(outcome.refused instanceof MarkdownMergeError)) reportError(outcome.refused)
     }
 
     const changes = $prose(
