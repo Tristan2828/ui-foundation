@@ -91,20 +91,11 @@
 // ones behind an "N empty" toggle, still edited in place once opened.
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, UNSAFE_LocationContext as LocationContext, useLocation, useNavigate, type Location } from 'react-router'
-import { ArrowLeftIcon, ChevronDownIcon, SearchXIcon } from 'lucide-react'
+import { ArrowLeftIcon, ChevronDownIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
 import { ErrorState, RefreshErrorNotice } from '@/components/app/error-state'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -398,7 +389,8 @@ export type EntityViewProps = {
    * with it, and the error shows above it with `onRetry`.
    */
   error?: AppError | null
-  onRetry?: () => void
+  /** A promise (a query's `refetch()`) shows Try Again busy until it settles. */
+  onRetry?: () => void | Promise<unknown>
   /**
    * The entity's list: a link above the title, and the not-found state's
    * way out. With `trail`, the crumbs above the record, from the top
@@ -1082,34 +1074,18 @@ export function EntityView({
   // The facts rail (A1): only in the tabs layout, never in a card dialog.
   const [setRoot, wide] = useWideParent<HTMLDivElement>(factsRail && layout === 'tabs' && dialog?.look !== 'card')
 
-  if (failed?.kind === 'notfound') {
+  if (failed) {
     // A record that doesn't exist and one that belongs to another user are
-    // the same plain 404, so this never says which. Retrying can't help.
+    // the same plain 404, so not found never says which, and ErrorState
+    // offers no retry for it. Its way out is the list, or the dialog's close.
     return (
-      <Empty data-state="notfound">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <SearchXIcon />
-          </EmptyMedia>
-          <EmptyTitle>Not found</EmptyTitle>
-          <EmptyDescription>{failed.message}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          {dialog ? (
-            <Button size="sm" variant="outline" onClick={dialog.close}>
-              Back To {back.label}
-            </Button>
-          ) : (
-            <Button size="sm" variant="outline" nativeButton={false} render={<Link to={back.to} />}>
-              Back To {back.label}
-            </Button>
-          )}
-        </EmptyContent>
-      </Empty>
+      <ErrorState
+        error={failed}
+        onRetry={onRetry}
+        back={failed.kind === 'notfound' ? (dialog ? { label: back.label, onClick: dialog.close } : back) : undefined}
+      />
     )
   }
-
-  if (failed) return <ErrorState error={failed} onRetry={onRetry} />
 
   if (isLoading) return <EntityViewSkeleton layout={layout} mobileOrder={mobileOrder} />
 

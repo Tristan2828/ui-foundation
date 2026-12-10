@@ -10,6 +10,23 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **ErrorState and PartEmpty's line size** (#547, the improvement review
+  `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
+  I4). Blocked: needs a look, picked on an options page, for one quiet
+  line shared by a section's empty (`PartEmpty size="line"`) and a
+  section's failed load (`ErrorState size="line"`), before the playbook
+  can name them. The design-language fault the review found with it
+  (`empty={{ text?, action }}`) is fixed.
+- **ErrorState's kinds and wording: defaults went ahead with** (#545,
+  #549). Went ahead with each; none changes an export.
+  - `conflict` ("Changed elsewhere") keeps Try Again, with `network`,
+    `server` and `rate_limited`: on a load, a retry fetches the latest.
+    Leaving it out instead would mean a conflict offers only `back`.
+  - A dash with no room for a title (a WidgetCard's or OverviewPage's
+    tile, a ModuleCard chip) still reads "Couldn't load" to a screen
+    reader; every place with room shows the kind's title. Saying the
+    kind's title on the dash too would mean longer screen-reader text in
+    a tile.
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
   place"). Went ahead with each of these; none changes an export.
