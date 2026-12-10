@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.28.0 | None | An empty `EditableValue` shows the dash (a test expecting nothing there reads it); the rest is optional |
 | 6.27.0 | None | An app importing `ui/alert` gets a lint warning (fails `--max-warnings 0`) until it moves to Notice, ActionError or ErrorState; a single `~` no longer strikes through (write `~~`); optional: Postgres 19 for the dev database |
 | 6.26.0 | None | Tests that read `ModuleCard`'s "Retry"/"Couldn't load" or press Try Again on a not-found read Try Again and the kind's title; a `ListHeader` in `pageHeader` now shows the total (`count={null}` to hide it); rows key by `id` without `getRowId` |
 | 6.25.0 | None | Nothing; an `onCuesRecovered` callback now also runs once just after Go, so one that assumed only interruptions (a log line, a message) allows for it |
@@ -58,6 +59,84 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.28.0 — Forms, editing in place, a list's states, pickers, images, lists you order, the shell, boards, dates, counts
+
+npm package and `ui-foundation-backend` 6.28.0. The rest of the
+improvement reviews of 2026-12-09 (`docs/reviews/`).
+
+- **Forms.** `FormField` binds one field to the form by `name` (label,
+  required mark, hint, error, the control from a render function).
+  `EntityForm` and `FormDialog` take `form={form}` and read `dirty`,
+  `errors` and `isSubmitting` from it (each prop still wins;
+  `isSubmitting` is now optional). `NameDialog` is a FormDialog that asks
+  for one name. Inside either form, Save waits while an `ImageField`
+  photo uploads.
+- **Editing in place.** `formEdits` builds a record's in-place edits from
+  its form; five more row-edit cells (text, a day, a rating, several
+  choices); an empty `EditableValue` shows the dash (its own empty text),
+  and a value inside a line sits flush.
+- **A list's own states.** DataTable's `empty` (`{ noun, filtered?,
+  onClearFilters?, newAction? }`) words its empty states; `deleted`
+  (`{ shown, noun?, onRestore, rowActions? }`) shows deleted rows with
+  Restore; `useTableUrlState`'s `deletedFilter`; `useListReturnPath`
+  brings a record's back arrow to the list as it was left.
+- **Pickers.** `MultiPick filter={false}` shows the chips alone.
+  `usePickerCreate` gives MultiPick, MultiReference and ReferenceCombobox
+  a Create that opens the app's own form. A picked chip's edge reads
+  apart in dark and every palette.
+- **Images.** `ImageField` gives back the id type the app's upload
+  returns, takes `thumbFor` and `viewFor` (the thumbnail opens large),
+  and `FoundationProviders images={{ accept, maxSize }}` sets the rules
+  once.
+- **Lists you order.** `useListRows(value, onChange, { newItem })` drives
+  ListEditor for plain state; `itemNoun` names the rows and Add;
+  `RowOrder` is the order buttons for rows an app draws itself (focus
+  kept, the move announced, a menu on a phone).
+- **The shell.** `navCounts` maps an entry's `to` to its live count;
+  `bottomBarPicker` with `<BottomBarSetting />` lets the person pick the
+  phone's bar; `isNavSection`, `isNavItemGroup`, `NavChild` and
+  `NavItemGroup` are exported.
+- **Hubs.** `WidgetCard` takes `query`; `WidgetCardGroup` takes
+  `storageKey` and `layout="grid"`; an OverviewPage value too long for its
+  tile steps down in size instead of being cut.
+- **Boards.** `BoardColumn` takes `isLoading`, `error` and `onRetry`, so
+  a column loads and fails on its own; `onMove` may return the save's
+  promise, and the card shows it's saving and a refused move is
+  announced.
+- **Records.** A rail `status` fact takes `iconOnly`; sections are keyed by
+  tab and title (a dev warning names a duplicate).
+- **Counts.** `tableHref(path, filters)` makes a count link carry every
+  condition it counted; `CountLink`'s `label` takes `{ one, other }` or a
+  function (`plural` is exported); a count's digit is a bigger target on
+  a touch screen. The backend adds `foundation_backend.counts`
+  (`related_count`, `count_order`).
+- **Dates.** The playbook gives a day ahead `quickPicks`; an opt-in lint,
+  `uiFoundation({ warnRawDateInputs: true })`, warns on the browser's own
+  date and time inputs.
+- The long note's pause budget is checked over three pauses; the
+  template's demo notes use `headingFrom`, `foldKey` and `onTasksChange`.
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.28.0, then `npx ui-foundation sync`.
+2. An empty `EditableValue` now shows the dash: drop a hand-made
+   `{x || <EmptyText …/>}`, and a test that expected nothing there reads
+   the dash.
+3. Optional, each to replace an app's own code: `FormField` and
+   `form={form}`; `formEdits` and the new row-edit cells; DataTable's
+   `empty` and `deleted`, and `useListReturnPath`; `usePickerCreate`;
+   `ImageField`'s number ids, `thumbFor`, `viewFor` and `images`;
+   `useListRows`, `itemNoun` and `RowOrder`; `navCounts` and
+   `bottomBarPicker`; `WidgetCard query` and `WidgetCardGroup storageKey
+   layout="grid"`; each `BoardColumn`'s own query states and `onMove`
+   returning `mutateAsync`; `tableHref` and `related_count`.
+4. Optional: turn on `warnRawDateInputs` and give due and start days
+   `quickPicks`.
+5. `npm run verify`.
+
+No migration.
 
 ## 6.27.0 — Status marks, notices, Markdown, list URLs, deletes, hubs, the strip, sessions, timelines; this week's dependencies
 
