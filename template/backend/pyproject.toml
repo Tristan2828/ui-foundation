@@ -25,11 +25,11 @@ dependencies = [
 # PUSH_ENABLED=true. PyCA's library, for the P-256 and AES-GCM the
 # standard library lacks; it brings cffi and pycparser.
 push = [
-  "cryptography==50.0.2",
+  "cryptography==51.0.1",
 ]
 dev = [
   # The push extra too, for the app's start-up test with push on.
-  "cryptography==50.0.2",
+  "cryptography==51.0.1",
   "mypy==2.4.1",
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
