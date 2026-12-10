@@ -35,27 +35,27 @@
   - [Order, groups and the header](#order-groups-and-the-header) · lines 1530–1587
 - [A list as cards](#a-list-as-cards) · lines 1589–1636
 - [Images full screen](#images-full-screen) · lines 1638–1684
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1686–1722
-- [A value against named marks](#a-value-against-named-marks) · lines 1724–1773
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1775–1822
-- [A record's dated history](#a-records-dated-history) · lines 1824–1876
-- [A few equal things](#a-few-equal-things) · lines 1878–1993
-- [An overview page](#an-overview-page) · lines 1995–2060
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2062–2126
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2128–2220
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2222–2282
-- [Picking at random](#picking-at-random) · lines 2284–2315
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2317–2384
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2386–2405
-- [A quick add line](#a-quick-add-line) · lines 2407–2435
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2437–2461
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2463–2489
-- [A month calendar](#a-month-calendar) · lines 2491–2524
-- [A settings page](#a-settings-page) · lines 2526–2583
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2585–2654
-- [A bare shell](#a-bare-shell) · lines 2656–2690
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2692–2758
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2724–2758
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1686–1736
+- [A value against named marks](#a-value-against-named-marks) · lines 1738–1787
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1789–1836
+- [A record's dated history](#a-records-dated-history) · lines 1838–1890
+- [A few equal things](#a-few-equal-things) · lines 1892–2007
+- [An overview page](#an-overview-page) · lines 2009–2074
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2076–2140
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2142–2234
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2236–2296
+- [Picking at random](#picking-at-random) · lines 2298–2329
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2331–2398
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2400–2419
+- [A quick add line](#a-quick-add-line) · lines 2421–2449
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2451–2475
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2477–2503
+- [A month calendar](#a-month-calendar) · lines 2505–2538
+- [A settings page](#a-settings-page) · lines 2540–2597
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2599–2668
+- [A bare shell](#a-bare-shell) · lines 2670–2704
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2706–2772
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2738–2772
 
 <!-- /index -->
 
@@ -1692,7 +1692,12 @@ row under the header, across the page at every width.
 ```tsx
 <EntityView
   subtitle={<EditableValue label="Goal" edit={goals} layout="inline">{goal}</EditableValue>}
-  strip={<KeyStats stats={[{ label: 'Done', icon: HashIcon, value: '7', hint: 'of 12' }, { label: 'Next step', icon: CalendarClockIcon, value: formatPlainDate(next) }]} />}
+  stripFigures={3}
+  strip={<KeyStats stats={[
+    { label: 'Done', icon: HashIcon, value: done, hint: 'of 12' },
+    { label: 'Next step', icon: CalendarClockIcon, value: formatPlainDate(next) },
+    { label: 'Budget', icon: DollarSignIcon, edit: inPlace.number({ value: budget, save }) },
+  ]} />}
   … />
 ```
 
@@ -1706,9 +1711,18 @@ row under the header, across the page at every width.
   `CalendarClockIcon`, when and length `ClockIcon`, a count `HashIcon`,
   status `CircleDotIcon`, price `DollarSignIcon`). The word stays; the
   icon is decorative. Never an icon alone in the strip.
+- **The value is the formatted figure**, as its cell shows it
+  (`formatMoney(x)`, a date, a count), with nothing around it: the strip
+  sets the type and the tabular figures, so no `tabular-nums` span.
+- **Edited in place: `edit`**, as a rail fact (an `inPlace` preset);
+  the strip draws the inline editable value, its empty dash included.
 - **An empty value reads as a dash** (`emptyLabel`), in body type and
   muted, read by a screen reader as "Not set".
   Never a blank.
+- **While it loads**: `EntityView`'s `stripFigures` keeps the strip's
+  box in the loading skeleton, so the sections don't jump down when the
+  record arrives; a strip fed by its own query passes `loading` (the
+  labels, a bar for each value), never the empty dash meanwhile.
 - **A tip and an action on a value**, as a rail fact has:
   `info` is a few words behind a small info button after the value (a
   tooltip on hover and keyboard focus, a caption line under the value on

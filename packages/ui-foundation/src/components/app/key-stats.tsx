@@ -27,8 +27,22 @@
 // a screen reader), and `action`, a small button under the value. Both
 // are there at rest, so hovering moves nothing. `info` isn't `hint`:
 // a stat's `hint` was already its caption line ("of 12").
+//
+// A value edited in place takes `edit` (an `inPlace` preset), as a rail
+// fact does: KeyStats draws the inline EditableValue and, when it's
+// empty, `emptyLabel` inside it. `value` is the figure as formatted (a
+// count, `formatMoney(x)`, a date) with nothing around it: the strip sets
+// the type and the tabular figures.
+//
+// `loading`: the labels, each with a bar where its value goes, while the
+// strip's own query is out, never the empty dash. KeyStatsSkeleton is the
+// strip's box before even the labels are known (EntityView's loading
+// skeleton, `stripFigures`), the same height as a loaded strip.
 import type { ReactNode } from 'react'
 import { cn } from 'cn'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { EditInPlace } from './edit-in-place'
+import { EditableValue } from './editable-value'
 import { EmptyText } from './empty-value'
 import { EMPTY_DASH } from '@/lib/empty-value'
 import type { IconComponent } from './icon-component'
@@ -38,7 +52,14 @@ import { KeepPencilRoomContext } from './keep-pencil-room'
 
 export type KeyStat = {
   label: string
-  value: ReactNode
+  /**
+   * The figure, formatted as its cell is (`formatMoney(x)`, a date, a
+   * count), with nothing around it. With `edit`, defaults to the edit's
+   * own `shown`.
+   */
+  value?: ReactNode
+  /** Editable in place, as a rail fact is (`inPlace.number`, `inPlace.date`): drawn inline. */
+  edit?: EditInPlace
   /** A few words under the value ("of 12", "since May"), in caption type. */
   hint?: ReactNode
   /** The concept's icon, drawn at 13px before the label (decorative: the label still says it). */
@@ -62,21 +83,77 @@ export type KeyStatsProps = {
   emptyLabel?: string
   /** `content` (the default): as wide as its numbers. `full`: across the page. */
   width?: 'content' | 'full'
+  /** The strip's own query is out: the labels, with a bar for each value. */
+  loading?: boolean
   className?: string
+}
+
+const BOX_CLASS = 'flex flex-wrap gap-x-8 gap-y-3 rounded-lg border border-border bg-card px-4 py-3 text-card-foreground'
+const VALUE_CLASS = 'type-section-title tabular-nums break-words text-foreground'
+
+// A value's bar, on a line of the value's own height.
+function ValueBar() {
+  return (
+    <span className="flex items-center">
+      <span aria-hidden="true" className="w-0 overflow-hidden">
+        &nbsp;
+      </span>
+      <Skeleton className="h-4 w-12" />
+    </span>
+  )
+}
+
+/** The strip's box while the record loads: `figures` labels and values as bars, a loaded strip's height. */
+export function KeyStatsSkeleton({ figures, className }: { figures: number; className?: string }) {
+  return (
+    <div data-slot="key-stats" data-state="loading" className={cn(BOX_CLASS, 'w-fit max-w-full', className)}>
+      {Array.from({ length: figures }, (_, at) => (
+        <div key={at} className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center type-caption">
+            <span aria-hidden="true" className="w-0 overflow-hidden">
+              &nbsp;
+            </span>
+            <Skeleton className="h-3 w-14" />
+          </span>
+          <span className={VALUE_CLASS}>
+            <ValueBar />
+          </span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 const isEmpty = (value: ReactNode) => value === null || value === undefined || value === false || value === ''
 
-export function KeyStats({ stats, emptyLabel = EMPTY_DASH, width = 'content', className }: KeyStatsProps) {
-  const shown = (stat: KeyStat) =>
-    isEmpty(stat.value) ? <EmptyText text={emptyLabel} className="type-body text-muted-foreground" /> : stat.value
+export function KeyStats({ stats, emptyLabel = EMPTY_DASH, width = 'content', loading = false, className }: KeyStatsProps) {
+  const shown = (stat: KeyStat) => {
+    if (loading)
+      return (
+        <>
+          <ValueBar />
+          <span className="sr-only">Loading</span>
+        </>
+      )
+    const value = stat.value !== undefined ? stat.value : stat.edit?.shown
+    const plain = isEmpty(value) ? <EmptyText text={emptyLabel} className="type-body text-muted-foreground" /> : value
+    return stat.edit ? (
+      <EditableValue label={stat.label} edit={stat.edit} layout="inline">
+        {plain}
+      </EditableValue>
+    ) : (
+      plain
+    )
+  }
   return (
     <KeepPencilRoomContext.Provider value>
       <dl
         data-slot="key-stats"
         data-width={width}
+        data-state={loading ? 'loading' : undefined}
+        aria-busy={loading || undefined}
         className={cn(
-          'flex flex-wrap gap-x-8 gap-y-3 rounded-lg border border-border bg-card px-4 py-3 text-card-foreground',
+          BOX_CLASS,
           width === 'content' && 'w-fit max-w-full',
           className,
         )}
@@ -89,7 +166,7 @@ export function KeyStats({ stats, emptyLabel = EMPTY_DASH, width = 'content', cl
                 {Icon && <Icon aria-hidden="true" className="size-3.25 shrink-0" />}
                 {stat.label}
               </dt>
-              <dd className="type-section-title tabular-nums break-words text-foreground">
+              <dd className={VALUE_CLASS}>
                 {stat.info ? (
                   <span className="inline-flex max-w-full flex-wrap items-center gap-x-1">
                     <span className="min-w-0 max-w-full">{shown(stat)}</span>
@@ -99,8 +176,8 @@ export function KeyStats({ stats, emptyLabel = EMPTY_DASH, width = 'content', cl
                   shown(stat)
                 )}
               </dd>
-              {stat.hint && <dd className="type-caption text-muted-foreground">{stat.hint}</dd>}
-              {stat.action && (
+              {!loading && stat.hint && <dd className="type-caption text-muted-foreground">{stat.hint}</dd>}
+              {!loading && stat.action && (
                 <dd data-slot="key-stats-action" className="mt-1">
                   <FactAction action={stat.action} />
                 </dd>

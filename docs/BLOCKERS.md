@@ -112,6 +112,19 @@ This is the only place a question for the developer goes, never a PR
   - `live` draws the empty region when `children` is null, undefined,
     false or ''. A separate `show` prop on Notice instead would mean two
     ways to say there's nothing.
+- **KeyStats' `edit` and the strip while loading: defaults went ahead
+  with** (#537, #538). Went ahead with each; all additive.
+  - `KeyStat.value` became optional: with `edit`, the edit's own
+    `shown` is drawn. Keeping it required instead would mean writing the
+    figure twice for every edited stat.
+  - The skeleton's strip is told how many figures by a number on the
+    view (`stripFigures`), and draws bars for the labels too. Passing
+    the labels instead (`stripLabels`) would show the real words while
+    loading, at the cost of a second list beside the strip's.
+  - The jump was measured as the strip's box: the skeleton's strip is
+    the loaded strip's height (within 1px, e2e). The header above it is
+    still the skeleton's own, so the page can still move by the
+    difference between the skeleton's header and the real one.
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
   place"). Went ahead with each of these; none changes an export.

@@ -96,6 +96,7 @@ import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
 import { ErrorState, RefreshErrorNotice } from '@/components/app/error-state'
 import { NoticeRegion } from '@/components/app/notice'
+import { KeyStatsSkeleton } from '@/components/app/key-stats'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -293,6 +294,13 @@ export type EntityViewProps = {
   strip?: ReactNode
   /** Show `strip` in a small card dialog too; off by default. */
   cardStrip?: boolean
+  /**
+   * How many figures the record's `strip` holds: the loading skeleton
+   * keeps a strip's box of that many, so the sections below don't jump
+   * down by the strip's height when the record arrives. Left out, the
+   * skeleton has no strip.
+   */
+  stripFigures?: number
   sections: EntityViewSection[]
   /**
    * Below every section (both columns in the rail layout), in small muted
@@ -662,7 +670,15 @@ function SkeletonCard({ rows, stacked }: { rows: number; stacked: boolean }) {
 
 // The page's shape before the record arrives, in the layout it will have,
 // so nothing jumps when it loads.
-function EntityViewSkeleton({ layout, mobileOrder }: { layout: EntityViewLayout; mobileOrder: EntityViewMobileOrder }) {
+function EntityViewSkeleton({
+  layout,
+  mobileOrder,
+  stripFigures,
+}: {
+  layout: EntityViewLayout
+  mobileOrder: EntityViewMobileOrder
+  stripFigures?: number
+}) {
   const header = (
     <>
       <Skeleton className="h-5 w-24" />
@@ -670,6 +686,11 @@ function EntityViewSkeleton({ layout, mobileOrder }: { layout: EntityViewLayout;
         <Skeleton className="h-7 w-64 max-w-full" />
         <Skeleton className="h-5 w-40" />
       </div>
+      {stripFigures !== undefined && stripFigures > 0 && (
+        <div data-slot="entity-view-strip">
+          <KeyStatsSkeleton figures={stripFigures} />
+        </div>
+      )}
     </>
   )
   if (layout === 'rail') {
@@ -1025,6 +1046,7 @@ export function EntityView({
   notice,
   strip,
   cardStrip = false,
+  stripFigures,
   sections: givenSections,
   footer,
   layout = 'tabs',
@@ -1088,7 +1110,7 @@ export function EntityView({
     )
   }
 
-  if (isLoading) return <EntityViewSkeleton layout={layout} mobileOrder={mobileOrder} />
+  if (isLoading) return <EntityViewSkeleton layout={layout} mobileOrder={mobileOrder} stripFigures={dialog?.look === 'card' && !cardStrip ? undefined : stripFigures} />
 
   const printSections: PrintNotesSection[] = sections
     .filter((section) => section.print)
