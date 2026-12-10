@@ -5,15 +5,15 @@
 // by (`layout.visible`).
 //
 // It's the same on a phone, a desktop and a keyboard: no dragging. Up and
-// Down keep the focus on the button pressed, so pressing it again moves
-// the card on. At either end the button is `aria-disabled`, not
-// `disabled`, so the focus stays on it there too, and a polite live region
-// says where the card went ("Saved links, 1 of 3").
+// Down are RowOrder's, at every width (no ⋯ menu): they keep the focus on
+// the button pressed, so pressing it again moves the card on, and at
+// either end too. The sheet's polite live region says where the card went
+// ("Saved links, 1 of 3"), and that Reset put the order back.
 //
 // The trigger is a Customize button for the page's header; pass `open`
 // and `onOpenChange` to open it from elsewhere instead.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { SlidersHorizontalIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import {
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import type { WidgetLayout } from '@/hooks/use-widget-layout'
+import { RowOrder } from './row-order'
 
 export interface WidgetLayoutSheetProps {
   /** The page's layout, from useWidgetLayout. */
@@ -64,28 +65,15 @@ export function WidgetLayoutSheet({
   side = 'right',
   className,
 }: WidgetLayoutSheetProps) {
-  const listRef = useRef<HTMLOListElement>(null)
-  const [moved, setMoved] = useState<{ id: string; by: -1 | 1 } | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const { order, hidden } = layout
   const nameOf = (id: string) => titles[id] ?? id
-
-  // Moving a row re-orders the list, which can take the focus off the
-  // button that moved it: put it back.
-  useLayoutEffect(() => {
-    if (moved === null) return
-    const button = listRef.current?.querySelector<HTMLButtonElement>(
-      `[data-widget-id="${CSS.escape(moved.id)}"] [data-move="${moved.by}"]`,
-    )
-    if (button && document.activeElement !== button) button.focus()
-  }, [moved, order])
 
   const move = (id: string, by: -1 | 1) => {
     const from = order.indexOf(id)
     const to = from + by
     if (from === -1 || to < 0 || to >= order.length) return
     layout.move(id, by)
-    setMoved({ id, by })
     setAnnouncement(`${nameOf(id)}, ${to + 1} of ${order.length}`)
   }
 
@@ -102,15 +90,15 @@ export function WidgetLayoutSheet({
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
-        <ol ref={listRef} data-slot="widget-layout-list" className="flex flex-col divide-y divide-border overflow-y-auto px-4">
+        <ol data-slot="widget-layout-list" className="flex flex-col divide-y divide-border overflow-y-auto px-4">
           {order.map((id, index) => (
             <WidgetLayoutRow
               key={id}
               id={id}
               name={nameOf(id)}
               shown={!hidden.includes(id)}
-              first={index === 0}
-              last={index === order.length - 1}
+              index={index}
+              count={order.length}
               onMove={(by) => move(id, by)}
               onToggle={() => layout.toggle(id)}
             />
@@ -142,16 +130,16 @@ function WidgetLayoutRow({
   id,
   name,
   shown,
-  first,
-  last,
+  index,
+  count,
   onMove,
   onToggle,
 }: {
   id: string
   name: string
   shown: boolean
-  first: boolean
-  last: boolean
+  index: number
+  count: number
   onMove: (by: -1 | 1) => void
   onToggle: () => void
 }) {
@@ -160,28 +148,7 @@ function WidgetLayoutRow({
       <span className={cn('min-w-0 flex-1 truncate type-body', shown ? 'text-foreground' : 'text-muted-foreground')}>
         {name}
       </span>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        data-move="-1"
-        aria-label={`Move ${name} up`}
-        aria-disabled={first || undefined}
-        onClick={() => onMove(-1)}
-        className="aria-disabled:opacity-50"
-      >
-        <ArrowUpIcon aria-hidden="true" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        data-move="1"
-        aria-label={`Move ${name} down`}
-        aria-disabled={last || undefined}
-        onClick={() => onMove(1)}
-        className="aria-disabled:opacity-50"
-      >
-        <ArrowDownIcon aria-hidden="true" />
-      </Button>
+      <RowOrder index={index} count={count} name={name} onMove={(_from, to) => onMove(to < index ? -1 : 1)} phoneMenu={false} announce={false} />
       <Switch aria-label={`Show ${name}`} checked={shown} onCheckedChange={onToggle} className="ml-2" />
     </li>
   )

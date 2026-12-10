@@ -176,7 +176,9 @@ export function EditableList({ label, edit, emptyLabel }: { label: string; edit:
     const names = focusNext.current
     if (status.saving || !names) return
     focusNext.current = null
-    const buttons = [...(root.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
+    // Not one disabled but kept focusable (a move button at an end): a
+    // move to the top lands on Down, as it always has.
+    const buttons = [...(root.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([aria-disabled="true"])') ?? [])]
     const target = names.map((name) => buttons.find((button) => button.getAttribute('aria-label') === name)).find(Boolean)
     ;(target ?? root.current?.querySelector<HTMLButtonElement>('[data-list-add]:not(:disabled), [data-list-add-slot] button:not(:disabled)'))?.focus()
   }, [items, status.saving])

@@ -92,6 +92,27 @@ This is the only place a question for the developer goes, never a PR
   `onTasksChange` on the reader. If #579 makes `headingFrom="text"` the
   default, the demo drops it; if #581 makes ticking on wherever the
   notes are edited, the demo drops `onTasksChange`.
+- **ListEditor's improvements: defaults taken, and one part left** (the
+  ListEditor review, issues #570 to #573). Went ahead with each:
+  - Blocked: needs the template lane free. #571 asks for the template's
+    Widget form to use `itemNoun`; `template/` source was another
+    session's while this was built, so the form still passes `itemName`
+    and `addLabel` (which keep working).
+  - `useListRows` always returns `onDuplicate`; a list without Duplicate
+    drops it when spreading (`const { onDuplicate, ...rows } = …`).
+    Returning it only with a `copy` option instead would mean Duplicate
+    shows only where an app asked for it, at the cost of a less obvious
+    option.
+  - `RowOrder` keeps the focus on Up or Down at either end (disabled but
+    focusable), in ListEditor and WidgetLayoutSheet. EditableList, which
+    saves a move before the rows re-order, still puts the focus on Down
+    after a move to the top (the template's checklist spec holds it to
+    that). Keeping it on Up there too would mean changing that spec and
+    telling apps whose tests expect Down.
+  - ListEditor says a move in one live region beside its list, not one
+    per row (a row's own would read as part of its text). An app drawing
+    its own rows gets `RowOrder`'s region unless it passes
+    `announce={false}`. Board's Order items aren't on `RowOrder` yet.
 
 - **ErrorState and PartEmpty's line size** (#547, the improvement review
   `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and

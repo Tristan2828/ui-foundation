@@ -17,42 +17,42 @@
   - Step 9: Register the nav entry and route names · lines 363–376
   - Step 10: Build the backend side · lines 377–391
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1054
+- [Step 6 in detail](#step-6-in-detail) · lines 398–1076
   - [A `reference`](#a-reference) · lines 403–405
   - [A `single choice`](#a-single-choice) · lines 407–413
   - [A `date-time`](#a-date-time) · lines 415–418
   - [A `yes/no`](#a-yesno) · lines 420–427
   - [A `multi choice`](#a-multi-choice) · lines 429–436
   - [A `multi reference`](#a-multi-reference) · lines 438–450
-  - [Sub-records](#sub-records) · lines 452–471
-  - [A `computed` field](#a-computed-field) · lines 473–482
-  - [A `date`](#a-date) · lines 484–507
-  - [A `month-day`](#a-month-day) · lines 509–529
-  - [A `recurrence`](#a-recurrence) · lines 531–552
-  - [An image on a record](#an-image-on-a-record) · lines 554–612
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 614–673
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 675–690
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 692–704
-  - [The view](#the-view) · lines 706–845
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 847–908
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 910–977
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 979–990
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 992–1038
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1040–1054
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1056–1637
-  - [The record view](#the-record-view) · lines 1214–1410
-  - [Forms](#forms) · lines 1412–1521
-  - [Dialogs](#dialogs) · lines 1523–1562
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1564–1637
-- [What not to copy](#what-not-to-copy) · lines 1639–1666
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1668–1685
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1687–1753
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1755–1796
-- [Deleting](#deleting) · lines 1798–1833
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1835–1854
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1856–1865
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1868–1928
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1930–1963
+  - [Sub-records](#sub-records) · lines 452–493
+  - [A `computed` field](#a-computed-field) · lines 495–504
+  - [A `date`](#a-date) · lines 506–529
+  - [A `month-day`](#a-month-day) · lines 531–551
+  - [A `recurrence`](#a-recurrence) · lines 553–574
+  - [An image on a record](#an-image-on-a-record) · lines 576–634
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 636–695
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 697–712
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 714–726
+  - [The view](#the-view) · lines 728–867
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 869–930
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 932–999
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1001–1012
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1014–1060
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1062–1076
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1078–1659
+  - [The record view](#the-record-view) · lines 1236–1432
+  - [Forms](#forms) · lines 1434–1543
+  - [Dialogs](#dialogs) · lines 1545–1584
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1586–1659
+- [What not to copy](#what-not-to-copy) · lines 1661–1688
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1690–1707
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1709–1775
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1777–1818
+- [Deleting](#deleting) · lines 1820–1855
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1857–1876
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1878–1887
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1890–1950
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1952–1985
 
 <!-- /index -->
 
@@ -457,18 +457,40 @@ a `position` column, react-hook-form's `useFieldArray` feeding the
 foundation's `<ListEditor>` inside a `FieldSet`/`FieldLegend` on the form,
 each row's controls named by position ("Item 2 text"), a per-item
 `FieldError` (a server 422 at `["body", "checklist", 2, "text"]` arrives as
-`fieldErrors["checklist.2.text"]` and binds to that row). A list whose items
-are rich (five or six fields each) and run to ten or more also passes
-`summary={(i) => …}`, one line per item that opens to its fields, one at a
-time, and `invalid={(i) => !!errors.<list>?.[i]}` so an item the save
-refuses opens to show why. A list whose items repeat with small changes
-passes ``onDuplicate={(i) => insert(i + 1, { ...getValues(`<list>.${i}`)
-})}``, leaving out any saved id; the copy lands after its original and
-opens. On a phone each row shows its item and one ⋯ button whose menu
-holds Move Up, Move Down, Duplicate and Remove, so a long item keeps the
-row's width; from 48rem up the buttons sit beside it. Then a summary in
-the table, never the items (an item with a
-`reference` field copies Pairings, below).
+`fieldErrors["checklist.2.text"]` and binds to that row). Then a summary in
+the table, never the items (an item with a `reference` field copies
+Pairings, below). What else `ListEditor` takes, and when (each prop's
+comment in the package has the details):
+
+- **`itemNoun="item"`** names the rows ("Move item 2 up", "Remove item 2")
+  and Add ("Add item"), lower case. `itemName` and `addLabel` only for
+  names a noun can't make.
+- **`summary={(i) => …}` and `invalid={(i) => !!errors.<list>?.[i]}`**
+  for items of three or more fields, or a list that runs to ten or more:
+  one line per item that opens to its fields, one at a time, and an item
+  the save refuses opens to show why.
+- **``onDuplicate={(i) => insert(i + 1, { ...getValues(`<list>.${i}`) })}``**
+  for items that repeat with small changes (a workout's sets), leaving out
+  any saved id; the copy lands after its original and opens.
+- **`max`** when the API caps the list (`maxItems`): Add and Duplicate
+  stop there.
+- **`add`** only in place of Add with a control of the app's own (editing
+  in place's Add box, an upload).
+- **A list that isn't a field array** (a value and its `onChange`: a
+  setting, a list a parent holds) is `useListRows(value, onChange, {
+  newItem })`, spread into the editor (`<ListEditor {...rows} … />`; drop
+  its `onDuplicate` to leave Duplicate out). It keeps a key per item, so
+  the value needs none and a row's fields move with it. Never
+  `items={value.map((_, i) => ({ id: String(i) }))}`: keyed by place, a
+  moved row's box stays where it was.
+
+On a phone each row shows its item and one ⋯ button whose menu holds Move
+Up, Move Down, Duplicate and Remove, so a long item keeps the row's width;
+from 48rem up the buttons sit beside it. Up and Down keep the focus at
+either end, a move is announced, and Remove hands the focus to the next
+row. Rows the app draws itself (a settings table, a list of its own) take
+the same order buttons from `<RowOrder index count name onMove />`, never
+hand-made Up and Down.
 
 ### A `computed` field
 
