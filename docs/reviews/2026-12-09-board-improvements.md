@@ -254,7 +254,8 @@ it again (**I5**, a question for the developer).
   every part of the fork onto Board's props. The adoption hasn't been
   done, though homebase is on 6.22.1. **Recommendation:** do the adoption
   before adding more to Board, and let its gaps lead. I1 and I2 can go
-  ahead, since the task board needs them already.
+  ahead, since the task board needs them already. **The developer
+  agreed** (2026-12-09).
 
 ## How This Was Done
 
