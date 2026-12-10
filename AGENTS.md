@@ -42,7 +42,9 @@ direction and the queue) and any open item in
   in `packages/ui-foundation/conventions/`: `git blame` and `CHANGELOG.md`
   hold those. Naming a doc's section or a numbered pattern ("cell pattern
   18") is fine. `CHANGELOG.md`, `docs/DEFERRED.md` and `docs/consuming.md`'s
-  upgrade sections are about versions and keep them.
+  upgrade sections are about versions and keep them. The package's
+  `verify:fast` refuses a new one (`scripts/check-comment-rule.mjs`); the
+  ones there before it are listed in its baseline, which only shrinks.
 - **Two tracks** ([`docs/DEFERRED.md`](docs/DEFERRED.md) "Direction"):
   design language (tokens, tones, variants, cell patterns, typography,
   density) grows freely, with axe contrast coverage in both themes.
@@ -102,7 +104,8 @@ know goes where it will be read:
   and what was found along the way: the PR description or commit message.
   Not a question or a decision: those go in `docs/BLOCKERS.md` (above).
 - **What's left:** `docs/DEFERRED.md` (remove rows that shipped, add new
-  ones with a revisit condition) and `docs/BLOCKERS.md`.
+  ones with a revisit condition; each row is one line there and its own
+  file in `docs/deferred/`) and `docs/BLOCKERS.md`.
 - **What apps must do to upgrade**, for a notable release: `CHANGELOG.md`.
 - **Anything that changes how the repo works:** `docs/ARCHITECTURE.md`.
 
