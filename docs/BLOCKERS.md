@@ -39,6 +39,15 @@ This is the only place a question for the developer goes, never a PR
   recipe alone (it now has every app read each skipped `CHANGELOG.md`
   entry and copy the migrations it names).
 
+- **Saves waiting when another save of the record hits a conflict**
+  (plan step 3, `useRecordUpdate` with `withVersion`). Went ahead with:
+  each is sent on the version it was made on, so it's refused too and its
+  field asks Keep Mine or Show Saved; a Keep Mine pressed after the
+  conflict shows is sent on the newer version. Sending the waiting saves
+  on the newer version instead would mean fewer conflicts shown, but a
+  change made before the conflict could overwrite the other writer's
+  value of that field with no one choosing to.
+
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
   - A mark's label is two lines, its value over its name; dropping to

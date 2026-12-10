@@ -3,12 +3,14 @@ a 500 sends one Sentry envelope to the DSN, nothing is sent without one,
 and a report never carries what it mustn't."""
 
 import json
+import time
 from collections.abc import AsyncGenerator, Iterator
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
 import pytest_asyncio
+import sqlalchemy.exc
 from fastapi import Depends
 from httpx import ASGITransport, AsyncClient
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -144,6 +146,79 @@ def test_scrub_cuts_sql_parameters_and_query_strings() -> None:
         error_reporting.scrub("GET https://app.example.com/widgets?search=alice#top failed, then /api/x?y=1")
         == "GET https://app.example.com/widgets failed, then /api/x"
     )
+
+
+class _DriverIntegrityError(Exception):
+    """Stands in for the driver's exception SQLAlchemy wraps."""
+
+
+def _integrity_error(driver_message: str) -> sqlalchemy.exc.IntegrityError:
+    return sqlalchemy.exc.IntegrityError(
+        "INSERT INTO users (email, name) VALUES ($1::VARCHAR, $2::VARCHAR)",
+        ("alice@example.com", "Alice"),
+        _DriverIntegrityError(driver_message),
+    )
+
+
+def test_a_database_errors_detail_line_never_reaches_a_report(caplog: pytest.LogCaptureFixture) -> None:
+    # As SQLAlchemy's asyncpg dialect words a unique violation: Postgres's
+    # DETAIL line, which holds the row's values, comes before [SQL: and
+    # [parameters:.
+    exc = _integrity_error(
+        "<class 'asyncpg.exceptions.UniqueViolationError'>: duplicate key value violates unique constraint "
+        '"users_email_key"\nDETAIL:  Key (email)=(alice@example.com) already exists.'
+    )
+    assert "DETAIL:  Key (email)=(alice@example.com)" in str(exc)
+    reported = error_reporting.from_exception(exc)
+    assert reported.message == (
+        "(tests.test_error_reporting._DriverIntegrityError) <class 'asyncpg.exceptions.UniqueViolationError'>: "
+        'duplicate key value violates unique constraint "users_email_key"'
+    )
+    with caplog.at_level("ERROR", logger="app.errors"):
+        error_reporting.report_error(exc)
+    assert "alice@example.com" not in caplog.text
+    assert "Alice" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "HINT:  Key (email)=(alice@example.com) is taken.",
+        "CONTEXT:  SQL statement \"UPDATE users SET email = 'alice@example.com'\"",
+    ],
+)
+def test_scrub_cuts_postgres_hint_and_context_lines(tail: str) -> None:
+    assert error_reporting.scrub(f"ERROR:  check failed\n{tail}") == "ERROR:  check failed"
+
+
+# Crafted to make a backtracking pattern retry from every position. Each
+# is the most a client report's stack may hold (16 kB), or a long server
+# message.
+CRAFTED = {
+    "spaces": " " * 16000,
+    "newlines": "\n" * 16000,
+    "scheme-like": "a." * 8000,
+    "path-like": "-/" * 8000,
+    "colon-slash": ":/" * 8000,
+    "server message": "-/" * 32000 + "\nDETAIL:  Key (email)=(alice@example.com) already exists.",
+}
+
+
+@pytest.mark.parametrize("text", list(CRAFTED.values()), ids=list(CRAFTED))
+def test_scrub_is_quick_and_bounded_on_crafted_input(text: str) -> None:
+    start = time.perf_counter()
+    scrubbed = error_reporting.scrub(text)
+    error_reporting.from_client("TypeError", text[:2000], text[:16000])
+    assert time.perf_counter() - start < 0.1
+    assert len(scrubbed) <= error_reporting.MAX_MESSAGE
+    assert "alice@example.com" not in scrubbed
+
+
+def test_scrub_truncates_before_it_cuts() -> None:
+    # The cap applies to the input, so a query string cut short is still
+    # recognised and cut.
+    assert error_reporting.scrub("/a?b=1 then more", limit=6) == "/a…"
+    assert error_reporting.scrub("x" * 3000) == "x" * 1999 + "…"
 
 
 @pytest.mark.parametrize(

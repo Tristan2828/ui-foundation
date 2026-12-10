@@ -15,10 +15,18 @@ name: verify
 # Every job starts, and its first step (.github/scripts/docs-only.sh) skips
 # the rest when only docs changed (docs/, the root's .claude/ and *.md), so
 # the required checks still report, as success. A release always runs
-# everything (`full`).
+# everything (`full`). The root's .claude/ is read by agent sessions, not
+# by any check, so `checks` reads it first, docs-only or not
+# (.github/scripts/check-agent-files.mjs).
 
 on:
   pull_request:
+    # edited too: a PR retargeted to another base keeps its head commit, so
+    # without it the checks from the old base (maybe docs-only there, not
+    # against main) would stand. It also fires on a title or description
+    # edit, which re-runs everything; a run that skipped on those would
+    # report success over an earlier failure.
+    types: [opened, synchronize, reopened, edited]
   workflow_call:
     inputs:
       full:
@@ -59,6 +67,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Before the docs-only skip: a change only to the root's .claude/ is
+      # docs-only, and this is the one check that reads it. The runner's own
+      # Node, no install.
+      - name: The root's agent files read
+        run: node .github/scripts/check-agent-files.mjs
       - id: changes
         name: Docs only?
         run: bash .github/scripts/docs-only.sh

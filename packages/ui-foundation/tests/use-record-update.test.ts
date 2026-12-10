@@ -2,7 +2,7 @@
 // (src/hooks/use-record-update.ts), run against a real QueryClient with a
 // fake server whose answers the test releases one at a time. No React:
 // each "control" is a MutationObserver, which is what useMutation wraps.
-import { MutationObserver, QueryClient } from '@tanstack/react-query'
+import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppError, Page } from '../src/api/contracts'
 import {
@@ -427,5 +427,119 @@ describe('refusalReason', () => {
     )
     expect(refusalReason({ kind: 'validation', message: 'Only 3 at a time', fieldErrors: {} })).toBe('Only 3 at a time')
     expect(refusalReason({ kind: 'server', message: 'Database is down' })).toBe('Database is down')
+  })
+})
+
+// The template's record route isn't keyed by id: going from one record to
+// another re-renders the same hook (the same MutationObserver) with the
+// other record's options. A save already out, or waiting its turn, stays
+// with the record it was made on.
+describe('useRecordUpdate when the screen changes record mid-save', () => {
+  const otherKey = ['tasks', 'detail', 2] as const
+
+  function switching() {
+    const client = new QueryClient()
+    const server = fakeServer(TASK)
+    const sentTo: number[] = []
+    const update = (id: number, body: TaskUpdate) => {
+      sentTo.push(id)
+      return server.update(id, body)
+    }
+    client.setQueryData(detailKey, structuredClone(TASK))
+    client.setQueryData(otherKey, structuredClone(OTHER))
+    const optionsFor = (id: number, key: readonly unknown[]) =>
+      recordUpdateMutationOptions<Task, TaskUpdate>(client, {
+        id,
+        detailKey: key,
+        listsKey,
+        update,
+        name: (task) => task.name,
+      })
+    const first = optionsFor(1, detailKey)
+    const second = optionsFor(2, otherKey)
+    const detail = () => client.getQueryData<Task>(detailKey)
+    const other = () => client.getQueryData<Task>(otherKey)
+    return { client, server, sentTo, first, second, detail, other }
+  }
+
+  it("a refusal that answers after the switch rolls back the first record, and leaves the second alone", async () => {
+    const { client, server, first, second, detail, other } = switching()
+    const control = new MutationObserver(client, first)
+    const saved = control.mutate({ flagged: false }).catch(() => undefined)
+    await vi.waitFor(() => expect(server.requests).toHaveLength(1))
+    expect(detail()?.flagged).toBe(false)
+
+    control.setOptions(second)
+    server.requests[0].refuse({ kind: 'server', message: 'Database is down' })
+    await saved
+    expect(detail()?.flagged).toBe(true)
+    expect(other()).toEqual(OTHER)
+    expect(toast.error).toHaveBeenCalledWith("Couldn't update Write the report: Database is down")
+  })
+
+  it("an answer after the switch writes the saved record to the first record's cache", async () => {
+    const { client, server, first, second, detail, other } = switching()
+    const control = new MutationObserver(client, first)
+    const saved = control.mutate({ status: 'done' })
+    await vi.waitFor(() => expect(server.requests).toHaveLength(1))
+
+    control.setOptions(second)
+    server.requests[0].answer()
+    await saved
+    expect(detail()).toEqual(server.record)
+    expect(detail()?.flagged).toBe(false)
+    expect(other()).toEqual(OTHER)
+  })
+
+  it('a save waiting its turn is still sent to the record it was made on', async () => {
+    const { client, server, sentTo, first, second, detail, other } = switching()
+    const firstSave = new MutationObserver(client, first).mutate(tick(0, true))
+    const control = new MutationObserver(client, first)
+    const waiting = control.mutate(tick(1, true))
+    await vi.waitFor(() => expect(server.requests).toHaveLength(1))
+
+    control.setOptions(second)
+    server.requests[0].answer()
+    await firstSave
+    await vi.waitFor(() => expect(server.requests).toHaveLength(2))
+    expect(sentTo).toEqual([1, 1])
+    expect(server.requests[1].body.checklist?.map((item) => item.done)).toEqual([true, true])
+
+    server.requests[1].answer()
+    await waiting
+    expect(detail()).toEqual(server.record)
+    expect(other()).toEqual(OTHER)
+  })
+})
+
+describe('useRecordUpdate and a refetch of the detail that starts mid-save', () => {
+  it("the saved record wins over a read that started before the save answered", async () => {
+    const { client, server, save, detail } = setup()
+    // The view's query; its read answers only when the test says.
+    const reads: { record: Task; answer: () => void }[] = []
+    const view = new QueryObserver(client, {
+      queryKey: detailKey,
+      queryFn: () => {
+        const record = structuredClone(server.record)
+        return new Promise<Task>((resolve) => reads.push({ record, answer: () => resolve(record) }))
+      },
+      staleTime: Infinity,
+    })
+    const unsubscribe = view.subscribe(() => undefined)
+
+    const saved = save({ status: 'done' })
+    await vi.waitFor(() => expect(server.requests).toHaveLength(1))
+    // Something refetches the view (a window focus, another screen's
+    // invalidation) while the save is out: it reads the record before it.
+    void client.refetchQueries({ queryKey: detailKey })
+    await vi.waitFor(() => expect(reads).toHaveLength(1))
+
+    server.requests[0].answer()
+    await saved
+    reads[0].answer()
+    await new Promise((done) => setTimeout(done, 0))
+    expect(detail()).toEqual(server.record)
+    expect(detail()?.status).toBe('done')
+    unsubscribe()
   })
 })

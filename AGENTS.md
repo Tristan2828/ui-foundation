@@ -52,9 +52,12 @@ direction and the queue) and any open item in
   app's) is `template/deps-allowlist.json`. Never add a dependency that
   isn't listed. Write the case in `docs/BLOCKERS.md` and stop. Pinned tool
   versions are in the template's `tools`; never `@latest`.
-- **Never hand-tag or hand-publish.** A merge to `main` that bumps the
-  version in `packages/ui-foundation/package.json` publishes the release
-  to npm with no further review (`docs/ARCHITECTURE.md` "Releasing"), so
+- **Never hand-tag, hand-publish or run `release.yml`.** The recoveries
+  in `docs/ARCHITECTURE.md` "Releasing" that tag or run a workflow by hand
+  are the developer's: an agent that meets one stops and says so. A merge
+  to `main` that bumps the version in `packages/ui-foundation/package.json`
+  publishes the release to npm with no further review
+  (`docs/ARCHITECTURE.md` "Releasing"), so
   the PR's checks are the last gate before every app. Open a PR for every
   change. Bump the version (and the backend package's to match) in the PR
   that finishes a feature or carries a fix an app needs now, with its

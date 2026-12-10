@@ -16,6 +16,9 @@ name: package
 
 on:
   pull_request:
+    # edited too, as in verify.yml: a PR retargeted to another base must
+    # not keep the result it had against the old one.
+    types: [opened, synchronize, reopened, edited]
 
 # Reads the repo and the PR's file list, nothing else; release.yml is the
 # only workflow that writes or publishes.
