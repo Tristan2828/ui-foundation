@@ -16,6 +16,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { REGISTER_FORM_DEFAULTS, registerFormSchema, type RegisterFormValues } from './register-schema'
+import { placeFieldErrors } from '@/lib/form-errors'
 import { returnPath } from './return-path'
 
 export function RegisterRoute() {
@@ -38,17 +39,15 @@ export function RegisterRoute() {
       navigate(returnPath(location.state), { replace: true })
     } catch (err) {
       const error = err as AppError
-      if (error.kind === 'validation' && error.fieldErrors) {
-        for (const [field, messages] of Object.entries(error.fieldErrors)) {
-          if (field in REGISTER_FORM_DEFAULTS) {
-            form.setError(field as keyof RegisterFormValues, { message: messages[0] })
-          } else {
-            setSubmitError(error)
-          }
-        }
-      } else {
-        setSubmitError(error)
-      }
+      // On the fields it names, or for the whole form: a sentence with no
+      // fields (the server refusing a rule) must show too.
+      const allOnFields =
+        error.kind === 'validation' &&
+        error.fieldErrors &&
+        !placeFieldErrors(error.fieldErrors, REGISTER_FORM_DEFAULTS, (field, message) =>
+          form.setError(field as keyof RegisterFormValues, { message }),
+        )
+      if (!allOnFields) setSubmitError(error)
     } finally {
       setIsSubmitting(false)
     }

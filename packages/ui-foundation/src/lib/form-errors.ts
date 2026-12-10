@@ -14,3 +14,25 @@ export function countFormErrors(errors: unknown): number {
   }
   return count
 }
+
+/**
+ * A 422's `fieldErrors` put on the form's own fields (`fields`: the form's
+ * default values, or any object keyed by its field names), each field's
+ * first message. True when something is left that no field shows: a
+ * sentence with no field errors at all (the server refusing a rule), or a
+ * field the form doesn't have. The caller then shows the error's message
+ * for the whole form.
+ */
+export function placeFieldErrors(
+  fieldErrors: Record<string, string[]>,
+  fields: object,
+  setError: (field: string, message: string) => void,
+): boolean {
+  const entries = Object.entries(fieldErrors)
+  let leftOver = entries.length === 0
+  for (const [field, messages] of entries) {
+    if (field in fields && messages.length > 0) setError(field, messages[0])
+    else leftOver = true
+  }
+  return leftOver
+}

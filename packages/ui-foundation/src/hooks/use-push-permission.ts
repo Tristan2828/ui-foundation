@@ -83,6 +83,13 @@ export type PushController = {
   disable: () => Promise<PushStatus>
   /** This browser's subscription as the device list names it (`endpointHash`); null with none. */
   thisDeviceHash: () => Promise<string | null>
+  /**
+   * For signing out, while the session still stands: unsubscribes this
+   * browser, so the next person on the device never gets this account's
+   * notifications, then removes the device from the account. Never rejects:
+   * the browser's side holds even when the backend can't be told.
+   */
+  forget: () => Promise<void>
 }
 
 export type PushControllerOptions = {
@@ -195,6 +202,25 @@ export function createPushController(env: PushEnvironment, options: PushControll
       return 'off'
     },
 
+    async forget() {
+      if (knownNow()) return
+      try {
+        const subscription = await currentSubscription()
+        if (!subscription) return
+        let request: PushSubscriptionRequest | null = null
+        try {
+          request = toRequest(subscription)
+        } catch {
+          // No keys to tell the backend by; unsubscribing still stops it.
+        }
+        await subscription.unsubscribe()
+        if (request) await env.api.remove(await env.api.save(request))
+      } catch {
+        // The backend wasn't told: it drops the subscription itself on its
+        // next send, which the push service answers as gone.
+      }
+    },
+
     async thisDeviceHash() {
       if (knownNow()) return null
       const subscription = await currentSubscription()
@@ -224,6 +250,11 @@ function browserEnvironment(list: () => Promise<PushDevice[]>): PushEnvironment 
     appleMobile: /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && hasWindow && navigator.maxTouchPoints > 1),
     api: { getPublicKey: getPushPublicKey, save: savePushSubscription, remove: deletePushSubscription, list },
   }
+}
+
+/** `forget()` against this browser and the app's backend (AuthProvider's logout). */
+export function forgetThisPushDevice(): Promise<void> {
+  return createPushController(browserEnvironment(listPushDevices)).forget()
 }
 
 function messageOf(error: unknown): string {

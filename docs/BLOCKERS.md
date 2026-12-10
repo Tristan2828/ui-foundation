@@ -190,3 +190,20 @@ This is the only place a question for the developer goes, never a PR
   RichTextEditor's lazy load. A handle (`ref.current.focus()`) instead
   would mean a `ref` prop on RichTextEditor and the editor's view reached
   through it.
+
+- **Signing out drops this device's push subscription; an expiry
+  doesn't** (the same review, plan step 12). Went ahead with each:
+  - Only a deliberate Log Out unsubscribes the browser and removes the
+    device from the account. When a session expires and someone else
+    signs in on the device, the first person's subscription stays and
+    their reminders still arrive there. Dropping it on every session
+    change instead would mean a person's own phone silently stops getting
+    reminders after an ordinary expiry, until they turn them on again.
+  - A 2xx whose body is empty or not JSON is now a network error. An
+    app endpoint that answers 200 or 201 with no body must answer 204
+    instead (named in the release's `CHANGELOG.md` entry).
+  - The session's rules are in `src/auth/session.ts`, beside
+    `auth-provider.tsx`, so they're unit tested in node; the lint rule
+    that keeps other code away from `auth-provider` covers it too. One
+    file instead would mean exporting a function from a component file
+    (fast refresh's lint rule) and no unit test.

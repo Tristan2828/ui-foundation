@@ -193,6 +193,39 @@ describe('createPushController', () => {
     expect(await createPushController(browser.env).disable()).toBe('off')
     expect(browser.log).toEqual([])
   })
+
+  // Signing out on a shared device: the next person must not get the last
+  // one's reminders. The browser's side goes first, so it holds even when
+  // the backend can't be told.
+  it('forgets this device on sign-out: unsubscribed, and gone from the account', async () => {
+    const browser = fake({}, 'granted')
+    const push = createPushController(browser.env)
+    await push.enable()
+    const subscription = browser.current()!
+    await push.forget()
+    expect(subscription.unsubscribed).toBe(true)
+    expect(browser.log.slice(-2)).toEqual(['save 1', 'remove 1'])
+  })
+
+  it('still unsubscribes when the backend fails, and never rejects', async () => {
+    const browser = fake({}, 'granted')
+    const push = createPushController(browser.env)
+    await push.enable()
+    const subscription = browser.current()!
+    browser.env.api.save = () => Promise.reject({ kind: 'network', message: 'offline' } satisfies AppError)
+    await expect(push.forget()).resolves.toBeUndefined()
+    expect(subscription.unsubscribed).toBe(true)
+  })
+
+  it('forgetting a device with no subscription, or under MSW, does nothing', async () => {
+    const none = fake({}, 'granted')
+    await createPushController(none.env).forget()
+    expect(none.log).toEqual([])
+    const mock = fake({}, 'granted')
+    mock.env.serviceWorker!.controllerScript = () => 'https://app.example/mockServiceWorker.js'
+    await createPushController(mock.env).forget()
+    expect(mock.log).toEqual([])
+  })
 })
 
 // The backend's tests/test_push.py checks its endpoint_hash against the

@@ -8,7 +8,6 @@ import type { AppError } from "../contracts";
 import type { components } from "../schema";
 
 type ValidationErrorBody = components["schemas"]["ValidationErrorBody"];
-type HTTPErrorBody = components["schemas"]["HTTPErrorBody"];
 
 // Each request also tells the connection store (lib/connection.ts) whether
 // it got an answer, for OfflineNotice. A request cancelled on purpose (an
@@ -23,8 +22,14 @@ export async function safeFetch(path: string, init?: RequestInit): Promise<ApiRe
   }
   reportAnswered();
   if (isProxySignIn(response)) throw proxyAuthError(response.status);
+  // A success the app can't read: never data. A caller reading `body`
+  // would take `undefined` for the record (a sign-in for done); as a
+  // network error it's tried again.
+  if (response.foreign === "not-json" && isSuccess(response.status)) throw networkError();
   return response;
 }
+
+const isSuccess = (status: number) => status >= 200 && status < 300;
 
 // What a proxy in front of the app (an identity-aware proxy such as
 // Cloudflare Access) sends once its own sign-in has lapsed, in place of
@@ -74,23 +79,26 @@ export function toAppError(status: number, body: unknown, headers?: Headers): Ap
   return error;
 }
 
+// The body is whatever came back, not always the contract's shape (another
+// server's envelope, a proxy's JSON): every read is checked, so this never
+// throws and `message` is always a sentence.
 function translate(status: number, body: unknown, headers?: Headers): AppError {
+  const raw = isRecord(body) ? body.detail : undefined;
   if (status === 422) {
     // A rule the server enforces (a cap, a status the change needs) is
     // often refused with FastAPI's HTTPException shape: a sentence, not a
     // list of field issues. That sentence is the message to show.
-    const raw = (body as ValidationErrorBody | HTTPErrorBody | undefined)?.detail;
-    if (typeof raw === "string") return { kind: "validation", message: raw, fieldErrors: {} };
-    const detail = raw ?? [];
+    if (typeof raw === "string" && raw) return { kind: "validation", message: raw, fieldErrors: {} };
     const fieldErrors: Record<string, string[]> = {};
-    for (const issue of detail) {
+    for (const issue of Array.isArray(raw) ? raw : []) {
+      if (!isIssue(issue)) continue;
       const field = fieldKey(issue.loc);
       (fieldErrors[field] ??= []).push(issue.msg);
     }
     return { kind: "validation", message: "Validation failed", fieldErrors };
   }
 
-  const message = (body as HTTPErrorBody | undefined)?.detail ?? `Request failed with status ${status}`;
+  const message = typeof raw === "string" && raw ? raw : `Request failed with status ${status}`;
   if (status === 404) return { kind: "notfound", message };
   if (status === 401) return { kind: "auth", message };
   // The record changed since the version the save was built on: nothing
@@ -112,6 +120,22 @@ function parseRetryAfter(value: string | null): number | undefined {
   const at = Date.parse(value);
   if (Number.isNaN(at)) return undefined;
   return Math.max(0, Math.ceil((at - Date.now()) / 1000));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+type Issue = Pick<ValidationErrorBody["detail"][number], "loc" | "msg">;
+
+function isIssue(value: unknown): value is Issue {
+  return (
+    isRecord(value) &&
+    typeof value.msg === "string" &&
+    Array.isArray(value.loc) &&
+    value.loc.length > 0 &&
+    value.loc.every((segment) => typeof segment === "string" || typeof segment === "number")
+  );
 }
 
 // The key a form binds a 422 to (react-hook-form's field path):

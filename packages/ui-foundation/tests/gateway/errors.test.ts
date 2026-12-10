@@ -70,3 +70,47 @@ describe("toAppError 409 (ConflictError)", () => {
     }
   });
 });
+
+// A body that isn't the shape the contract names (another server's error
+// envelope, a proxy's JSON) still makes an AppError with a string message,
+// never a throw: ErrorState renders `message` as text.
+describe("toAppError on a body of another shape", () => {
+  it("a 422 whose detail is an object is a validation error with no field errors", () => {
+    expect(toAppError(422, { detail: { code: "too_many", limit: 3 } })).toEqual({
+      kind: "validation",
+      message: "Validation failed",
+      fieldErrors: {},
+    });
+  });
+
+  it("a 422 list keeps the issues it can read and skips the rest", () => {
+    const error = toAppError(422, {
+      detail: [
+        { loc: ["body", "name"], msg: "Field required", type: "missing" },
+        null,
+        "a bare string",
+        { msg: "no loc" },
+        { loc: "body.price", msg: "loc not a list" },
+        { loc: ["body", "price"], msg: { text: "msg not a string" } },
+      ],
+    });
+    expect(error).toEqual({ kind: "validation", message: "Validation failed", fieldErrors: { name: ["Field required"] } });
+  });
+
+  it.each([null, "Unprocessable", 42, [], { detail: null }])("a 422 with the body %j doesn't throw", (body) => {
+    expect(toAppError(422, body)).toEqual({ kind: "validation", message: "Validation failed", fieldErrors: {} });
+  });
+
+  it.each([400, 401, 404, 409, 429, 500])("a %i whose detail is an object or a list gets the status sentence", (status) => {
+    expect(toAppError(status, { detail: { code: "nope" } }).message).toBe(`Request failed with status ${status}`);
+    expect(toAppError(status, { detail: [{ loc: ["body"], msg: "x" }] }).message).toBe(`Request failed with status ${status}`);
+  });
+
+  it("an empty detail sentence gets the status sentence too", () => {
+    expect(toAppError(500, { detail: "" }).message).toBe("Request failed with status 500");
+  });
+
+  it.each([null, "Bad Gateway", 7])("a 502 with the body %j is a server error", (body) => {
+    expect(toAppError(502, body)).toEqual({ kind: "server", message: "Request failed with status 502" });
+  });
+});
