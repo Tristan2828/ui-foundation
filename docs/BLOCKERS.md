@@ -582,3 +582,27 @@ This is the only place a question for the developer goes, never a PR
     Restore (plan step 14) stay as built. Moving it onto `deletedFilter`,
     `deleted`, `empty` and `useListReturnPath` is the template's next
     list change.
+
+- **FormField, `form={form}` and NameDialog: defaults taken** (the
+  2026-12-09 EntityForm and FormDialog review, #646 to #648). Went ahead
+  with each:
+  - `onSubmit` stays the app's (`form.handleSubmit(save)`); `form` gives
+    the chrome `dirty`, `errors` and `isSubmitting` only. Taking the save
+    itself (`onSave(values)`) instead would mean a second way to submit.
+  - `form`'s `isSubmitting` is react-hook-form's, true while the
+    `handleSubmit` promise runs. A save that doesn't await its mutation
+    should still pass `isSubmitting={mutation.isPending}`, which wins.
+  - FormField finds the form from `control`, then the EntityForm or
+    FormDialog given `form`, then a FormProvider; the render function
+    gets `id`, `invalid` and `aria`. A FormField that also passes the
+    control on (`{...field}` and nothing else) instead would hide which
+    props reach the control.
+  - FormDialog has no "N to fix" or move to the first problem, so it
+    reads only `dirty` and `isSubmitting` from `form`.
+  - NameDialog closes itself once `onSave` resolves, and shows a 422's
+    `fieldErrors.name` (or `field`) under the field. Leaving the close
+    to the app instead would mean every use writes the same line.
+  - The template's widget form uses `form={form}` and FormField for
+    Name, Price and Assignee Email; its other fields keep Field and
+    Controller by hand (a date with its own popover, a list), as the
+    playbook allows.

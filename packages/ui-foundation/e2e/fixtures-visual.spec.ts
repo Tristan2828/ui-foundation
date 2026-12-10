@@ -165,6 +165,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityform--default', mustShow: 'Add Book' },
   { id: 'app-entityform--sections', mustShow: 'What It Is' },
   { id: 'app-entityform--failed-save', mustShow: "Couldn't add the book" },
+  // FormField in an EntityForm given only `form`: labels, a hint, required marks.
+  { id: 'app-formfield--bound-form', mustShow: 'Add Book' },
   // The record standard: the Details tab's record (a status mark in
   // the header, the strip as wide as its numbers, a box beside Notes), the
   // facts in the column, every status kind on the page, a card and a table,

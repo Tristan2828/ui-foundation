@@ -161,6 +161,9 @@ export {
   type RecordDialogState,
 } from '@/components/app/record-dialog-context'
 export { FormDialog, type FormDialogProps } from '@/components/app/form-dialog'
+export { FormField, type FormFieldProps, type FormFieldRenderProps } from '@/components/app/form-field'
+export type { FormSource } from '@/components/app/form-source'
+export { NameDialog, type NameDialogProps } from '@/components/app/name-dialog'
 // The dialogs and feedback standard: one delete, toasts' words, an
 // action's error beside it, a job's progress, and the offline bar.
 export { DeleteAction, type DeleteActionProps, type DeleteKind, type DeleteMutation, type DeleteReason } from '@/components/app/delete-action'

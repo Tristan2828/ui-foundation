@@ -39,20 +39,20 @@
   - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 970–981
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 983–1029
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1031–1045
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1047–1601
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1047–1628
   - [The record view](#the-record-view) · lines 1205–1401
-  - [Forms](#forms) · lines 1403–1491
-  - [Dialogs](#dialogs) · lines 1493–1526
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1528–1601
-- [What not to copy](#what-not-to-copy) · lines 1603–1630
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1632–1649
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1651–1717
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1719–1760
-- [Deleting](#deleting) · lines 1762–1797
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1799–1818
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1820–1829
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1832–1892
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1894–1927
+  - [Forms](#forms) · lines 1403–1512
+  - [Dialogs](#dialogs) · lines 1514–1553
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1555–1628
+- [What not to copy](#what-not-to-copy) · lines 1630–1657
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1659–1676
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1678–1744
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1746–1787
+- [Deleting](#deleting) · lines 1789–1824
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1826–1845
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1847–1856
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1859–1919
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1921–1954
 
 <!-- /index -->
 
@@ -1167,11 +1167,11 @@ const created = useNewRecordDialog()
     const saved = await create.mutateAsync(values)
     created?.openRecord(`/<entity>/${saved.id}`)
   })}
+  form={form}
   isSubmitting={create.isPending}
   submitError={create.error}
-  dirty={form.formState.isDirty}
 >
-  …fields…
+  …fields (FormField)…
 </FormDialog>
 ```
 
@@ -1479,14 +1479,35 @@ shape:
 - **Cards** (`<FormSection title>`) only on a form of eight fields or
   more, never in a dialog; a short form is one run of fields. Sub-record
   editors (`ListEditor`) sit in a card of their own.
-- **Pass `dirty={formState.isDirty}` and `errors={formState.errors}`.**
-  With `dirty`, leaving (a link, Back, the sidebar, Cancel) asks "Discard
-  your changes?" first and a reload asks the browser; navigating while
-  `isSubmitting` (the save's own move to the record) doesn't. With
-  `errors`, a refused Add moves to the first problem and the bar says
-  "2 to fix". Both come free; the form draws a failed save as a `Notice`
-  with Try Again in its bar, which sticks to the window's bottom on a long
-  form.
+- **Pass `form={form}`** (react-hook-form's `useForm()`). From it,
+  leaving (a link, Back, the sidebar, Cancel) asks "Discard your
+  changes?" once something is typed and a reload asks the browser;
+  navigating while saving (the save's own move to the record) doesn't;
+  a refused Add moves to the first problem and the bar says "2 to fix".
+  `dirty`, `errors` and `isSubmitting` read from it; pass one only to
+  say something else (`isSubmitting={create.isPending}`, a mutation's
+  own). The form draws a failed save as a `Notice` with Try Again in its
+  bar, which sticks to the window's bottom on a long form.
+- **Each field is a `FormField`**, bound by its name: the label (with
+  `required`'s mark), the control, the hint and the error under it, in
+  one element. It finds the form from `form={form}`; outside
+  EntityForm and FormDialog, give it `control` or a `FormProvider`.
+
+  ```tsx
+  <FormField<BookValues, 'title'> name="title" label="Title" required size="l">
+    {({ field, id, aria }) => <Input id={id} {...aria} {...field} />}
+  </FormField>
+  <FormField<BookValues, 'status'> name="status" label="Status" required size="m">
+    {({ field, id, invalid }) => (
+      <OptionSelect id={id} options={STATUSES} value={field.value} onValueChange={field.onChange} invalid={invalid} />
+    )}
+  </FormField>
+  ```
+
+  A plain input spreads `aria` (`aria-invalid`, and `aria-describedby`
+  for the hint and the error); the package's controls take `invalid`.
+  `Field`, `FieldLabel`, `Controller` and `FieldError` by hand stay for
+  what FormField can't hold (a `FieldSet` of options, a list).
 - **The words:** "New Book", "Add Book" (the word Add on every create
   form), and the toast after it "Added The Long Walk".
 
@@ -1515,6 +1536,12 @@ instead, as a small card: `RecordDialogRoute look="card"`.
   nothing typed, nothing asked. Closing it from code after a save
   (`open={false}`) never asks. `DiscardChangesDialog` is that prompt on
   its own, for any other way of leaving with something unsaved.
+- **A dialog that asks for one name is a `NameDialog`**: a list's New
+  for a record that is only a name ("New Topic"), Rename, and a
+  reference's `onCreate(name)` when the other entity is only a name
+  (`defaultName={name}`). It trims and requires the name ("Give it a
+  name"), shows a 422 on `name` under the field and any other failure in
+  the dialog with Try Again, and closes once `onSave` resolves.
 - **A form in a dialog is a `FormDialog`**: the title, the fields
   scrolling between it and the pinned Cancel and Add, a failed save as a
   destructive `Notice` above the buttons with Try Again, and `dirty`.
