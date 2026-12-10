@@ -155,15 +155,32 @@ This is the only place a question for the developer goes, never a PR
   - `shadcn` is now a devDependency of the package, its CSS a checked
     copy in `styles/shadcn.css`. An app that ran `npx shadcn` through the
     package's copy still has its own (the template's devDependencies), and
-    `npx shadcn@4.23.0` fetches one anyway. Keeping it a dependency would
+    `npx shadcn@4.24.1` fetches one anyway. Keeping it a dependency would
     keep `cross-spawn` and the CLI's tree in every app's production install.
   - `check-deps` refuses an alias, a git, URL or path spec and a dist-tag
     in apps too (the CLI is shared). An app with such a spec fails
     `verify:fast` after upgrading, by design. An app-only opt-out instead
     would mean a flag in the allowlist.
   - Dependabot covers npm, pip, Actions and `template/docker-compose.yml`.
-    `verify.yml`'s `postgres:18` service isn't read by Dependabot and still
+    `verify.yml`'s `postgres` service isn't read by Dependabot and still
     moves by hand with the compose file.
+
+- **December's non-major Dependabot updates: what was held back.** Went
+  ahead with each:
+  - `@milkdown/kit` stays on `~7.23.0`. 7.24.0 keeps a parsed list's
+    marker and the source of unchanged blocks when it serializes, so the
+    edit RichTextEditor's merge refuses (the `refused` fixture's mixed
+    `1)`/`10.` list) now saves, and `rich-text-editor.spec.ts` "a refused
+    edit" and the template's `widget-form.spec.ts` "refused" fail. Taking
+    7.24 means revisiting that merge and its fixtures, as a piece of work
+    of its own; it may let the editor refuse less.
+  - Postgres moved to 19 in `template/docker-compose.yml` and CI only.
+    `template/docs/home-lab-postgres.md` still says `postgres:18`: a
+    running database's major upgrade is a dump and restore, so moving
+    that doc's image would mean adding the upgrade steps beside it.
+  - `ui-foundation-backend[push]` takes `cryptography>=50.0.2,<51.1`
+    (Dependabot's widening), so an app pinned to 50 still resolves.
+    Requiring 51 instead would mean an app step to bump its own pin.
 
 - **The template's own decisions** (the same review, "The template";
   plan step 14). Went ahead with each of these; each changes what a
