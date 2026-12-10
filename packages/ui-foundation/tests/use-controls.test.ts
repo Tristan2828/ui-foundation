@@ -347,6 +347,26 @@ describe('createControls: keys', () => {
     expect(t.fired.at(-1)).toBe('fit:key')
   })
 
+  it("leaves Space and Enter to a menu's item, an option, a tab, a checkbox, a radio and a summary", () => {
+    const t = setup()
+    const parts = [
+      '[role="menuitem"]',
+      '[role="menuitemcheckbox"]',
+      '[role="menuitemradio"]',
+      '[role="option"]',
+      '[role="tab"]',
+      '[role="checkbox"]',
+      '[role="radio"]',
+      'summary',
+    ]
+    for (const part of parts) {
+      const target = inside(part) as unknown as EventTarget
+      expect(press(t, ' ', { target })).toBe(false)
+      expect(press(t, 'Enter', { target })).toBe(false)
+    }
+    expect(t.fired).toEqual([])
+  })
+
   it('fires a repeated keydown only for a control with repeat', () => {
     const t = setup()
     press(t, 'ArrowRight')

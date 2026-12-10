@@ -138,8 +138,23 @@ export type ControlsEngine = {
 
 // The places a key belongs to the element, never to a control.
 const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
-// Space and Enter press these themselves.
-const PRESSABLE = 'button, a[href], [role="button"], [role="switch"]'
+// Space and Enter press these themselves: a button or a link, and the
+// widgets whose roles take them (a menu's items, a listbox's options, a
+// tab, a checkbox, a radio).
+const PRESSABLE = [
+  'button',
+  'a[href]',
+  'summary',
+  '[role="button"]',
+  '[role="switch"]',
+  '[role="menuitem"]',
+  '[role="menuitemcheckbox"]',
+  '[role="menuitemradio"]',
+  '[role="option"]',
+  '[role="tab"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+].join(', ')
 
 type Closest = { closest?: (selector: string) => unknown }
 

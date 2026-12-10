@@ -380,6 +380,14 @@ test.describe('the dark stage', () => {
     expect(await colour(page, '[role=timer]', 'text-shadow')).not.toBe('none')
   })
 
+  test("under an app's palette, the dark view wears the palette, not the plain dark theme", async ({ page }) => {
+    await page.goto('http://localhost:6180/story.html?id=app-sessionview--dark-stage&theme=dark&palette=graphite-amber')
+    await expect(view(page)).toHaveAttribute('data-look', 'dark')
+    const tokens = (el: Element) =>
+      ['--background', '--primary', '--link', '--border'].map((name) => getComputedStyle(el).getPropertyValue(name))
+    expect(await view(page).evaluate(tokens)).toEqual(await page.locator('html').evaluate(tokens))
+  })
+
   test('without dark, the view keeps the app theme', async ({ page }) => {
     await page.goto(`${STORY}&theme=light`)
     await expect(view(page)).toBeVisible()

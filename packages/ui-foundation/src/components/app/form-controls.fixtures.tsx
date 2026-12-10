@@ -73,14 +73,18 @@ const SHELF_NAMES = [
 ]
 const SHELVES = SHELF_NAMES.map((label, index) => ({ id: index + 1, label }))
 
-// The app's records, searched by name, a moment later as a server would.
+// The app's records, searched by name, a moment later as a server would;
+// offline, the search fails, as a fetch would.
 function makeStore(names: string[]) {
   const records: ReferenceRecord<number>[] = names.map((label, index) => ({ id: index + 1, label }))
   return {
     records,
     search: (text: string) =>
-      new Promise<readonly ReferenceRecord<number>[]>((resolve) =>
-        setTimeout(() => resolve(records.filter((record) => record.label.toLowerCase().includes(text.trim().toLowerCase()))), 50),
+      new Promise<readonly ReferenceRecord<number>[]>((resolve, reject) =>
+        setTimeout(() => {
+          if (!navigator.onLine) reject(new Error('Offline'))
+          else resolve(records.filter((record) => record.label.toLowerCase().includes(text.trim().toLowerCase())))
+        }, 50),
       ),
     add: (label: string) => {
       const record = { id: records.length + 1, label }

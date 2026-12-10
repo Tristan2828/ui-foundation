@@ -194,3 +194,11 @@ test('one image: no counter and no steps', async ({ page }) => {
   await page.keyboard.press('ArrowRight')
   await expect(shown(page)).toHaveAttribute('alt', 'Green hills under a pale sky and a yellow sun')
 })
+
+test("under an app's palette, the dark stage wears the palette, not the plain dark theme", async ({ page }) => {
+  await page.goto(`${story('default')}&theme=dark&palette=graphite-green`)
+  await expect(viewer(page)).toBeVisible()
+  const tokens = (el: Element) =>
+    ['--background', '--primary', '--link', '--border'].map((name) => getComputedStyle(el).getPropertyValue(name))
+  expect(await viewer(page).evaluate(tokens)).toEqual(await page.locator('html').evaluate(tokens))
+})

@@ -7,7 +7,9 @@
 // Days are calendar days in `timeZone` (the browser's by default), worked
 // out with Intl and counted as whole days from then on, so a daylight
 // saving change or a time near midnight never moves a row to the wrong
-// day. Weeks start on Monday unless `weekStartsOn: 0` (Sunday).
+// day. A plain date (`'2026-12-09'`, a day with no time) is that day
+// wherever the browser is, never UTC midnight read in the zone. Weeks
+// start on Monday unless `weekStartsOn: 0` (Sunday).
 import type { RowGroup } from '@/components/app/table-groups'
 
 export type ByDayOptions = {
@@ -24,6 +26,7 @@ export type ByDayOptions = {
 type DateValue = string | number | Date | null | undefined
 
 const DAY_MS = 86_400_000
+const PLAIN_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const WEEKS_BY_WEEK = 4
 
 export function byDay<TData>(
@@ -56,9 +59,11 @@ export function byDay<TData>(
 
   return (row) => {
     const value = read(row)
+    const plain = typeof value === 'string' ? PLAIN_DATE.exec(value) : null
     const date = value === null || value === undefined || value === '' ? null : new Date(value)
     if (date === null || Number.isNaN(date.getTime())) return { key: 'none', label: 'No Date' }
-    const day = dayOf(date)
+    // A plain date is its own day; anything else is an instant, read in the zone.
+    const day = plain ? Date.UTC(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3])) / DAY_MS : dayOf(date)
     if (day > today) return { key: 'upcoming', label: 'Upcoming' }
     if (day === today) return { key: 'today', label: 'Today' }
     if (day === today - 1) return { key: 'yesterday', label: 'Yesterday' }

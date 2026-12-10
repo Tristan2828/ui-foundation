@@ -7,7 +7,10 @@
 // name.
 //
 // `onCreate` (the form standard): when what's typed matches no
-// record's name, Create "<typed>" is the list's last item. Picking it
+// record's name, Create "<typed>" is the list's last item. Only once the
+// search for what's typed now has answered: never against an earlier
+// search's results, nor when the search failed (offline, say), since
+// either could hide a record of that name. Picking it
 // calls the app's `onCreate(name)`, which opens its small create form (a
 // FormDialog) with the name filled in and resolves with the new record
 // once it's saved: that record is then picked. While that form is open,
@@ -76,6 +79,8 @@ export function ReferenceCombobox<Id extends string | number>({
 }: ReferenceComboboxProps<Id>) {
   const [text, setText] = useState('')
   const [found, setFound] = useState<readonly ReferenceRecord<Id>[]>([])
+  // The text `found` answers, or null when that search failed.
+  const [answered, setAnswered] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [names] = useState(() => new Map<string, ReferenceRecord<Id>>())
   if (value != null && label !== undefined && !names.has(String(value))) names.set(String(value), { id: value, label })
@@ -92,10 +97,14 @@ export function ReferenceCombobox<Id extends string | number>({
       () => {
         latestSearch.current(text).then(
           (records) => {
-            if (live) setFound(records)
+            if (!live) return
+            setFound(records)
+            setAnswered(text)
           },
           () => {
-            if (live) setFound([])
+            if (!live) return
+            setFound([])
+            setAnswered(null)
           },
         )
       },
@@ -115,7 +124,7 @@ export function ReferenceCombobox<Id extends string | number>({
   }, [])
 
   const typed = text.trim()
-  const offerCreate = Boolean(onCreate) && typed !== '' && !namesRecord(found, typed)
+  const offerCreate = Boolean(onCreate) && typed !== '' && answered === text && !namesRecord(found, typed)
   const picked = value == null ? null : String(value)
   const items = [...(required ? [] : [NONE]), ...found.map((record) => String(record.id)), ...(offerCreate ? [CREATE] : [])]
   const nameOf = (key: string) => (key === NONE || key === CREATE ? '' : (names.get(key)?.label ?? ''))

@@ -79,9 +79,27 @@ test('on a phone, the row scrolls sideways in its own box, the current step in v
   expect(await noPageScroll(page)).toBe(true)
 })
 
+test('steps that arrive after the first render: it learns it overflows, and centres the current step', async ({ page }) => {
+  await page.setViewportSize(LAPTOP)
+  await page.goto(story('steps-arrive'))
+  await expect(page.getByText('Loading months')).toBeVisible()
+  await page.getByRole('button', { name: 'Load Steps' }).click()
+  const track = page.getByRole('list', { name: 'A year, months' })
+  await expect(track.getByRole('listitem')).toHaveCount(12)
+  expect(await track.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await expect(track).toHaveAttribute('tabindex', '0')
+  // Month 7, the current one, sits in the middle of the row's box.
+  const offCentre = await track.evaluate((list) => {
+    const step = list.querySelector('[aria-current="step"]')!.getBoundingClientRect()
+    const box = list.getBoundingClientRect()
+    return Math.abs(step.left + step.width / 2 - (box.left + box.width / 2))
+  })
+  expect(offCentre).toBeLessThanOrEqual(2)
+})
+
 for (const theme of ['light', 'dark'] as const) {
   for (const [width, size] of [['laptop', LAPTOP], ['phone', PHONE]] as const) {
-    for (const id of ['on-a-card', 'edges', 'beside-the-stepper']) {
+    for (const id of ['on-a-card', 'edges', 'beside-the-stepper', 'steps-arrive']) {
       test(`${id} has no axe violations (${theme}, ${width})`, async ({ page }) => {
         await page.setViewportSize(size)
         await page.goto(story(id, theme))
