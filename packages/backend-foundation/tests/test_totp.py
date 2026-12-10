@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -225,3 +226,62 @@ async def test_a_right_password_alone_never_resets_the_count_for_codes(
     await password_step(client)
     assert await send_code(client, wrong) == 401
     assert await send_code(client, code_at(0)) == 429
+
+
+# ------------------------------------------------------- checks made at once
+
+
+def test_only_ascii_digits_are_a_code() -> None:
+    # Arabic-Indic digits match \d; compare_digest then raises (a 500).
+    assert not totp.is_totp_code("\u0661\u0662\u0663\u0664\u0665\u0666")
+    assert totp.verify(SECRET, "\u0661\u0662\u0663\u0664\u0665\u0666", None, NOW) is None
+
+
+async def test_a_code_of_other_digits_is_a_counted_401(client: AsyncClient, session: AsyncSession) -> None:
+    await password_step(client)
+    assert await send_code(client, "\u0661\u0662\u0663\u0664\u0665\u0666") == 401
+    assert len((await session.exec(select(LoginFailure))).all()) == 2
+
+
+def _meanwhile(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, sql: str) -> None:
+    """Runs `sql` after the route has read what it checks and before it
+    writes: another request, sent at the same moment, getting there first."""
+    from foundation_backend.routers import auth
+
+    real = auth._recovery_codes
+
+    async def codes_then_another_request(user: User, db: AsyncSession) -> list[RecoveryCode]:
+        loaded = await real(user, db)
+        await (await session.connection()).execute(text(sql))
+        return loaded
+
+    monkeypatch.setattr(auth, "_recovery_codes", codes_then_another_request)
+
+
+async def test_a_code_used_at_the_same_moment_is_refused(
+    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await password_step(client)
+    step = totp.current_step(NOW)
+    _meanwhile(monkeypatch, session, f"UPDATE users SET totp_last_step = {step} WHERE id = 60")
+    assert await send_code(client, code_at(0)) == 401
+
+
+async def test_a_recovery_code_used_at_the_same_moment_is_refused(
+    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await password_step(client)
+    _meanwhile(monkeypatch, session, "UPDATE recovery_codes SET used_at = '2026-01-01 00:00:00' WHERE user_id = 60")
+    assert await send_code(client, RECOVERY) == 401
+
+
+async def test_tries_taken_at_the_same_moment_all_count(
+    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await password_step(client)
+    wrong = "000000" if code_at(0) != "000000" else "111111"
+    # Three other tries land while this one is checked: none is lost.
+    _meanwhile(monkeypatch, session, "UPDATE pending_logins SET tries = tries + 3")
+    assert await send_code(client, wrong) == 401
+    tries = (await session.exec(select(PendingLogin.tries))).one()
+    assert tries == 4

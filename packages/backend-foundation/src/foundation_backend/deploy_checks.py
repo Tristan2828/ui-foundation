@@ -63,7 +63,8 @@ async def production_problems(
     # Migration 0002 seeds whatever SEED_USER_* held when it ran, so check
     # the stored hash, not the environment: both the configured seed email
     # and the published default one, in case the env changed after seeding.
-    for email in sorted({DEFAULT_SEED_EMAIL, SEED_USER_EMAIL}):
+    # Emails are stored lower-cased (migration 0003), whatever the setting's case.
+    for email in sorted({DEFAULT_SEED_EMAIL.lower(), SEED_USER_EMAIL.lower()}):
         result = await session.exec(select(User).where(User.email == email))
         user = result.first()
         # A disabled account accepts no password (accounts.disable_user).

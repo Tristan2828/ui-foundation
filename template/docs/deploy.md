@@ -237,6 +237,14 @@ the backend sends.
 because it violates the following Content Security Policy directive". The
 directive it names is the setting to widen.
 
+**Writes from another site are refused.** The same middleware answers 403
+to a request that changes something (any method but GET, HEAD, OPTIONS),
+carries the sign-in cookie, and that the browser marks as sent from
+another site (`Sec-Fetch-Site: cross-site` or `same-site`, which includes a
+sibling subdomain). The app's own pages send `same-origin`. An app whose
+pages are served from another origin than its API turns it off with
+`app.add_middleware(SecurityHeadersMiddleware, cross_site_writes=True)`.
+
 **Turning parts off:** `CSP_ENABLED=false` for a proxy that sets its own
 policy (or keep both: a browser applies each); `HSTS_MAX_AGE=0` for a proxy
 that sends HSTS. `nosniff`, `Referrer-Policy` and `X-Frame-Options` are
@@ -489,10 +497,10 @@ address below answers 404.
   (or one `client_id`) ends it at once; the chat has to be approved again.
   A chat can also call `POST /oauth/revoke`. Access tokens last
   `MCP_ACCESS_TOKEN_TTL_SECONDS` (an hour); the refresh token behind them
-  `MCP_REFRESH_TOKEN_TTL_DAYS` (30) and is replaced at every refresh. A
-  refresh token used twice ends the connection.
+  `MCP_REFRESH_TOKEN_TTL_DAYS` (30) and is replaced at every refresh. Any
+  earlier refresh token of the connection, presented again, ends it.
 - **Limits:** a chat is refused past `MCP_REQUESTS_PER_MINUTE` (120) on one
-  connection (counted in each worker's memory), at most `MCP_MAX_CLIENTS`
+  connection, each message of a batch counted (in each worker's memory), at most `MCP_MAX_CLIENTS`
   (50) chats can be registered at once (ones never approved are dropped
   after a day, or after 15 minutes once the cap is reached, so a burst of
   registrations can't keep a real chat out), and registration and token

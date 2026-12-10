@@ -11,10 +11,12 @@ unless MCP_ENABLED: every route here answers 404 then.
   (the session cookie, so its rate limits and two-step sign-in apply),
   sees who is asking and approves or refuses. PKCE (S256) is required.
 - `POST /oauth/token`: the code (once, with its verifier) or a refresh
-  token (rotated; a reused one ends the connection) for an access token.
+  token (rotated; any earlier one of the connection, presented again, ends
+  it) for an access token.
 - `POST /oauth/revoke`: ends a connection.
 
 Codes and tokens are random and stored only as hashes, as sessions are.
+The unauthenticated routes read at most MAX_BODY_BYTES of a body.
 """
 
 import base64
@@ -50,6 +52,13 @@ UNUSED_CLIENT_AT_CAP_MINUTES = 15
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 _CHALLENGE_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
 _VERIFIER_CHARS = _CHALLENGE_CHARS | frozenset(".~")
+# Registration, the consent form and the token requests are a few hundred
+# bytes; anyone can send them, so a larger body is refused unread.
+MAX_BODY_BYTES = 64 * 1024
+# A refresh token is "<chain>.<random>": the chain is fixed for the life
+# of the connection, and only its hash is stored (previous_refresh_hash), so
+# any earlier token of the connection is known when presented again.
+_CHAIN_SEPARATOR = "."
 
 
 def require_enabled() -> None:
@@ -86,6 +95,21 @@ def _throttle(request: Request, bucket: str, limit: int, window: float) -> None:
     wait = rate_window.hit(bucket, _client_ip(request), limit, window)
     if wait is not None:
         raise HTTPException(status_code=429, detail="Too many requests.", headers={"Retry-After": str(wait)})
+
+
+async def _body(request: Request) -> bytes:
+    """The request's body, or a 413 past MAX_BODY_BYTES, read no further."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        raise HTTPException(status_code=413, detail="Request too large.")
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_BODY_BYTES:
+            raise HTTPException(status_code=413, detail="Request too large.")
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _oauth_error(error: str, description: str, status: int = 400) -> JSONResponse:
@@ -165,7 +189,7 @@ async def _client_count(session: AsyncSession) -> int:
 async def register(request: Request, session: AsyncSession = Depends(get_session)) -> Response:
     _throttle(request, "oauth-register", 20, 3600)
     try:
-        body = await request.json()
+        body = json.loads(await _body(request))
     except ValueError:
         body = None
     if not isinstance(body, dict):
@@ -216,11 +240,12 @@ async def register(request: Request, session: AsyncSession = Depends(get_session
 
 # ------------------------------------------------------------ authorization
 
+_PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
 _PAGE_HEADERS = {
     "Cache-Control": "no-store",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+    "Content-Security-Policy": f"{_PAGE_CSP}; form-action 'none'",
 }
 _STYLE = (
     "body{font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;color:#1a1a1a;"
@@ -232,14 +257,25 @@ _STYLE = (
 )
 
 
-def _page(title: str, body: str, status: int = 200) -> HTMLResponse:
+def _page(title: str, body: str, status: int = 200, form_action: str = "'none'") -> HTMLResponse:
     document = (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{html.escape(title)}</title><style>{_STYLE}</style></head>"
         f"<body><main><h1>{html.escape(title)}</h1>{body}</main></body></html>"
     )
-    return HTMLResponse(document, status_code=status, headers=_PAGE_HEADERS)
+    headers = {**_PAGE_HEADERS, "Content-Security-Policy": f"{_PAGE_CSP}; form-action {form_action}"}
+    return HTMLResponse(document, status_code=status, headers=headers)
+
+
+def _form_action(redirect_uri: str) -> str:
+    """The consent form's targets: this page's own origin, and the chat's,
+    which the answer redirects to (browsers hold a form's redirects to
+    form-action too). An IPv6 literal can't be a CSP host: its scheme then."""
+    parts = urlparse(redirect_uri)
+    if ":" in (parts.hostname or ""):
+        return f"'self' {parts.scheme}:"
+    return f"'self' {parts.scheme}://{parts.netloc}"
 
 
 @dataclass(frozen=True)
@@ -262,9 +298,11 @@ def _redirect(redirect_uri: str, base: str, params: dict[str, str | None]) -> Re
 async def _parse_authorization(
     params: dict[str, str], base: str, session: AsyncSession
 ) -> AuthRequest | Response:
-    """The request, or the response that refuses it: a page when the client
-    or its redirect address can't be trusted (never redirect there), else a
-    redirect carrying the OAuth error."""
+    """The request, or the page that refuses it. Never a redirect: anyone
+    can register a chat with any https address, so redirecting a malformed
+    request there, before anyone has approved anything, would make this
+    server an open redirect (RFC 9700, 4.11.2). A chat that sends a valid
+    request never sees this page."""
     client_id = params.get("client_id", "")
     client = (await session.exec(select(OAuthClient).where(OAuthClient.client_id == client_id))).first()
     redirect_uri = params.get("redirect_uri", "")
@@ -278,7 +316,12 @@ async def _parse_authorization(
     state = params.get("state")
 
     def refuse(error: str, description: str) -> Response:
-        return _redirect(redirect_uri, base, {"error": error, "error_description": description, "state": state})
+        return _page(
+            "Can't connect",
+            f"<p>The AI chat sent a connection request this server can't accept ({html.escape(error)}: "
+            f"{html.escape(description)}). Go back to the chat and start the connection again.</p>",
+            400,
+        )
 
     if params.get("response_type") != "code":
         return refuse("unsupported_response_type", "response_type must be code.")
@@ -308,6 +351,16 @@ def _hidden(**fields: str) -> str:
         f'<input type="hidden" name="{html.escape(name)}" value="{html.escape(value, quote=True)}">'
         for name, value in fields.items()
     )
+
+
+def _deletes_note() -> str:
+    """What the consent page says about deleting: it can only when an
+    entity offers delete, and what it deletes can be restored."""
+    from foundation_backend.mcp import ENTITIES
+
+    if any(entity.delete is not None and entity.restore is not None for entity in ENTITIES.values()):
+        return "It can delete records too; a deleted record can be restored."
+    return "It can't delete anything."
 
 
 def _sign_in_page() -> HTMLResponse:
@@ -349,12 +402,13 @@ async def authorize_page(
         f"Connect {parsed.client_name}?",
         f"<p><strong>{html.escape(parsed.client_name)}</strong> wants to read and change the records "
         f"you can see in this app, signed in as {html.escape(user.email)}.</p>"
-        "<p>It can create and edit records. It can't delete anything. Every change it makes is logged.</p>"
+        f"<p>It can create and edit records. {_deletes_note()} Every change it makes is logged.</p>"
         f'<p class="muted">After you choose, you go to {html.escape(host)}. '
         "Approve only if you just started this connection yourself.</p>"
         f'<form method="post" action="/oauth/authorize">{form}'
         '<button class="primary" name="decision" value="approve">Approve</button>'
         '<button name="decision" value="deny">Cancel</button></form>',
+        form_action=_form_action(parsed.redirect_uri),
     )
 
 
@@ -364,7 +418,7 @@ async def authorize_decision(
     session_id: str | None = Cookie(default=None),
     session: AsyncSession = Depends(get_session),
 ) -> Response:
-    params = {key: values[0] for key, values in parse_qs((await request.body()).decode(errors="replace")).items()}
+    params = await _form(request)
     base = public_base(request)
     parsed = await _parse_authorization(params, base, session)
     if not isinstance(parsed, AuthRequest):
@@ -415,12 +469,22 @@ def _token_response(access: str, refresh: str) -> JSONResponse:
     )
 
 
-def _new_tokens(grant: OAuthGrant) -> tuple[str, str]:
-    """Fresh access and refresh tokens on `grant`; returns them in the clear."""
-    access, refresh = generate_session_token(), generate_session_token()
+def _chain_of(refresh_token: str) -> str | None:
+    """The chain a refresh token names, or None for one without (issued
+    before refresh tokens carried it, or not ours)."""
+    chain, separator, _ = refresh_token.partition(_CHAIN_SEPARATOR)
+    return chain if separator and chain else None
+
+
+def _new_tokens(grant: OAuthGrant, chain: str) -> tuple[str, str]:
+    """Fresh access and refresh tokens on `grant`, the refresh token on
+    `chain`; returns them in the clear."""
+    access = generate_session_token()
+    refresh = f"{chain}{_CHAIN_SEPARATOR}{generate_session_token()}"
     now = _now()
     grant.access_hash = hash_token(access)
     grant.refresh_hash = hash_token(refresh)
+    grant.previous_refresh_hash = hash_token(chain)
     grant.access_expires_at = now + timedelta(seconds=config.MCP_ACCESS_TOKEN_TTL_SECONDS)
     grant.refresh_expires_at = now + timedelta(days=config.MCP_REFRESH_TOKEN_TTL_DAYS)
     grant.created_at = now
@@ -428,7 +492,7 @@ def _new_tokens(grant: OAuthGrant) -> tuple[str, str]:
 
 
 async def _form(request: Request) -> dict[str, str]:
-    return {key: values[0] for key, values in parse_qs((await request.body()).decode(errors="replace")).items()}
+    return {key: values[0] for key, values in parse_qs((await _body(request)).decode(errors="replace")).items()}
 
 
 @router.post("/oauth/token")
@@ -478,7 +542,7 @@ async def _exchange_code(params: dict[str, str], client_id: str, session: AsyncS
         refresh_expires_at=_now(),
         created_at=_now(),
     )
-    access, refresh = _new_tokens(grant)
+    access, refresh = _new_tokens(grant, generate_session_token())
     session.add(grant)
     for stale in (await session.exec(select(OAuthGrant).where(OAuthGrant.user_id == user_id))).all():
         if _expired(stale.refresh_expires_at):
@@ -488,14 +552,21 @@ async def _exchange_code(params: dict[str, str], client_id: str, session: AsyncS
 
 
 async def _refresh(params: dict[str, str], client_id: str, session: AsyncSession) -> Response:
-    presented = hash_token(params.get("refresh_token", ""))
+    token_value = params.get("refresh_token", "")
+    presented = hash_token(token_value)
+    chain = _chain_of(token_value)
     grant = (await session.exec(select(OAuthGrant).where(OAuthGrant.refresh_hash == presented))).first()
     if grant is None:
+        # Not the connection's current token. If it is one of its earlier
+        # ones, however many refreshes back, someone holds a copy: whoever
+        # refreshed since may be the thief, so the connection ends. A token
+        # without a chain (issued before chains) is its own chain.
         replaced = (
-            await session.exec(select(OAuthGrant).where(OAuthGrant.previous_refresh_hash == presented))
+            await session.exec(
+                select(OAuthGrant).where(OAuthGrant.previous_refresh_hash == (hash_token(chain) if chain else presented))
+            )
         ).first()
         if replaced is not None and replaced.client_id == client_id:
-            # A refresh token already traded in: someone holds a copy. End the connection.
             await session.delete(replaced)
             await session.commit()
         return _oauth_error("invalid_grant", "That refresh token is unknown, expired or was already used.")
@@ -505,8 +576,9 @@ async def _refresh(params: dict[str, str], client_id: str, session: AsyncSession
         await session.delete(grant)
         await session.commit()
         return _oauth_error("invalid_grant", "That refresh token is unknown, expired or was already used.")
-    grant.previous_refresh_hash = grant.refresh_hash
-    access, refresh = _new_tokens(grant)
+    # A token from before chains starts one, named by that token itself: it
+    # is as secret, and presenting it again is then caught as above.
+    access, refresh = _new_tokens(grant, chain or token_value)
     session.add(grant)
     await session.commit()
     return _token_response(access, refresh)

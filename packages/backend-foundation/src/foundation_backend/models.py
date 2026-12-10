@@ -135,8 +135,9 @@ class OAuthCode(SQLModel, table=True):
 
 class OAuthGrant(SQLModel, table=True):
     """One approved connection: an access token and its refresh token, both
-    only as hashes. A refresh replaces both and remembers the refresh token
-    it replaced, so a reused one ends the whole connection."""
+    only as hashes. A refresh replaces both. Every refresh token of the
+    connection names its chain (routers/oauth.py), so presenting any
+    earlier one ends the whole connection."""
 
     __tablename__ = "oauth_grants"
 
@@ -145,6 +146,10 @@ class OAuthGrant(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", index=True, ondelete="CASCADE")
     access_hash: str = Field(max_length=64, unique=True, index=True)
     refresh_hash: str = Field(max_length=64, unique=True, index=True)
+    # sha256 of the chain every refresh token of the connection carries
+    # (routers/oauth.py), so an earlier token presented again is known. A
+    # connection refreshed before chains has the hash of the token it
+    # replaced, which serves as its chain.
     previous_refresh_hash: str | None = Field(default=None, max_length=64, index=True)
     access_expires_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
     refresh_expires_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))

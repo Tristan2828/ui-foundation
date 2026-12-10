@@ -18,6 +18,17 @@ It adds, to every HTTP response that doesn't already carry the header:
   `APP_ENV=production`: on local http a browser would remember it for
   `localhost` and refuse every other app there
 
+It also refuses, with a 403, a request that changes something (any method
+but GET, HEAD, OPTIONS) and carries the sign-in cookie (`session_id`, or
+`pending_login`) when the browser says another site sent it
+(`Sec-Fetch-Site: cross-site` or `same-site`). The cookies are
+`SameSite=Lax`, which a sibling subdomain (`other.example.com` beside
+`app.example.com`) passes: this is what stops it posting with the app's
+cookie. The app's own pages send `same-origin`; a request no browser sent
+(a test, a script, a server) has no such header and is let through.
+`cross_site_writes=True` turns it off, for an app whose own pages are
+served from another origin than its API.
+
 A response that sets its own (the OAuth consent page's stricter policy,
 `uploads.image_response`'s sandbox) keeps it: only missing headers are
 filled in, compared without case.
@@ -44,7 +55,9 @@ response's start message, so streamed and file responses pass through
 untouched.
 """
 
+import json
 from collections.abc import Iterable, Mapping
+from http.cookies import CookieError, SimpleCookie
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -81,6 +94,12 @@ DEFAULT_CSP_DIRECTIVES: dict[str, tuple[str, ...]] = {
 }
 
 REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+#: Methods that change nothing, so never refused for where they came from.
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+#: The cookies that sign a browser in (routers/auth.py).
+SIGN_IN_COOKIES = frozenset({"session_id", "pending_login"})
+CROSS_SITE_REFUSED = "This request came from another site and was refused."
 
 CspExtra = Mapping[str, Iterable[str]]
 
@@ -139,9 +158,27 @@ def security_headers(
     return headers
 
 
+def is_cross_site_write(scope: Scope) -> bool:
+    """A request that changes something, carries the sign-in cookie, and
+    that the browser says another site (even a sibling subdomain) sent."""
+    if scope.get("method", "GET") in SAFE_METHODS:
+        return False
+    headers = dict(scope.get("headers", []))
+    if headers.get(b"sec-fetch-site") not in (b"cross-site", b"same-site"):
+        return False
+    cookie = SimpleCookie()
+    try:
+        cookie.load(headers.get(b"cookie", b"").decode("latin-1"))
+    except CookieError:
+        return True
+    return any(name in cookie for name in SIGN_IN_COOKIES)
+
+
 class SecurityHeadersMiddleware:
-    """Adds `security_headers()` to every HTTP response that lacks them.
-    The keyword arguments are `security_headers()`'s."""
+    """Adds `security_headers()` to every HTTP response that lacks them,
+    and refuses cross-site writes that carry the sign-in cookie
+    (`is_cross_site_write`) unless `cross_site_writes=True`. The other
+    keyword arguments are `security_headers()`'s."""
 
     def __init__(
         self,
@@ -150,8 +187,10 @@ class SecurityHeadersMiddleware:
         csp: bool | None = None,
         csp_extra: CspExtra | None = None,
         hsts: bool | None = None,
+        cross_site_writes: bool = False,
     ) -> None:
         self.app = app
+        self.cross_site_writes = cross_site_writes
         self.headers = [
             (name.lower().encode("latin-1"), value.encode("latin-1"))
             for name, value in security_headers(csp=csp, csp_extra=csp_extra, hsts=hsts).items()
@@ -169,5 +208,17 @@ class SecurityHeadersMiddleware:
                 raw.extend((name, value) for name, value in self.headers if name not in present)
                 message = {**message, "headers": raw}
             await send(message)
+
+        if not self.cross_site_writes and is_cross_site_write(scope):
+            body = json.dumps({"detail": CROSS_SITE_REFUSED}).encode()
+            await send_with_headers(
+                {
+                    "type": "http.response.start",
+                    "status": 403,
+                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())],
+                }
+            )
+            await send_with_headers({"type": "http.response.body", "body": body})
+            return
 
         await self.app(scope, receive, send_with_headers)

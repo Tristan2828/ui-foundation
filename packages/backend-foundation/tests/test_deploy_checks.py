@@ -84,3 +84,15 @@ async def test_unreadable_build_info_is_a_problem(session: AsyncSession, tmp_pat
     problems = await production_problems(session, cookie_secure=True, static_dir=str(tmp_path))
     assert len(problems) == 1
     assert "JSON" in problems[0]
+
+
+async def test_a_seed_email_set_in_capitals_is_still_checked(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from foundation_backend import deploy_checks
+
+    monkeypatch.setattr(deploy_checks, "SEED_USER_EMAIL", "Owner@Example.com")
+    session.add(User(email="owner@example.com", name="Owner", password_hash=hash_password(DEFAULT_SEED_PASSWORD)))
+    await session.commit()
+    problems = await production_problems(session, cookie_secure=True)
+    assert any("owner@example.com" in problem for problem in problems)
