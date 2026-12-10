@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
 import { SpinWheel, type SpinWheelItem } from './spin-wheel'
 
 // A wheel that picks what to do next (app/SpinWheel). Axe and the token
@@ -37,10 +38,21 @@ const WEIGHTED: SpinWheelItem[] = [
 
 const EMPHASIS: SpinWheelItem[] = DOZEN.slice(0, 8).map((item) => ({ ...item, emphasis: item.id === 4 || item.id === 7 }))
 
-function Picker({ items, random, durationMs }: { items: SpinWheelItem[]; random?: () => number; durationMs?: number }) {
+function Picker({
+  items,
+  random,
+  durationMs,
+  children,
+}: {
+  items: SpinWheelItem[]
+  random?: () => number
+  durationMs?: number
+  children?: ReactNode
+}) {
   const [result, setResult] = useState<SpinWheelItem | null>(null)
   return (
     <div className="flex flex-col items-center gap-3">
+      {children}
       <SpinWheel
         aria-label="Things to do"
         items={items}
@@ -75,6 +87,23 @@ export const Emphasis: StoryObj = { render: () => <Picker items={EMPHASIS} /> }
 export const Fixed: StoryObj = { render: () => <Picker items={DOZEN} random={() => 0.5} durationMs={1200} /> }
 
 export const Empty: StoryObj = { render: () => <Picker items={[]} /> }
+
+// The list changes while the wheel turns (another tab finished a task):
+// the result is the slice the pointer stops on as the wheel is drawn then.
+// With `random` 0.5 it stops on the seventh of twelve; with the first three
+// gone, the fifth of nine is under it there, "Sort the photo albums".
+function ChangingPicker() {
+  const [items, setItems] = useState(DOZEN)
+  return (
+    <Picker items={items} random={() => 0.5} durationMs={1200}>
+      <Button variant="outline" onClick={() => setItems(DOZEN.slice(3))}>
+        Remove the First Three
+      </Button>
+    </Picker>
+  )
+}
+
+export const ChangesMidSpin: StoryObj = { render: () => <ChangingPicker /> }
 
 // Picked at rest, a tinted slice, and the empty wheel, on one page for the
 // contrast checks.

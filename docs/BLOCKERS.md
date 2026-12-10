@@ -181,3 +181,16 @@ This is the only place a question for the developer goes, never a PR
   RichTextEditor's lazy load. A handle (`ref.current.focus()`) instead
   would mean a `ref` prop on RichTextEditor and the editor's view reached
   through it.
+- **Step 15's lows left for later** (the December 2026 review, "The
+  package: shell, dates, pickers, charts"). Went ahead with plan step 15
+  fixing the non-finite y, the multi-line chart's target label and
+  SpinWheel's mid-spin result, and leaving these, each more than a small
+  fix: the emoji field's ~1,900 tab stops (a roving tab stop through the
+  grid), the TS and Python recurrence engines' `COUNT` digits and `times`
+  cap (a decision on one rule for both, in both packages),
+  `performance.now()` during device sleep (needs a phone to test), and
+  localStorage keys per app and per user (a key change every app's saved
+  choices move across). Also left: "Every month" done on 31 January is
+  next due 31 March, which is RFC-faithful; changing it is a decision on
+  what the rule means. Fixing any of these instead would mean a row in
+  `DEFERRED.md` or its own step.

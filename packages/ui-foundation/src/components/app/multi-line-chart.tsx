@@ -14,7 +14,7 @@
 // a point, a dot for a series of one point, and the chart.
 import { cn } from 'cn'
 import { Skeleton } from '@/components/ui/skeleton'
-import { seriesLayout, type LineChartPoint } from '@/lib/line-chart-layout'
+import { labelPlaces, seriesLayout, type LineChartPoint } from '@/lib/line-chart-layout'
 
 export type ChartTone = 'info' | 'success' | 'warning' | 'destructive' | 'muted'
 
@@ -87,7 +87,10 @@ export function MultiLineChart({
       </div>
     )
   }
-  const drawn = series.filter((one) => one.points.length > 0)
+  // A y that isn't a finite number is no value: left out, never drawn.
+  const drawn = series
+    .map((one) => ({ ...one, points: one.points.filter((point) => Number.isFinite(point.y)) }))
+    .filter((one) => one.points.length > 0)
   if (drawn.length === 0) {
     return (
       <figure data-slot="multi-line-chart" data-state="empty" aria-label={label} className={cn('min-w-0', className)}>
@@ -105,6 +108,7 @@ export function MultiLineChart({
     drawn.map((one) => one.points),
     target?.y,
   )
+  const targetBelow = labelPlaces({ height, targetY: layout.targetY, markBelow: false }).target.below
   // The x range's two ends, by where they sit on the plot.
   const ends = drawn.flatMap((one, s) => one.points.map((point, p) => ({ x: point.x, at: layout.places[s][p].x })))
   const left = ends.reduce((a, b) => (b.at < a.at ? b : a))
@@ -147,7 +151,13 @@ export function MultiLineChart({
               />
             </svg>
             <span
-              className="absolute right-0 -translate-y-full rounded-sm bg-card px-1 type-caption text-success-text tabular-nums"
+              data-slot="multi-line-chart-target-label"
+              data-below={targetBelow || undefined}
+              // Over its line, or under it where the plot's top leaves no room (labelPlaces).
+              className={cn(
+                'absolute right-0 rounded-sm bg-card px-1 type-caption text-success-text tabular-nums',
+                !targetBelow && '-translate-y-full',
+              )}
               style={{ top: percent(layout.targetY) }}
             >
               {target.label} {formatY(target.y)}

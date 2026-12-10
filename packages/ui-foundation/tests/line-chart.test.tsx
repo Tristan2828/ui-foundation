@@ -176,6 +176,15 @@ describe('<LineChart>', () => {
     ])
   })
 
+  it('leaves out a point whose value is not a finite number, drawing the rest', () => {
+    const points = [{ x: 1, y: 2 }, { x: 2, y: Number.POSITIVE_INFINITY }, { x: 3, y: Number.NaN }, { x: 4, y: 4 }]
+    const html = renderToStaticMarkup(<LineChart label="Weight" points={points} />)
+    expect(html).not.toMatch(/NaN|Infinity/)
+    expect(html).toMatch(/<polyline points="0,\d[^"]* 100,\d[^"]*"/)
+    const none = renderToStaticMarkup(<LineChart label="Weight" points={[{ x: 1, y: Number.NaN }]} />)
+    expect(none).toContain('data-state="empty"')
+  })
+
   it('levels: each step named on the plot, the values read by name', () => {
     const LEVELS = ['Very low', 'Low', 'Moderate', 'High']
     const html = renderToStaticMarkup(
