@@ -76,13 +76,6 @@ This is the only place a question for the developer goes, never a PR
   - Branch protection applied to admins too. Today a direct push, or
     `gh pr merge --admin`, skips the pull request and all three checks.
   - A ruleset on `v*` tags, so a release's tag can't be moved or added.
-- **A backend migration an app must copy is now a major** (the same
-  review, "Fix first" 3; plan step 4). Went ahead with the review's fix
-  in `AGENTS.md` "The rules": it joins the list of breaking changes, so
-  the next one bumps the major, as 6.3, 6.11, 6.13 and 6.16 would have.
-  Keeping such releases minor instead would rely on the synced upgrade
-  recipe alone (it now has every app read each skipped `CHANGELOG.md`
-  entry and copy the migrations it names).
 - **The auth changes that wait for a major** (the December 2026
   review, plan step 16).
   - The `__Host-` cookie prefix: renaming `session_id` signs every user
@@ -92,10 +85,6 @@ This is the only place a question for the developer goes, never a PR
     `backend/tests/test_security_headers.py` fails until it updates
     `e2e/content-security-policy.txt`. The OAuth pages have it now; an
     app can opt in today with `csp_extra={"form-action": ["'self'"]}`.
-- **`MarkedScale`'s track on a light card** (6.22.0).
-  - The track is `muted`, as the spec says: in the light theme it is
-    faint on a card. `border` instead would read more clearly. Blocked: the developer's
-    pick (phase 3, D17).
 - **Quick Jot's own decisions** (from its plan; the app is its own repo,
   so they're recorded here). Went ahead with each:
   - Name and folder `quick-jot` in `C:\Repos`. Renaming means the
@@ -122,15 +111,6 @@ This is the only place a question for the developer goes, never a PR
   whole page there, the next step is the `focus`/`visibilitychange` signals
   the fix left out. Since 6.4.0 the same code is `PrintNotes`, which Quick
   Jot's Print uses too, so a try of either covers both.
-- **Signing out drops this device's push subscription; an expiry
-  doesn't** (the same review, plan step 12). Went ahead with each:
-  - Only a deliberate Log Out unsubscribes the browser and removes the
-    device from the account. When a session expires and someone else
-    signs in on the device, the first person's subscription stays and
-    their reminders still arrive there. Dropping it on every session
-    change instead would mean a person's own phone silently stops getting
-    reminders after an ordinary expiry, until they turn them on again. Blocked: the developer's pick
-    (phase 3, D4).
 - **AppShell edge to edge on a phone** (the AppShell review, #631).
   Blocked: needs the template's `index.html` (`viewport-fit=cover`), which
   this lane was told to leave alone while review step 14 works in
@@ -146,19 +126,6 @@ This is the only place a question for the developer goes, never a PR
   developer's look at the mark on a card (the review's "Needs a look"):
   where it sits and what it is (the foundation's `Saving`, a dimmed card).
   Until then an app draws its own from `saving`.
-- **Quick picks on days ahead, and the raw date lint** (the DateField
-  review, #660 and #661). Went ahead with each:
-  - The plan template asks whether each date is ahead or past, and the
-    playbook gives a day ahead `quickPicks`. The review's question, whether
-    Homebase left them off its due, review and start days on purpose, is
-    unanswered: if so, the rule is a default an app can still drop. Blocked: the developer's
-    answer (phase 3, F4).
-- **"Every month" done on 31 January is next due 31 March** (the
-  December 2026 review, "The package: shell, dates, pickers, charts").
-  Plan step 15 left it as it is: RFC 5545 skips a month with no 31st,
-  and both engines agree. Changing it (to the month's last day, say) is a
-  decision on what the rule means, in both packages. Step 15's other
-  lows are `DEFERRED.md` rows.
 - **ListHeader improvements: what the group left** (the ListHeader
   review, [`reviews/2026-12-09-list-header-improvements.md`](reviews/2026-12-09-list-header-improvements.md)).
   - Blocked: #613 (the title, ⋯ and New on one row on a phone) needs a
