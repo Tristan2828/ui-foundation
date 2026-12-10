@@ -32,6 +32,26 @@ This is the only place a question for the developer goes, never a PR
   required review instead would mean `main` no longer merges with no
   reviewer for those paths.
 
+- **Dependencies' own decisions** (the same review, plan step 10). Went
+  ahead with each:
+  - The Python lock is the repo's only, at
+    `packages/backend-foundation/requirements-lock.txt`: CI installs with
+    it and `verify:backend` checks the venv against it. An app gets no
+    lock. Shipping one in the template instead would mean every app keeps
+    it current on each upgrade (a step in `docs/consuming.md`'s recipe).
+  - `shadcn` is now a devDependency of the package, its CSS a checked
+    copy in `styles/shadcn.css`. An app that ran `npx shadcn` through the
+    package's copy still has its own (the template's devDependencies), and
+    `npx shadcn@4.23.0` fetches one anyway. Keeping it a dependency would
+    keep `cross-spawn` and the CLI's tree in every app's production install.
+  - `check-deps` refuses an alias, a git, URL or path spec and a dist-tag
+    in apps too (the CLI is shared). An app with such a spec fails
+    `verify:fast` after upgrading, by design. An app-only opt-out instead
+    would mean a flag in the allowlist.
+  - Dependabot covers npm, pip, Actions and `template/docker-compose.yml`.
+    `verify.yml`'s `postgres:18` service isn't read by Dependabot and still
+    moves by hand with the compose file.
+
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
   - A mark's label is two lines, its value over its name; dropping to

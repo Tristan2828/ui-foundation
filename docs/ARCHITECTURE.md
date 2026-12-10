@@ -80,9 +80,11 @@ commit. `npm install` builds the package (a root `postinstall`).
 
 The backend half has no workspace mechanism, so it has a rule instead:
 **install both editable in one pip call**, into the one venv,
-`template/backend/.venv`
+`template/backend/.venv`, with `packages/backend-foundation/requirements-lock.txt`
+as constraints
 ([the backend package's README](../packages/backend-foundation/README.md)
-"In this repo" has the command and why).
+"In this repo" has the command and why). That file is the Python lock:
+`verify:backend` fails when the venv holds anything else.
 
 ## The layers (in an app)
 
@@ -252,9 +254,9 @@ copies, never run from the package
 
 | Gate | Runs | Covers |
 |---|---|---|
-| `npm run verify:fast` (root) | every change | the package: codegen drift, the docs' index, `tsc -b`, ESLint, allowlist, build, vitest. Then the template: codegen drift, `sync --check`, `check-contract`, `check-deps`, `tsc -b`, ESLint, vitest |
+| `npm run verify:fast` (root) | every change | the package: codegen drift, the docs' index, `tsc -b`, ESLint, allowlist (its own `package.json` and the root's), the copy of shadcn's CSS, build, vitest. Then the template: codegen drift, `sync --check`, `check-contract`, `check-deps`, `tsc -b`, ESLint, vitest |
 | `npm run verify` (root) | before any PR; CI (`verify`, in parts: below) and on every push to `main` before a release | + the package's fixtures checks on every primitive (axe in both themes; every colour it paints resolves to a token; every icon in the design-language fixtures clears 3:1 against what's behind it, which axe doesn't measure), the rich-text editor's Markdown round trip on the real editor, and the template's Playwright suite (every screen's states, auth, `a11y.spec.ts` in light and dark, a phone-width project) |
-| `npm run verify:backend` | backend changes; CI (`verify-backend`), on PRs and on `main` | `packages/backend-foundation`'s mypy strict and pytest (SQLite, against the package alone), then the template backend's mypy strict, pytest (SQLite; the MCP/OAuth flow in `tests/test_mcp.py`), spec conformance. In CI the job then migrates a `postgres:18` service to head and runs `check_db_comments.py` (every table and column has a `COMMENT ON`) |
+| `npm run verify:backend` | backend changes; CI (`verify-backend`), on PRs and on `main` | the venv against `requirements-lock.txt`, then `packages/backend-foundation`'s mypy strict and pytest (SQLite, against the package alone), then the template backend's mypy strict, pytest (SQLite; the MCP/OAuth flow in `tests/test_mcp.py`), spec conformance. In CI the job then migrates a `postgres:18` service to head and runs `check_db_comments.py` (every table and column has a `COMMENT ON`) |
 | `template/scripts/check-backend-postgres.sh` | backend changes (needs Docker) | all of the above + `check_db_comments.py` + a live server on real Postgres (its own throwaway compose project per checkout, on a free port, deleted after the run, so worktrees and dev databases don't collide) |
 | `template/scripts/check-cloud-postgres.sh` | DB connection changes | TLS against a hosted Postgres (`CLOUD_DATABASE_URL`) |
 | `scripts/consume-test.sh --install-only` | **automatic**: the `package` workflow, on every PR (a required check on `main`) | `npm pack`, then `create-app.sh` builds an app outside the repo from the tarball (installed, not linked), and that app's full `verify` and a mock-free `build:real` must pass |

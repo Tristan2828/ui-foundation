@@ -269,30 +269,54 @@ function checkContract(specPath) {
 
 // -------------------------------------------------------------- check-deps
 
-function checkDeps(allowlistPath) {
+// A version from the npm registry: a semver range ("^1.2.3", "~6.0.3",
+// ">=7 <11.0.1", "1.x"). Not an alias ("npm:other@1"), a git or URL spec, a
+// path ("file:", "link:") or a dist-tag ("latest"): each installs something
+// other than the allowlisted name at a version, so the name check alone
+// would wave it through. "$name" in overrides means "the version the root
+// declares", which is a range too.
+const REGISTRY_RANGE = /^[0-9A-Za-z.*^~<>=|+\- ]+$/
+const isRegistryRange = (spec) => typeof spec === 'string' && REGISTRY_RANGE.test(spec) && /\d/.test(spec)
+
+// Every version spec in `overrides`, which nests: { "a": "1", "b": { ".": "2", "c": "3" } }.
+function overrideSpecs(overrides, at = 'overrides') {
+  return Object.entries(overrides ?? {}).flatMap(([key, value]) =>
+    typeof value === 'string' ? [[`${at}.${key}`, value]] : overrideSpecs(value, `${at}.${key}`),
+  )
+}
+
+function checkDeps(allowlistPath, packagePath) {
   const allowlistFile = path.resolve(APP_ROOT, allowlistPath)
-  const packageFile = path.join(APP_ROOT, 'package.json')
+  const packageFile = path.resolve(APP_ROOT, packagePath)
   if (!existsSync(allowlistFile)) fail(`check-deps: no ${allowlistPath} here`)
+  if (!existsSync(packageFile)) fail(`check-deps: no ${packagePath} here`)
   const allowlist = JSON.parse(read(allowlistFile))
   const allowed = new Set([...allowlist.dependencies, ...allowlist.devDependencies])
   const pkg = JSON.parse(read(packageFile))
-  const declared = new Set(
-    ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'].flatMap((field) =>
-      Object.keys(pkg[field] ?? {}),
-    ),
-  )
-  const violations = [...declared].filter((name) => !allowed.has(name))
-  if (violations.length > 0) {
-    fail(
-      violations
-        .map(
-          (name) =>
-            `check-deps: "${name}" is not in ${allowlistPath}. If it is needed, write the case in docs/BLOCKERS.md and stop.`,
-        )
-        .join('\n'),
-    )
-  }
-  console.log(`check-deps: all ${declared.size} declared dependencies are allowlisted`)
+  const fields = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
+  const entries = fields.flatMap((field) => Object.entries(pkg[field] ?? {}).map(([name, spec]) => [field, name, spec]))
+  const bundled = pkg.bundleDependencies ?? pkg.bundledDependencies
+  const declared = new Set([...entries.map(([, name]) => name), ...(Array.isArray(bundled) ? bundled : [])])
+
+  const problems = [
+    ...[...declared]
+      .filter((name) => !allowed.has(name))
+      .map((name) => `"${name}" is not in ${allowlistPath}. If it is needed, write the case in docs/BLOCKERS.md and stop.`),
+    ...entries
+      .filter(([, , spec]) => !isRegistryRange(spec))
+      .map(
+        ([field, name, spec]) =>
+          `${field}."${name}" is ${JSON.stringify(spec)}: give a version range from the npm registry, not an alias, a git or URL spec, a path or a tag.`,
+      ),
+    ...overrideSpecs(pkg.overrides)
+      .filter(([, spec]) => !isRegistryRange(spec) && !/^\$[\w@/.-]+$/.test(spec))
+      .map(
+        ([where, spec]) =>
+          `${where} is ${JSON.stringify(spec)}: an override gives a version range from the npm registry (or "$name"), not an alias, a git or URL spec, a path or a tag.`,
+      ),
+  ]
+  if (problems.length > 0) fail(problems.map((problem) => `check-deps: ${packagePath}: ${problem}`).join('\n'))
+  console.log(`check-deps: all ${declared.size} declared dependencies in ${packagePath} are allowlisted registry versions`)
 }
 
 // ------------------------------------------------------------------- main
@@ -311,11 +335,11 @@ switch (command) {
     checkContract(args.find((arg) => !arg.startsWith('--')) ?? 'openapi.yaml')
     break
   case 'check-deps':
-    checkDeps(option('--allowlist', 'deps-allowlist.json'))
+    checkDeps(option('--allowlist', 'deps-allowlist.json'), option('--package', 'package.json'))
     break
   case '--version':
     console.log(PACKAGE.version)
     break
   default:
-    fail('usage: ui-foundation <sync [--check] | check-contract [openapi.yaml] | check-deps [--allowlist file] | --version>')
+    fail('usage: ui-foundation <sync [--check] | check-contract [openapi.yaml] | check-deps [--allowlist file] [--package file] | --version>')
 }

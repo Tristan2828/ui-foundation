@@ -212,12 +212,15 @@ jobs:
           cache: pip
           cache-dependency-path: |
             packages/backend-foundation/pyproject.toml
+            packages/backend-foundation/requirements-lock.txt
             template/backend/pyproject.toml
       # Both editable in one pip call: the template depends on
       # ui-foundation-backend unpinned, and only this way does it resolve to
-      # this commit's packages/backend-foundation rather than PyPI.
+      # this commit's packages/backend-foundation rather than PyPI. The lock
+      # holds every other distribution to one version; the package's
+      # verify.sh then checks the venv against it.
       - if: steps.changes.outputs.run == 'true'
-        run: pip install -e ../../packages/backend-foundation -e ".[dev]"
+        run: pip install -c ../../packages/backend-foundation/requirements-lock.txt -e ../../packages/backend-foundation -e ".[dev]"
       - if: steps.changes.outputs.run == 'true'
         run: bash ../../packages/backend-foundation/scripts/verify.sh
       - if: steps.changes.outputs.run == 'true'

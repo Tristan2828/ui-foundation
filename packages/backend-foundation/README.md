@@ -108,13 +108,20 @@ names for that release, then `npm run verify:backend`
 
 `template/backend/` depends on `ui-foundation-backend` unpinned. Install
 both editable **in one pip call**, so the dependency resolves to this
-folder and never to PyPI:
+folder and never to PyPI, with [`requirements-lock.txt`](requirements-lock.txt)
+as constraints, so every other distribution is the version CI tested:
 
 ```bash
 cd template/backend
 python -m venv .venv
-.venv/Scripts/python -m pip install -e ../../packages/backend-foundation -e ".[dev]"   # .venv/bin/python elsewhere
+.venv/Scripts/python -m pip install -c ../../packages/backend-foundation/requirements-lock.txt \
+  -e ../../packages/backend-foundation -e ".[dev]"   # .venv/bin/python elsewhere
 ```
+
+`scripts/verify.sh` starts with `scripts/check_lock.py`: the venv must hold
+exactly the lock's versions, so a transitive that floats fails here rather
+than in a request. A bump in either `pyproject.toml` updates the lock in the
+same change (its header says how); Dependabot's pip updates cover both.
 
 `template/backend/scripts/dev.sh` and the cloud session hook do this.
 Installing `template/backend` on its own would pull the published version
