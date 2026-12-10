@@ -50,16 +50,8 @@ left. What's left of step 1 waits on the developer
 - Step 1, **Guard the release**: the `release` environment on both
   publish jobs, once the developer has made it. The workflow's ref guard
   is merged.
-- Step 11, **The safety net**: the axe sweep passes on a missing fixture; CI
-  never sends Postgres a request.
-- Step 12, **The session and the transport**: a changed user doesn't clear the
-  cache; an unreadable 2xx reads as data.
-- Step 13, **Editing in place and tables**: leaving during a save drops the
-  navigation; a refetch error replaces loaded data.
 - Step 14, **The template**: the date picker shows the day before east of UTC;
   the by-ids lookup stops at 20; no Restore.
-- Step 15, **Shell, pickers and charts**.
-- Step 16, **OAuth and the remaining auth lows**.
 - Step 17, **The docs as a control surface**: this file is too long for one
   read; `BLOCKERS.md` holds answered items.
 

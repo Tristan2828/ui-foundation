@@ -7,6 +7,122 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## 6.24.0 — The December 2026 review: safety net, session, tables, shell, OAuth
+
+npm package and `ui-foundation-backend` 6.24.0. Plan steps 11, 12, 13,
+15 and 16 of the December 2026 review (`docs/REVIEW-2026-12.md`).
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.24.0, then `npx ui-foundation sync`.
+2. **Tests now fail on page errors.** `test` from
+   `@tristan2828/ui-foundation/testing` fails a test whose page threw an
+   uncaught error or logged a `console.error` (the browser's "Failed to
+   load resource" lines aside). Fix any error the suite now reports, or
+   allow one a test causes on purpose with
+   `test.use({ pageErrors: { allow: [/its text/] } })` (`'allow'` turns
+   the check off).
+3. **An endpoint of the app's own that answers 200 or 201 with an empty
+   or non-JSON body** must answer 204 instead (or return JSON): it now
+   fails as a network error.
+4. **An app whose browser pages post to its API from another origin**
+   passes `cross_site_writes=True` to `SecurityHeadersMiddleware`; every
+   other app does nothing.
+5. Optional, for apps from the template: copy
+   `scripts/check-backend-live.sh` and the new `check-backend-postgres.sh`
+   (they run `alembic check`), and add
+   `autogenerate_plugins=["alembic.autogenerate.*", "~alembic.autogenerate.comments"]`
+   to `context.configure` in `backend/migrations/env.py`.
+6. `npm run verify` and `npm run verify:backend`.
+
+No migration to copy.
+
+### Testing and CI
+
+- `watchPageErrors` is exported for a page an app's own fixture opens;
+  the package's specs and the fixture harness fail on a missing fixture
+  or a page error.
+- The axe sweep reads every fixture state from the fixture files (449
+  states in both themes), so no hand list can miss one.
+- The typing budget no longer retries.
+- CI's `verify-backend` runs `check-backend-live.sh` against its
+  Postgres: migrations, the comment check, `alembic check` and a running
+  server sent requests. `RecoveryCode.user_id` and `PendingLogin.user_id`
+  now declare `ondelete="CASCADE"`, as their migration always made them.
+
+### Session and transport
+
+- A 2xx response whose body can't be read (cut off, empty, or not JSON)
+  is a `network` error instead of `undefined` data.
+- `toAppError` no longer throws on a 422 whose `detail` is an object,
+  and never returns an object as `message`.
+- Any change of signed-in user drops the query cache, the mutation cache
+  and the records opened lately, including another person found by a
+  refetch of `/auth/me` (signed out and in again in another tab).
+- Log Out unsubscribes this device from push and removes it from the
+  account (new `PushController.forget()`).
+- A lazy chunk that fails while offline no longer reloads the page.
+- A 422 with a sentence and no fields shows on Login and Create Account.
+
+### Editing in place and tables
+
+- Leaving a screen while a field's save is in flight waits for the save
+  and goes, asking only if it fails.
+- A background refetch that fails no longer replaces a loaded record
+  (`EntityView`) or rows (`DataTable`) with the error state: they stay,
+  with an open field's draft, and the error shows above them with Try
+  Again. A `notfound` still shows "Not found".
+- In a table with a `detailPanel` only the row's title link picks the
+  row; other links are followed.
+- A double-click on a list item's Remove no longer removes the next item.
+- Shift+click on a header sorts by that column alone; group sections keep
+  their rows when a group appears before them; `useTableLayout` keeps a
+  page set in the same handler; `?page=Infinity` reads as page 1;
+  `FormDialog` stays open while it saves; Esc on an autosaving field
+  never drops what's unsaved.
+
+### Shell, dates, pickers and charts
+
+- `byDay` puts a plain date (`'2026-12-09'`) under its own day in every
+  time zone.
+- `ReferenceCombobox` offers Create only once the search for what's
+  typed has answered, never against an earlier or failed search.
+- LineChart, MultiLineChart and StackedAreaChart place an x by time only
+  for a number, an ISO day or an ISO timestamp; other labels are evenly
+  spaced, the same in every browser. A y that isn't a finite number is
+  left out (0 in a stack) instead of blanking the chart.
+- MultiLineChart's target label goes under its line when the plot's top
+  leaves no room.
+- A dark `SessionView` or `ImageViewer` keeps the app's palette.
+- `StepTrack` and the stepper centre the current step, and a `StepTrack`
+  first drawn with no steps still becomes scrollable once they overflow.
+- `ImageField` taken away mid-upload calls `onBusyChange(false)`.
+- `useControls` leaves Space and Enter to menu items, options, tabs,
+  checkboxes, radios and `summary`.
+- `SpinWheel` reports the slice the pointer stops on, even if `items`
+  changed mid-spin.
+
+### Backend: OAuth and auth
+
+- A refresh token presented again after any later refresh, not only the
+  next one, ends the AI chat's connection (tokens carry their chain,
+  `<chain>.<random>`; no migration).
+- `/oauth/authorize` never redirects a malformed request.
+- `SecurityHeadersMiddleware` refuses cross-site and same-site writes
+  that carry the sign-in cookie (`Sec-Fetch-Site`), unless
+  `cross_site_writes=True`.
+- TOTP tries, used steps and recovery codes hold under concurrent
+  requests, and only ASCII digits are a code.
+- A concurrent duplicate registration and a NUL in a name are 422s.
+- Also: `form-action` on the OAuth pages, a 64 KiB cap on unauthenticated
+  OAuth bodies, each MCP batch message counted toward the rate limit,
+  later batch items working after a failed one, `set_password` ending
+  pending TOTP sign-ins with a length cap, the approval page's wording on
+  deleting, and the seed-email deploy check ignoring case. To opt in to
+  `form-action 'self'` in the app's CSP now:
+  `csp_extra={"form-action": ["'self'"]}`.
+
 ## 6.23.1 — Dependencies, jobs and reminders
 
 npm package and `ui-foundation-backend` 6.23.1. Plan steps 7 and 10 of
