@@ -42,10 +42,10 @@
 - [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2057–2108
 - [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2110–2184
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2130–2184
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2186–2441
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2390–2441
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2443–2477
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2479–2526
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2186–2446
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2390–2446
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2448–2482
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2484–2531
 
 <!-- /index -->
 
@@ -2419,6 +2419,11 @@ where the card does:
 - **So does the header**, passed as `pageHeader`: the header, the views
   and the card are one box as wide as the table. A ListHeader left
   outside the table spans the page.
+- **The count comes from the table**: a ListHeader in `pageHeader`
+  shows the table's `total` (the pager's "of N", for the filters on)
+  beside its title, none while it loads, so `count={total}` is needed
+  only for a header outside the table. Pass `count` for another number,
+  or `count={null}` for none.
 - **One settings button** in place of Columns and Group. Its name says
   the grouping that's on ("Table Settings, Grouped by Status"). Fold All
   stays a button of its own while grouped.
