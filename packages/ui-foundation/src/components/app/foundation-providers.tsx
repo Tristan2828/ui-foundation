@@ -10,6 +10,8 @@ import { paletteColorScheme, type AppPaletteName } from '@/lib/palettes'
 import { ErrorReportingProvider } from '@/error-reporting/error-reporting-provider'
 import { resolveErrorReporting, type ErrorReportingOptions } from '@/error-reporting/reporter'
 import { browserStaleChunkReload } from '@/lib/stale-chunk-reload'
+import type { ImageFileRules } from '@/lib/image-file'
+import { ImageRulesContext } from '@/lib/image-rules'
 
 // Everything an app's root needs around its router, in the order that
 // works: the theme outermost (and the palette, which forces it dark, or light for a light one), the mock-mode banner above the router so it
@@ -19,6 +21,8 @@ import { browserStaleChunkReload } from '@/lib/stale-chunk-reload'
 // router: it queries too, and shows on every route like the mock banner.
 // It also reloads the page once when a lazy chunk is gone after a deploy
 // (lib/stale-chunk-reload.ts), so no app adds its own listener.
+const NO_RULES: ImageFileRules = {}
+
 export function FoundationProviders({
   mockMode,
   queryClient,
@@ -26,6 +30,7 @@ export function FoundationProviders({
   palette,
   palettePicker = false,
   rowsPicker = false,
+  images,
   children,
 }: {
   /** Whether the API is served by MSW — the app's own IS_MOCK_MODE. */
@@ -61,6 +66,12 @@ export function FoundationProviders({
    * Off, every device is compact.
    */
   rowsPicker?: boolean
+  /**
+   * The app's image rules, set once: the types every `ImageField` takes
+   * and its size limit (`{ accept: [...], maxSize: 20 * 1024 * 1024 }`).
+   * A field's own `accept` or `maxSize` overrides them.
+   */
+  images?: ImageFileRules
   children: ReactNode
 }) {
   const [client] = useState(() => queryClient ?? createQueryClient())
@@ -73,7 +84,9 @@ export function FoundationProviders({
       <MockModeBanner active={mockMode} />
       <QueryClientProvider client={client}>
         <AuthProvider>
-          {reporting ? <ErrorReportingProvider options={reporting}>{children}</ErrorReportingProvider> : children}
+          <ImageRulesContext.Provider value={images ?? NO_RULES}>
+            {reporting ? <ErrorReportingProvider options={reporting}>{children}</ErrorReportingProvider> : children}
+          </ImageRulesContext.Provider>
         </AuthProvider>
       </QueryClientProvider>
       </RowsProvider>

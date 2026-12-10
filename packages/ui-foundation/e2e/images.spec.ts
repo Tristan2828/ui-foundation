@@ -53,6 +53,8 @@ test.describe('ImageField', () => {
     await expect(plant.getByRole('group', { name: 'Photo' })).toHaveAttribute('aria-busy', 'true')
     await expect(plant.getByTestId('new-plant-busy')).toHaveText('yes')
     await expect(plant.getByRole('status').filter({ hasText: 'Uploading photo…' })).toBeAttached()
+    // The form's Save waits for it, with nothing wired.
+    await expect(plant.getByRole('button', { name: 'Waiting for Photo…' })).toBeDisabled()
 
     const replace = plant.getByRole('button', { name: 'Replace Photo' })
     await expect(replace).toBeEnabled()
@@ -61,8 +63,44 @@ test.describe('ImageField', () => {
     await expect(plant.getByTestId('new-plant-busy')).toHaveText('no')
     await expect(plant.getByRole('status').filter({ hasText: 'Photo added.' })).toBeAttached()
 
+    await expect(plant.getByRole('button', { name: 'Waiting for Photo…' })).toHaveCount(0)
     await plant.getByRole('button', { name: 'Save' }).click()
     await expect(plant.getByTestId('new-plant-saved')).toHaveText(/"photoId":"file-\d+"/)
+  })
+
+  test("an app's number ids, rules set once, a thumbnail that opens large, and a dialog's Save that waits", async ({ page }) => {
+    await page.goto(story('app-imagefield--number-ids-in-a-dialog'))
+    await page.getByRole('button', { name: 'Edit Plant' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit Plant' })
+    // The saved photo's thumbnail from its number id (thumbFor).
+    await expect(dialog.getByRole('img', { name: 'Current photo' })).toHaveAttribute('src', '/sample-photo.svg')
+
+    // viewFor: the thumbnail opens the photo large, and Esc comes back.
+    await dialog.getByRole('button', { name: 'View Photo' }).click()
+    const viewer = page.getByRole('dialog', { name: 'Photo' })
+    await expect(viewer.getByRole('img', { name: 'Current photo' })).toHaveAttribute('src', '/sample-photo.svg')
+    await page.keyboard.press('Escape')
+    await expect(viewer).toHaveCount(0)
+    await expect(dialog).toBeVisible()
+
+    // The app's rules, set once around it: PNG only, up to 1 MB.
+    const replace = dialog.getByRole('button', { name: 'Replace Photo' })
+    await pick(page, replace, png('huge.png', 2 * 1024 * 1024))
+    await expect(dialog.locator('[data-slot=image-field-error]')).toContainText('1 MB')
+    await pick(page, replace, { name: 'fern.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('jpeg') })
+    await expect(dialog.locator('[data-slot=image-field-error]')).toContainText('PNG')
+
+    await pick(page, replace, png('fern.png'))
+    await expect(dialog.getByRole('button', { name: 'Waiting for Photo…' })).toBeDisabled()
+    await dialog.getByLabel('Name').press('Enter')
+    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId('number-saved')).toHaveText('nothing yet')
+
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
+    // A number back, as the upload gave it: no String() in, no Number() out.
+    await expect(page.getByTestId('number-saved')).toHaveText(/^\{"name":"Monstera","photoId":\d+\}$/)
   })
 
   test('a field taken away mid-upload tells the form it is no longer busy', async ({ page }) => {

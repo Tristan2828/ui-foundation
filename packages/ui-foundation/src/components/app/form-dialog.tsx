@@ -34,6 +34,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import type { FormConflict } from '@/hooks/use-form-version'
+import { FormWaitsContext, useFormWaits } from '@/lib/form-waits'
 import { FormConflictNotice } from './form-conflict-notice'
 import { FormLeaveGuard } from './form-leave-guard'
 import { Notice, NoticeRegion } from './notice'
@@ -94,6 +95,7 @@ export function FormDialog({
   // The route guard lets through the dialog's own close (it has asked
   // already) and the save's move to the new record.
   const leaving = useRef(false)
+  const waits = useFormWaits()
   const submitting = useRef(isSubmitting)
   useLayoutEffect(() => {
     submitting.current = isSubmitting
@@ -123,12 +125,21 @@ export function FormDialog({
         <form
           ref={form}
           id={formId}
-          onSubmit={onSubmit}
+          onSubmit={(event) => {
+            // A field still busy (a photo uploading) holds Save until it's done.
+            if (waits.waitingFor !== null) {
+              event.preventDefault()
+              return
+            }
+            return onSubmit(event)
+          }}
           noValidate
           className="flex min-h-0 flex-1 flex-col"
         >
           <div data-slot="form-dialog-body" className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
-            <FieldGroup>{children}</FieldGroup>
+            <FormWaitsContext.Provider value={waits.report}>
+              <FieldGroup>{children}</FieldGroup>
+            </FormWaitsContext.Provider>
           </div>
           <div data-slot="form-dialog-bar" className="flex flex-col gap-3 border-t px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 md:pb-3">
             {/* Always there, so a failure that appears is announced. */}
@@ -165,9 +176,9 @@ export function FormDialog({
               <DialogClose render={<Button type="button" variant="outline" disabled={isSubmitting} />}>
                 Cancel
               </DialogClose>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Spinner className="size-4" />}
-                {submitLabel}
+              <Button type="submit" disabled={isSubmitting || waits.waitingFor !== null}>
+                {(isSubmitting || waits.waitingFor !== null) && <Spinner className="size-4" />}
+                {waits.waitingFor !== null ? `Waiting for ${waits.waitingFor}…` : submitLabel}
               </Button>
             </div>
           </div>
