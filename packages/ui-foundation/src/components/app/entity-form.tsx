@@ -25,6 +25,9 @@
 // - `dirty`: leaving (a link, Back, the sidebar, Cancel) asks "Discard
 //   your changes?" first, and the browser asks before a reload. Nothing
 //   typed, nothing asked.
+// - `form={form}` (react-hook-form's `useForm()`): `dirty`, `errors` and
+//   `isSubmitting` read from it, so none can be forgotten; each of those
+//   props, given, wins. Its fields can be FormFields with no `control`.
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { AppError } from '@/api/contracts'
 import { Button } from '@/components/ui/button'
@@ -34,6 +37,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { countFormErrors } from '@/lib/form-errors'
 import { flushPendingEdits } from '@/lib/pending-edits'
 import type { FormConflict } from '@/hooks/use-form-version'
+import { controlOf, FormControlProvider, type FormSource } from './form-source'
 import { FormConflictNotice } from './form-conflict-notice'
 import { FormLeaveGuard } from './form-leave-guard'
 import { Notice } from './notice'
@@ -43,7 +47,15 @@ export type EntityFormProps = {
   title: string
   /** The form's submit: react-hook-form's `handleSubmit(...)`, or any handler. */
   onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>
-  isSubmitting: boolean
+  /** Saving: the buttons are disabled and Add shows a spinner. Read from `form` when it's left out. */
+  isSubmitting?: boolean
+  /**
+   * The form itself (react-hook-form's `useForm()`): `dirty`, `errors`
+   * and `isSubmitting` are read from its `formState`, so leaving guards
+   * typed work and Add finds the problem with nothing else passed. Each
+   * of those props, given, wins. FormFields inside need no `control`.
+   */
+  form?: FormSource
   /** A save that failed: a Notice above the buttons, with Try again. */
   submitError?: AppError | null
   /** Try again's action. Defaults to submitting the form again. */
@@ -106,18 +118,22 @@ function moveTo(target: HTMLElement, form: HTMLFormElement) {
 export function EntityForm({
   title,
   onSubmit,
-  isSubmitting,
+  isSubmitting: isSubmittingProp,
+  form: source,
   submitError,
   onRetry,
   conflict,
   submitLabel,
   onCancel,
   danger,
-  dirty,
-  errors,
+  dirty: dirtyProp,
+  errors: errorsProp,
   firstInvalid,
   children,
 }: EntityFormProps) {
+  const isSubmitting = isSubmittingProp ?? source?.formState.isSubmitting ?? false
+  const dirty = dirtyProp ?? source?.formState.isDirty
+  const errors = errorsProp ?? source?.formState.errors
   const form = useRef<HTMLFormElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   // A submit was refused: the bar counts what's left until it's none.
@@ -197,7 +213,9 @@ export function EntityForm({
     <form ref={form} onSubmit={submit} noValidate data-slot="entity-form" className="flex max-w-xl flex-col gap-6">
       <h1 className="type-page-title text-foreground">{title}</h1>
 
-      <FieldGroup>{children}</FieldGroup>
+      <FieldGroup>
+        <FormControlProvider value={controlOf(source)}>{children}</FormControlProvider>
+      </FieldGroup>
 
       {/* A child of the form itself, so it sticks for the form's whole
           height, with a failed save's Notice in it, so the Notice is on

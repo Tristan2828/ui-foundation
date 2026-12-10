@@ -24,6 +24,7 @@ import {
   type AppError,
   EntityForm,
   ErrorState,
+  FormField,
   ListEditor,
   MultiChoice,
   useFormVersion,
@@ -193,10 +194,9 @@ export function WidgetFormRoute() {
       conflict={version.conflict}
       submitLabel={isEdit ? 'Save Changes' : 'Create Widget'}
       onCancel={() => navigate(isEdit ? `/widgets/${widgetId}` : '/widgets', { replace: true })}
-      // Leaving with something typed asks first; a refused submit moves to
-      // the first problem and counts them ("2 to fix").
-      dirty={form.formState.isDirty}
-      errors={form.formState.errors}
+      // From the form: leaving with something typed asks first; a refused
+      // submit moves to the first problem and counts them ("2 to fix").
+      form={form}
     >
       {/* The form standard (add-an-entity.md "Forms"): required first,
           each marked, short fields sized so they share a row (Status,
@@ -204,24 +204,13 @@ export function WidgetFormRoute() {
       {/* Name, Status, Price, Description and Extra Categories use the
           controls in widget-fields.tsx, the same ones the view edits in
           place with. */}
-      <Field data-invalid={!!form.formState.errors.name}>
-        <FieldLabel htmlFor="widget-name" required>
-          Name
-        </FieldLabel>
-        <Controller
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <WidgetNameInput
-              id="widget-name"
-              value={field.value}
-              onChange={field.onChange}
-              invalid={!!form.formState.errors.name}
-            />
-          )}
-        />
-        <FieldError errors={[form.formState.errors.name]} />
-      </Field>
+      {/* A field bound by its name: label, required mark, control and
+          error in one (the form found through EntityForm's `form`). */}
+      <FormField<WidgetFormValues, 'name'> name="name" label="Name" required id="widget-name">
+        {({ field, id, invalid }) => (
+          <WidgetNameInput id={id} value={field.value} onChange={field.onChange} invalid={invalid} />
+        )}
+      </FormField>
 
       <Field data-invalid={!!form.formState.errors.categoryId}>
         <FieldLabel htmlFor="widget-category" required>
@@ -336,35 +325,15 @@ export function WidgetFormRoute() {
         <FieldError errors={[form.formState.errors.availableFrom]} />
       </Field>
 
-      <Field size="s" data-invalid={!!form.formState.errors.price}>
-        <FieldLabel htmlFor="widget-price" required>
-          Price
-        </FieldLabel>
-        <Controller
-          control={form.control}
-          name="price"
-          render={({ field }) => (
-            <WidgetPriceInput
-              id="widget-price"
-              value={field.value}
-              onChange={field.onChange}
-              invalid={!!form.formState.errors.price}
-            />
-          )}
-        />
-        <FieldError errors={[form.formState.errors.price]} />
-      </Field>
+      <FormField<WidgetFormValues, 'price'> name="price" label="Price" required size="s" id="widget-price">
+        {({ field, id, invalid }) => (
+          <WidgetPriceInput id={id} value={field.value} onChange={field.onChange} invalid={invalid} />
+        )}
+      </FormField>
 
-      <Field data-invalid={!!form.formState.errors.assigneeEmail}>
-        <FieldLabel htmlFor="widget-assignee">Assignee Email</FieldLabel>
-        <Input
-          id="widget-assignee"
-          type="email"
-          aria-invalid={!!form.formState.errors.assigneeEmail}
-          {...form.register('assigneeEmail')}
-        />
-        <FieldError errors={[form.formState.errors.assigneeEmail]} />
-      </Field>
+      <FormField<WidgetFormValues, 'assigneeEmail'> name="assigneeEmail" label="Assignee Email" id="widget-assignee">
+        {({ field, id, aria }) => <Input id={id} type="email" {...aria} {...field} />}
+      </FormField>
 
       <Field data-invalid={!!form.formState.errors.description}>
         {/* A rich-text area is no <input>: the label names it by id. */}
