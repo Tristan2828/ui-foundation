@@ -10,6 +10,64 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The template on the 6.26 to 6.28 APIs: what a person sees changed**
+  (the template's Widgets). Went ahead with each:
+  - The Widgets list's header is a `ListHeader` in DataTable's
+    `pageHeader`: the title shows the count, New Widget is its small
+    button, and **Show Deleted** is in its ⋯ menu, with a "Showing deleted
+    widgets." notice and Back to the List while it's on. The saved views'
+    **Deleted** pill is gone, and the views hide while the deleted widgets
+    show. Keeping a Deleted pill instead would mean a hand-built switch
+    beside the package's, which the playbook no longer teaches.
+  - Restore's toast is the package's "Restored <name>", with no Open
+    link to the widget it brought back. Keeping the link would mean
+    `deleted.rowActions` with the template's own Restore and toast.
+  - The empty states are DataTable's `empty`: nothing matching the
+    filters now offers **Clear Filters**, and "No widgets yet" has no
+    "Create one to get started." line under it. The deleted list's
+    "A deleted widget waits here until it's restored." line is gone too.
+  - Available From is `DateField`: a box to type the day in ("3/14",
+    "Mar 14") with the calendar on its button and Today, Tomorrow, This
+    Weekend and Next Week over it, in place of a button that opened a
+    calendar. `typing={false}` instead would keep the button alone, with
+    the quick picks.
+  - The form's and the toolbar's Status select keep their plain words
+    (from `WIDGET_STATUS.options`); the playbook's ChoiceButtons with each
+    kind's icon, for a status of two to four, would mean a different
+    control on the form and a change to its specs.
+- **A month day a month doesn't have: defaults taken** (the developer's
+  decision that monthly on the 31st falls on a short month's last day,
+  in `lib/recurrence.ts` and `foundation_backend.recurrence`). Went ahead
+  with each:
+  - Every positive month day, not only a monthly rule's start day:
+    BYMONTHDAY too, since the recurrence field's "Monthly on the 31st"
+    and "Yearly on Feb 29" write `BYMONTHDAY=31` and
+    `BYMONTH=2;BYMONTHDAY=29`. It holds for any FREQ (a daily rule with
+    BYMONTHDAY=31 falls on the 30th in a 30-day month), and two days that
+    land on one (`BYMONTHDAY=30,31` in February) fall once. Only the
+    start day instead would mean the field's own rules still skip
+    February, and a rule written two ways (`FREQ=MONTHLY` from the 31st,
+    `FREQ=MONTHLY;BYMONTHDAY=31`) falls on different days.
+  - A day counted from the end past a month's start (`BYMONTHDAY=-31`
+    in February) still skips the month. Its first day instead would mean
+    "31st to last day" falls on 1 February, which nobody writes; no
+    screen writes those days.
+  - A yearly rule on Feb 30 (`BYMONTH=2;BYMONTHDAY=30`) is now accepted
+    and falls on February's last day, where it was refused as never
+    falling; Feb -30 is refused instead. Refusing day numbers past their
+    month instead would mean a check of its own on both sides.
+  - The 5th weekday (`5FR`) a month doesn't have still skips the month:
+    the decision was about month days. Its month's last such weekday
+    instead would mean a second change to both engines.
+  - `formatRecurrence` and the phrase still say "the 31st" ("Every month
+    on the 31st"), read as most calendars mean it. "on the 31st (or the
+    last day)" instead would mean longer words on every such rule, and a
+    phrase that reads them back.
+  - The library comparisons (npm `rrule`, python-dateutil) add, to the
+    library's days, the rule's own days with `BYMONTHDAY=-1` in the
+    months shorter than its longest positive month day: exactly the days
+    the change adds. Rules with such a day stay in the comparison.
+
 - **OverviewPage: a tile with no value** (#558, the improvement review
   `docs/reviews/2026-12-09-widget-card-overview-improvements.md` I4).
   Blocked: needs a look, picked on an options page: the part's `line` in

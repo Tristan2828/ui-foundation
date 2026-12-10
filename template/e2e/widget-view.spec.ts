@@ -279,6 +279,23 @@ test.describe('widget view', () => {
     await expect(page).toHaveTitle('Widgets · UI Foundation')
   })
 
+  // useListReturnPath: the back link and a delete return to the list as it
+  // was left in this tab, its search, filters and sort with it.
+  test('back and delete return to the list as it was left', async ({ page }) => {
+    await page.goto('/widgets?search=pen&sort=name:desc')
+    await page.getByRole('table').getByRole('link', { name: 'Fountain Pen' }).click()
+    await expect(page).toHaveURL('/widgets/3')
+    await page.getByRole('main').getByRole('link', { name: 'Widgets', exact: true }).click()
+    await expect(page).toHaveURL('/widgets?search=pen&sort=name:desc')
+    await expect(page.getByLabel('Search widgets')).toHaveValue('pen')
+
+    await page.getByRole('table').getByRole('link', { name: 'Fountain Pen' }).click()
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+    await expect(page).toHaveURL('/widgets?search=pen&sort=name:desc')
+    await expect(page.getByText('Deleted Fountain Pen')).toBeVisible()
+  })
+
   test('edit: saving returns to the view, showing the change', async ({ page }) => {
     await page.goto('/widgets/1')
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
@@ -317,18 +334,21 @@ test.describe('widget view', () => {
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toHaveCount(0)
   })
 
-  // "It goes to Deleted, and Restore brings it back": the list's Deleted
-  // view, a Restore on each row, after the Undo toast has gone.
-  test('delete: the Deleted view lists it, and Restore brings it back', async ({ page }) => {
+  // "It goes to Deleted, and Restore brings it back": Show Deleted in the
+  // list header's ⋯ (DataTable's `deleted`), a Restore on each row, after
+  // the Undo toast has gone.
+  test('delete: Show Deleted lists it, and Restore brings it back', async ({ page }) => {
     await page.goto('/widgets/3')
     await page.getByRole('button', { name: 'Delete' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
     await expect(page).toHaveURL('/widgets')
 
-    const views = page.getByRole('group', { name: 'Saved views' })
-    await views.getByRole('button', { name: 'Deleted' }).click()
+    await page.getByRole('button', { name: 'More for Widgets' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Show Deleted' }).click()
     await expect(page).toHaveURL(/[?&]deleted=true/)
-    await expect(views.getByRole('button', { name: 'Deleted' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('Showing deleted widgets.')).toBeVisible()
+    // The saved views step aside while the deleted widgets show.
+    await expect(page.getByRole('group', { name: 'Saved views' })).toHaveCount(0)
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toHaveCount(0)
     // Nothing to open or flip on a deleted widget.
@@ -339,7 +359,8 @@ test.describe('widget view', () => {
     await expect(page.getByText('Restored Fountain Pen')).toBeVisible()
     await expect(page.getByText('No deleted widgets')).toBeVisible()
 
-    await views.getByRole('button', { name: 'All Widgets' }).click()
+    await page.getByRole('button', { name: 'Back to the List' }).click()
+    await expect(page).not.toHaveURL(/deleted=/)
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toBeVisible()
   })
 

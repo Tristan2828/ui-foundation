@@ -11,6 +11,9 @@ import { useDeleteWidgetMutation, useRestoreWidgetMutation } from './use-widgets
 type Widget = components['schemas']['Widget']
 
 export function DeleteWidgetAction({ widget, onDeleted }: { widget: Widget; onDeleted: () => void }) {
+  // The record's mutations as they are: DeleteAction calls their
+  // mutateAsync with `id`, which still runs once the view is gone (Undo
+  // comes after onDeleted has left the page).
   const deleteWidget = useDeleteWidgetMutation()
   const restoreWidget = useRestoreWidgetMutation()
 
@@ -18,11 +21,9 @@ export function DeleteWidgetAction({ widget, onDeleted }: { widget: Widget; onDe
     <DeleteAction
       name={widget.name}
       kind="soft"
-      // mutateAsync, not mutate's callbacks: the view is gone (onDeleted
-      // left the page) by the time Undo is pressed, and a mutation's
-      // callbacks don't run for an unmounted one.
-      onDelete={() => deleteWidget.mutateAsync(widget.id)}
-      onRestore={() => restoreWidget.mutateAsync(widget.id)}
+      id={widget.id}
+      remove={deleteWidget}
+      restore={restoreWidget}
       onDeleted={onDeleted}
     />
   )

@@ -67,6 +67,18 @@ test.describe('widgets table', () => {
     await expect(page.getByRole('button', { name: 'Create Widget' })).toBeVisible()
   })
 
+  // DataTable's `empty`: with a filter on, nothing matching says so and
+  // offers Clear Filters, which takes every filter off.
+  test('empty: nothing matching the filters offers Clear Filters', async ({ page }) => {
+    await page.goto('/widgets?search=no-such-widget&status=active')
+    await expect(page.getByText('No widgets match your filters')).toBeVisible()
+    await expect(page.getByText('Try different filters.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create Widget' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Clear Filters' }).click()
+    await expect(page).not.toHaveURL(/search=|status=/)
+    await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
+  })
+
   test('error: a 500 response shows the error state', async ({ page }) => {
     await forceWidgetsListOverride(page, { status: 500, body: { detail: 'Internal error' } })
     await page.goto('/widgets')

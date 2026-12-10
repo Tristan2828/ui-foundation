@@ -264,8 +264,8 @@ is the decision, not the style** — see
 **A record's status** is not this pattern: it's a
 `StatusMark` (an icon, a colour and the word, one of six kinds; see
 [`design-language.md` "Status marks"](design-language.md#status-marks)),
-`<StatusMark kind={STATUS_KIND[status]}>{STATUS_LABELS[status]}</StatusMark>`
-in the cell. A tone badge stays for the other status-like values (a
+`STATUSES.mark(status)` in the cell, from the enum's `defineStatuses`
+table. A tone badge stays for the other status-like values (a
 computed progress, a source's health).
 
 An **ordered** status (a lifecycle every record moves through toward

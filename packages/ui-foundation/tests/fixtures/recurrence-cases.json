@@ -106,7 +106,7 @@
       ]
     },
     {
-      "name": "the 31st skips shorter months",
+      "name": "the 31st falls on a shorter month's last day",
       "recurrence": {
         "rule": "FREQ=MONTHLY;BYMONTHDAY=31",
         "start": "2027-01-01",
@@ -120,14 +120,14 @@
       "count": 5,
       "next": [
         "2027-01-31T15:00:00Z",
+        "2027-02-28T15:00:00Z",
         "2027-03-31T14:00:00Z",
-        "2027-05-31T14:00:00Z",
-        "2027-07-31T14:00:00Z",
-        "2027-08-31T14:00:00Z"
+        "2027-04-30T14:00:00Z",
+        "2027-05-31T14:00:00Z"
       ]
     },
     {
-      "name": "feb 29 only in leap years",
+      "name": "feb 29 falls on feb 28 in a common year",
       "recurrence": {
         "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
         "start": "2026-01-01",
@@ -140,9 +140,146 @@
       "after": "2026-01-01T00:00:00Z",
       "count": 3,
       "next": [
+        "2026-02-28T09:00:00Z",
+        "2027-02-28T09:00:00Z",
+        "2028-02-29T09:00:00Z"
+      ]
+    },
+    {
+      "name": "every month from 31 january: 28 february, then 31 march",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY",
+        "start": "2027-01-31",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "UTC",
+        "fromCompletion": false
+      },
+      "after": "2027-01-31T10:00:00Z",
+      "count": 4,
+      "next": [
+        "2027-02-28T09:00:00Z",
+        "2027-03-31T09:00:00Z",
+        "2027-04-30T09:00:00Z",
+        "2027-05-31T09:00:00Z"
+      ]
+    },
+    {
+      "name": "every month from 31 january in a leap year: 29 february",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY",
+        "start": "2028-01-31",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "UTC",
+        "fromCompletion": false
+      },
+      "after": "2028-01-31T10:00:00Z",
+      "count": 2,
+      "next": [
         "2028-02-29T09:00:00Z",
-        "2032-02-29T09:00:00Z",
-        "2036-02-29T09:00:00Z"
+        "2028-03-31T09:00:00Z"
+      ]
+    },
+    {
+      "name": "the 30th falls on february's last day",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=30",
+        "start": "2027-01-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "UTC",
+        "fromCompletion": false
+      },
+      "after": "2027-01-01T00:00:00Z",
+      "count": 4,
+      "next": [
+        "2027-01-30T09:00:00Z",
+        "2027-02-28T09:00:00Z",
+        "2027-03-30T09:00:00Z",
+        "2027-04-30T09:00:00Z"
+      ]
+    },
+    {
+      "name": "the 30th and 31st fall once in february",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=30,31",
+        "start": "2027-01-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "UTC",
+        "fromCompletion": false
+      },
+      "after": "2027-01-01T00:00:00Z",
+      "count": 5,
+      "next": [
+        "2027-01-30T09:00:00Z",
+        "2027-01-31T09:00:00Z",
+        "2027-02-28T09:00:00Z",
+        "2027-03-30T09:00:00Z",
+        "2027-03-31T09:00:00Z"
+      ]
+    },
+    {
+      "name": "yearly from feb 29: feb 28 in a common year",
+      "recurrence": {
+        "rule": "FREQ=YEARLY",
+        "start": "2028-02-29",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "UTC",
+        "fromCompletion": false
+      },
+      "after": "2028-03-01T00:00:00Z",
+      "count": 4,
+      "next": [
+        "2029-02-28T09:00:00Z",
+        "2030-02-28T09:00:00Z",
+        "2031-02-28T09:00:00Z",
+        "2032-02-29T09:00:00Z"
+      ]
+    },
+    {
+      "name": "every 2 months from 31 august: 31 october, 31 december, 28 february",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY;INTERVAL=2",
+        "start": "2027-08-31",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "UTC",
+        "fromCompletion": false
+      },
+      "after": "2027-09-01T00:00:00Z",
+      "count": 3,
+      "next": [
+        "2027-10-31T09:00:00Z",
+        "2027-12-31T09:00:00Z",
+        "2028-02-29T09:00:00Z"
+      ]
+    },
+    {
+      "name": "the 31st to last day still skips a shorter month",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=-31",
+        "start": "2027-01-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "UTC",
+        "fromCompletion": false
+      },
+      "after": "2027-01-01T00:00:00Z",
+      "count": 3,
+      "next": [
+        "2027-01-01T09:00:00Z",
+        "2027-03-01T09:00:00Z",
+        "2027-05-01T09:00:00Z"
       ]
     },
     {
@@ -423,7 +560,7 @@
         "2027-01-31T09:00:00Z"
       ],
       "doneAt": "2027-01-31T10:00:00Z",
-      "nextAfterDone": "2027-03-31T09:00:00Z"
+      "nextAfterDone": "2027-02-28T09:00:00Z"
     },
     {
       "name": "WKST: every other week on sun and wed, weeks from sun",

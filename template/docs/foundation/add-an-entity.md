@@ -17,42 +17,42 @@
   - Step 9: Register the nav entry and route names · lines 363–376
   - Step 10: Build the backend side · lines 377–391
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1082
+- [Step 6 in detail](#step-6-in-detail) · lines 398–1087
   - [A `reference`](#a-reference) · lines 403–405
-  - [A `single choice`](#a-single-choice) · lines 407–413
-  - [A `date-time`](#a-date-time) · lines 415–418
-  - [A `yes/no`](#a-yesno) · lines 420–427
-  - [A `multi choice`](#a-multi-choice) · lines 429–436
-  - [A `multi reference`](#a-multi-reference) · lines 438–450
-  - [Sub-records](#sub-records) · lines 452–493
-  - [A `computed` field](#a-computed-field) · lines 495–504
-  - [A `date`](#a-date) · lines 506–535
-  - [A `month-day`](#a-month-day) · lines 537–557
-  - [A `recurrence`](#a-recurrence) · lines 559–580
-  - [An image on a record](#an-image-on-a-record) · lines 582–640
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 642–701
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 703–718
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 720–732
-  - [The view](#the-view) · lines 734–873
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 875–936
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 938–1005
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1007–1018
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1020–1066
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1068–1082
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1084–1665
-  - [The record view](#the-record-view) · lines 1242–1438
-  - [Forms](#forms) · lines 1440–1549
-  - [Dialogs](#dialogs) · lines 1551–1590
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1592–1665
-- [What not to copy](#what-not-to-copy) · lines 1667–1694
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1696–1713
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1715–1781
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1783–1824
-- [Deleting](#deleting) · lines 1826–1861
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1863–1882
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1884–1893
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1896–1956
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1958–1991
+  - [A `single choice`](#a-single-choice) · lines 407–415
+  - [A `date-time`](#a-date-time) · lines 417–423
+  - [A `yes/no`](#a-yesno) · lines 425–432
+  - [A `multi choice`](#a-multi-choice) · lines 434–441
+  - [A `multi reference`](#a-multi-reference) · lines 443–455
+  - [Sub-records](#sub-records) · lines 457–498
+  - [A `computed` field](#a-computed-field) · lines 500–509
+  - [A `date`](#a-date) · lines 511–540
+  - [A `month-day`](#a-month-day) · lines 542–562
+  - [A `recurrence`](#a-recurrence) · lines 564–585
+  - [An image on a record](#an-image-on-a-record) · lines 587–645
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 647–706
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 708–723
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 725–737
+  - [The view](#the-view) · lines 739–878
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 880–941
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 943–1010
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1012–1023
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1025–1071
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1073–1087
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1089–1670
+  - [The record view](#the-record-view) · lines 1247–1443
+  - [Forms](#forms) · lines 1445–1554
+  - [Dialogs](#dialogs) · lines 1556–1595
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1597–1670
+- [What not to copy](#what-not-to-copy) · lines 1672–1699
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1701–1718
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1720–1786
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1788–1829
+- [Deleting](#deleting) · lines 1831–1868
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1870–1889
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1891–1900
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1903–1963
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1965–1998
 
 <!-- /index -->
 
@@ -407,15 +407,20 @@ A `reference` field copies Category's searchable combobox.
 ### A `single choice`
 
 A `single choice` copies Status's select — each option shows its label,
-never its wire value, from one `Record<value, label>`
-(`WIDGET_STATUS_LABELS`) read by the options, the trigger (through
-`<SelectValue>`'s children, which otherwise shows the raw value), the
-toolbar filter and every badge.
+never its wire value, from one table read by the options, the trigger
+(through `<SelectValue>`'s children, which otherwise shows the raw value),
+the toolbar filter and every badge. For a status that table is
+`defineStatuses` (`WIDGET_STATUS` in `widget-format.ts`: `options`,
+`labelOf`, `mark`); for any other choice, a `Record<value, label>`
+(`WIDGET_TAG_LABELS`).
 
 ### A `date-time`
 
-A `date-time` copies Available From's date picker, a `date` (a day, no time)
-is the foundation's `DateField` (see below).
+A `date-time` whose time doesn't matter copies Available From: the form
+holds its day as `DateField`'s `'YYYY-MM-DD'` and sends it at UTC midnight
+(`dayToAvailableFrom` in `widget-schema.ts`), with `quickPicks` for a day
+ahead. A `date` (a day, no time) is the foundation's `DateField` too (see
+below).
 
 ### A `yes/no`
 
@@ -1845,12 +1850,14 @@ soft one; copy it.
     gateway's `restore<Entity>`, a `useRestore<Entity>Mutation`, and mocks
     that move the record aside (`deletedWidgets` in `src/mocks/data.ts`).
   - *Screens:* `DeleteAction kind="soft"` with `restore`
-    (`delete-widget-action.tsx`; "Toasts and feedback"). The list has a
-    **Deleted** saved view (a `deleted` filter sent as `deleted=true`),
-    where the confirm's "Restore brings it back" happens: no `opens`, the
-    name plain text, nothing to edit in place, and one `rowActions` entry,
-    Restore, whose toast is `notify.done('Restored', name, { open })`
-    (`widgets-table.tsx`, `widgets-columns.tsx`'s `deleted`).
+    (`delete-widget-action.tsx`; "Toasts and feedback"). The list has
+    **Show Deleted** in its header's ⋯ (useTableUrlState's `deletedFilter:
+    'deleted'`, sent as `deleted=true`), where the confirm's "Restore
+    brings it back" happens: DataTable's `deleted` with `onRestore` makes
+    each row's one action Restore ("Restored <name>"), rows don't open and
+    the views step aside; the columns show the name as plain text and
+    nothing to edit in place (`widgets-table.tsx`, `widgets-columns.tsx`'s
+    `deleted`).
   - *MCP:* give the entity's `McpEntity` `delete` and `restore` (and add
     `deleted` to its filters). Chats then get `delete(url)`, marked
     destructive so the chat asks before each call, and `restore(url)`.
