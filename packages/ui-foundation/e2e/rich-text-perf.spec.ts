@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 import { sectionsNote } from '../src/components/app/rich-text-long-note.fixtures'
 
 // Typing in a long note (F6 of the 2026-11-17 review): about 5,000 words

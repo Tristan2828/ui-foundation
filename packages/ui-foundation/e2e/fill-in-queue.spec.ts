@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // FillInQueue and FillInChoice (app/FillInQueue): picking by a click and by
 // a number key, Save and next, Skip wrapping round, a refused save, and the

@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The record standard's looks, in the browser: the facts as a
 // Details tab with no rail (1A), the strip as wide as its numbers (2A), a

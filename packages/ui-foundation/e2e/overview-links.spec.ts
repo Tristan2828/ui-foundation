@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // OverviewPage's links: pages outside the app, one section after
 // the parts, under its heading. Each link is its label (with its icon if

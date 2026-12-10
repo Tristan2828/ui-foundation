@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // <Markdown inline> in a real layout: a row with Markdown in it is as tall as
 // the plain one, at a desktop's width and a phone's and at every density; it

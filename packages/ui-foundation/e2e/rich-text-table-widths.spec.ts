@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Column widths in tables, on the RichTextEditor "Table widths" story: an
 // edge dragged to a width, kept as the comment after the table, in both

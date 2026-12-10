@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Page links (src/lib/page-link.ts) on the real editor and <Markdown>, and
 // PageTrail at desktop and phone widths: the stories in

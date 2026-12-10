@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The first module's review fixes, in a real browser: the open
 // tab's name in the theme colour, a picked choice in it too, a status

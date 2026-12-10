@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // Images on a record, in a real browser: ImageField on the form layer
 // (EntityForm, react-hook-form, zod) with a fake upload, in every state

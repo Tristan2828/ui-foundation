@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // The overview standard (app/OverviewPage): what markup tests can't say.
 // From 48rem the parts are tiles, at least 170px, as many as fit, and a

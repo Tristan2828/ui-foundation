@@ -1,5 +1,5 @@
 import AxeBuilder from './axe'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // <Markdown onTasksChange>: task items ticked where they're read, by
 // mouse and keyboard, each box named for its item, and only that item's

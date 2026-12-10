@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A nav entry's count on a phone (the app/AppShell
 // StandardTilesCounts and StandardCountsList stories, at 375 wide): a

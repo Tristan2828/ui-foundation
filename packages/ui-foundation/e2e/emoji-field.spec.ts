@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EmojiField (app/EmojiField stories): pick by click, search, keyboard,
 // clear, the group tabs, Recent, the pictures, and the sheet on a phone.

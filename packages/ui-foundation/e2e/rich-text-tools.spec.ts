@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The notes editor's highlight, full screen, Indent and Outdent, and the
 // caret in a new task item, in a real browser. The Features story's

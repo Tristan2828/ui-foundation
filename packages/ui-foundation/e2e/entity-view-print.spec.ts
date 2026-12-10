@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // EntityView's Print notes (app/EntityView "Print Notes"), in a real browser with print media emulated:
 // the printed copy is all there is on paper, and it goes when the dialog closes (afterprint) or, on a phone, on the next input.

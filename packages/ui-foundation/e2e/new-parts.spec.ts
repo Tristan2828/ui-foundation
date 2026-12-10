@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // The page standards' small parts (app/Timeline, app/ValueList,
 // app/ListHeader): what markup tests can't say. The timeline's date moves

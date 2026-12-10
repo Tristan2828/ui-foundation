@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The dialogs and feedback standard in a real browser: DeleteAction
 // (D1), the toaster's place and lifetimes (D5), an action's error beside

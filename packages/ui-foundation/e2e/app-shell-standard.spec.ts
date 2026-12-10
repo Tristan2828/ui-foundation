@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The navigation standard in AppShell (the app/AppShell Standard stories,
 // on a record below Finance's Accounts): a long module's pages under

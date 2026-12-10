@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 import { fakeGamepad } from '../src/testing/gamepad'
 
 // useControls in a real browser (app/Controls's Controls story), with the

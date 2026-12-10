@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A record's tab bar (record standard 3B): bigger underline tabs with
 // counts, a 3px primary line under the open one, and the bar sticking to the

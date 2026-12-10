@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // ChangeHistory (app/ChangeHistory): what markup tests can't say. A long
 // value opens and closes behind Show, Show All adds the older changes, the

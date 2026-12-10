@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // The form standard's controls, on app/FormControls:
 // a choice as buttons, a typed date, Create from a reference picker (single

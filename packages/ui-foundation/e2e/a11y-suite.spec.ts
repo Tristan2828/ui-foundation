@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { defineA11ySuite, expectNoAxeViolations } from '../src/testing'
 
 // defineA11ySuite's view check on a page with `<ModuleStrip mobile="row">`,

@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // AppShell's back arrow on a phone (the app/AppShell Standard story, on a
 // record below Finance's Accounts): a finger's 44px target on a touch

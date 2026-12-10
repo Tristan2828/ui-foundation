@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // MonthDayField (app/MonthDayField stories) in a real browser: a month and
 // day with no year, picked with the mouse, the keyboard and a finger; only

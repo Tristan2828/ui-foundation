@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { devices, expect, test, type Page } from '@playwright/test'
+import { devices, type Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // RatingInput: a score set by clicking a star, by keyboard and hover; as `inPlace.rating` in a record's
 // facts rail and a table's rows it saves once, shows a refusal, and sizes its stars for a phone.

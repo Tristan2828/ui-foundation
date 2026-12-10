@@ -16,10 +16,12 @@ import { expect, test as base, type Page, type Request, type Response } from '@p
 import { navPathname, navTargets, type NavEntry } from '../components/app/app-shell-nav'
 import { PALETTE_STORAGE_KEY, paletteColorScheme, type AppPaletteName } from '../lib/palettes'
 import type { MswOverride } from '../mocks/override'
+import { watchPageErrors, type PageErrorsOption } from './page-errors'
 import { waitForTransitions } from './transitions'
 
 export type { MswHandle, MswOverride } from '../mocks/override'
 export { fakeGamepad, type FakeGamepad, type FakeGamepadOptions, type FakeStick } from './gamepad'
+export { watchPageErrors, type PageErrorsOption, type PageErrorsWatch } from './page-errors'
 export { expect }
 
 // This module runs in Node (Playwright), but the package builds without
@@ -231,19 +233,25 @@ export function watchMswBypass(page: Page, { mockMode = process.env.VITE_API !==
  * Playwright's `test`, with a `page` whose `goto()` and `reload()` wait
  * for the app's boot (`withBootWait`), and which fails a test whose page
  * got an `/api/` answer from anywhere but the mock service worker
- * (`watchMswBypass`). Import `test` and `expect` from here instead of
- * '@playwright/test'; the suites below use it too.
+ * (`watchMswBypass`), or that threw an uncaught error or logged a
+ * `console.error` (`watchPageErrors`). Import `test` and `expect` from here
+ * instead of '@playwright/test'; the suites below use it too.
  *
- * `test.use({ mswBypass: 'allow' })` turns the check off for a file or a
- * describe; a test that routes requests itself (`page.route`) and a run
+ * `test.use({ mswBypass: 'allow' })` turns the MSW check off for a file or
+ * a describe; a test that routes requests itself (`page.route`) and a run
  * against the real API (`VITE_API=real`) are never checked.
+ * `test.use({ pageErrors: { allow: [/pattern/] } })` allows the errors a
+ * test causes on purpose, by their text; `pageErrors: 'allow'` checks none.
  */
-export const test = base.extend<{ mswBypass: 'fail' | 'allow' }>({
+export const test = base.extend<{ mswBypass: 'fail' | 'allow'; pageErrors: PageErrorsOption }>({
   mswBypass: ['fail', { option: true }],
-  page: async ({ page, mswBypass }, provide) => {
+  pageErrors: ['fail', { option: true }],
+  page: async ({ page, mswBypass, pageErrors }, provide) => {
     const watch = mswBypass === 'fail' ? watchMswBypass(page) : null
+    const errors = watchPageErrors(page, pageErrors)
     await provide(withBootWait(page))
     watch?.check()
+    errors.check()
   },
 })
 

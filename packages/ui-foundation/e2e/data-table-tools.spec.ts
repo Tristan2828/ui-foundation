@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // DataTable's table tools (app/DataTable tools): what markup tests can't
 // say. A view's pill sets the filters, the Columns menu's pick is kept on

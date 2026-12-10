@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // DataTable's card layouts (app/DataTable layouts stories) in
 // a real browser: the switch, the URL and the remembered pick, the grid's

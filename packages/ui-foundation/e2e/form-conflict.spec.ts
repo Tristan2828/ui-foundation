@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // A form's save that doesn't overwrite (useFormVersion,
 // src/components/app/form-conflict.fixtures.tsx): an edit form left open
