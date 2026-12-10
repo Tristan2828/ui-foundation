@@ -26,22 +26,6 @@ This is the only place a question for the developer goes, never a PR
   a deploy-checklist step. Leaving `register_router` out of the template
   instead would mean a new app has no sign-up until it adds the router,
   the path in its contract and `LoginRoute`'s `registerPath`.
-- **Is plan step 5 a major release?** (the December 2026 review, "Fix
-  first" 4.) Three changes an existing app feels on upgrade. Went ahead
-  with each and left the version to the release PR:
-  - Running a job by hand (`POST /jobs/{name}/run`) is refused (403) and
-    a run's log, error and parameters are hidden until the app calls
-    `allow_jobs` (`foundation_backend.routers.jobs`). An app with a page
-    that runs jobs adds one line to keep today's behaviour:
-    `allow_jobs(run=any_signed_in_user)`. Treating it as breaking means a
-    major bump; allowing everyone by default instead would mean the fix
-    only reaches apps that opt in.
-  - `APP_ENV` other than `production` or `development` (`prod`,
-    `Production`) refuses to start. Reading it as development instead
-    would keep such an app starting, with every production check off.
-  - `login_limits.clear_failures(session, account)` lost its `ip`
-    argument (only the package's own routes called it). Keeping it,
-    ignored, instead would mean a parameter that does nothing.
 - **A reviewer for `.github/` only?** (the same review, "Fix first" 9.)
   A PR that edits `verify.yml` or `docs-only.sh` is judged by its own
   copy. Plan step 2 goes ahead without one. A `CODEOWNERS` entry with a
@@ -89,6 +73,13 @@ This is the only place a question for the developer goes, never a PR
   a digit is refused (a link that loses its link, as `javascript:alert(1)`
   does), would also refuse `localhost:3000` typed without `http://` in
   the link box and link cells.
+
+- **`scrub` cuts from `DETAIL:`, `HINT:` or `CONTEXT:` wherever a word
+  starts** (the same review, "Fix first" 5, plan step 6). Went ahead with
+  the safer side: a browser error whose message happens to hold `HINT:`
+  loses the rest of its message too. Cutting only at a line's start
+  instead would keep those messages whole, but a driver that puts the
+  detail on the same line would leak its row values again.
 
 - **`MarkedScale`'s own looks** (6.22.0; the spec named the props, the
   parts and the tokens, not these). Went ahead with each:
