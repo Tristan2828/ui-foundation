@@ -292,3 +292,14 @@ This is the only place a question for the developer goes, never a PR
   and both engines agree. Changing it (to the month's last day, say) is a
   decision on what the rule means, in both packages. Step 15's other
   lows are `DEFERRED.md` rows.
+
+- **ListHeader improvements: what the group left** (the ListHeader
+  review, [`reviews/2026-12-09-list-header-improvements.md`](reviews/2026-12-09-list-header-improvements.md)).
+  - Blocked: #613 (the title, ⋯ and New on one row on a phone) needs a
+    look: New shrinking to its icon or the title wrapping first, picked
+    on an options page.
+  - Went ahead with the count shown for every ListHeader in a
+    DataTable's `pageHeader` that passes none (#612), in both looks, and
+    `0` for an empty list. Showing it only in the framed look, or none for
+    an empty list, instead would mean a check of `look` or of `total`
+    in the header.

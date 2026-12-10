@@ -63,6 +63,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { ArtworkAspect } from './artwork'
 import { EditInPlaceContext } from './edit-in-place'
+import { ListTotalContext } from './list-total-context'
 import { EditInPlaceStore } from './edit-in-place-store'
 import { LeaveGuard } from './editable-value'
 import { toastLostEdit } from './lost-edit-toast'
@@ -430,7 +431,8 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * the table's, so the header's ⋯ and New end on the card's right edge
    * above a short table instead of at the page's far edge. With
    * `width="full"`, a table wider than the page, or the row list on a
-   * phone, it spans the page.
+   * phone, it spans the page. A ListHeader here shows the table's `total`
+   * beside its title unless it's given its own `count` (`null` for none).
    */
   pageHeader?: ReactNode
   /**
@@ -1472,6 +1474,9 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
 
   const isEmpty = !isLoading && !failed && data.length === 0 && !isPastLastPage
   const isSuccessView = !failed && !isLoading && !isPastLastPage && !isEmpty
+  // The count a ListHeader in `pageHeader` shows: the total for the
+  // filters, the pager's "of N", once it's known.
+  const listTotal = isLoading || failed ? undefined : total
 
   // `width="content"`: the width the table last had loaded, kept while it
   // shows another state.
@@ -2225,7 +2230,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       data-shared-width={sharedWidth ? '' : undefined}
       data-layout={layouts?.length ? currentLayout : undefined}
     >
-      {pageHeader}
+      {pageHeader && <ListTotalContext.Provider value={listTotal}>{pageHeader}</ListTotalContext.Provider>}
       {pageBar && (
         // contain-inline-size: the bar takes the box's width, never sets it.
         <div data-slot="data-table-page-bar" className="min-w-0 contain-inline-size">
@@ -2265,7 +2270,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       data-width={width}
       data-layout={layouts?.length ? currentLayout : undefined}
     >
-      {pageHeader}
+      {pageHeader && <ListTotalContext.Provider value={listTotal}>{pageHeader}</ListTotalContext.Provider>}
       {pageBar && (
         // contain-inline-size: the bar takes the box's width, never sets it.
         <div data-slot="data-table-page-bar" className="min-w-0 contain-inline-size">

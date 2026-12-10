@@ -31,10 +31,12 @@
 // table's, where DataTable's `pageHeader` shares it), never widening it,
 // and on a phone it sits under the title's row, the buttons staying on it.
 import { EllipsisIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { useContext } from 'react'
 import { Link, NavLink, type To } from 'react-router'
 import { cn } from 'cn'
 import { ActionHint } from '@/components/app/action-hint'
 import type { IconComponent } from '@/components/app/icon-component'
+import { ListTotalContext } from '@/components/app/list-total-context'
 import { Notice } from '@/components/app/notice'
 import { Button } from '@/components/ui/button'
 import {
@@ -81,8 +83,12 @@ export type ListHeaderSibling = {
 export type ListHeaderProps = {
   /** The list's name: the page's h1. */
   title: string
-  /** How many records there are, beside the title in the muted tone. Left out while loading. */
-  count?: number
+  /**
+   * How many records there are, beside the title in the muted tone. Left
+   * out while loading. In a DataTable's `pageHeader` it's the table's
+   * `total` (the pager's "of N") unless set; `null` shows none.
+   */
+  count?: number | null
   /**
    * One short line under the title, in the muted tone: a sentence
    * of context for a list that needs it. Wraps in the header's width.
@@ -177,6 +183,8 @@ export function ListHeader({
   siblingsLabel,
   className,
 }: ListHeaderProps) {
+  const tableTotal = useContext(ListTotalContext)
+  const shownCount = count === null ? undefined : (count ?? tableTotal)
   // One link is a button of its own; two or more go in the menu.
   const outLink = links.length === 1 ? links[0] : undefined
   const menuLinks = links.length > 1 ? links : []
@@ -218,10 +226,10 @@ export function ListHeader({
       <div className={cn('flex flex-wrap justify-between gap-x-4 gap-y-2', hinted ? 'items-start' : 'items-center')}>
         <h1 className="flex items-baseline gap-2 type-page-title text-foreground">
           {title}
-          {count !== undefined && (
+          {shownCount !== undefined && (
             <span className="type-body font-normal tabular-nums text-muted-foreground">
               <span className="sr-only">, </span>
-              {count}
+              {shownCount}
             </span>
           )}
         </h1>
