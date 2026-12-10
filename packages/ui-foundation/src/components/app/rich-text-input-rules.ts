@@ -1,5 +1,5 @@
 // The rich-text editor's typed Markdown: Milkdown's input rules, four of
-// them swapped for the editor's own:
+// them swapped for the editor's own, and GFM's strikethrough:
 // - ```, a language and a space (or Enter) starts a code block in that
 //   language whatever it's written as: ```Python, ```C#, ```c++, ```obj-c.
 //   Milkdown's took lower-case letters only, so those stayed as typed. The
@@ -11,6 +11,9 @@
 // - `*words*` and `**words**` need a non-space after the opening marks and
 //   before the closing ones, as CommonMark (and Notion) do: `5 * 3 * 2`
 //   stays as typed. Milkdown's took any text between two stars.
+// - `~~words~~` strikes through as typed; a single tilde never does
+//   (`about ~5 to ~6` stays as typed), as the renderer reads only `~~`
+//   (src/lib/markdown-gfm.ts). Milkdown's took one tilde or two.
 // - `==words==` highlights as typed (`=={green}words==` in that colour),
 //   as the other marks do; before, it became a highlight only on a reload.
 // Every other rule is Milkdown's own, in its order.
@@ -25,6 +28,7 @@ import {
 } from '@milkdown/kit/preset/commonmark'
 import type { MilkdownPlugin } from '@milkdown/kit/ctx'
 import { schemaCtx } from '@milkdown/kit/core'
+import { gfm, strikethroughInputRule, strikethroughSchema } from '@milkdown/kit/preset/gfm'
 import { markRule } from '@milkdown/kit/prose'
 import { InputRule, textblockTypeInputRule } from '@milkdown/kit/prose/inputrules'
 import type { Transaction } from '@milkdown/kit/prose/state'
@@ -40,6 +44,10 @@ export const EMPHASIS_STAR = /(?:^|[^*])\*([^\s*](?:[^*]*[^\s*])?)\*$/
 // As Milkdown's: not next to a letter, a colon or a slash (a path, a URL,
 // `a**b**c`), and now the words start and end with a non-space.
 export const STRONG = /(?<![\w:/])(?:\*\*|__)([^\s*_](?:[^*_]*?[^\s*_])?)(?:\*\*|__)(?![\w/])$/
+
+// `~~words~~`, as Milkdown's but with two tildes only: not next to a
+// letter, a colon or a slash.
+export const STRIKE = /(?<![\w:/])~~([^\s~](?:[^~]*?[^\s~])?)~~(?![\w/])$/
 
 // `==words==` or `=={colour}words==`, the way markdown-highlight.ts reads
 // it: the opening marks follow anything but `=`, the words start and end
@@ -71,6 +79,8 @@ const strong = $inputRule((ctx) =>
     getAttr: (match) => ({ marker: match[0].startsWith('*') ? '*' : '_' }),
   }),
 )
+
+const strike = $inputRule((ctx) => markRule(STRIKE, strikethroughSchema.type(ctx)))
 
 // Its own handler rather than markRule, which finds the words by their
 // text and so would find "green" in the colour of `=={green}green==`.
@@ -118,3 +128,6 @@ export const typedInputRules: MilkdownPlugin[] = [
   strong,
   highlight,
 ]
+
+/** Milkdown's GFM preset with its strikethrough rule swapped for `~~` only (STRIKE). */
+export const gfmTyped: MilkdownPlugin[] = [...gfm.filter((plugin) => plugin !== strikethroughInputRule), strike]
