@@ -86,6 +86,10 @@ paths:
     post:
       operationId: register
       summary: Create an account and immediately log in, receiving a session cookie
+      description: >
+        Each client IP may try REGISTER_MAX_PER_IP times an hour (5 by
+        default), made or refused; past it the backend answers 429 with
+        Retry-After, an HTTPErrorBody, until the hour frees one.
       tags: [auth]
       requestBody:
         required: true
@@ -382,7 +386,8 @@ paths:
         first bytes: a JPEG, PNG or WebP image of at most 10 MB, stored as
         it is. Anything else (a GIF, an SVG, HTML, a PDF, nothing) is a 422
         on file, over 10 MB a 413. Per user: only the uploader reads it
-        back. A record or a text points at it by its content address
+        back, and each user may store FILES_MAX_MB_PER_USER in all (500 by
+        default; a 422 on file past it). A record or a text points at it by its content address
         (/api/files/{id}/content), as a widget's description does in its
         Markdown. Nothing deletes a file.
       tags: [files]
@@ -651,7 +656,10 @@ paths:
         one per text in the same order; a line rendered before is never
         rendered again. The text goes in the body, never a URL. 404 when the
         backend has the voice turned off (the screen falls back to the
-        browser's speech).
+        browser's speech). A user may have VOICE_RENDERS_PER_USER_PER_HOUR
+        new lines rendered an hour (300 by default; cached ones are free);
+        past it the backend answers 429 with Retry-After, and the screen
+        falls back the same way.
       tags: [voice]
       requestBody:
         required: true
@@ -701,7 +709,10 @@ paths:
       description: >
         The jobs registered in the backend (foundation_backend.jobs), in registration
         order. lastRun is the latest run that ran (ok or failed); runs a
-        process skipped are left out.
+        process skipped are left out. A run's log, error and params are
+        shown only to whom the app lets read them (allow_jobs in
+        foundation_backend.routers.jobs); to anyone else they are [], null
+        and null. By default no one may.
       tags: [jobs]
       responses:
         "200":
@@ -720,7 +731,8 @@ paths:
       summary: One job, with its progress while it runs and its last run
       description: >
         What a page polls while a run goes: running, its progress (the
-        run's last report), then lastRun with its log once it ends.
+        run's last report), then lastRun with its log once it ends. The
+        log, error and params as for GET /jobs.
       tags: [jobs]
       parameters:
         - name: name
@@ -747,7 +759,9 @@ paths:
         ends. 409 while the job is already running, in this process or
         another. The body's params are checked against the job's own
         model (422 when they don't fit, or for a job that takes none); no
-        body, or no params, is the model's defaults.
+        body, or no params, is the model's defaults. 403 unless the app
+        lets this account run this job (allow_jobs in
+        foundation_backend.routers.jobs); by default no one may.
       tags: [jobs]
       parameters:
         - name: name
@@ -766,6 +780,11 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
         "401": { $ref: "#/components/responses/UnauthorizedError" }
+        "403":
+          description: This account may not run this job.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HTTPErrorBody" }
         "404": { $ref: "#/components/responses/NotFoundError" }
         "409": { $ref: "#/components/responses/ConflictError" }
         "422": { $ref: "#/components/responses/ValidationError" }

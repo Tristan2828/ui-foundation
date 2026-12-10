@@ -10,6 +10,7 @@ is in [`cloud-postgres.md`](cloud-postgres.md) (hosted) or
 
 Do these in order. Steps 1 and 3–5 are enforced: with `APP_ENV=production`
 the backend refuses to start until they're done (`foundation_backend.deploy_checks`).
+Step 6 is a decision only you can make.
 
 1. **Build the frontend with `npm run build:real`** — never plain
    `npm run build`. `VITE_API` is baked in at build time (`src/main.tsx`),
@@ -35,8 +36,22 @@ the backend refuses to start until they're done (`foundation_backend.deploy_chec
 5. **Leave `DATA_LABEL` unset.** It names data that isn't production's
    (`dev`, `local`), and the app shows it in a banner on every screen. A
    `backend/.env` copied from local development carries one.
-6. **Set `APP_ENV=production`.** Start the app; if it refuses, the error
-   lists exactly what's left.
+6. **Decide whether anyone may make an account.** The template includes
+   `register_router`, so anyone who finds the app can sign up, and an
+   account made that way can upload pictures, render voice lines and see
+   every job's schedule. The limits behind that are on by default
+   (`REGISTER_MAX_PER_IP`, `FILES_MAX_MB_PER_USER`,
+   `VOICE_RENDERS_PER_USER_PER_HOUR`; "Sign-in limits", "Pictures" and
+   "Spoken cues" below), and running jobs is no one's until the app says
+   ("Scheduled jobs"). For an app only you and people you invite use,
+   close sign-up: remove `app.include_router(auth.register_router, ...)`
+   from `app/main.py`, `/auth/register` from `openapi.yaml`, and pass
+   `registerPath={null}` to `LoginRoute`; make each account with the
+   seed or a script instead.
+7. **Set `APP_ENV=production`.** Start the app; if it refuses, the error
+   lists exactly what's left. `production` and `development` are the only
+   values: anything else (`prod`, `Production`) refuses to start, in any
+   environment.
 
 ## Which build is live
 
@@ -111,10 +126,19 @@ answer over the limit says nothing about the password.
 |---|---|---|
 | `LOGIN_MAX_FAILURES_PER_IP`, `LOGIN_IP_WINDOW_SECONDS` | 10 in 900 (15 minutes) | one source guessing many passwords or accounts |
 | `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_ACCOUNT_WINDOW_SECONDS` | 20 in 3600 (1 hour), from any IP | one account guessed from many IPs |
+| `REGISTER_MAX_PER_IP`, `REGISTER_IP_WINDOW_SECONDS` | 5 in 3600 (1 hour), made or refused | one source making accounts (`POST /api/auth/register`, when the app includes it) |
 
-A session starting clears that account's and that IP's failures. A wrong
-email counts the same as a wrong password, and the table stores a hash of
-the email, never the address.
+A session starting clears that account's failures, never the IP's: signing
+in to an account of one's own doesn't reset the count for guessing at
+another's. A wrong email counts the same as a wrong password, and the
+table stores a hash of the email, never the address. A client address
+longer than the table's 64 characters (a header the client wrote) is
+kept as its hash.
+
+The sign-up limit is counted in each worker's memory, as the AI chats'
+limits are: a restart forgets it, and with several workers each counts its
+own. Each try costs a deliberately slow password hash, which runs before
+the request takes a database connection.
 
 - **The lockout trade-off.** Anyone who knows an email can fail on purpose
   and lock that account out for up to its window (an hour by default).
@@ -252,6 +276,9 @@ whole up to 10 MB.
   can only call a failed upload. nginx's `client_max_body_size` defaults
   to 1 MB: set `client_max_body_size 11m;`. Caddy, Cloudflare's free plan
   (100 MB) and most platforms' defaults are already larger.
+- **Each user may store `FILES_MAX_MB_PER_USER` in all** (500 MB by
+  default). Past it an upload is refused with "You've used your 500 MB of
+  uploads.", so one account can't fill the database.
 - **Nothing is deleted.** A picture removed from a text, or whose record
   was deleted, stays (a deleted record can be restored with its
   pictures). Clearing out pictures nothing points at is not built yet.
@@ -530,10 +557,29 @@ register_job("sync-feeds", every=timedelta(minutes=15), run=sync_feeds)
   `JOB_RUNS_KEEP_DAYS` (30). `GET /api/jobs` lists each job's schedule,
   whether it's running and its last run (skipped ones left out);
   `SELECT * FROM job_runs ORDER BY started_at DESC` shows everything.
-- **Run one now:** `POST /api/jobs/<name>/run`, signed in. It starts in the
+- **Run one now:** `POST /api/jobs/<name>/run`, signed in, by an account
+  the app allows (below; 403 otherwise). It starts in the
   background and answers 202 with the job running, or 409 if it already
   is. A run started by hand isn't held to the schedule. `GET
   /api/jobs/<name>` is one job, what a page polls while it runs.
+- **Who may run a job, and read its runs:** no one, until the app says.
+  A job runs with the whole database, and with sign-up open anyone can
+  make an account. Say it once, beside the jobs, with
+  `foundation_backend.routers.jobs.allow_jobs`:
+
+  ```python
+  from foundation_backend.routers.jobs import allow_jobs
+
+  allow_jobs(run=lambda user, job: user.email == "me@example.com")
+  # read= (who sees a run's log, error and parameters) is run's rule unless given.
+  # any_signed_in_user, from the same module, is everyone signed in: only
+  # for an app with sign-up closed.
+  ```
+
+  Everyone signed in still sees each job's schedule, whether it's running
+  and how its last run ended; to anyone `read` doesn't allow, a run's
+  `log` is `[]` and its `error` and `params` are null. A scheduled run
+  needs no one's leave.
 - **A run stopped by a restart** (a deploy mid-run) is recorded as
   `failed`, "Stopped when the app shut down.", with its log so far.
 
@@ -666,6 +712,14 @@ by the browser instead. To turn it on:
   WAV per line (about 100 KB for two seconds). A line is rendered on the
   first request for it (about a second on a home server's CPU) and never
   again; deleting the folder only means rendering again.
+- **The folder is capped** at `VOICE_CACHE_MAX_MB` (500): past it the
+  clips asked for least recently are deleted, and rendered again if a
+  screen asks for them.
+- **Each user may have `VOICE_RENDERS_PER_USER_PER_HOUR` new lines
+  rendered an hour** (300; a line already rendered costs nothing). Past
+  it `POST /api/voice/lines` answers 429 and the screen speaks its lines
+  with the browser's voice, as with the voice off. Counted in each
+  worker's memory.
 
 ## Error reporting
 

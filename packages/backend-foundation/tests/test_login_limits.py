@@ -102,13 +102,29 @@ async def test_the_limit_is_checked_before_the_password(
     assert calls == []
 
 
-async def test_a_success_clears_the_counts(client_for: ClientFor) -> None:
+async def test_a_success_clears_its_accounts_count(client_for: ClientFor, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(login_limits, "LOGIN_MAX_FAILURES_PER_ACCOUNT", 3)
+    for n in range(2):
+        assert await attempt(client_for(f"10.0.4.{n}")) == 401
+    assert await attempt(client_for("10.0.4.8"), password=PASSWORD) == 200
+    # The account's two are gone: three more before it is limited.
+    for n in range(3):
+        assert await attempt(client_for(f"10.0.5.{n}")) == 401
+    assert await attempt(client_for("10.0.5.9")) == 429
+
+
+async def test_signing_in_to_ones_own_account_keeps_the_ips_count(
+    client_for: ClientFor, session: AsyncSession
+) -> None:
+    # Nine guesses at one account, a sign-in to one's own, then more guesses:
+    # the IP's count goes on from nine.
+    session.add(User(id=51, email="own@example.com", name="Own", password_hash=fast_hash(PASSWORD)))
+    await session.commit()
     client = client_for("10.0.0.4")
     for _ in range(9):
         assert await attempt(client) == 401
-    assert await attempt(client, password=PASSWORD) == 200
-    for _ in range(10):
-        assert await attempt(client) == 401
+    assert await attempt(client, email="own@example.com", password=PASSWORD) == 200
+    assert await attempt(client) == 401
     assert await attempt(client) == 429
 
 
@@ -174,3 +190,28 @@ async def test_spoofed_x_forwarded_for_values_share_one_count_with_the_header_se
     client = with_headers("10.0.9.99", {"CF-Connecting-IP": "198.51.100.9", "X-Forwarded-For": "203.0.113.200"})
     async with client:
         assert await attempt(client) == 429
+
+
+def test_a_client_ip_longer_than_the_column_is_kept_as_its_hash(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(login_limits, "CLIENT_IP_HEADER", "CF-Connecting-IP")
+    long = "198.51.100.1," * 10
+    key = login_limits.client_ip(request_with({"CF-Connecting-IP": long}))
+    assert len(key) == login_limits.KEY_MAX_LENGTH
+    assert key == hashlib.sha256(long.rstrip().encode()).hexdigest()
+    # One key per value, and a short one as it is.
+    assert login_limits.client_ip(request_with({"CF-Connecting-IP": long})) == key
+    assert login_limits.client_ip(request_with({"CF-Connecting-IP": "2001:db8::1"})) == "2001:db8::1"
+
+
+async def test_a_long_client_ip_still_counts_both_failures(
+    client_for: ClientFor, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(login_limits, "CLIENT_IP_HEADER", "CF-Connecting-IP")
+    client_for("10.0.8.1")  # sets up the user and database override
+    async with with_headers("10.0.8.1", {"CF-Connecting-IP": "x" * 300}) as client:
+        assert await attempt(client) == 401
+    keys = (await session.exec(select(LoginFailure.kind, LoginFailure.key))).all()
+    # Both rows, each key within login_failures.key's 64 characters (which
+    # Postgres enforces and SQLite doesn't).
+    assert sorted(kind for kind, _ in keys) == ["account", "ip"]
+    assert all(len(key) <= 64 for _, key in keys)

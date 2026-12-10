@@ -50,7 +50,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create an account and immediately log in, receiving a session cookie */
+        /**
+         * Create an account and immediately log in, receiving a session cookie
+         * @description Each client IP may try REGISTER_MAX_PER_IP times an hour (5 by default), made or refused; past it the backend answers 429 with Retry-After, an HTTPErrorBody, until the hour frees one.
+         */
         post: operations["register"];
         delete?: never;
         options?: never;
@@ -224,7 +227,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a picture (the request body is the picture itself)
-         * @description The body is the picture's bytes, no multipart form; Content-Type is the browser's guess and is not trusted. The type is read from the first bytes: a JPEG, PNG or WebP image of at most 10 MB, stored as it is. Anything else (a GIF, an SVG, HTML, a PDF, nothing) is a 422 on file, over 10 MB a 413. Per user: only the uploader reads it back. A record or a text points at it by its content address (/api/files/{id}/content), as a widget's description does in its Markdown. Nothing deletes a file.
+         * @description The body is the picture's bytes, no multipart form; Content-Type is the browser's guess and is not trusted. The type is read from the first bytes: a JPEG, PNG or WebP image of at most 10 MB, stored as it is. Anything else (a GIF, an SVG, HTML, a PDF, nothing) is a 422 on file, over 10 MB a 413. Per user: only the uploader reads it back, and each user may store FILES_MAX_MB_PER_USER in all (500 by default; a 422 on file past it). A record or a text points at it by its content address (/api/files/{id}/content), as a widget's description does in its Markdown. Nothing deletes a file.
          */
         post: operations["uploadFile"];
         delete?: never;
@@ -393,7 +396,7 @@ export interface paths {
         put?: never;
         /**
          * Render a screen's spoken lines to clips, and answer each one's id
-         * @description For useVoiceLines. Each text is trimmed, then 1 to 200 characters; 1 to 100 texts (422 otherwise). Answers once every line is rendered, one per text in the same order; a line rendered before is never rendered again. The text goes in the body, never a URL. 404 when the backend has the voice turned off (the screen falls back to the browser's speech).
+         * @description For useVoiceLines. Each text is trimmed, then 1 to 200 characters; 1 to 100 texts (422 otherwise). Answers once every line is rendered, one per text in the same order; a line rendered before is never rendered again. The text goes in the body, never a URL. 404 when the backend has the voice turned off (the screen falls back to the browser's speech). A user may have VOICE_RENDERS_PER_USER_PER_HOUR new lines rendered an hour (300 by default; cached ones are free); past it the backend answers 429 with Retry-After, and the screen falls back the same way.
          */
         post: operations["renderVoiceLines"];
         delete?: never;
@@ -431,7 +434,7 @@ export interface paths {
         };
         /**
          * The jobs, each with its schedule and last run
-         * @description The jobs registered in the backend (foundation_backend.jobs), in registration order. lastRun is the latest run that ran (ok or failed); runs a process skipped are left out.
+         * @description The jobs registered in the backend (foundation_backend.jobs), in registration order. lastRun is the latest run that ran (ok or failed); runs a process skipped are left out. A run's log, error and params are shown only to whom the app lets read them (allow_jobs in foundation_backend.routers.jobs); to anyone else they are [], null and null. By default no one may.
          */
         get: operations["listJobs"];
         put?: never;
@@ -451,7 +454,7 @@ export interface paths {
         };
         /**
          * One job, with its progress while it runs and its last run
-         * @description What a page polls while a run goes: running, its progress (the run's last report), then lastRun with its log once it ends.
+         * @description What a page polls while a run goes: running, its progress (the run's last report), then lastRun with its log once it ends. The log, error and params as for GET /jobs.
          */
         get: operations["getJob"];
         put?: never;
@@ -473,7 +476,7 @@ export interface paths {
         put?: never;
         /**
          * Run a job now
-         * @description Starts a run in the background and answers at once, with the job running. GET /jobs/{name} shows its progress, then the run once it ends. 409 while the job is already running, in this process or another. The body's params are checked against the job's own model (422 when they don't fit, or for a job that takes none); no body, or no params, is the model's defaults.
+         * @description Starts a run in the background and answers at once, with the job running. GET /jobs/{name} shows its progress, then the run once it ends. 409 while the job is already running, in this process or another. The body's params are checked against the job's own model (422 when they don't fit, or for a job that takes none); no body, or no params, is the model's defaults. 403 unless the app lets this account run this job (allow_jobs in foundation_backend.routers.jobs); by default no one may.
          */
         post: operations["runJob"];
         delete?: never;
@@ -1639,6 +1642,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["UnauthorizedError"];
+            /** @description This account may not run this job. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPErrorBody"];
+                };
+            };
             404: components["responses"]["NotFoundError"];
             409: components["responses"]["ConflictError"];
             422: components["responses"]["ValidationError"];

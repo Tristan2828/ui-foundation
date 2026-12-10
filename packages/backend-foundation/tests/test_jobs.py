@@ -23,6 +23,7 @@ from foundation_backend.db import get_session
 from foundation_backend.error_reporting import ErrorContext
 from foundation_backend.models import JobRunRecord, User
 from foundation_backend.testing.signed_in import session_cookie
+from foundation_backend.routers import jobs as jobs_router
 from foundation_backend.routers.jobs import get_jobs_engine
 from tests.minimal_app import app
 
@@ -453,9 +454,90 @@ async def api(engine: AsyncEngine) -> AsyncGenerator[AsyncClient, None]:
         cookies = await session_cookie(session, 1)
     app.dependency_overrides[get_jobs_engine] = lambda: engine
     app.dependency_overrides[get_session] = session_override
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", cookies=cookies) as client:
-        yield client
-    app.dependency_overrides.clear()
+    # These tests are about running jobs, so user 1 may (the default is no one).
+    jobs_router.allow_jobs(run=jobs_router.any_signed_in_user)
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", cookies=cookies) as client:
+            yield client
+    finally:
+        jobs_router.allow_jobs(run=jobs_router.nobody)
+        app.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture
+async def signed_in(engine: AsyncEngine) -> AsyncGenerator[AsyncClient, None]:
+    """Signed in as user 1 with the app's default: nobody allowed."""
+
+    async def session_override() -> AsyncGenerator[AsyncSession, None]:
+        async with AsyncSession(engine) as session:
+            yield session
+
+    async with AsyncSession(engine) as session:
+        session.add(User(id=1, email="test@example.com", name="Test User", password_hash="unused"))
+        session.add(User(id=2, email="admin@example.com", name="Admin", password_hash="unused"))
+        await session.commit()
+        cookies = await session_cookie(session, 1)
+    app.dependency_overrides[get_jobs_engine] = lambda: engine
+    app.dependency_overrides[get_session] = session_override
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", cookies=cookies) as client:
+            yield client
+    finally:
+        jobs_router.allow_jobs(run=jobs_router.nobody)
+        app.dependency_overrides.clear()
+
+
+async def _failing_run_with_a_log(engine: AsyncEngine) -> None:
+    async def run(_: AsyncSession) -> None:
+        jobs.log("CHANGED row 7: secret")
+        raise RuntimeError("row 7 broke")
+
+    job = jobs.register_job("fill", every=None, run=run, params=_Scope)
+    await jobs.start_job(engine, job, params=_Scope(scope="all"), user_id=2)
+    await asyncio.gather(*jobs._manual)
+
+
+async def test_by_default_no_one_runs_a_job_by_hand(signed_in: AsyncClient, engine: AsyncEngine) -> None:
+    jobs.register_job("by-hand", every=None, run=_says("x"))
+    jobs.register_job("timed", every=timedelta(hours=1), run=_says("x"))
+    for name in ("by-hand", "timed"):
+        refused = await signed_in.post(f"/api/jobs/{name}/run", json={"params": None})
+        assert refused.status_code == 403
+        assert refused.json() == {"detail": f"This account may not run {name}."}
+        assert await _runs(engine, name) == []
+    # An unknown job is still a 404, whoever asks.
+    assert (await signed_in.post("/api/jobs/nothing/run")).status_code == 404
+
+
+async def test_by_default_a_runs_details_are_hidden_but_not_how_it_ended(
+    signed_in: AsyncClient, engine: AsyncEngine
+) -> None:
+    await _failing_run_with_a_log(engine)
+    for answer in ((await signed_in.get("/api/jobs")).json()[0], (await signed_in.get("/api/jobs/fill")).json()):
+        last = answer["lastRun"]
+        assert (last["outcome"], last["trigger"], last["userId"]) == ("failed", "manual", 2)
+        assert (last["log"], last["error"], last["params"]) == ([], None, None)
+
+
+async def test_allow_jobs_names_who_may_run_and_who_may_read(signed_in: AsyncClient, engine: AsyncEngine) -> None:
+    await _failing_run_with_a_log(engine)
+    # Reading, not running: user 1 sees the details and still can't run it.
+    jobs_router.allow_jobs(run=jobs_router.nobody, read=lambda user, job: user.id == 1)
+    last = (await signed_in.get("/api/jobs/fill")).json()["lastRun"]
+    assert last["log"] == ["CHANGED row 7: secret"]
+    assert last["params"] == {"scope": "all"}
+    assert "row 7 broke" in last["error"]
+    assert (await signed_in.post("/api/jobs/fill/run")).status_code == 403
+
+    # A rule per job: another user, or another job, is still refused.
+    jobs.register_job("other", every=None, run=_says("x"))
+    jobs_router.allow_jobs(run=lambda user, job: user.id == 1 and job.name == "fill")
+    assert (await signed_in.post("/api/jobs/other/run")).status_code == 403
+    assert (await signed_in.post("/api/jobs/fill/run")).status_code == 202
+    await asyncio.gather(*jobs._manual)
+    # read left out follows run.
+    assert (await signed_in.get("/api/jobs/fill")).json()["lastRun"]["log"] == ["CHANGED row 7: secret"]
+    assert (await signed_in.get("/api/jobs/other")).json()["lastRun"] is None
 
 
 async def test_get_jobs_lists_each_schedule_and_its_last_run(api: AsyncClient, engine: AsyncEngine) -> None:

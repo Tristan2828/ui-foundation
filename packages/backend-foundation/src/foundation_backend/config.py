@@ -85,9 +85,14 @@ def database_connect_args() -> dict[str, object]:
     return {"ssl": True}
 
 # "production" turns on deploy_checks.py at startup: the app refuses to
-# start with an insecure cookie or a still-default seeded account. Anything
-# else (the default) is development, with no startup checks.
-APP_ENV: str = os.environ.get("APP_ENV", "development")
+# start with an insecure cookie or a still-default seeded account.
+# "development" (the default, unset or empty) has no startup checks. Any
+# other value ("prod", "Production") refuses to start: read as development
+# it would quietly turn every production protection off.
+APP_ENVS = ("development", "production")
+APP_ENV: str = os.environ.get("APP_ENV", "").strip() or "development"
+if APP_ENV not in APP_ENVS:
+    raise RuntimeError(f"APP_ENV is {APP_ENV!r}; it is 'production' or 'development' (unset is development).")
 
 # Which data this backend serves when it isn't production's: "dev" for a
 # dev branch of the hosted database, "local" for the docker-compose one.
@@ -140,6 +145,12 @@ LOGIN_MAX_FAILURES_PER_IP: int = int(os.environ.get("LOGIN_MAX_FAILURES_PER_IP",
 LOGIN_IP_WINDOW_SECONDS: int = int(os.environ.get("LOGIN_IP_WINDOW_SECONDS", str(15 * 60)))
 LOGIN_MAX_FAILURES_PER_ACCOUNT: int = int(os.environ.get("LOGIN_MAX_FAILURES_PER_ACCOUNT", "20"))
 LOGIN_ACCOUNT_WINDOW_SECONDS: int = int(os.environ.get("LOGIN_ACCOUNT_WINDOW_SECONDS", str(60 * 60)))
+# New accounts (POST /auth/register, when the app includes register_router):
+# at most this many tries per client IP per window, made or refused, then
+# 429. Counted in each worker's memory (rate_window.py), like the OAuth and
+# client-error limits.
+REGISTER_MAX_PER_IP: int = int(os.environ.get("REGISTER_MAX_PER_IP", "5"))
+REGISTER_IP_WINDOW_SECONDS: int = int(os.environ.get("REGISTER_IP_WINDOW_SECONDS", str(60 * 60)))
 # A header a CDN or tunnel always overwrites with the client's address
 # (CF-Connecting-IP, True-Client-IP, Fly-Client-IP), read for the per-IP key
 # instead of X-Forwarded-For, which such proxies append to. Unset: ignored.
@@ -237,6 +248,13 @@ VOICE_SPEED: float = float(os.environ.get("VOICE_SPEED", "1.0"))
 # the process.
 _FILES_DIR = os.environ.get("FILES_DIR", "").strip()
 VOICE_DIR: str = os.environ.get("VOICE_DIR", "").strip() or (os.path.join(_FILES_DIR, "voice") if _FILES_DIR else "voice-cache")
+# How big VOICE_DIR may grow: past it the least recently used clips are
+# deleted (and rendered again if a screen asks for them).
+VOICE_CACHE_MAX_MB: int = int(os.environ.get("VOICE_CACHE_MAX_MB", "500"))
+# How many new lines one user may have rendered an hour (a line already
+# cached costs nothing), then 429 and the browser's speech: each render
+# holds every core for a moment.
+VOICE_RENDERS_PER_USER_PER_HOUR: int = int(os.environ.get("VOICE_RENDERS_PER_USER_PER_HOUR", "300"))
 
 # Seeded dev user (migration 0002). Not a
 # production credential; a real deployment sets its own before going live.

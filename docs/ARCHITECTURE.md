@@ -141,7 +141,8 @@ src/main.tsx                           FoundationProviders (theme, query client,
   `JOBS_ENABLED`. A Postgres advisory lock keeps a job to one run at a
   time across processes, and a run within `every` of the last skips, so
   replicas don't double up. A job with `every=None` runs only by hand
-  (`POST /jobs/{name}/run`, with parameters checked against its model);
+  (`POST /jobs/{name}/run`, with parameters checked against its model,
+  by the accounts the app names with `allow_jobs`: no one by default);
   a run reports progress (in the process's memory, `GET /jobs/{name}`)
   and keeps a log with its row (6.13).
 - **Reminders** (4.17, #167, off by default) are Web Push. The package's
