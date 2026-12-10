@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.27.0 | None | An app importing `ui/alert` gets a lint warning (fails `--max-warnings 0`) until it moves to Notice, ActionError or ErrorState; a single `~` no longer strikes through (write `~~`); optional: Postgres 19 for the dev database |
 | 6.26.0 | None | Tests that read `ModuleCard`'s "Retry"/"Couldn't load" or press Try Again on a not-found read Try Again and the kind's title; a `ListHeader` in `pageHeader` now shows the total (`count={null}` to hide it); rows key by `id` without `getRowId` |
 | 6.25.0 | None | Nothing; an `onCuesRecovered` callback now also runs once just after Go, so one that assumed only interruptions (a log line, a message) allows for it |
 | 6.24.1 | None | Nothing; an app from the template may take its fixes by hand (the entry below) |
@@ -57,6 +58,89 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.27.0 — Status marks, notices, Markdown, list URLs, deletes, hubs, the strip, sessions, timelines; this week's dependencies
+
+npm package and `ui-foundation-backend` 6.27.0. More of the improvement
+reviews of 2026-12-09 (`docs/reviews/`), and this week's non-major
+dependency updates.
+
+- **Statuses declared once.** `defineStatuses({ value: { kind, label } })`
+  gives `kindOf`, `labelOf`, `mark(value, { iconOnly? })`, `fact(value)`
+  and `options` for the pickers. New `StatusIcon` (a kind's icon alone)
+  and `StatusLegend`; `StatusMark` takes `iconOnly` (the word in a
+  tooltip and to screen readers). The ended tone is a quiet plum, apart
+  from attention's red in both themes and every palette (the `--rose-700`
+  and `--rose-400` primitives are now `--plum-*`). design-language
+  "Status marks" sorts common status words into kinds.
+- **Notices.** `Notice live` keeps its own status region, so a Notice that
+  appears after load is announced; `NoticeRegion` is that region for
+  several. `FormConflictNotice` is exported for an app's own form. The
+  app lint config warns on an import of `ui/alert`, naming Notice,
+  ActionError and ErrorState.
+- **Markdown.** `appLinks` on `<Markdown>` opens a path or a same-origin
+  address in the same tab, through the router. `foldKeyFor(app, entity,
+  id, field?)` is exported. A range (`3–5`, `2020-2024`) never wraps at
+  its dash. Only `~~` strikes through: a single `~` is plain text in the
+  reader, the editor and every helper.
+- **List URLs.** `useTableUrlState` takes `search` (`{ filter,
+  placeholder?, label? }`) and returns FilterBar's `search` and the
+  paused `searchTerm` (`SEARCH_DEBOUNCE_MS`); `choices` lists each
+  filter's values, so a value the URL holds that isn't listed is dropped
+  and `filters` come back typed. New exports `TableUrlSearch` and
+  `FilterChoices`.
+- **Deletes.** DeleteAction's sentence is built from `keeps`, `kind` and
+  `instead`; `id`, `remove` and `restore` take the record's mutations
+  (`DeleteMutation`), with `onDelete`/`onRestore` still winning. A
+  `rowActions` entry with `delete` opens DeleteAction's confirm for the
+  row (`DataTableRowDelete`).
+- **Hubs.** `WidgetCard` takes `query` (`QueryState`, a TanStack result as
+  is) and works out loading, error and empty. `WidgetCardGroup` takes
+  `storageKey` (every card folds, remembered) and `layout="grid"` (the
+  token `--hub-card-min-width`). An OverviewPage value too long for its
+  tile steps its size down instead of being cut.
+- **The record's strip.** A `KeyStat` takes `edit` (an `inPlace` preset),
+  as a rail fact does; `KeyStats` takes `loading`, and `EntityView`'s
+  `stripFigures` keeps the strip's place while the record loads.
+- **SessionView.** `chrome="auto"` lets the header step aside for a reader
+  or player; `align="center"` on `SessionView` and `SessionStage`;
+  `keepAwake` takes any condition (`keepAwake={running}`).
+- **Timeline** takes `isLoading`, `error` and `onRetry`, and
+  design-language has "A record's dated history". "Which chart" is one
+  table in design-language, and the playbook names `LineChart`.
+- **Dependencies.** lucide-react 1.88, TanStack Query 5.108,
+  react-hook-form 7.93, Vite 8.4, Vitest 5.1.2, ESLint 10.16,
+  typescript-eslint 8.74, shadcn 4.24.1 (`styles/shadcn.css` follows it;
+  the template's `tools` pin `shadcn` 4.24.1 and `@playwright/test`
+  1.65.2), cn 0.5.2 and the rest of the npm group; cryptography 51.0.1
+  (`ui-foundation-backend[push]` accepts `>=50.0.2,<51.1`), the pip group
+  and stubs; the Actions group; Postgres 19 in the template's compose
+  file and CI. `@milkdown/kit` stays on 7.23.
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.27.0, then `npx ui-foundation sync`.
+2. An app that imports `@tristan2828/ui-foundation/ui/alert` gets a lint
+   warning; with `--max-warnings 0` it fails until each use moves to
+   Notice, ActionError or ErrorState, or carries a disable comment saying
+   why.
+3. A note that used a single `~` for strikethrough shows it as plain
+   text; write `~~` instead.
+4. Optional: replace hand-written search wiring with `useTableUrlState`'s
+   `search`; a status helper with `defineStatuses`; a hub's per-card
+   `collapsible`/`storageKey` and grid class with `WidgetCardGroup
+   storageKey layout="grid"`; a strip's own EditableValue wrapper with
+   `{ label, edit }`; a second `useWakeLock` beside a SessionView with
+   `keepAwake={running}`.
+5. Optional: to move the dev database to Postgres 19, change
+   `image: postgres:18` to `postgres:19` in `docker-compose.yml` and
+   recreate the volume (`docker compose down -v` deletes the dev data,
+   then `docker compose up -d`). A deployed database stays on its major
+   until it's dumped and restored.
+6. `npm run verify`.
+
+No migration.
 
 ## 6.26.0 — Error states, FactList, a list's count, DataTable's row keys
 

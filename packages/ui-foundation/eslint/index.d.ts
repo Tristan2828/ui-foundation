@@ -12,6 +12,7 @@ export declare const RAW_DATE_INPUT_RULE: Rule.RuleModule
 /** The package's own lint rules, as an ESLint plugin. */
 export declare const FOUNDATION_PLUGIN: ESLint.Plugin
 export declare const STABLE_COLUMNS: { selector: string; message: string }
+export declare const ALERT_IMPORT: { name: string; message: string }
 export declare function baseConfig(): Linter.Config
 export declare function kebabCaseFilenames(files: string[], ignores?: string[]): Linter.Config
 
