@@ -93,6 +93,17 @@ test.describe('rich-text round trip', () => {
     })
   }
 
+  test('only ~~ strikes through: single tildes are words, read and typed', async ({ page }) => {
+    const box = editor(page, 'singleTildes')
+    await expect(box.locator('del, s')).toHaveText(['not 8'])
+    await expect(box).toContainText('From 2~3 to 5~6 times')
+    await caretAtEnd(page, 'singleTildes')
+    await page.keyboard.type(' About ~5 to ~6 and ~~gone~~ now')
+    await afterPause(page)
+    await expect(box.locator('del, s')).toHaveText(['not 8', 'gone'])
+    await expect(saved(page, 'singleTildes')).toContainText('About ~5 to ~6 and ~~gone~~ now')
+  })
+
   test('headings render under the page outline, from <h3>', async ({ page }) => {
     const headings = page.locator('[data-fixture="headings"]')
     await expect(headings.locator('h3')).toHaveText('Title')

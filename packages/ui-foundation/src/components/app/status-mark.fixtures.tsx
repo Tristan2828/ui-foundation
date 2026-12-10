@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@/fixtures/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { STATUS_KINDS, STATUS_KIND_LABELS } from '@/lib/status-kinds'
-import { StatusMark } from './status-mark'
+import { StatusIcon, StatusLegend, StatusMark } from './status-mark'
 
 // Every status kind (record standard 5B) on the page, on a card and
 // in a table's rows, with a status's own word ("As Needed", "On Hold")
@@ -70,6 +70,89 @@ export const AllKinds: StoryObj = {
           ))}
         </TableBody>
       </Table>
+    </div>
+  ),
+}
+
+// The icon alone (StatusIcon): decorative beside a group heading's own
+// words and in a menu's items, and named where it stands alone. The glyph
+// check measures each icon on the page and on a card.
+export const IconAlone: StoryObj = {
+  name: 'Icon alone',
+  render: () => (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <ul aria-label="Group headings" className="flex flex-col gap-2">
+        {STATUS_KINDS.map((kind) => (
+          <li key={kind} className="flex items-center gap-2 type-label">
+            <StatusIcon kind={kind} />
+            {STATUS_KIND_LABELS[kind]}
+          </li>
+        ))}
+      </ul>
+      <Card>
+        <CardHeader>
+          <CardTitle>Named icons on a card</CardTitle>
+        </CardHeader>
+        <CardContent className="flex gap-3">
+          {STATUS_KINDS.map((kind) => (
+            <StatusIcon key={kind} kind={kind} label={STATUS_KIND_LABELS[kind]} />
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  ),
+}
+
+const WEEK = [
+  { name: 'Repaint the fence', days: ['active', 'active', 'paused', 'active', 'done'] },
+  { name: 'Build a shed', days: ['planned', 'active', 'ended', 'ended', 'ended'] },
+  { name: 'Renew the permit', days: ['planned', 'attention', 'attention', 'active', 'done'] },
+] as const
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+
+// A dense overview: each day's status as its icon alone (`iconOnly`), the
+// word in a tooltip on hover and focus and to a screen reader, with a
+// legend of the kinds shown, on the page and on a card.
+export const IconOnlyWithLegend: StoryObj = {
+  name: 'Icon only with legend',
+  render: () => (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Task</TableHead>
+            {DAYS.map((day) => (
+              <TableHead key={day}>{day}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {WEEK.map((row) => (
+            <TableRow key={row.name}>
+              <TableCell>{row.name}</TableCell>
+              {row.days.map((kind, index) => (
+                <TableCell key={DAYS[index]}>
+                  <StatusMark kind={kind} iconOnly />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <StatusLegend kinds={['active', 'planned', 'paused', 'done', 'ended', 'attention']} />
+      <Card>
+        <CardHeader>
+          <CardTitle>The key on a card</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex gap-3">
+            {STATUS_KINDS.map((kind) => (
+              <StatusMark key={kind} kind={kind} iconOnly />
+            ))}
+          </div>
+          <StatusLegend aria-label="Status key on a card" labels={{ ended: 'Dropped', attention: 'Overdue' }} />
+        </CardContent>
+      </Card>
     </div>
   ),
 }
