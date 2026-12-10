@@ -12,12 +12,17 @@ export {
   type SearchRecord,
   type AppShellVersion,
   type BottomBarItem,
+  type NavChild,
+  type NavCount,
+  type NavCounts,
   type NavEntry,
   type NavItem,
+  type NavItemGroup,
   type NavLook,
   type NavSection,
 } from '@/components/app/app-shell'
-export { navItems, navPathname } from '@/components/app/app-shell-nav'
+export { isNavItemGroup, isNavSection, navItems, navPathname, withNavCounts } from '@/components/app/app-shell-nav'
+export { BottomBarSetting, type BottomBarSettingProps } from '@/components/app/bottom-bar-setting'
 export { useLogOut } from '@/components/app/app-shell-log-out'
 export { AppVersion } from '@/components/app/app-version'
 export type { IconComponent } from '@/components/app/icon-component'

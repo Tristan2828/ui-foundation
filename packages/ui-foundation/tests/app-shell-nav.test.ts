@@ -26,10 +26,12 @@ import {
   navTargets,
   navTrail,
   trailBackTarget,
+  withNavCounts,
   type BottomBarItem,
   type NavEntry,
   type NavItem,
 } from '../src/components/app/app-shell-nav'
+import * as pkg from '../src/index'
 
 const home: NavItem = { to: '/', label: 'Home', icon: HomeIcon, end: true }
 const tasks: NavItem = { to: '/tasks', label: 'Tasks', icon: ListIcon }
@@ -467,5 +469,73 @@ describe('counts (drawn the same in the sidebar, the bottom bar and its sheets)'
     expect(bottomBarCount({ group: 'Mixed', icon: ListIcon }, nav)).toEqual({ count: 9, countLabel: undefined })
     expect(bottomBarCount({ group: 'Quiet', icon: ListIcon }, nav)).toEqual({})
     expect(bottomBarCount({ group: 'Missing', icon: ListIcon }, nav)).toEqual({})
+  })
+})
+
+// navCounts: live counts by an entry's `to`, put on the entry wherever it
+// sits, by its path as the current entry is found.
+describe('withNavCounts', () => {
+  const budget: NavItem = { to: '/finance/budget', label: 'Budget', icon: TagIcon }
+  const taxes: NavItem = { to: '/finance/taxes', label: 'Taxes', icon: TagIcon, count: 2, countLabel: 'due' }
+  const finance: NavItem = {
+    to: '/finance',
+    label: 'Finance',
+    icon: ListIcon,
+    children: [{ label: 'Spending', items: [budget] }, taxes],
+  }
+  const nav: NavEntry[] = [home, { label: 'Money', items: [finance, { ...tasks, countLabel: 'open' }] }]
+  const find = (entries: readonly NavEntry[], to: string) => navTargetsItems(entries).find((item) => item.to === to)!
+
+  it('counts an entry at the top, in a section, among the pages and under their headings', () => {
+    const counted = withNavCounts(nav, {
+      '/': { count: 1 },
+      '/finance': { count: 2 },
+      '/finance/budget': { count: 3, countLabel: 'to review' },
+      '/finance/taxes': { count: 4 },
+    })
+    expect(find(counted, '/').count).toBe(1)
+    expect(find(counted, '/finance').count).toBe(2)
+    expect(find(counted, '/finance/budget')).toMatchObject({ count: 3, countLabel: 'to review' })
+    // Its own countLabel kept where the map has none.
+    expect(find(counted, '/finance/taxes')).toMatchObject({ count: 4, countLabel: 'due' })
+  })
+
+  it('matches on the path, either side carrying a query', () => {
+    const counted = withNavCounts([{ ...tasks, to: '/tasks?status=open' }], { '/tasks?sort=due': { count: 5 } })
+    expect(find(counted, '/tasks?status=open').count).toBe(5)
+  })
+
+  it("leaves an entry the map doesn't name as it was, its own count included", () => {
+    const counted = withNavCounts(nav, { '/tasks': { count: 6 } })
+    expect(find(counted, '/finance/taxes')).toEqual(taxes)
+    expect(find(counted, '/tasks')).toMatchObject({ count: 6, countLabel: 'open' })
+  })
+
+  it('is the nav itself with no counts', () => {
+    expect(withNavCounts(nav, undefined)).toBe(nav)
+    expect(withNavCounts(nav, {})).toBe(nav)
+  })
+
+  it("feeds the bar's sums: an area's count takes in a module's page", () => {
+    const counted = withNavCounts(nav, { '/finance/budget': { count: 3 }, '/tasks': { count: 4 } })
+    expect(bottomBarCount({ group: 'Money', icon: ListIcon }, counted).count).toBe(9)
+  })
+})
+
+// Every page of a nav, its children and their groups' included.
+function navTargetsItems(nav: readonly NavEntry[]): NavItem[] {
+  return nav.flatMap((entry) => ('items' in entry ? entry.items : [entry])).flatMap((item) => [item, ...childItems(item)])
+}
+
+// An app walking its nav takes the guards and types from the package, so it
+// never types its own.
+describe("the package's nav exports", () => {
+  it('exports the guards, withNavCounts and the child types', () => {
+    const group: pkg.NavItemGroup = { label: 'Spending', items: [tasks] }
+    const children: pkg.NavChild[] = [group, home]
+    const counts: pkg.NavCounts = { '/tasks': { count: 1 } }
+    expect(children.map(pkg.isNavItemGroup)).toEqual([true, false])
+    expect(sectioned.map(pkg.isNavSection)).toEqual([false, true])
+    expect(navTargetsItems(pkg.withNavCounts(sectioned, counts)).find((item) => item.to === '/tasks')!.count).toBe(1)
   })
 })
