@@ -13,6 +13,11 @@
 // as Cloudflare Access) offers "Sign In Again" in place of any retry: a
 // full page load, so the proxy's own sign-in runs. Retrying the request
 // would only get the proxy's page again.
+//
+// RefreshErrorNotice is the same failure under data already on screen (a
+// background refetch of a list or a record that had loaded): the data
+// stays, with this above it, so nothing on screen (an open draft
+// included) is replaced by the error.
 import { AlertCircleIcon, LogInIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
@@ -25,6 +30,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { Notice } from '@/components/app/notice'
 
 const TITLE_BY_KIND: Record<AppError['kind'], string> = {
   network: 'Connection problem',
@@ -90,5 +96,32 @@ export function ErrorState({
         )
       )}
     </Empty>
+  )
+}
+
+/**
+ * A refetch that failed under data already shown: what's there stays, and
+ * this says it may be out of date, with the same retry as ErrorState.
+ */
+export function RefreshErrorNotice({ error, onRetry }: { error: AppError; onRetry?: () => void }) {
+  const signInAgain = error.kind === 'proxy_auth'
+  const action = signInAgain ? (
+    <Button size="sm" onClick={reloadPage}>
+      <LogInIcon aria-hidden="true" />
+      Sign In Again
+    </Button>
+  ) : (
+    onRetry && (
+      <Button size="sm" variant="outline" onClick={onRetry}>
+        Try Again
+      </Button>
+    )
+  )
+  return (
+    <div data-slot="refresh-error" data-state="refresh-error">
+      <Notice tone="destructive" title={TITLE_BY_KIND[error.kind]} action={action || undefined}>
+        {error.message} What's shown may be out of date.
+      </Notice>
+    </div>
   )
 }
