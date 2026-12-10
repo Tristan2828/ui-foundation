@@ -1,4 +1,4 @@
-"""The TOTP second step (totp.py, POST /auth/login/totp, issue #125)."""
+"""The TOTP second step (totp.py, POST /auth/login/totp)."""
 
 import hashlib
 from collections.abc import AsyncGenerator

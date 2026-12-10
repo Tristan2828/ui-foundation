@@ -1,4 +1,4 @@
-// The one delete (the dialogs and feedback standard D1): a record's
+// The one delete: a record's
 // Delete in its header and a row's delete in a table both use it.
 //
 // - The confirm asks "Delete <name>?" and says what happens, by `kind`:

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
 // The trail in AppShell's bar and the search palette (app/AppShell StandardTrail and StandardSearch stories,
-// app/EntityView Record trail; R2, N5, N6): trails, back arrow, nav labels, Ctrl K, results and a failing search. Axe in both themes.
+// app/EntityView Record trail): trails, back arrow, nav labels, Ctrl K, results and a failing search. Axe in both themes.
 const story = (id: string, theme?: 'light' | 'dark') =>
   `http://localhost:6180/story.html?id=${id}${theme ? `&theme=${theme}` : ''}`
 

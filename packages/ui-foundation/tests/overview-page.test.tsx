@@ -1,4 +1,4 @@
-// The overview standard's page and card anatomy (O1, O4), by markup: what
+// The overview standard's page and card anatomy, by markup: what
 // a tile and a WidgetCard draw for a part's data and states. Opening a
 // tile, Escape and the phone's accordion are clicked in
 // e2e/overview-page.spec.ts. Rendered on the server, so the page is wide.

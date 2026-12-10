@@ -1,4 +1,4 @@
-"""Widget versions: `updated_at` (Roadmap 405, the RichTextEditor review's F4).
+"""Widget versions: `updated_at`.
 
 When the widget was last written. It's the widget's version: an update may
 send the one it was built on (`baseUpdatedAt`), and one that no longer

@@ -1,5 +1,5 @@
 """foundation_backend.versions: an update built on a version that's no
-longer the record's is a 409 (Roadmap 405, the RichTextEditor review's F4)."""
+longer the record's is a 409."""
 
 from datetime import datetime, timedelta, timezone
 

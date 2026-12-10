@@ -17,6 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.29.1 | None | Nothing |
+| 6.29.0 | None | A schedule on the 29th to 31st falls on a short month's last day instead of skipping it (a test that expected the skip changes) |
 | 6.28.0 | None | An empty `EditableValue` shows the dash (a test expecting nothing there reads it); the rest is optional |
 | 6.27.0 | None | An app importing `ui/alert` gets a lint warning (fails `--max-warnings 0`) until it moves to Notice, ActionError or ErrorState; a single `~` no longer strikes through (write `~~`); optional: Postgres 19 for the dev database |
 | 6.26.0 | None | Tests that read `ModuleCard`'s "Retry"/"Couldn't load" or press Try Again on a not-found read Try Again and the kind's title; a `ListHeader` in `pageHeader` now shows the total (`count={null}` to hide it); rows key by `id` without `getRowId` |
@@ -59,6 +61,72 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
+
+npm package and `ui-foundation-backend` 6.29.1. Nothing an app runs
+changes.
+
+- **The entity playbook** (`add-an-entity.md`, synced), from a Fresh UI
+  Build of an Invoice on 6.29.0 that passed: a plural `<entities>` name
+  for the folder, gateway, mocks, hooks, table and addresses (one
+  record's files stay singular), as the template has them; step 2 stages
+  the regenerated `schema.d.ts` before `verify`; the view's phone-width
+  wording matches what the view does (a `rail` section's labels sit
+  beside their values). `cell-patterns.md` and `entity-plan-template.md`
+  follow.
+- **Comments say what's true now:** release tags, issue numbers, review
+  IDs and decision dates are gone from about 135 files' comments and
+  docstrings (migrations included), checked to change no code.
+- **Tests:** the keyboard file-picker race (three specs) and the phone
+  upload specs' caret and timing races are fixed; the template's
+  `widget-view.spec.ts` routes example.com to a stand-in page.
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.29.1, then `npx ui-foundation sync` (the playbook's text changes).
+2. `npm run verify`.
+
+No migration.
+
+## 6.29.0 — Monthly on the 31st falls on the month's last day; the template on the new APIs
+
+npm package and `ui-foundation-backend` 6.29.0.
+
+- **A month day a month doesn't have falls on its last day** (the
+  developer's decision). Both engines, `lib/recurrence.ts` and
+  `foundation_backend.recurrence`, used to skip such a month, as RFC 5545
+  does. "Every month" done on 31 January is now next due 28 February (29
+  in a leap year), then 31 March; a yearly rule on 29 February falls on
+  28 February in a common year. It applies to a rule's start day and to
+  an explicit BYMONTHDAY. A day counted from the end (-31) and a fifth
+  weekday (`5FR`) still skip a month without one. Feb 30 is now accepted
+  (it falls on the month's last day); the "never falls" refusal is a day
+  like Feb -30.
+- **The template uses 6.26.0 to 6.28.0's APIs:** the Widget status from
+  `defineStatuses`; `DeleteAction` with `id`, `remove` and `restore`; the
+  Widgets list's header as a `ListHeader` in `pageHeader`, Show Deleted
+  from DataTable's `deleted` and `useTableUrlState`'s `deletedFilter`, its
+  empty states from `empty`, and the record's way back from
+  `useListReturnPath`; ListEditor's `itemNoun`; Available From on
+  `DateField` with `quickPicks`; `warnBareLinkLists`,
+  `requireStableColumns` and `warnRawDateInputs` on in its lint config.
+- uvicorn 0.56.
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.29.0, then `npx ui-foundation sync`.
+2. A schedule on the 29th, 30th or 31st of the month gets a new next
+   date in a month too short for it: the month's last day, where it used
+   to skip that month. Stored rules need nothing; only the days they
+   expand to change. A test that expected the skip expects the last day.
+3. Optional: an app made from an older template may copy the template's
+   new shapes by hand (`template/src/routes/widgets/`).
+4. `npm run verify` and `npm run verify:backend`.
+
+No migration.
 
 ## 6.28.0 — Forms, editing in place, a list's states, pickers, images, lists you order, the shell, boards, dates, counts
 

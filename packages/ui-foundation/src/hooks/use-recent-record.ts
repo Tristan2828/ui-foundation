@@ -3,7 +3,7 @@ import { rememberRecentRecord, type RecentRecord } from '@/lib/search-palette'
 
 /**
  * Remembers a record as opened, on this device, for AppShell's search
- * palette, which lists the last few before you type (#N6). Call it in a
+ * palette, which lists the last few before you type. Call it in a
  * record's view once the record has loaded; pass nothing while it
  * loads. Kept in localStorage (the latest 20), forgotten on logout.
  *

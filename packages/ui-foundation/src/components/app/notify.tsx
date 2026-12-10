@@ -1,5 +1,4 @@
-// The words and the lifetimes of the app's toasts (the dialogs and
-// feedback standard D5, D6). A toast is for what happened out of sight: a
+// The words and the lifetimes of the app's toasts. A toast is for what happened out of sight: a
 // delete (with Undo), a record made somewhere else, a job that finished
 // after the page was left. Never after an edit in place, which shows its
 // own "Saved" (cell-patterns.md, add-an-entity.md "Toasts and feedback").

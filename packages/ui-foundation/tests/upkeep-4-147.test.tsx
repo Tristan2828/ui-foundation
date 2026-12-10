@@ -1,4 +1,4 @@
-// 4.147: a date calendar's days named so the number shown is a word of the
+// A date calendar's days named so the number shown is a word of the
 // name, the sidebar's page helpers from the root, and a hub row's line
 // under its text. The open calendar's axe run is in a browser:
 // e2e/week-start.spec.ts, e2e/date-field.spec.ts, e2e/date-choices.spec.ts.

@@ -1,5 +1,5 @@
 """The columns a repeating reminder adds to an app's reminders table
-(foundation_backend.recurrence, the send-reminders job; #326). A base
+(foundation_backend.recurrence, the send-reminders job). A base
 with no table of its own: an app's table model inherits it, and its
 migration adds the columns (docs/foundation/reminders.md lists them).
 

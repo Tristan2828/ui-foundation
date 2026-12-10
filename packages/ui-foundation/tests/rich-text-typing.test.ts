@@ -1,4 +1,4 @@
-// The rich-text editor's typing (the RichTextEditor review's typing
+// The rich-text editor's typing (the typing
 // findings), in node on a schema with the editor's node names: the typed
 // marks' patterns, the block keys between a heading and a list
 //, Backspace at an item's start, Tab in lists and code, and

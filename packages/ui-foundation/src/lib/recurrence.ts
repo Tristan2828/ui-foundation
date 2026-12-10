@@ -13,9 +13,13 @@
 // instants in the zone. A time a DST change skips (02:30 the night clocks spring
 // forward) is read an hour on; one it repeats (01:30 the night they fall
 // back) is the first of the two, as Python's zoneinfo reads them. A day a
-// month doesn't have is skipped: the 31st falls only in months with 31
-// days, Feb 29 only in leap years, and -1 is every month's last day. COUNT
-// counts occurrences, each time of each day.
+// month doesn't have falls on that month's last day, where RFC 5545 would
+// skip the month: the 31st falls on the 30th in a 30-day month and on
+// February's last day, Feb 29 on Feb 28 in a common year. That holds for
+// every positive month day, the start's (a MONTHLY or YEARLY rule without
+// day parts) or BYMONTHDAY's; a negative one past the start of a month
+// (-31 in February) still skips it, and -1 is every month's last day.
+// COUNT counts occurrences, each time of each day.
 //
 // WKST says which day a week starts on, for the weeks an
 // every-N-weeks rule counts: `FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,WE;WKST=SU`
@@ -206,13 +210,23 @@ export function recurrenceProblem(value: Recurrence): string | null {
 const MONTH_LENGTHS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 /**
- * Whether no month the rule allows has any of its month days (the 30th of
- * February): such a rule never falls.
+ * Whether no month the rule allows has any of its month days: such a rule
+ * never falls. A positive day always falls (past a month's end, on its last
+ * day), so only negative ones can: the 30th to last day of February.
  */
 export function monthDaysNeverFall(parts: RuleParts): boolean {
   if (!parts.byMonthDay.length) return false
   const months = parts.byMonth.length ? parts.byMonth : MONTH_LENGTHS.map((_, at) => at + 1)
-  return !months.some((month) => parts.byMonthDay.some((day) => Math.abs(day) <= MONTH_LENGTHS[month - 1]))
+  return !months.some((month) => parts.byMonthDay.some((day) => day > 0 || -day <= MONTH_LENGTHS[month - 1]))
+}
+
+/**
+ * Whether month day `day` (1 to 31, or -1 to -31 from the end) is `date` in
+ * a month of `length` days. A positive day past the month's end is its last
+ * day; a negative one past its start is no day.
+ */
+function fallsOnMonthDay(day: number, date: number, length: number): boolean {
+  return day > 0 ? Math.min(day, length) === date : length + day + 1 === date
 }
 
 // Days as whole numbers, 1970-01-01 is 0: the walk's arithmetic.
@@ -238,10 +252,12 @@ const firstOfMonth = (year: number, month: number) => Date.UTC(year, month - 1, 
 /**
  * The days a rule falls on from `start`, through UNTIL, as `'YYYY-MM-DD'`,
  * as RFC 5545 (and python-dateutil, which the backend's copy of this walk
- * is checked against) expands them. The rule steps from the start's day,
- * week (from WKST), month or year by its interval; each step's days are
- * those its BY parts give (or the start's weekday, day of the month, month,
- * as the RFC takes them when the rule leaves them out).
+ * is checked against) expands them, but for a month day past a month's
+ * end, which falls on its last day (`fallsOnMonthDay`). The rule steps
+ * from the start's day, week (from WKST), month or year by its interval;
+ * each step's days are those its BY parts give (or the start's weekday,
+ * day of the month, month, as the RFC takes them when the rule leaves
+ * them out).
  *
  * `from` starts the walk at the step holding that day instead of at the
  * start: the days before it aren't looked at. The walk stops on its own
@@ -269,7 +285,7 @@ function* days(parts: RuleParts, start: string, from?: string): Generator<string
   const falls = (number: number, lo: number, hi: number): boolean => {
     const { month, date, length } = calendarOf(number)
     if (months.length && !months.includes(month)) return false
-    if (monthDays.length && !monthDays.some((day) => (day > 0 ? day === date : length + day + 1 === date))) return false
+    if (monthDays.length && !monthDays.some((day) => fallsOnMonthDay(day, date, length))) return false
     const weekday = weekdayOfNumber(number)
     if (weekdays) return weekdays.includes(weekday)
     // A plain weekday and an nth one both narrow the days, as in both libraries.

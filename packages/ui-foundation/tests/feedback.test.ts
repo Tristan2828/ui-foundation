@@ -1,6 +1,6 @@
 // The dialogs and feedback standard's logic: the connection store
-// OfflineNotice reads, fed by safeFetch (D9), and the words a toast and a
-// delete use (D1, D6). The components themselves run in the browser
+// OfflineNotice reads, fed by safeFetch, and the words a toast and a
+// delete use. The components themselves run in the browser
 // (e2e/feedback.spec.ts).
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { safeFetch } from '../src/api/gateway/errors'

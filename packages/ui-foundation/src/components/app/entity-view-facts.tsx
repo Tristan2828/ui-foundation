@@ -1,4 +1,4 @@
-// A record's short facts (record standard A1): the values a
+// A record's short facts: the values a
 // facts rail beside the tabs may hold, and how each is drawn.
 //
 // A rail holds short values only, so a fact isn't free markup: it's one
@@ -19,7 +19,7 @@
 // (`--facts-rail-width`: 300px, 375px at Large, 420px at Extra Large), so
 // a short value still keeps one line beside its label.
 //
-// The record's status (record standard A1): a fact marked
+// The record's status: a fact marked
 // `recordStatus: true` is drawn first, at the top of the rail (and of
 // Details where the rail folds), whatever its place in `facts` and
 // whichever rail section holds it. It's edited in place there (`edit`); a
@@ -194,7 +194,7 @@ export type EntityViewFact = EntityViewFactValue & {
   action?: EntityViewFactAction
 }
 
-// Nothing in the rail is ever cut, at any Text Size (4.145): a value too
+// Nothing in the rail is ever cut, at any Text Size: a value too
 // long for its line wraps onto another, and unbroken text (a code, an
 // address) breaks anywhere rather than running past the rail.
 const NEVER_CUT_INLINE = 'wrap-anywhere'

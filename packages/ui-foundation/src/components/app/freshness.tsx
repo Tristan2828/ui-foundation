@@ -1,4 +1,4 @@
-// How fresh a number is (overview standard O3): one quiet line under it,
+// How fresh a number is: one quiet line under it,
 // "Balances entered Aug 2", in the caption type and the muted tone. Once
 // `staleAfter` has passed it turns to the warning tone and gains a
 // warning icon, so an out-of-date balance never looks current; the line

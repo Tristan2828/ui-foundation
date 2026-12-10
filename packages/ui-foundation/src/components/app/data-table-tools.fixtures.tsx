@@ -23,17 +23,17 @@ import { RelatedTable } from './related-table'
 // DataTable's table tools from the list and record page standards, in a
 // real browser (e2e/data-table-tools.spec.ts), with axe and the token
 // check in both themes (e2e/fixtures-visual.spec.ts):
-// - ListTools: saved views (L3), FilterBar (L4), the Columns menu remembered
-//   under `fixtures:plants:columns` (L5), row actions (L9) and the phone row
-//   list (L11). Every row opens /plants/:id.
-// - Related: a record's related lists (R8): 19 visits capped at 10 with
+// - ListTools: saved views, FilterBar, the Columns menu remembered
+//   under `fixtures:plants:columns`, row actions and the phone row
+//   list. Every row opens /plants/:id.
+// - Related: a record's related lists: 19 visits capped at 10 with
 //   View all 19, and 3 with no link.
 // - Framed: `look="framed"` under a ListHeader (e2e/data-table-framed.spec.ts).
 // - ViewsFillFilters: Needs Water adds a rule no control shows (watered
 //   before Nov 5); changing a filter by hand keeps the rest and the pills
 //   follow (e2e/data-table-views.spec.ts).
 // - HeaderAtTableEdge: the ListHeader passed as `pageHeader` shares the
-//   table's width (C3; e2e/list-header-width.spec.ts). HeaderCountFromTable
+//   table's width (e2e/list-header-width.spec.ts). HeaderCountFromTable
 //   passes the header no count, so it shows the table's total (37);
 //   HeaderCountLoading is that while loading (no count), HeaderNoCount
 //   turns it off with `count={null}` (e2e/list-header-count.spec.ts).
@@ -481,7 +481,7 @@ function DateViewsList() {
   )
 }
 
-// --- the header as wide as the table (C3) --------------------------
+// --- the header as wide as the table --------------------------
 
 const NARROW_COLUMNS = plantColumns.filter((column) => ['name', 'status', 'light'].includes(String((column as { accessorKey?: string }).accessorKey)))
 

@@ -1,4 +1,4 @@
-"""Security headers (#471): security_headers.SecurityHeadersMiddleware on
+"""Security headers: security_headers.SecurityHeadersMiddleware on
 the SPA, an API response, an error response, and a response that sets its
 own; HSTS only in production; an app's extra hosts in the policy."""
 

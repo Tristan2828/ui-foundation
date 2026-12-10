@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
-// A page's padding at a phone's sides (#617): a page that calls
+// A page's padding at a phone's sides: a page that calls
 // usePagePadding('compact') (app/AppShell Compact padding) sits 12px from
 // a phone's edges instead of the shell's 24px, without pulling itself
 // out; from md up it is 24px like every page. A page that asks nothing

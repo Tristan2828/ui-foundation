@@ -1,4 +1,4 @@
-// Which fields of a form share a row (the form standard's F1),
+// Which fields of a form share a row,
 // worked out from their order, never listed by hand. A field says how
 // much it holds (`Field size`); consecutive short ones share a row, up to
 // three, each as wide as its size: s 1, m 1.4, l 2.6 parts of the row.

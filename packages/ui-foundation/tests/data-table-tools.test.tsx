@@ -1,5 +1,4 @@
-// DataTable's table tools (the list and record page standards: L3, L4, L5,
-// L9, L11, R8) as markup: the views' pills, a view's columns over the
+// DataTable's table tools as markup: the views' pills, a view's columns over the
 // menu's, the row actions' column, a capped list and its View All, and the
 // filters that name themselves. The Columns menu's stored pick, the phone's
 // row list and the bottom sheet need a browser: e2e/data-table-tools.spec.ts.

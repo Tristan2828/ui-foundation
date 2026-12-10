@@ -3,9 +3,9 @@ deployable, same-origin, no CORS; see foundation_backend.spa for the
 client-route fallback), the foundation's sign-in, environment, client-error
 and OAuth routes (the ui-foundation-backend package), the entity routers,
 and the package's scheduled jobs, Web Push and reminders, and MCP routes
-(foundation_backend.jobs, .push, .reminders, .routers.mcp; #230), with
+(foundation_backend.jobs, .push, .reminders, .routers.mcp), with
 this app's MCP entities (app/mcp_entities.py), behind the package's
-security headers (foundation_backend.security_headers, #471).
+security headers (foundation_backend.security_headers).
 """
 
 import os

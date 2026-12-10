@@ -165,8 +165,11 @@ src/main.tsx                           FoundationProviders (theme, query client,
   step holding the day asked about (not at the rule's start) and stops
   after 28 years with no day, which neither npm `rrule` nor
   python-dateutil can be made to do (both walk to the year 9999 looking
-  for a day that never comes). Each suite checks the walk against its
-  library on random rules. Both suites read three fixtures in
+  for a day that never comes). It parts from the RFC in one place: a
+  month day a month doesn't have (the 31st, Feb 29) falls on that
+  month's last day instead of skipping it. Each suite checks the walk
+  against its library on random rules, adding those last days to the
+  library's. Both suites read three fixtures in
   `packages/ui-foundation/tests/fixtures/`: `recurrence-cases.json` (next
   occurrences), `recurrence-shapes.json` (rule shapes' days) and
   `recurrence-validation.json` (what each side accepts and refuses).

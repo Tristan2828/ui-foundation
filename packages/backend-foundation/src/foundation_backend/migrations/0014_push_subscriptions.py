@@ -1,4 +1,4 @@
-"""Web Push subscriptions (issue #167).
+"""Web Push subscriptions.
 
 push_subscriptions: one row per device a user allowed reminders on
 (POST /api/push/subscriptions). app/push.py sends to them and deletes the

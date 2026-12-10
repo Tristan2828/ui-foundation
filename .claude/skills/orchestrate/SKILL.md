@@ -77,6 +77,16 @@ on its own port.
 - **Name the model** when a worker's task is mechanical (`sonnet`);
   otherwise workers inherit Opus.
 - Message a session by its `local_` id, never its name.
+- **Give a worker a lane, not a task, for long runs.** The orchestrator
+  can't start a session on a turn a note or event started, so a worker
+  that finishes overnight would sit idle. Brief each worker with a queue
+  of groups (a component's issues each), one branch from fresh
+  `origin/main` and one PR per group, going on to the next without waiting
+  for CI. A worker that finishes its lane gets the next one by message,
+  which a note's turn may send.
+- **Another session may be releasing too.** Before you pick a version or
+  merge, check the latest tag and the open PRs' titles; a PR that builds
+  what another release already shipped is closed as superseded.
 
 ## The Brief
 
@@ -110,7 +120,15 @@ looks like, and this background, which keeps parallel PRs from colliding:
   you fold it.
 - **A worker stopped by the usage limit** leaves a hand-over note in the
   shared notes folder and a WIP commit. Once the limit resets, message it
-  "continue from your hand-over note".
+  "continue from your hand-over note". Schedule that wake-up with
+  `CronCreate` at the reset time (the developer's 5-hour window); it lives
+  only in this session, and a shutdown loses background commands, so
+  after a restart check `CronList` and re-arm the waits.
+- **A check that fails in setup** (Playwright's browsers not installed,
+  exit 100) is the runner, not the code: re-run that job alone.
+- **A release run queues behind PR CI.** With a dozen worker PRs
+  re-running at once, a release waited over an hour for a runner. Fold
+  and merge before asking workers to push again, not after.
 - **A red check on a worker's PR** goes back to that worker with the
   failing job's log line, not fixed here.
 
@@ -121,10 +139,21 @@ Several green PRs go out as one release PR (`docs/ARCHITECTURE.md`
 step's `BLOCKERS.md` entry alone would conflict every later PR and cost a
 CI run each.
 
-1. Every PR's own CI is green.
+1. Every PR's own CI is green. After a release merges, message each
+   worker to merge `origin/main` into its open PRs, keeping both sides,
+   then `docs:index`, `sync`, `verify:fast` and push: it knows its code,
+   so code conflicts are resolved by the one who wrote it, and the next
+   fold is nearly clean.
 2. Branch `claude/release-<version>` from `origin/main` in your own
    worktree and merge each branch, oldest first. Resolve conflicts keeping
-   both sides (BLOCKERS entries, CHANGELOG entries, the harness spec list).
+   both sides: `BLOCKERS.md` entries both, `testMatch` as the union of
+   both lists, a doc's index from either side then `node
+   scripts/doc-index.mjs` and the doc copied over its
+   `template/docs/foundation/` copy. A code conflict is resolved by hand
+   (both features kept, an import one side dropped checked for use), and
+   a PR whose code conflicts heavily waits for the next release instead.
+   Then `npm ci` and `npm run verify:fast` on the merged tree before you
+   push.
 3. Check no added line was lost: for each branch, every non-blank line it
    added (`git diff <merge-base> origin/<branch>`) is still in its file.
 4. Bump the version (`packages/ui-foundation/package.json`, its lockfile
@@ -136,7 +165,13 @@ CI run each.
 6. The queue: remove each finished finding and plan step from the review
    doc and `DEFERRED.md` "Next"; remove `BLOCKERS.md` items the developer
    answered; add a decision a worker reported but didn't write down.
-7. Open the PR. When its CI is green **and the developer has said to
+7. Open the PR, with `closes #n` for each issue the folded PRs cover
+   (a squash merge closes them; a folded PR's own "Covers" doesn't). A
+   failure only in the combination is fixed on the release branch: a
+   dependency bump in one PR can break a test another PR's CI ran on the
+   old lockfile. Check a fix against every spec the failure touches, not
+   only the one that failed (pinning Milkdown back fixed one editor spec
+   and broke another). When its CI is green **and the developer has said to
    merge** (a merge that bumps publishes, and can't be taken back),
    squash-merge it, then close each folded PR with "Shipped in release
    #N" (GitHub shows them Closed, not Merged). Superseded Dependabot PRs

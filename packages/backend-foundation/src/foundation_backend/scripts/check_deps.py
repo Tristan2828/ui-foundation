@@ -1,5 +1,5 @@
 """Hold the backend's Python dependencies to the app's allowlist, as
-`ui-foundation check-deps` holds package.json's (#236):
+`ui-foundation check-deps` holds package.json's:
 
     cd backend && .venv/Scripts/python -m foundation_backend.scripts.check_deps
 

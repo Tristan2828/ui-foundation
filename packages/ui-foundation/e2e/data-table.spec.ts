@@ -52,7 +52,7 @@ test.describe('DataTable width="content"', () => {
     expect(next.x + next.width).toBeLessThanOrEqual(area.x + area.width + 1)
   })
 
-  // Since 4.83 at every width, not only from an 80rem table area.
+  // At every width, not only from an 80rem table area.
   test('at 1280px too it takes the width it needs, the toolbar keeping the whole width', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto(story('content-width'))
