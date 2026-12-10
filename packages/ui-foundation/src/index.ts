@@ -76,6 +76,7 @@ export {
   type DataTableColumnsMenu,
   type DataTablePhoneRow,
   type DataTableRowAction,
+  type DataTableRowDelete,
   type DataTableView,
   type DataTableViewAll,
   type DataTableViewsMenuItem,
@@ -92,7 +93,15 @@ export { ReferenceCombobox, type ReferenceComboboxProps, type ReferenceRecord } 
 export { fieldRows, type FieldKind, type FieldRowItem, type FieldRowPlace, type FieldSize } from '@/lib/field-rows'
 export { KeyStats, type KeyStat, type KeyStatAction, type KeyStatsProps } from '@/components/app/key-stats'
 export { ActionHint, type ActionHintProps } from '@/components/app/action-hint'
-export { StatusMark, type StatusMarkProps } from '@/components/app/status-mark'
+export {
+  StatusIcon,
+  StatusLegend,
+  StatusMark,
+  type StatusIconProps,
+  type StatusLegendProps,
+  type StatusMarkProps,
+} from '@/components/app/status-mark'
+export { defineStatuses, type StatusEntry, type StatusTable } from '@/components/app/define-statuses'
 export {
   STATUS_KINDS,
   STATUS_KIND_ICONS,
@@ -148,7 +157,7 @@ export {
 export { FormDialog, type FormDialogProps } from '@/components/app/form-dialog'
 // The dialogs and feedback standard: one delete, toasts' words, an
 // action's error beside it, a job's progress, and the offline bar.
-export { DeleteAction, type DeleteActionProps, type DeleteKind, type DeleteReason } from '@/components/app/delete-action'
+export { DeleteAction, type DeleteActionProps, type DeleteKind, type DeleteMutation, type DeleteReason } from '@/components/app/delete-action'
 export { notify, doneMessage, pastTense, type NotifyDoneOptions, type NotifyOpen } from '@/components/app/notify'
 export { useAction, type ActionOutcome, type ActionState, type UseActionOptions } from '@/hooks/use-action'
 export { ActionError, type ActionErrorProps } from '@/components/app/action-error'
@@ -197,7 +206,7 @@ export { SaveStatus, type SaveStatusProps } from '@/components/app/save-status'
 export { useSaveStatusPlace, type SaveStatusPlace, type SaveStatusState } from '@/components/app/save-status-place'
 export { EditInPlaceScope, type EditInPlaceScopeProps, type LostEdit } from '@/components/app/edit-in-place-scope'
 export { editRowClass, onEditRowClick, SAVED_FOR_MS } from '@/components/app/edit-row'
-export { ErrorState } from '@/components/app/error-state'
+export { ErrorState, type ErrorStateBack, type RetryHandler } from '@/components/app/error-state'
 export { InlineCreate, type InlineCreateProps } from '@/components/app/inline-create'
 export { FoundationProviders } from '@/components/app/foundation-providers'
 export { Markdown, type MarkdownProps } from '@/components/app/markdown'
@@ -209,6 +218,7 @@ export type { CreatePage, PageLinkInfo, PageLinkResolver } from '@/lib/page-link
 export { countTasks, toggleTaskAt, type TaskCount } from '@/lib/markdown-tasks'
 export { NotesOutline, type NotesOutlineProps } from '@/components/app/notes-outline'
 export { useFoldHeadings } from '@/hooks/fold-store'
+export { foldKeyFor } from '@/lib/fold-key'
 export type { FoldHeading } from '@/lib/markdown-fold'
 export type { HeadingFrom, HeadingLevel, TableLook } from '@/components/app/prose-look'
 export { MockModeBanner } from '@/components/app/mock-mode-banner'
@@ -255,6 +265,7 @@ export {
   sessionStageLit,
   sessionStageMain,
   sessionStageQuiet,
+  type SessionAlign,
   type SessionStageProps,
   type SessionStageTone,
   type SessionViewProps,
@@ -274,7 +285,8 @@ export {
   type StageCircleStage,
   type StageCircleTone,
 } from '@/components/app/stage-circle'
-export { Notice, type NoticeProps, type NoticeTone } from '@/components/app/notice'
+export { Notice, NoticeRegion, type NoticeProps, type NoticeTone } from '@/components/app/notice'
+export { FormConflictNotice, type FormConflictNoticeProps } from '@/components/app/form-conflict-notice'
 export { ValueList, type ValueListItem, type ValueListProps } from '@/components/app/value-list'
 export {
   ListHeader,
@@ -478,7 +490,7 @@ export type { ErrorReportingOptions } from '@/error-reporting/reporter'
 export { createQueryClient } from '@/api/query-client'
 
 // Hooks
-export { useTableUrlState, type TableUrlStateOptions, type TableUrlStateViewOptions } from '@/hooks/use-table-url-state'
+export { useTableUrlState, SEARCH_DEBOUNCE_MS, type TableUrlStateOptions, type TableUrlStateViewOptions, type TableUrlSearch } from '@/hooks/use-table-url-state'
 export { useListReturnPath } from '@/hooks/use-list-return-path'
 export { useTableLayout, type TableLayoutOptions } from '@/hooks/use-table-layout'
 export {
@@ -490,7 +502,7 @@ export {
   type WidgetLayoutOptions,
   type WidgetLayoutStore,
 } from '@/hooks/use-widget-layout'
-export type { TableView, UrlChanges } from '@/hooks/table-url-changes'
+export type { FilterChoices, TableView, UrlChanges } from '@/hooks/table-url-changes'
 export { useDebouncedValue } from '@/hooks/use-debounced-value'
 export { useDocumentTitle } from '@/hooks/use-document-title'
 export {

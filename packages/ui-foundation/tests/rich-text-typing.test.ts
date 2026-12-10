@@ -9,7 +9,7 @@ import { history } from '@milkdown/kit/prose/history'
 import { EditorState, TextSelection, type Transaction } from '@milkdown/kit/prose/state'
 import { describe, expect, it } from 'vitest'
 import { toggleFormat } from '../src/components/app/rich-text-formats'
-import { CODE_FENCE, DIVIDER, EMPHASIS_STAR, HIGHLIGHT, STRONG } from '../src/components/app/rich-text-input-rules'
+import { CODE_FENCE, DIVIDER, EMPHASIS_STAR, HIGHLIGHT, STRIKE, STRONG } from '../src/components/app/rich-text-input-rules'
 import { withoutLineSpaces } from '../src/components/app/rich-text-empty-paragraph'
 import { handleEditingKey } from '../src/components/app/rich-text-shortcuts'
 import { slashItems } from '../src/components/app/rich-text-slash'
@@ -80,6 +80,15 @@ describe('typed marks (F16, F22)', () => {
     expect(STRONG.test('2 ** 3 **')).toBe(false)
     expect(STRONG.exec('very **bold**')?.[1]).toBe('bold')
     expect(STRONG.test('a**b**')).toBe(false)
+  })
+
+  it('two tildes strike through, never one', () => {
+    expect(STRIKE.exec('not ~~this~~')?.[1]).toBe('this')
+    expect(STRIKE.exec('~~two words~~')?.[1]).toBe('two words')
+    // A single tilde is "about" or a range, as the renderer reads it.
+    expect(STRIKE.test('about ~5 to ~')).toBe(false)
+    expect(STRIKE.test('2~3 to 5~')).toBe(false)
+    expect(STRIKE.test('a~~b~~')).toBe(false)
   })
 
   it('==words== and =={colour}words==, never with a space against the marks', () => {

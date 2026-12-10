@@ -42,6 +42,7 @@ import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import type { StatusKind } from '@/lib/status-kinds'
 import type { EditInPlace } from './edit-in-place'
+import { FACT_LINK_CLASS } from './fact-link-class'
 import { FactList, FactListItem } from './fact-list'
 import { RatingScore } from './rating-score'
 import { StepBar } from './step-bar'
@@ -119,6 +120,10 @@ export type EntityViewFactListItem = {
   href?: string
   /** Its kind's icon (the record standard's 4I); a bullet without one. */
   icon?: IconComponent
+  /** A record that's gone, still named here: muted, struck through, "Removed" after it, not a link. */
+  removed?: boolean
+  /** A short muted line under its name (a date, a note). */
+  meta?: string
 }
 
 /** One item of a `badges` fact with an icon: the icon before its label, in the muted tone. */
@@ -189,8 +194,6 @@ export type EntityViewFact = EntityViewFactValue & {
 // address) breaks anywhere rather than running past the rail.
 const NEVER_CUT_INLINE = 'wrap-anywhere'
 
-const LINK_CLASS =
-  'rounded-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
 
 // A badge item's icon in the muted tone a list's item icons have
 // (FactList's marks): a component drawn at the badge's icon size, or the
@@ -253,7 +256,7 @@ export function factValue(fact: EntityViewFactValue, label = '', printed = false
       )
     case 'count':
       return fact.to ? (
-        <Link to={fact.to} className={cn(LINK_CLASS, 'tabular-nums')}>
+        <Link to={fact.to} className={cn(FACT_LINK_CLASS, 'tabular-nums')}>
           {fact.count}
         </Link>
       ) : (
@@ -261,7 +264,7 @@ export function factValue(fact: EntityViewFactValue, label = '', printed = false
       )
     case 'link':
       return (
-        <a href={fact.href} target="_blank" rel="noreferrer" className={cn(LINK_CLASS, NEVER_CUT_INLINE)}>
+        <a href={fact.href} target="_blank" rel="noreferrer" className={cn(FACT_LINK_CLASS, NEVER_CUT_INLINE)}>
           {fact.name}
           <ExternalLinkIcon aria-hidden="true" className="ml-1 inline size-3.5 align-[-0.125em]" />
           <span className="sr-only">(opens in a new tab)</span>
@@ -272,20 +275,8 @@ export function factValue(fact: EntityViewFactValue, label = '', printed = false
       return (
         <FactList>
           {fact.items.map((item, index) => (
-            <FactListItem key={`${index}:${item.name}`} icon={item.icon}>
-              {item.to ? (
-                <Link to={item.to} className={LINK_CLASS}>
-                  {item.name}
-                </Link>
-              ) : item.href ? (
-                <a href={item.href} target="_blank" rel="noreferrer" className={LINK_CLASS}>
-                  {item.name}
-                  <ExternalLinkIcon aria-hidden="true" className="ml-1 inline size-3.5 align-[-0.125em]" />
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
-              ) : (
-                item.name
-              )}
+            <FactListItem key={`${index}:${item.name}`} icon={item.icon} to={item.to} href={item.href} removed={item.removed} meta={item.meta}>
+              {item.name}
             </FactListItem>
           ))}
         </FactList>
@@ -301,7 +292,7 @@ export function factValue(fact: EntityViewFactValue, label = '', printed = false
     }
     case 'record':
       return (
-        <Link to={fact.to} className={cn(LINK_CLASS, NEVER_CUT_INLINE)}>
+        <Link to={fact.to} className={cn(FACT_LINK_CLASS, NEVER_CUT_INLINE)}>
           {fact.name}
         </Link>
       )

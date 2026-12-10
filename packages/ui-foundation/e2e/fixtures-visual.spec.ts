@@ -173,6 +173,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityview--many-tabs', mustShow: 'Shelf bracket' },
   { id: 'app-entityview--details-in-the-column', mustShow: 'No follow-ups' },
   { id: 'app-statusmark--all-kinds', mustShow: 'Renew the permit' },
+  // A kind's icon alone, decorative and named, and icon-only marks with their legend.
+  { id: 'app-statusmark--icon-alone', mustShow: 'Named icons on a card' },
+  { id: 'app-statusmark--icon-only-with-legend', mustShow: 'The key on a card' },
   { id: 'app-recorddialog--card', mustShow: 'Display Order' },
   // A record with tabs in the dialog, its 3B tab bar and counts.
   { id: 'app-recorddialog--tabs-open', mustShow: 'Open Full Page' },
@@ -191,6 +194,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-entityview--page-wide', mustShow: 'Sam Example' },
   // Several items in a fact, each marked by its kind's icon or a bullet.
   { id: 'app-factlist--links-box', mustShow: 'Moving day, the second weekend' },
+  // An app's own boxes: links drawn by the items, a removed record, meta lines, end slots, an empty line.
+  { id: 'app-factlist--own-box', mustShow: 'No prints yet.' },
   { id: 'app-entityview--facts-rail-only', mustShow: 'Not booked' },
   // Cards and no tabs: the rail level with the first card.
   { id: 'app-entityview--facts-rail-no-tabs', mustShow: 'Not booked' },
@@ -360,6 +365,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable--sticky-groups-wide', mustShow: 'Thursday' },
   { id: 'app-datatable--sticky-groups-below-a-bar', mustShow: 'Thursday' },
   { id: 'app-datatable--sticky-groups-wide-below-a-bar', mustShow: 'Thursday' },
+  { id: 'app-datatable--sticky-groups-framed', mustShow: 'Thursday' },
+  { id: 'app-datatable--sticky-groups-framed-below-a-bar', mustShow: 'Thursday' },
   // DataTable's card layouts: a feed's grid and compact list under
   // day headings, and covers with a round Read button and a placeholder.
   { id: 'app-datatable-layouts--feed', mustShow: 'Earlier This Week' },
@@ -369,6 +376,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable--grouped-no-matches', mustShow: 'No text items' },
   // A highlighted row's wash, with muted text inside it.
   { id: 'app-datatable--highlighted', mustShow: 'Health' },
+  { id: 'app-datatable--highlighted-hand-built', mustShow: 'Health' },
   // A list's look: no stripes, content width, Notes cut to one
   // line, the rows-per-page menu; and the striped, full-width opt-ins.
   { id: 'app-datatable--list-look', mustShow: '1–50 of 120' },
@@ -500,6 +508,8 @@ const GLYPH_STORIES: {
   // Each status kind's icon (5B) on the page, a card and a table row,
   // and the header's on the Details tab's record.
   { id: 'app-statusmark--all-kinds' },
+  { id: 'app-statusmark--icon-alone' },
+  { id: 'app-statusmark--icon-only-with-legend' },
   // The same kinds' icons on ChoiceButtons, picked (the primary tint) and not, on the page and a card.
   { id: 'app-formcontrols--status-choices' },
   // OptionSelect's kind icons on the trigger, on the page and a card, and in its open list.
@@ -520,6 +530,7 @@ const GLYPH_STORIES: {
   { id: 'app-entityview--facts-rail' },
   // A list fact's kind icons and external-link mark.
   { id: 'app-factlist--links-box' },
+  { id: 'app-factlist--own-box' },
   // The status's hint mark and the badges' icons in the rail.
   { id: 'app-entityview--facts-rail-status' },
   { id: 'app-entityview--details-tab' },

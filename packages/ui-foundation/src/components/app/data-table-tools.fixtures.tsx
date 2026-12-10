@@ -33,7 +33,14 @@ import { RelatedTable } from './related-table'
 //   before Nov 5); changing a filter by hand keeps the rest and the pills
 //   follow (e2e/data-table-views.spec.ts).
 // - HeaderAtTableEdge: the ListHeader passed as `pageHeader` shares the
-//   table's width (C3; e2e/list-header-width.spec.ts).
+//   table's width (C3; e2e/list-header-width.spec.ts). HeaderCountFromTable
+//   passes the header no count, so it shows the table's total (37);
+//   HeaderCountLoading is that while loading (no count), HeaderNoCount
+//   turns it off with `count={null}` (e2e/list-header-count.spec.ts).
+// - BoundSearch: useTableUrlState's `search` and `choices`: the box bound
+//   in one line, the query's term once typing pauses, and a status and a
+//   room the list doesn't know dropped from the URL it opens on
+//   (e2e/table-url-search.spec.ts).
 // - ListStates: a list's own states from `empty` and `deleted` (No plants
 //   yet, nothing matching with Clear Filters, Show Deleted with Restore,
 //   No deleted plants), and a plant's page whose back link returns to the
@@ -478,7 +485,9 @@ function DateViewsList() {
 
 const NARROW_COLUMNS = plantColumns.filter((column) => ['name', 'status', 'light'].includes(String((column as { accessorKey?: string }).accessorKey)))
 
-function HeaderAtTableEdgeList({ wide }: { wide: boolean }) {
+// `count`: the header's own (the plants' length), none given so the table
+// hands it its `total` (37: more than this page's rows), or `null` for none.
+function HeaderAtTableEdgeList({ wide, count = 'own', isLoading = false }: { wide: boolean; count?: 'own' | 'table' | 'none'; isLoading?: boolean }) {
   return (
     <div className="flex flex-col gap-4 p-4">
       <DataTable
@@ -486,7 +495,7 @@ function HeaderAtTableEdgeList({ wide }: { wide: boolean }) {
         pageHeader={
           <ListHeader
             title="Houseplants"
-            count={PLANTS.length}
+            {...(count === 'own' ? { count: PLANTS.length } : count === 'none' ? { count: null } : {})}
             deleted={{ shown: false, onShownChange: noop, noun: 'plants' }}
             newAction={{ label: 'New Plant', onClick: noop }}
           />
@@ -499,15 +508,56 @@ function HeaderAtTableEdgeList({ wide }: { wide: boolean }) {
         phoneRow={{ title: (plant) => plant.name, facts: (plant) => [`${plant.light} light`] }}
         toolbar={<FilterBar search={{ value: '', onChange: noop, placeholder: 'Search by name' }} />}
         data={PLANTS}
-        total={PLANTS.length}
+        total={count === 'own' ? PLANTS.length : 37}
+        page={1}
+        pageSize={50}
+        onPageChange={noop}
+        sorting={[]}
+        onSortingChange={noop}
+        isLoading={isLoading}
+        getRowId={(plant) => String(plant.id)}
+        emptyTitle="No plants yet"
+      />
+    </div>
+  )
+}
+
+// --- a search box and choices bound by useTableUrlState ----------------------
+
+// `search` binds the box to the `search` filter, `searchTerm` is what the
+// query would get once typing pauses, and `choices` drops a status or a
+// room the list doesn't know (it opens on `?status=bogus&rooms=Attic&rooms=Hall`).
+function BoundSearchList() {
+  const { filters, multiFilters, search, searchTerm } = useTableUrlState(FILTERS, MULTI, {}, {
+    search: { filter: 'search', placeholder: 'Search by name', label: 'Search plants' },
+    choices: { status: STATUSES, rooms: ROOMS },
+  })
+  const status: Status | '' = filters.status
+  const rows = PLANTS.filter((plant) => plant.name.toLowerCase().includes(searchTerm.toLowerCase()))
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <h1 className="type-page-title">Houseplants</h1>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 type-body" data-testid="bound-state">
+        <dt>Query</dt>
+        <dd data-testid="query">{searchTerm || 'none'}</dd>
+        <dt>Status</dt>
+        <dd data-testid="status">{status || 'any'}</dd>
+        <dt>Rooms</dt>
+        <dd data-testid="rooms">{multiFilters.rooms.join(', ') || 'any'}</dd>
+      </dl>
+      <DataTable
+        columns={plantColumns}
+        opens={{ kind: 'page', to: (plant) => `/plants/${plant.id}` }}
+        toolbar={<FilterBar search={search} />}
+        data={rows}
+        total={rows.length}
         page={1}
         pageSize={50}
         onPageChange={noop}
         sorting={[]}
         onSortingChange={noop}
         isLoading={false}
-        getRowId={(plant) => String(plant.id)}
-        emptyTitle="No plants yet"
+        emptyTitle="No plants match"
       />
     </div>
   )
@@ -861,6 +911,16 @@ export const ListStates: StoryObj = { render: () => <ListStatesInRouter /> }
 export const ListStatesNone: StoryObj = { render: () => <ListStatesInRouter none /> }
 
 export const ListStatesDeleted: StoryObj = { render: () => <ListStatesInRouter path="/?deleted=true" /> }
+
+export const HeaderCountFromTable: StoryObj = { render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} count="table" />} path="/" /> }
+
+export const HeaderCountLoading: StoryObj = { render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} count="table" isLoading />} path="/" /> }
+
+export const HeaderNoCount: StoryObj = { render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} count="none" />} path="/" /> }
+
+export const BoundSearch: StoryObj = {
+  render: () => <InRouter element={<BoundSearchList />} path="/?status=bogus&rooms=Attic&rooms=Hall" />,
+}
 
 export const ViewCounts: StoryObj = { render: () => <InRouter element={<ViewCountsList />} path="/" /> }
 

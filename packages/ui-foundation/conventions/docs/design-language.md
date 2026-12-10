@@ -3,55 +3,59 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 64–156
-- [Glow](#glow) · lines 158–177
-- [Semantic tones](#semantic-tones) · lines 179–207
-- [The three badge styles](#the-three-badge-styles) · lines 209–226
-- [Status marks](#status-marks) · lines 228–271
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 273–302
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 304–315
-- [Logos and brand marks](#logos-and-brand-marks) · lines 317–357
-- [Emoji](#emoji) · lines 359–399
-- [Categorical colour](#categorical-colour) · lines 401–466
-- [Heat scale](#heat-scale) · lines 468–520
-- [Depth ramps](#depth-ramps) · lines 522–589
-- [A stored colour](#a-stored-colour) · lines 591–638
-- [Shapes and sizes](#shapes-and-sizes) · lines 640–661
-- [Typography](#typography) · lines 663–850
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 697–729
-  - [Written text (notes)](#written-text-notes) · lines 731–850
-- [Density](#density) · lines 852–981
-  - [Rows on this device](#rows-on-this-device) · lines 925–953
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 955–981
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 983–1100
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1102–1174
-- [Notices](#notices) · lines 1176–1203
-- [A value over time](#a-value-over-time) · lines 1205–1340
-  - [Several values over time](#several-values-over-time) · lines 1259–1297
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1299–1340
-- [A list as a board](#a-list-as-a-board) · lines 1342–1452
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1395–1452
-- [A list as cards](#a-list-as-cards) · lines 1454–1501
-- [Images full screen](#images-full-screen) · lines 1503–1549
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1551–1587
-- [A value against named marks](#a-value-against-named-marks) · lines 1589–1638
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1640–1686
-- [A few equal things](#a-few-equal-things) · lines 1688–1803
-- [An overview page](#an-overview-page) · lines 1805–1870
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 1872–1936
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 1938–2029
-- [Picking at random](#picking-at-random) · lines 2031–2062
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2064–2131
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2133–2152
-- [A quick add line](#a-quick-add-line) · lines 2154–2182
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2184–2208
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2210–2236
-- [A month calendar](#a-month-calendar) · lines 2238–2271
-- [A settings page](#a-settings-page) · lines 2273–2330
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2332–2401
-- [A bare shell](#a-bare-shell) · lines 2403–2437
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2439–2505
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2471–2505
+- [Palettes](#palettes) · lines 68–160
+- [Glow](#glow) · lines 162–181
+- [Semantic tones](#semantic-tones) · lines 183–211
+- [The three badge styles](#the-three-badge-styles) · lines 213–230
+- [Status marks](#status-marks) · lines 232–328
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 330–359
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 361–372
+- [Logos and brand marks](#logos-and-brand-marks) · lines 374–414
+- [Emoji](#emoji) · lines 416–456
+- [Categorical colour](#categorical-colour) · lines 458–523
+- [Heat scale](#heat-scale) · lines 525–577
+- [Depth ramps](#depth-ramps) · lines 579–646
+- [A stored colour](#a-stored-colour) · lines 648–695
+- [Shapes and sizes](#shapes-and-sizes) · lines 697–718
+- [Typography](#typography) · lines 720–923
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 754–786
+  - [Written text (notes)](#written-text-notes) · lines 788–923
+- [Density](#density) · lines 925–1054
+  - [Rows on this device](#rows-on-this-device) · lines 998–1026
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1028–1054
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1056–1173
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1175–1247
+- [Error states](#error-states) · lines 1249–1282
+- [Notices](#notices) · lines 1284–1324
+- [Which chart](#which-chart) · lines 1326–1338
+- [A value over time](#a-value-over-time) · lines 1340–1475
+  - [Several values over time](#several-values-over-time) · lines 1394–1432
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1434–1475
+- [A list as a board](#a-list-as-a-board) · lines 1477–1587
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1530–1587
+- [A list as cards](#a-list-as-cards) · lines 1589–1636
+- [Images full screen](#images-full-screen) · lines 1638–1684
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1686–1736
+- [A value against named marks](#a-value-against-named-marks) · lines 1738–1787
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1789–1836
+- [A record's dated history](#a-records-dated-history) · lines 1838–1890
+- [A few equal things](#a-few-equal-things) · lines 1892–2007
+- [An overview page](#an-overview-page) · lines 2009–2074
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2076–2140
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2142–2234
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2236–2296
+- [Picking at random](#picking-at-random) · lines 2298–2329
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2331–2398
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2400–2419
+- [A quick add line](#a-quick-add-line) · lines 2421–2449
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2451–2475
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2477–2503
+- [A month calendar](#a-month-calendar) · lines 2505–2538
+- [A settings page](#a-settings-page) · lines 2540–2597
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2599–2668
+- [A bare shell](#a-bare-shell) · lines 2670–2704
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2706–2772
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2738–2772
 
 <!-- /index -->
 
@@ -239,30 +243,83 @@ shape without colour too, and the word stays, so nothing needs learning.
 | `planned` | not started yet: an idea, queued, ordered, scheduled | a dashed ring | `info-text` |
 | `paused` | started, then held; expected back | a ring with bars | `warning-text` |
 | `done` | finished as meant: closed, resolved, filed, bought | a ring with a tick | `status-done-text`: a teal |
-| `ended` | stopped without finishing: dropped, retired, cancelled, past | a ring with a slash | `status-ended-text`: a soft rose |
+| `ended` | stopped without finishing: dropped, retired, cancelled, expired | a ring with a slash | `status-ended-text`: a quiet plum |
 | `attention` | overdue, failing or blocked: look now | a warning triangle | `destructive-text` |
 
+Declare each status enum once with `defineStatuses`: each value's kind
+and its own word. Everything a status is drawn by comes from that table,
+so it reads the same in its cell, the record's header, the rail and the
+picker:
+
 ```tsx
-// widget-format.ts: the enum sorted by what each value means.
-export const STATUS_KIND: Record<WidgetStatus, StatusKind> = {
-  draft: 'planned',
-  active: 'active',
-  archived: 'ended',
-}
-// The cell, the header and the select's render:
-<StatusMark kind={STATUS_KIND[status]}>{WIDGET_STATUS_LABELS[status]}</StatusMark>
+// task-format.ts: the enum sorted by what each value means.
+export const TASK_STATUSES = defineStatuses<TaskStatus>({
+  draft: { kind: 'planned', label: 'Draft' },
+  doing: { kind: 'active', label: 'In Progress' },
+  waiting: { kind: 'paused', label: 'Waiting' },
+  done: { kind: 'done', label: 'Done' },
+  dropped: { kind: 'ended', label: 'Dropped' },
+})
+TASK_STATUSES.mark(task.status)    // the cell, the header's badges: its StatusMark
+TASK_STATUSES.fact(task.status)    // the rail's { kind: 'status', status, word }
+TASK_STATUSES.options              // OptionSelect, ChoiceButtons, MultiChoice, inPlace.select
+TASK_STATUSES.kindOf(task.status)  // the kind alone (a filter, a sort)
 ```
 
+Type it over the API's enum, as above, so `tsc` fails when
+`openapi.yaml` gains a value with no kind. One per enum, beside the
+enum's other formatting.
+
 - **Sort by meaning, not by word.** "As needed" is `active`, "On hold"
-  `paused`, "Idea" and "Up next" `planned`, "Retired" `ended`.
-  `attention` is for a state that wants a look now, often worked out
-  rather than stored (a review date past due).
+  `paused`, "Idea" and "Up next" `planned`, "Retired" `ended`. The words
+  apps meet most:
+
+  | Word | Kind | Why |
+  |---|---|---|
+  | Draft | `planned` | not started: it isn't in use yet |
+  | Scheduled | `planned` | queued for a time that hasn't come |
+  | Pending approval | `paused` | held until someone acts, then it goes on |
+  | Waiting, On hold | `paused` | held on something outside it; expected back |
+  | Blocked | `attention` | can't go on until someone looks at it |
+  | Failed | `attention` | went wrong and wants a look (a retry, a fix) |
+  | Closed, Resolved | `done` | finished as meant |
+  | Cancelled | `ended` | stopped on purpose; nothing to do |
+  | Expired | `ended` | ran out; nothing to do. `attention` only while someone must renew it |
+  | Archived | `ended` | kept for the record, no longer going |
+
+  When a word could be two kinds, ask whether anyone needs to act:
+  someone does is `attention`; no one does is `ended` or `done`.
+- **A worked-out attention sits over the stored status.** "Overdue" is
+  rarely a stored value: it's a stored status (`active`) plus a date that
+  has passed. Where it's worked out, the list's cell and the record's
+  header show the attention mark with the reason as its word, and the
+  rail's status fact keeps the stored status, edited in place there:
+
+  ```tsx
+  const overdue = task.status === 'doing' && task.due < today
+  overdue ? <StatusMark kind="attention">Overdue</StatusMark> : TASK_STATUSES.mark(task.status)
+  ```
+
+  Don't add an `overdue` value to the enum for it: it would have to be
+  set and cleared by hand, and it hides what the record was doing.
 - **The icons are one map** (`STATUS_KIND_ICONS`): changing one there
   changes it in every app. A screen can pass `icon` for one place; don't.
-- **Done and ended have colours of their own**: a teal for
-  finished, a hue away from `active`'s green, and a soft rose for no
-  longer going, a hue away from `attention`'s red. Neither is grey, so a
-  finished record never reads as a disabled one. They're text shades
+- **The icon alone** is `StatusIcon`: the kind's icon in its colour,
+  decorative beside words that name it (a group heading, a menu item),
+  an image with a name when given `label`. Never hand-draw it from
+  `STATUS_KIND_ICONS` and `STATUS_KIND_TONES`.
+- **In a column narrower than its words** (a dense table, a week's
+  overview, a phone), a mark can be `iconOnly`: the icon, its word a
+  tooltip on hover and keyboard focus and read by a screen reader. Put a
+  `StatusLegend` (each kind's icon and word; `kinds={TASK_STATUSES.kinds}`
+  for the ones the table uses) near marks shown without words. Where the
+  word fits, show it: the icon alone asks the reader to learn six shapes.
+- **Done and ended have colours of their own**: a teal for finished, a
+  hue away from `active`'s green, and a quiet plum for no longer going,
+  well away from `attention`'s red, so a record that stopped with nothing
+  wrong doesn't read as one that needs a look, also for a reader with
+  red-green colour blindness. Neither is grey, so a finished record
+  never reads as a disabled one. They're text shades
   (`--status-done-text`, `--status-ended-text`, in every palette and both
   themes); nothing fills with them.
 - **Measured:** every kind's word clears 4.5:1 and its icon 3:1 on the
@@ -763,6 +820,16 @@ puts the text's own highest heading at `headingLevel` instead, the rest
 keeping their distance from it (the editor reads it from the text it
 opens with). The text isn't rewritten.
 
+Two rules about the words themselves, in `<Markdown>` (block and
+`inline`) and the editor alike, with nothing for an app to do. A range
+never wraps at its dash: an en dash between two non-spaces (`2–3×/day`,
+`Mon–Fri`) or a hyphen between two digits (`10-12`) stays on one line
+with what's either side of it, so a narrow cell breaks at a space
+instead. A hyphen between letters and an em dash still wrap, and code is
+left alone. And only `~~words~~` strikes through: a single tilde is
+"about" or a range (`2~3 to 5~6 times` reads as written). Neither changes
+the text.
+
 A column in a written table can have a width: dragged at its right edge
 in `RichTextEditor` (the edge catches on 96, 160, 256 and 384px, 56px at
 least), a column's menu has Narrower, Wider, Fit to content and Fit all
@@ -809,6 +876,12 @@ of its kind's tone behind ordinary text, with the icon in the tone's text
 shade: note `info`, tip `success`, important category slot 2, warning
 `warning`, caution `destructive`. The package draws all of it; an app
 only renders `<Markdown>` or the editor.
+
+A link in written text opens in a new tab, with the external-link icon
+and "(opens in a new tab)" for a screen reader. Give `<Markdown>`
+`appLinks` where notes link to the app's own records (`/tasks/3`, or an
+address on the app's own origin): those open in this tab through the
+router, with no icon, while a link out of the app keeps its new tab.
 
 A page link (a link the app marks as one of its pages, `pageLink`) is the
 page icon in `--muted-foreground`, then the title in the text's own
@@ -1173,6 +1246,41 @@ const { data, isLoading, error, refetch } = useProjectsSummaryQuery()
   a long note can't take over the row. It stays while the number loads,
   so the chip doesn't change width, and goes on an error, as on the card.
 
+## Error states
+
+`ErrorState` is what a screen, a list, a record or a widget shows when
+its data failed to load: `<ErrorState error={error} onRetry={() =>
+query.refetch()} />`. The error's kind decides the title and whether
+Try Again is offered; the message under the title is the error's own.
+
+| Kind | Title | Offers |
+|---|---|---|
+| `network` | Connection problem | Try Again |
+| `server` | Something went wrong | Try Again |
+| `rate_limited` | Too many attempts | Try Again |
+| `conflict` | Changed elsewhere | Try Again |
+| `notfound` | Not found | `back` only |
+| `auth` | Not authorized | `back` only |
+| `validation` | Check the form | `back` only |
+| `proxy_auth` | Sign-in expired | Sign In Again (a full page load) |
+
+- **Try Again only where a retry can help.** Pass `onRetry` everywhere;
+  the kinds a retry can't fix leave it out on their own. When `onRetry`
+  returns a promise (a query's `refetch()` does), the button shows a
+  spinner and is busy until it settles: a query keeps its error up while
+  it refetches, so without it the button looks dead.
+- **A way out: `back`.** `back={{ label: 'Widgets', to: '/widgets' }}`
+  adds "Back To Widgets"; `back={{ label, onClick }}` is a button (a
+  dialog's close). A missing record is `notfound` with `back`, never a
+  card of the app's own: `EntityView` draws its not-found this way.
+- **`size="compact"`** inside a small container (a `WidgetCard`, a
+  settings row): the icon beside the title, less padding.
+- **One wording.** Every retry says Try Again, and a failure with no room
+  for a title (a dash in a tile or a chip) is read as "Couldn't load".
+  `ModuleCard` shows the kind's title and Try Again in its body.
+- **A form's failed save is a `Notice`** above the form, not an
+  `ErrorState`: the form stays, with what was typed.
+
 ## Notices
 
 A `Notice` says, across the page, a state that decides what you do with
@@ -1197,10 +1305,37 @@ under its own header.
 - **One or two sentences and at most one action**: what the state means
   and what to do about it. More than that belongs in a section.
 - **Not an alert.** A notice there when the page opens is part of the
-  page, so it has no role of its own. `EntityView` keeps a `role="status"`
-  region in its place, so one appearing or clearing later is announced.
-  Elsewhere, put it in a status region that is rendered before it
-  changes.
+  page, so it has no role of its own. One that can appear after the page
+  loads (a refused save, a result) is `live`: `<Notice live
+  tone="destructive">{error && error.message}</Notice>`, rendered every
+  time, keeps its own `role="status"` region there, empty and taking no
+  room until it has something to say, so it's read out when it appears.
+  `NoticeRegion` is that region for several at once (`EntityView`'s
+  `notice` sits in one, as do `ActionError` and a form's bar).
+- **A value in a record's content that must stand out** (a rule to stop
+  at, a warning that belongs to the record rather than its state) is a
+  Notice in its tone with no `title`, where it sits in the content; in
+  written text (Markdown), the `> [!CAUTION]` callout. Never shadcn's
+  `Alert`, restyled or not: it carries `role="alert"`, so it's read out as
+  an interruption every time the page opens. The app's lint warns on an
+  import of `ui/alert` and names the part for the job: `Notice`,
+  `ActionError` for a failed action, `ErrorState` for a failed load.
+- **The "Changed elsewhere" Notice** of a refused save is
+  `FormConflictNotice` (add-an-entity.md "Saves that don't overwrite").
+
+## Which chart
+
+One table to choose from; each row's section has the rest. A figure the
+package has no chart for (bars, a pie, a share of 100%) is a request for
+the foundation, never a chart drawn in the app.
+
+| What it shows | Use | Not | Always set |
+|---|---|---|---|
+| One value over time (a price, a weight, a balance) | `LineChart` ("A value over time") | a table of dates, a hand-drawn SVG | `label`, `formatX`, `formatY` (or `levels`), `mark`, `isLoading`; `height` in a card |
+| Several values over time on one scale (net worth beside assets and debts) | `MultiLineChart` ("Several values over time") | several LineCharts stacked, more than five series | `label`, a `tone` per series by meaning, `formatX`, `formatY`, `isLoading`; `height` in a card |
+| Amounts that add up to a total, over time (a portfolio by class) | `StackedAreaChart` ("Parts of a whole over time") | MultiLineChart (the total gets lost), more than six bands | `label`, one shared `xs`, `formatX`, `formatY`, `isLoading`; `height` in a card |
+| One value against named points (a reading against its thresholds, a price against a target) | `MarkedScale` ("A value against named marks") | a Progress bar, a row of numbers | `label`, `min`, `max`, `value`, `marks`, the page's own `format` |
+| Done of total (steps, items) | `ProgressRing` (cell-patterns.md "The compact form") | a percentage in words alone | `done`, `total` |
 
 ## A value over time
 
@@ -1557,7 +1692,12 @@ row under the header, across the page at every width.
 ```tsx
 <EntityView
   subtitle={<EditableValue label="Goal" edit={goals} layout="inline">{goal}</EditableValue>}
-  strip={<KeyStats stats={[{ label: 'Done', icon: HashIcon, value: '7', hint: 'of 12' }, { label: 'Next step', icon: CalendarClockIcon, value: formatPlainDate(next) }]} />}
+  stripFigures={3}
+  strip={<KeyStats stats={[
+    { label: 'Done', icon: HashIcon, value: done, hint: 'of 12' },
+    { label: 'Next step', icon: CalendarClockIcon, value: formatPlainDate(next) },
+    { label: 'Budget', icon: DollarSignIcon, edit: inPlace.number({ value: budget, save }) },
+  ]} />}
   … />
 ```
 
@@ -1571,9 +1711,18 @@ row under the header, across the page at every width.
   `CalendarClockIcon`, when and length `ClockIcon`, a count `HashIcon`,
   status `CircleDotIcon`, price `DollarSignIcon`). The word stays; the
   icon is decorative. Never an icon alone in the strip.
+- **The value is the formatted figure**, as its cell shows it
+  (`formatMoney(x)`, a date, a count), with nothing around it: the strip
+  sets the type and the tabular figures, so no `tabular-nums` span.
+- **Edited in place: `edit`**, as a rail fact (an `inPlace` preset);
+  the strip draws the inline editable value, its empty dash included.
 - **An empty value reads as a dash** (`emptyLabel`), in body type and
   muted, read by a screen reader as "Not set".
   Never a blank.
+- **While it loads**: `EntityView`'s `stripFigures` keeps the strip's
+  box in the loading skeleton, so the sections don't jump down when the
+  record arrives; a strip fed by its own query passes `loading` (the
+  labels, a bar for each value), never the empty dash meanwhile.
 - **A tip and an action on a value**, as a rail fact has:
   `info` is a few words behind a small info button after the value (a
   tooltip on hover and keyboard focus, a caption line under the value on
@@ -1663,7 +1812,8 @@ overview. Their props are in the type declarations.
   deals bar, "Allow Reminders" or a budget's totals. Never a bar put
   between a separate `ListHeader` and the table, which loses the shared
   width. One sentence: anything longer belongs in a help page.
-- **`Timeline`: a record's dated history**, its `items` newest first.
+- **`Timeline`: a record's dated history**, its `items` newest first
+  ("A record's dated history" below).
 - **`ChangeHistory`: a record's changes**, from the write log, on a
   `Timeline`. Each change: the person in semibold ("Someone" once the
   account is gone), "via <chat>" muted for an AI chat's ("via an AI
@@ -1682,8 +1832,62 @@ overview. Their props are in the type declarations.
   2", in the warning tone once `staleAfter` has passed. The app owns the
   rule (entered plus 90 days); this only compares.
 - **`PartEmpty` and `WidgetCard`'s `empty`: a part with nothing yet.**
-  `empty={{ text?, action }}` draws "Nothing here yet" and one outline
-  button in place of the card's plain `emptyMessage` line.
+  `empty={{ text?, action? }}` draws "Nothing here yet" (or `text`) and,
+  with an `action`, one outline button in place of the card's plain `emptyMessage` line.
+
+## A record's dated history
+
+`Timeline` is a record's history read in order: its visits, calls and
+notes, a care log, what was done and when. Dates line up in a column on
+the left, a dot and a thin line between, each entry on the right.
+`ChangeHistory` is the same timeline drawn from the write log.
+
+```tsx
+<Timeline
+  label="Updates"
+  items={updates.map((update) => ({
+    id: String(update.id),
+    date: formatPlainDate(update.on, { month: 'short', day: 'numeric' }),
+    dateTime: update.on,
+    kind: KIND_LABEL[update.kind],
+    body: <Markdown inline>{update.text}</Markdown>,
+    edit: (
+      <Button variant="ghost" size="icon-sm" aria-label={`Edit the ${update.on} update`} onClick={() => open(update)}>
+        <PencilIcon aria-hidden="true" />
+      </Button>
+    ),
+  }))}
+  isLoading={isLoading}
+  error={error}
+  onRetry={refetch}
+/>
+```
+
+- **An entry:** `date`, short and already formatted ("Nov 2", with the
+  year once it isn't this year's); `dateTime`, the day for machines, so
+  the date is a `<time>`; `dateTitle`, more of it on hover ("Nov 2, 2026,
+  2:03 PM") where the time of day matters; `body`, the words (a one-line
+  Markdown value is `<Markdown inline>`); `kind`, a muted line under it
+  ("Visit", "Call") when entries are of a few sorts; `edit`, the entry's
+  own control at its end (an edit button, a ⋯ menu). Named for the
+  entry, never just "Edit".
+- **Newest first**, in the order given: ask the API for it
+  (`sort=-date`), and never reverse a list that already is.
+- **Short until asked:** the newest `initial` (5) show, then "Show All
+  N"; the entries above stay where they were. Raise `initial` only where
+  the whole history is the page's point.
+- **Narrow:** under 24rem of its own width (a phone, a narrow card or
+  dialog) the date moves above its entry and the column goes. Nothing to
+  set.
+- **Its states:** `isLoading` draws three rows of its own grid in
+  skeleton, so the entries land where they were; `error` is ErrorState
+  in its place, with Try Again given `onRetry`; empty reads "Nothing yet"
+  (`emptyText` for the record's own words: "No visits yet"). Never a
+  skeleton or ErrorState of the app's own around it.
+- **A table instead** when the entries are rows of facts to compare,
+  sort or filter (an amount, a status, who), or when there are so many a
+  person searches them: a `DataTable` sorted by date. A timeline is for
+  reading what happened, in order.
 
 ## A few equal things
 
@@ -1984,7 +2188,8 @@ of the title.
 - **Several items in one fact**: linked records, a few tasks. A `list`
   fact (`{ label: 'Related', kind: 'list', items: [{ name, to, icon }] }`)
   draws them; an app's own box of several things uses the same
-  `FactList` and `FactListItem`. Never a bare stack of links.
+  `FactList` and `FactListItem` ("A list of things in a box" below).
+  Never a bare stack of links.
 - **The record's status** is the first fact (`recordStatus: true`, one
   per record: EntityView draws it first in the facts rail and in
   Details), edited in place there; a status that changes only through an
@@ -2027,6 +2232,68 @@ of the title.
   rows, no cards.
 - **The rail layout** (`layout="rail"`) is kept for apps not yet moved;
   a new record never uses it.
+
+## A list of things in a box
+
+Several things of one kind in a record's box (its linked records, a few
+tasks, the guides about it) are a `FactList`: each item marked by its
+kind's icon or a bullet, so where one ends and the next begins is plain
+even when a long title wraps, the wrapped line starting after the mark.
+Which shape a box takes:
+
+| What the box holds | It is |
+| --- | --- |
+| Several things of one kind, each a name (and maybe a line under it) | a `FactList` |
+| A record's own values, each with a label (Floor, Due, Owner) | facts (`kind: 'text'`, `'list'`, ...) in a section |
+| Many things with several values each, sorted or filtered | a `DataTable` |
+
+In the facts rail, a `list` fact draws one from its items
+(`{ name, to, href, icon, removed, meta }`); a box the app draws itself
+uses `FactList` and `FactListItem` directly:
+
+```tsx
+<FactList aria-label="Guides about it" emptyText="No guides yet.">
+  {guides.map((guide) => (
+    <FactListItem
+      key={guide.id}
+      icon={BookOpenIcon}
+      to={`/guides/${guide.id}`}
+      removed={guide.deletedAt !== null}
+      meta={formatDay(guide.updatedAt)}
+      end={<UnlinkButton guide={guide} />}
+    >
+      {guide.title}
+    </FactListItem>
+  ))}
+</FactList>
+```
+
+- **An item draws its own link.** `to` is a record in the app, `href`
+  a page out of it (a new tab, the external-link mark, "(opens in a new
+  tab)" for a screen reader), both in the facts' link look. `removed`
+  is a record that's gone but still named here: muted, struck through,
+  "Removed" after it, never a link to a page that 404s. Children without
+  any of them are drawn as they are, for an item that isn't a link.
+- **`icon`** is the item's kind (the record standard's 4I), muted; a
+  neutral bullet without one. One kind of thing per list, so usually one
+  icon for all of it, or none.
+- **`meta`** is a muted line under the item's words (a date, a short
+  note), inside the hanging indent. **`end`** sits at the item's end on
+  its first line (a small `icon-xs` button such as Unlink, a badge, a
+  StatusMark) and never squeezes the words: they wrap beside it.
+- **Empty:** `emptyText` is the muted line drawn in place of the list
+  when it has no items ("No guides yet."), never an empty list a screen
+  reader still announces by its name. Return nothing instead only where
+  the whole box goes with it.
+- **Name it** with `aria-label` when nothing beside it (a heading, a
+  fact's label) says what it lists.
+- **Never a bare stack of links** (a `<ul>` of `<li><Link>…</Link></li>`):
+  it has no marks, its wrapped titles run under the start of the next
+  one, and each app picks its own link class.
+  `uiFoundation({ warnBareLinkLists: true })` in `eslint.config.js`
+  warns on one; a list inside a `<nav>` or with a `role` (a menu) is
+  left alone. Reaching into a FactList's parts with `[&>div]:` classes to
+  lay an item out is a request for a prop, not a fix.
 
 ## Picking at random
 

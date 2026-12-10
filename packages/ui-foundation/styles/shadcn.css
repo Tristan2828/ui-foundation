@@ -2,7 +2,7 @@
    primitives use, the accordion keyframes, and the scroll-fade and shimmer
    utilities. A copy, so the shadcn CLI is a devDependency of the package,
    never in an app's production tree. Below this comment is the file exactly
-   as shadcn 4.23.0 ships it; scripts/check-shadcn-css.mjs (in the
+   as shadcn 4.24.1 ships it; scripts/check-shadcn-css.mjs (in the
    package's verify:fast) fails when the installed shadcn's differs. Not
    edited by hand: after bumping shadcn, run that script with --write.
 

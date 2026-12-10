@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { useHref, useLocation, useSearchParams } from 'react-router'
 import type { SortingState } from '@/components/app/data-table'
+import type { FilterBarSearch } from '@/components/app/filter-bar'
+import { useDebouncedValue } from './use-debounced-value'
 import {
   activeViewOf,
   applyUrlChanges,
@@ -11,6 +13,7 @@ import {
   ruleFilterNames,
   serializeSort,
   viewToUrlChanges,
+  type FilterChoices,
   type TableView,
   type UrlChanges,
 } from './table-url-changes'
@@ -39,8 +42,49 @@ export type TableUrlStateOptions = {
   pageSizeStorageKey?: string
 }
 
+/** The list's search box, bound to one of its filters (useTableUrlState's `search`). */
+export type TableUrlSearch<F extends string> = {
+  /** The filter the box writes ("search"). */
+  filter: F
+  /** What can be searched ("Search names and notes"). */
+  placeholder?: string
+  /** The box's accessible name: "Search" unless set. */
+  label?: string
+}
+
+/** How long the search term waits after the last key before the query sees it. */
+export const SEARCH_DEBOUNCE_MS = 300
+
+// A filter's value as `choices` types it: one of its choices ('' for
+// none), or any string for a filter with none listed.
+type ChosenFilters<F extends string, C> = {
+  [K in F]: K extends keyof C ? (C[K] extends readonly (infer T)[] ? T | '' : string) : string
+}
+type ChosenMultiFilters<M extends string, C> = {
+  [K in M]: K extends keyof C ? (C[K] extends readonly (infer T)[] ? T[] : string[]) : string[]
+}
+
 /** useTableUrlState's options, with the view the list opens on. */
-export type TableUrlStateViewOptions<V extends string> = TableUrlStateOptions & {
+export type TableUrlStateViewOptions<
+  V extends string,
+  F extends string = string,
+  M extends string = string,
+  C extends FilterChoices<F, M> = FilterChoices<F, M>,
+> = TableUrlStateOptions & {
+  /**
+   * The values each filter may hold, by its name
+   * (`{ status: STATUSES, rooms: ROOMS }`). A value the URL holds that
+   * isn't one of them (an old link, a hand edit) is dropped, as an unknown
+   * page size is, and `filters` and `multiFilters` come back typed by
+   * them. A filter left out takes any value.
+   */
+  choices?: C
+  /**
+   * The list's search box: the filter it writes, and its words. The hook
+   * returns `search`, ready for FilterBar's `search`, and `searchTerm`, the
+   * filter's value once typing has paused (SEARCH_DEBOUNCE_MS), for the query.
+   */
+  search?: TableUrlSearch<NoInfer<F>>
   /**
    * The view the list opens on: at the list's plain address its
    * filters fill the bar and its pill is pressed. Write that view's whole
@@ -98,7 +142,12 @@ const DEFAULT_PAGE_SIZES = [25, 50, 100] as const
 // names a `group` sets it when pressed.
 //
 // Every setter is one update(), and must stay one: see setFilters.
-export function useTableUrlState<F extends string, M extends string = never, V extends string = never>(
+export function useTableUrlState<
+  F extends string,
+  M extends string = never,
+  V extends string = never,
+  const C extends FilterChoices<F, M> = Record<never, never>,
+>(
   filterNames: readonly F[],
   multiFilterNames: readonly M[] = [],
   views: Readonly<Record<V, TableView<NoInfer<F>, NoInfer<M>>>> = {} as Record<V, TableView<F, M>>,
@@ -109,7 +158,9 @@ export function useTableUrlState<F extends string, M extends string = never, V e
     pageSizeStorageKey,
     defaultView,
     deletedFilter,
-  }: TableUrlStateViewOptions<NoInfer<V>> = {},
+    choices,
+    search: searchOption,
+  }: TableUrlStateViewOptions<NoInfer<V>, NoInfer<F>, NoInfer<M>, C> = {},
 ) {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
@@ -130,8 +181,11 @@ export function useTableUrlState<F extends string, M extends string = never, V e
   const page = pageFromUrl(params.get('page'))
 
   const fallback = defaultView === undefined ? undefined : views[defaultView]
-  const state = readFilterState(params, filterNames, multiFilterNames, fallback)
-  const { filters, multiFilters } = state
+  const state = readFilterState(params, filterNames, multiFilterNames, fallback, choices)
+  const filters = state.filters as ChosenFilters<F, C>
+  const multiFilters = state.multiFilters as ChosenMultiFilters<M, C>
+  const searchValue = searchOption ? state.filters[searchOption.filter] : ''
+  const searchTerm = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
 
   // The URL's sort, else the default view's at the list's plain address
   //: pressing the default view writes no `?sort=`, as it writes no
@@ -146,7 +200,7 @@ export function useTableUrlState<F extends string, M extends string = never, V e
   // Leaving the plain address (a filter changed by hand) keeps the sort it showed.
   const keptSort: UrlChanges = urlSort === null && state.atDefault && fallback?.sort ? { sort: serializeSort(fallback.sort) } : {}
 
-  const activeView = activeViewOf(views, filters, multiFilters)
+  const activeView = activeViewOf(views, state.filters, state.multiFilters)
   const ruleNames = ruleFilterNames<F, M>(views)
   // The reader changing filters by hand: see filterChanges.
   const changeFilters = (changes: Readonly<Record<string, string | string[] | undefined>>) =>
@@ -170,6 +224,12 @@ export function useTableUrlState<F extends string, M extends string = never, V e
     if (view.group !== undefined) rememberGrouping(view.group)
     const asDefault = fallback !== undefined && (id === defaultView || view === fallback)
     update(viewToUrlChanges(filterNames, multiFilterNames, view, asDefault))
+  }
+  const search: FilterBarSearch | undefined = searchOption && {
+    value: searchValue,
+    onChange: (value: string) => changeFilters({ [searchOption.filter]: value }),
+    placeholder: searchOption.placeholder,
+    label: searchOption.label,
   }
 
   return {
@@ -200,6 +260,10 @@ export function useTableUrlState<F extends string, M extends string = never, V e
             onShownChange: (shown: boolean) =>
               applyViewNow(shown ? { filters: { [deletedName]: 'true' } as Partial<Record<F, string>> } : {}),
           },
+    /** FilterBar's `search`, bound to the `search` option's filter; undefined without the option. */
+    search,
+    /** The search filter's value once typing has paused, for the query: '' without the `search` option. */
+    searchTerm,
     activeView,
     grouping,
     pageSize,
