@@ -10,6 +10,14 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The template's demo notes (#585): went ahead before #579 and #581
+  are decided.** The widget's description now passes the props the
+  playbook teaches today: `headingFrom="text"` (not yet the default),
+  a `foldKey` shared by the reader and the inline editor, and
+  `onTasksChange` on the reader. If #579 makes `headingFrom="text"` the
+  default, the demo drops it; if #581 makes ticking on wherever the
+  notes are edited, the demo drops `onTasksChange`.
+
 - **ErrorState and PartEmpty's line size** (#547, the improvement review
   `docs/reviews/2026-12-09-error-state-part-empty-improvements.md` I3 and
   I4). Blocked: needs a look, picked on an options page, for one quiet

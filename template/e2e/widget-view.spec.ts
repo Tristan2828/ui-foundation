@@ -232,6 +232,36 @@ test.describe('widget view', () => {
     expect(await page.evaluate(() => (window as { __markdownScriptRan?: boolean }).__markdownScriptRan)).toBeUndefined()
   })
 
+  test("notes as the playbook writes them: toggle headings fold and stay folded, task boxes tick and save", async ({ page }) => {
+    await forceMswOverride(page, {
+      method: 'get',
+      path: '*/api/widgets/1',
+      body: {
+        ...WIRELESS_MOUSE,
+        description: ['## Safety {toggle="true"}', '', 'Keep it dry.', '', '- [ ] Charge the battery', '- [x] Pair the receiver'].join('\n'),
+      },
+    })
+    await page.goto('/widgets/1')
+    const description = page.getByRole('region', { name: 'Description' })
+    // Text that starts at `##` still sits under the section's heading (headingFrom="text").
+    await expect(description.getByRole('heading', { level: 3, name: 'Safety' })).toBeVisible()
+
+    // A toggle heading folds, and stays folded on the next visit (foldKey).
+    const fold = description.locator('[data-slot="fold-button"]').first()
+    await expect(fold).toHaveAttribute('aria-expanded', 'true')
+    await fold.click()
+    await expect(fold).toHaveAttribute('aria-expanded', 'false')
+    await page.reload()
+    await expect(description.locator('[data-slot="fold-button"]').first()).toHaveAttribute('aria-expanded', 'false')
+    await description.locator('[data-slot="fold-button"]').first().click()
+
+    // A task box ticks where it's read (the notes are edited there), saving
+    // the whole text with that box flipped.
+    const saved = page.waitForRequest((request) => request.method() === 'PATCH' && request.url().endsWith('/api/widgets/1'))
+    await description.getByRole('checkbox', { name: 'Done', exact: true }).first().click()
+    expect((await saved).postDataJSON().description).toContain('- [x] Charge the battery')
+  })
+
   test('the table opens a widget from its name, and has no row actions', async ({ page }) => {
     await page.goto('/widgets')
     const table = page.getByRole('table')
