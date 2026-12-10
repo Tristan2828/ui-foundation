@@ -187,3 +187,34 @@ for (const theme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([])
   })
 }
+
+// The strip while the record loads: the skeleton keeps a strip's box of
+// `stripFigures`, the loaded strip's height, so what's below it doesn't
+// jump down by it.
+test("the loading skeleton keeps the strip's box at the loaded strip's height", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('http://localhost:6180/story.html?id=app-entityview--strip-while-loading')
+  const skeleton = page.locator('[data-state=loading] [data-slot=entity-view-strip] [data-slot=key-stats]')
+  await expect(skeleton).toBeVisible()
+  await expect(skeleton.locator('[data-slot=skeleton]')).toHaveCount(6)
+  const before = (await skeleton.boundingBox())!
+  const strip = page.locator('[data-slot=entity-view-strip] dl[data-slot=key-stats]')
+  await expect(strip).toBeVisible({ timeout: 5000 })
+  const after = (await strip.boundingBox())!
+  expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1)
+})
+
+test("a strip whose query is out shows its labels with bars, never the dash; an empty edited figure is the dash, edited in place", async ({ page }) => {
+  await page.goto('http://localhost:6180/story.html?id=app-entityview--strip-states')
+  const [loading, edited] = [page.locator('[data-slot=key-stats]').nth(0), page.locator('[data-slot=key-stats]').nth(1)]
+  await expect(loading).toHaveAttribute('aria-busy', 'true')
+  await expect(loading.locator('dt')).toHaveText(['Boxes', 'Starts', 'Teams'])
+  await expect(loading.locator('[data-slot=skeleton]')).toHaveCount(3)
+  await expect(loading).not.toContainText('—')
+  const boxes = edited.locator('[data-slot=editable-value]')
+  await expect(boxes).toContainText('—')
+  await boxes.click()
+  await page.getByRole('spinbutton', { name: 'Boxes' }).or(page.getByRole('textbox', { name: 'Boxes' })).fill('7')
+  await page.keyboard.press('Enter')
+  await expect(boxes).toContainText('7')
+})

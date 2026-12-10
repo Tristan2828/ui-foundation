@@ -36,7 +36,7 @@ import { Spinner } from '@/components/ui/spinner'
 import type { FormConflict } from '@/hooks/use-form-version'
 import { FormConflictNotice } from './form-conflict-notice'
 import { FormLeaveGuard } from './form-leave-guard'
-import { Notice } from './notice'
+import { Notice, NoticeRegion } from './notice'
 import { useNewRecordDialog } from './record-dialog-context'
 
 export type FormDialogProps = {
@@ -132,17 +132,17 @@ export function FormDialog({
           </div>
           <div data-slot="form-dialog-bar" className="flex flex-col gap-3 border-t px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 md:pb-3">
             {/* Always there, so a failure that appears is announced. */}
-            <div role="status" className="empty:hidden">
-              {conflict ? (
-                <FormConflictNotice
-                  conflict={conflict}
-                  isSubmitting={isSubmitting}
-                  onKeepMine={() => {
-                    conflict.onKeepMine()
-                    form.current?.requestSubmit()
-                  }}
-                />
-              ) : submitError && (
+            <FormConflictNotice
+              show={Boolean(conflict)}
+              pending={conflict?.loading === true || isSubmitting}
+              onShowSaved={() => conflict?.onShowSaved()}
+              onKeepMine={() => {
+                conflict?.onKeepMine()
+                form.current?.requestSubmit()
+              }}
+            />
+            <NoticeRegion>
+              {!conflict && submitError && (
                 <Notice
                   tone="destructive"
                   action={
@@ -160,7 +160,7 @@ export function FormDialog({
                   {submitError.message}
                 </Notice>
               )}
-            </div>
+            </NoticeRegion>
             <div className="flex justify-end gap-2 max-md:[&>*]:h-10 max-md:[&>*]:flex-1">
               <DialogClose render={<Button type="button" variant="outline" disabled={isSubmitting} />}>
                 Cancel

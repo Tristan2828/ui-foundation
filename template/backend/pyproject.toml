@@ -10,12 +10,12 @@ dependencies = [
   # ui-foundation repo it stays unpinned and is installed editable from
   # packages/backend-foundation in the same pip call as this project.
   "ui-foundation-backend",
-  "fastapi==0.163.0",
+  "fastapi==0.165.2",
   "sqlmodel[asyncio]==0.0.50",
   "alembic==1.20.1",
   "asyncpg==0.32.0",
-  "uvicorn[standard]==0.54.0",
-  "pydantic==2.14.3",
+  "uvicorn[standard]==0.55.0",
+  "pydantic==2.14.4",
   "python-dotenv==1.2.4",
   "email-validator==2.4.0",
 ]
@@ -25,20 +25,20 @@ dependencies = [
 # PUSH_ENABLED=true. PyCA's library, for the P-256 and AES-GCM the
 # standard library lacks; it brings cffi and pycparser.
 push = [
-  "cryptography==50.0.2",
+  "cryptography==51.0.1",
 ]
 dev = [
   # The push extra too, for the app's start-up test with push on.
-  "cryptography==50.0.2",
+  "cryptography==51.0.1",
   "mypy==2.4.1",
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
-  "httpx==0.28.1",
-  "pyyaml==6.0.3",
-  "types-pyyaml==6.0.12.20261113",
+  "httpx==0.29.0",
+  "pyyaml==6.0.4",
+  "types-pyyaml==6.0.12.20261206",
   # dateutil is a runtime dependency of ui-foundation-backend; mypy
   # strict needs its stubs for any app code that imports it.
-  "types-python-dateutil==2.9.0.20261104",
+  "types-python-dateutil==2.9.0.20261122",
   "aiosqlite==0.22.1",
 ]
 
