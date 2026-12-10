@@ -186,8 +186,19 @@ export function EditableList({ label, edit, emptyLabel }: { label: string; edit:
   // change. An add that lands while a change saves (an upload finishing)
   // still goes: `save` builds on the latest list, and "Saving…" stays
   // until both are done.
+  // Counted at once, not from rendered state: a second click before the
+  // next render (a double-click) must not send the change again.
+  const acting = useRef(0)
   const act = async (change: (current: unknown[]) => unknown[], focusAfter: string[], focusIfRefused: string[], waits = true) => {
-    if (waits && status.saving) return false
+    if (waits && (status.saving || acting.current > 0)) return false
+    acting.current += 1
+    try {
+      return await actNow(change, focusAfter, focusIfRefused)
+    } finally {
+      acting.current -= 1
+    }
+  }
+  const actNow = async (change: (current: unknown[]) => unknown[], focusAfter: string[], focusIfRefused: string[]) => {
     const open = store.open
     if (open !== null && !(await store.commit(open))) return false
     setStatus((now) => ({ saving: true, inFlight: now.inFlight + 1, error: null }))

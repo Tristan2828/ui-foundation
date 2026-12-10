@@ -10,6 +10,25 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Editing in place and tables: defaults step 13 went ahead with**
+  (the December 2026 review, "The package: tables, views and editing in
+  place"). Went ahead with each of these; none changes an export.
+  - A refetch that fails after the record or rows have loaded keeps them
+    on screen with the error above them. A `notfound` still replaces the
+    record with "Not found" (it's gone, nothing typed could save). Keeping
+    the record on a 404 too would mean an open draft stays visible over a
+    record that no longer exists.
+  - In a panel-only table, only the row's first link, if it's to a page
+    of this app, picks the row; every other link is followed. Marking the
+    title link explicitly instead would mean a new column option.
+  - Shift+click on a sort now sorts by that column alone (multi-sort is
+    off: the API's `sort` is one field). An app with an API that takes
+    several would need a new prop to turn it back on.
+  - Not done: two URL-state tables on one route still share `page` and
+    `sort`. Fixing it needs a new `useTableUrlState` option (a prefix for
+    its params), built when an app has two such tables on one page.
+  - Not done: the review's two P findings (a table in a record dialog
+    dropping the dialog; the search box's caret). Neither was reproduced.
 - **Release guards only the developer can set** (the December 2026
   review, [`REVIEW-2026-12.md`](REVIEW-2026-12.md) "Fix first" 1).
   Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.
