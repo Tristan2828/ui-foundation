@@ -142,8 +142,10 @@ permission on page load: only from the click on "Allow Reminders".
 ## Correct Patterns
 ```tsx
 // Error handling — AppError, never a raw response
-const { data, error } = useWidgetsQuery(query)
-if (error) return <ErrorState error={error} />   // error is AppError
+const widgets = useWidgetsQuery(query)
+if (widgets.error) return <ErrorState error={widgets.error} onRetry={() => widgets.refetch()} />
+// Try Again shows only for the kinds a retry can fix, busy while the
+// refetch runs. A form's failed save is a Notice, not an ErrorState.
 
 // Validation — server field errors bind straight to the form
 form.setError(field, { message: err.fieldErrors[field][0] })
