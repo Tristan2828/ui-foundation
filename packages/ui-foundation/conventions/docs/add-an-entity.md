@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 363–376
   - Step 10: Build the backend side · lines 377–391
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 392–396
-- [Step 6 in detail](#step-6-in-detail) · lines 398–1036
+- [Step 6 in detail](#step-6-in-detail) · lines 398–1039
   - [A `reference`](#a-reference) · lines 403–405
   - [A `single choice`](#a-single-choice) · lines 407–413
   - [A `date-time`](#a-date-time) · lines 415–418
@@ -33,26 +33,26 @@
   - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 608–667
   - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 669–684
   - [Keep column definitions stable](#keep-column-definitions-stable) · lines 686–698
-  - [The view](#the-view) · lines 700–836
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 838–899
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 901–959
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 961–972
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 974–1020
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1022–1036
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1038–1577
-  - [The record view](#the-record-view) · lines 1181–1377
-  - [Forms](#forms) · lines 1379–1467
-  - [Dialogs](#dialogs) · lines 1469–1502
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1504–1577
-- [What not to copy](#what-not-to-copy) · lines 1579–1606
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1608–1625
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1627–1693
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1695–1736
-- [Deleting](#deleting) · lines 1738–1773
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1775–1794
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1796–1805
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1808–1868
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1870–1903
+  - [The view](#the-view) · lines 700–839
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 841–902
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 904–962
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 964–975
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 977–1023
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1025–1039
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1041–1595
+  - [The record view](#the-record-view) · lines 1199–1395
+  - [Forms](#forms) · lines 1397–1485
+  - [Dialogs](#dialogs) · lines 1487–1520
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1522–1595
+- [What not to copy](#what-not-to-copy) · lines 1597–1624
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1626–1643
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1645–1711
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1713–1754
+- [Deleting](#deleting) · lines 1756–1791
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1793–1812
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1814–1823
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1826–1886
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1888–1921
 
 <!-- /index -->
 
@@ -722,7 +722,10 @@ plan's "View screen" section lists:
   phone's bar" in design-language.md), and the page has no back link;
   on a phone the header's back arrow goes to the list. Without `trail`
   the view keeps its "← Widgets" link. `to` and `label` are still the
-  not-found state's way out. Any other page below a nav entry (a
+  not-found state's way out. Give `to` (and `onDeleted`'s destination)
+  as `useListReturnPath('/widgets')`: the list as it was left in this
+  tab, its search, filters, sort and page with it (useTableUrlState
+  remembers it), or `/widgets` when it hasn't been shown. Any other page below a nav entry (a
   record's sub-page, a step of a task) names its trail with
   `usePageTrail([...crumbs, { label: 'This page' }])` in place of a
   back link. Once the record has loaded, call
@@ -1055,6 +1058,21 @@ picks one per list (`docs/entities/<entity>.md` "List screen"):
 A list's title, column headers, menus, view pills and buttons are Title
 Case ("Rows per Page", "Show Deleted", "View All"); its empty state and
 messages are sentences ("No books yet") ([design-language.md "Words on screen"](design-language.md#words-on-screen-title-case-and-sentence-case)).
+
+**The empty states are the table's, from a noun**: `empty={{ noun:
+'books', filtered, onClearFilters: clearFilters, newAction: <Button>Add
+Book</Button> }}`, with `filtered` and `clearFilters` from
+useTableUrlState. It says "No books yet" with New, "No books match your
+filters" with Clear Filters, or, while the deleted records show, "No
+deleted books". Never a ternary of `emptyTitle`s; those props stay for
+words these can't say.
+
+**Show Deleted, for an entity with soft delete**: useTableUrlState's
+`deletedFilter: 'deleted'` returns `deleted`, given to ListHeader
+(`deleted={{ ...deleted, noun: 'books' }}`, "Show Deleted" in ⋯) and to
+DataTable (`deleted={{ ...deleted, onRestore: (book) =>
+restore.mutateAsync(book.id) }}`). While they show, each row's action is
+Restore ("Restored <name>"), rows don't open and the views step aside.
 
 Whichever it is, the record edits in place (cell pattern 18, EntityView's
 `edit`) rather than through an Edit button and a form page, wherever the

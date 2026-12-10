@@ -499,3 +499,24 @@ This is the only place a question for the developer goes, never a PR
     `onDelete`/`onRestore` (the template's own source was off limits to
     this change). Moving it onto `id`, `remove` and `restore` is a
     three-line change when it's next touched.
+- **A list's own states: defaults the group went ahead with** (the
+  DataTable review, [`reviews/2026-12-09-data-table-improvements.md`](reviews/2026-12-09-data-table-improvements.md)
+  I1, I3, I4; #597, #599, #600).
+  - While `deleted` shows, each row's action is Restore alone, replacing
+    the list's own `rowActions` (Water, Delete make no sense on a deleted
+    row); `deleted.rowActions` gives the deleted rows actions of the
+    app's own. Keeping the list's `rowActions` beside Restore instead
+    would mean every app filtering them by hand, as homebase does today.
+  - "Clear Filters" (`clearFilters`) takes off every filter but the
+    deleted switch, the search too, and on a list with a `defaultView`
+    leaves it unfiltered (`?view=none`), not on its default view.
+    Clearing to the default view instead would mean a list whose default
+    view matches nothing stays empty after Clear Filters.
+  - `useListReturnPath` is a hook, as the issue asked; what it returns
+    is read at render, so `onDeleted` uses the value from the page's
+    render. The memory lives in the running app (not `sessionStorage`), so
+    a reload of the record page returns to the plain list.
+  - The template is untouched: its Widgets list's Deleted view and
+    Restore (plan step 14) stay as built. Moving it onto `deletedFilter`,
+    `deleted`, `empty` and `useListReturnPath` is the template's next
+    list change.

@@ -62,6 +62,8 @@ export { plural } from '@/lib/plural'
 export {
   DataTable,
   type DataTableCardLayout,
+  type DataTableDeleted,
+  type DataTableEmpty,
   type DataTableOpens,
   type DataTableOpensKind,
   type DataTableGrouping,
@@ -491,6 +493,7 @@ export { createQueryClient } from '@/api/query-client'
 
 // Hooks
 export { useTableUrlState, SEARCH_DEBOUNCE_MS, type TableUrlStateOptions, type TableUrlStateViewOptions, type TableUrlSearch } from '@/hooks/use-table-url-state'
+export { useListReturnPath } from '@/hooks/use-list-return-path'
 export { useTableLayout, type TableLayoutOptions } from '@/hooks/use-table-layout'
 export {
   useWidgetLayout,

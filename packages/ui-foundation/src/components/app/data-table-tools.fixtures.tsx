@@ -2,11 +2,13 @@ import type { Meta, StoryObj } from '@/fixtures/types'
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy'
 import { DropletIcon, MoveRightIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
-import { createMemoryRouter, RouterProvider, useLocation, useParams } from 'react-router'
+import { createMemoryRouter, Link, RouterProvider, useLocation, useParams } from 'react-router'
 import type { AppError } from '@/api/contracts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Toaster } from '@/components/ui/sonner'
+import { useListReturnPath } from '@/hooks/use-list-return-path'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { DataTable, type DataTableGrouping } from './data-table'
 import type { DataTableRowAction } from './data-table-tools'
@@ -39,6 +41,10 @@ import { RelatedTable } from './related-table'
 //   in one line, the query's term once typing pauses, and a status and a
 //   room the list doesn't know dropped from the URL it opens on
 //   (e2e/table-url-search.spec.ts).
+// - ListStates: a list's own states from `empty` and `deleted` (No plants
+//   yet, nothing matching with Clear Filters, Show Deleted with Restore,
+//   No deleted plants), and a plant's page whose back link returns to the
+//   list as it was left (e2e/list-states.spec.ts).
 // - DateViews: Today is fixed at Nov 13, 2026 (e2e/date-filter.spec.ts).
 // - ViewCounts: Counts Loading / Counts Loaded switches the app's count
 //   query, so the spec can check that no pill moves when it lands
@@ -557,6 +563,106 @@ function BoundSearchList() {
   )
 }
 
+// --- a list's own states: empty, nothing matching, deleted, the way back -----
+
+// Plants that can be soft-deleted (Rosemary and Jade start deleted). The
+// empty states come from `empty` and `deleted`; Show Deleted is the
+// header's, through useTableUrlState's `deletedFilter`; a plant's page
+// returns to the list as it was left (useListReturnPath). `none` starts
+// with no plants at all.
+const LIST_STATE_FILTERS = ['search', 'status', 'deleted'] as const
+const LIST_STATE_VIEWS = { growing: { label: 'Growing', filters: { status: 'thriving' } }, all: { label: 'All' } }
+
+function ListStatesList({ none }: { none: boolean }) {
+  const [deletedIds, setDeletedIds] = useState(() => new Set([6, 7]))
+  const plants = none ? [] : PLANTS
+  const { filters, setFilter, filtered, clearFilters, deleted, activeView, applyView } = useTableUrlState(
+    LIST_STATE_FILTERS,
+    [],
+    LIST_STATE_VIEWS,
+    { deletedFilter: 'deleted' },
+  )
+  const shown = deleted?.shown ?? false
+  const rows = plants.filter(
+    (plant) =>
+      deletedIds.has(plant.id) === shown &&
+      plant.name.toLowerCase().includes(filters.search.toLowerCase()) &&
+      (!filters.status || plant.status === filters.status),
+  )
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <DataTable<Plant>
+        look="framed"
+        pageHeader={
+          <ListHeader
+            title="Houseplants"
+            count={rows.length}
+            deleted={deleted && { ...deleted, noun: 'plants' }}
+            newAction={{ label: 'New Plant', onClick: noop }}
+          />
+        }
+        columns={NARROW_COLUMNS}
+        opens={{ kind: 'page', to: (plant) => `/plants/${plant.id}` }}
+        views={LIST_STATE_VIEWS}
+        activeView={activeView}
+        onViewChange={applyView}
+        rowName={(plant) => plant.name}
+        rowActions={(plant) => [{ label: 'Water', icon: DropletIcon, onSelect: noop, disabled: plant.status === 'gone' }]}
+        toolbar={<FilterBar search={{ value: filters.search, onChange: (value) => setFilter('search', value), placeholder: 'Search by name' }} />}
+        data={rows}
+        total={rows.length}
+        page={1}
+        pageSize={50}
+        onPageChange={noop}
+        sorting={[]}
+        onSortingChange={noop}
+        isLoading={false}
+        empty={{ noun: 'plants', filtered, onClearFilters: clearFilters, newAction: <Button>Add Plant</Button> }}
+        deleted={
+          deleted && {
+            ...deleted,
+            onRestore: async (plant) => {
+              await new Promise((resolve) => setTimeout(resolve, 100))
+              setDeletedIds((current) => new Set([...current].filter((id) => id !== plant.id)))
+            },
+          }
+        }
+      />
+    </div>
+  )
+}
+
+function PlantPage() {
+  const { id } = useParams()
+  const back = useListReturnPath('/')
+  return (
+    <div className="flex flex-col gap-2 p-4">
+      <Link to={back} className="type-body underline" data-testid="back">
+        Back to Houseplants
+      </Link>
+      <p className="type-body">Plant {id}</p>
+    </div>
+  )
+}
+
+function ListStatesInRouter({ none = false, path = '/' }: { none?: boolean; path?: string }) {
+  const [router] = useState(() =>
+    createMemoryRouter(
+      [
+        { path: '/', element: <ListStatesList none={none} /> },
+        { path: '/plants/:id', element: <PlantPage /> },
+      ],
+      { initialEntries: [path] },
+    ),
+  )
+  return (
+    <>
+      <RouterProvider router={router} />
+      <Toaster />
+    </>
+  )
+}
+
 function Opened() {
   const { id } = useParams()
   return <p className="p-4 type-body">Opened plant {id}</p>
@@ -799,6 +905,12 @@ export const DateViewsOverdue: StoryObj = { render: () => <InRouter element={<Da
 export const HeaderAtTableEdge: StoryObj = { name: 'Header at the table edge', render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} />} path="/" /> }
 
 export const HeaderAtTableEdgeWide: StoryObj = { name: 'Header at the table edge, wide', render: () => <InRouter element={<HeaderAtTableEdgeList wide />} path="/" /> }
+
+export const ListStates: StoryObj = { render: () => <ListStatesInRouter /> }
+
+export const ListStatesNone: StoryObj = { render: () => <ListStatesInRouter none /> }
+
+export const ListStatesDeleted: StoryObj = { render: () => <ListStatesInRouter path="/?deleted=true" /> }
 
 export const HeaderCountFromTable: StoryObj = { render: () => <InRouter element={<HeaderAtTableEdgeList wide={false} count="table" />} path="/" /> }
 
