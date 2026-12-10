@@ -46,13 +46,13 @@
   - [Toasts and feedback](#toasts-and-feedback) · lines 1462–1521
 - [What not to copy](#what-not-to-copy) · lines 1523–1550
 - [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1552–1569
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1571–1631
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1633–1674
-- [Deleting](#deleting) · lines 1676–1711
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1713–1732
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1734–1743
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1746–1806
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1808–1841
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1571–1637
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1639–1680
+- [Deleting](#deleting) · lines 1682–1717
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1719–1738
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1740–1749
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1752–1812
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1814–1847
 
 <!-- /index -->
 
@@ -1618,6 +1618,12 @@ through MCP) needs a version, or the last save wins. The fix is optimistic concu
   `version.saved(record)` in `onSuccess`, so its next save builds on it.
   Keep Mine sends the whole form, so a field they changed and the form
   didn't goes back to the form's value.
+- **An app's own dialog** that saves a record with a version (one
+  `FormDialog` doesn't hold) uses the same Notice, never its own copy:
+  `<FormConflictNotice show={conflict !== null} pending={saving}
+  onShowSaved={…} onKeepMine={…} />`, rendered every time (`show` says
+  when it has something to say), so its own status region is already
+  there and the refusal is read out when it appears.
 - **A chat** gets the same check through the entity's `McpEntity.update`:
   the `update` tool tells it to send the `updatedAt` it read as
   `baseUpdatedAt`, and a 409 comes back as a refusal that says to fetch

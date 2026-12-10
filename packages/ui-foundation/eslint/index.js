@@ -74,6 +74,16 @@ export const TABLE_OPENS = {
     "Say how this list opens a record: DataTable's `opens` (dialog, dialog-only, page, panel or rows). See add-an-entity.md \"How a list opens a record\".",
 }
 
+// shadcn's Alert in an app is nearly always a job the package has a part
+// for, and Alert carries role="alert", so a callout drawn with it is read
+// out as an interruption whenever the page opens. A warning, not an
+// error: a real exception says why in a disable comment.
+export const ALERT_IMPORT = {
+  name: `${PACKAGE_NAME}/ui/alert`,
+  message:
+    'Use the part for the job: Notice for a state or a callout (`live` if it appears after the page loads), ActionError for a failed action, ErrorState for a failed load. See design-language.md "Notices".',
+}
+
 // The rules every TypeScript file gets, before any boundary rule.
 export function baseConfig() {
   return {
@@ -158,6 +168,7 @@ export default function uiFoundation(options = {}) {
           ...(options.requireTableOpens ? [TABLE_OPENS] : []),
         ],
         'no-restricted-imports': ['error', { patterns: appImportPatterns({ allowGateway: false }) }],
+        '@typescript-eslint/no-restricted-imports': ['warn', { paths: [ALERT_IMPORT] }],
       },
     },
     {

@@ -5,6 +5,7 @@ export declare const PRIMITIVES: string[]
 export declare const TOKEN_SYNTAX_RULES: { selector: string; message: string }[]
 export declare const NO_BARE_FETCH: { selector: string; message: string }
 export declare const TABLE_OPENS: { selector: string; message: string }
+export declare const ALERT_IMPORT: { name: string; message: string }
 export declare function baseConfig(): Linter.Config
 export declare function kebabCaseFilenames(files: string[], ignores?: string[]): Linter.Config
 

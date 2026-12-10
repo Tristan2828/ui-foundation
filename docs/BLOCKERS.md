@@ -10,6 +10,16 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Notice's `live` and the exported FormConflictNotice: defaults went
+  ahead with** (#592, #593). Went ahead with each; both are additive.
+  - FormConflictNotice takes `show` beside the plain props the review
+    named (`pending`, `onShowSaved`, `onKeepMine`): it's rendered every
+    time so its status region is already there when the refusal appears.
+    Mounting it only on a conflict instead would mean the first refusal
+    isn't reliably announced.
+  - `live` draws the empty region when `children` is null, undefined,
+    false or ''. A separate `show` prop on Notice instead would mean two
+    ways to say there's nothing.
 - **Editing in place and tables: defaults step 13 went ahead with**
   (the December 2026 review, "The package: tables, views and editing in
   place"). Went ahead with each of these; none changes an export.

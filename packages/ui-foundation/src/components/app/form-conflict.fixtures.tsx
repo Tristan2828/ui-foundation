@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useFormVersion } from '@/hooks/use-form-version'
 import { EntityForm } from './entity-form'
+import { FormConflictNotice } from './form-conflict-notice'
 import { FormDialog } from './form-dialog'
 
 // A form's save that doesn't overwrite (useFormVersion): an edit form on
@@ -21,6 +22,10 @@ import { FormDialog } from './form-dialog'
 //
 // - Edit form: EntityForm, on the page.
 // - Edit dialog: the same in a FormDialog.
+// - Own form: an app's own form that saves with a version, using the
+//   exported FormConflictNotice with plain props. Its Save is always
+//   refused (another writer saved first); the Notice appears in its own
+//   status region, already there, so it's read out.
 //
 // e2e/form-conflict.spec.ts drives these at a laptop's and a phone's width.
 
@@ -204,3 +209,42 @@ type StoryT = StoryObj<typeof Story>
 export const EditForm: StoryT = { render: () => <Story /> }
 
 export const EditDialog: StoryT = { render: () => <Story inDialog /> }
+
+function OwnFormDemo() {
+  const [saved, setSaved] = useState('The Long Walk')
+  const [typed, setTyped] = useState('The Long Walk')
+  const [refused, setRefused] = useState(false)
+  const [pending, setPending] = useState(false)
+  return (
+    <div className="flex max-w-lg flex-col gap-3 p-6">
+      <Field>
+        <FieldLabel htmlFor="own-title">Title</FieldLabel>
+        <Input id="own-title" value={typed} onChange={(event) => setTyped(event.target.value)} />
+      </Field>
+      <FormConflictNotice
+        show={refused}
+        pending={pending}
+        onShowSaved={() => {
+          setTyped(saved)
+          setRefused(false)
+        }}
+        onKeepMine={() => {
+          setPending(true)
+          setTimeout(() => {
+            setSaved(typed)
+            setRefused(false)
+            setPending(false)
+          }, 300)
+        }}
+      />
+      <Button type="button" className="self-start" onClick={() => setRefused(true)}>
+        Save
+      </Button>
+      <p data-slot="own-saved" className="type-body">
+        Saved: {saved}
+      </p>
+    </div>
+  )
+}
+
+export const OwnForm: StoryT = { render: () => <OwnFormDemo /> }

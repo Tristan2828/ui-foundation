@@ -272,7 +272,8 @@ export {
   type StageCircleStage,
   type StageCircleTone,
 } from '@/components/app/stage-circle'
-export { Notice, type NoticeProps, type NoticeTone } from '@/components/app/notice'
+export { Notice, NoticeRegion, type NoticeProps, type NoticeTone } from '@/components/app/notice'
+export { FormConflictNotice, type FormConflictNoticeProps } from '@/components/app/form-conflict-notice'
 export { ValueList, type ValueListItem, type ValueListProps } from '@/components/app/value-list'
 export {
   ListHeader,
