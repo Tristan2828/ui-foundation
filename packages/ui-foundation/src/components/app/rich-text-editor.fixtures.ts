@@ -52,6 +52,11 @@ export const MARKDOWN_FIXTURES: Record<string, MarkdownFixture> = {
     markdown: "Some *emphasis*, **strong**, `code`, ~~struck~~ and _underscore emphasis_ and __underscore strong__.\n\nSecond paragraph.\n",
     editorWrites: "Some *emphasis*, **strong**, `code`, ~~struck~~ and _underscore emphasis_ and __underscore strong__.\n\nSecond paragraph.\n",
   },
+  // Single tildes are words ("about", a range); only `~~` strikes through.
+  singleTildes: {
+    markdown: "From 2~3 to 5~6 times, ~~not 8~~.\n\nSecond paragraph.\n",
+    editorWrites: "From 2~3 to 5~6 times, ~~not 8~~.\n\nSecond paragraph.\n",
+  },
   blocks: {
     markdown: "> A quote\n> over two lines\n\n```ts\nconst x = 1\n```\n\n---\n\nAfter the rule.\n",
     editorWrites: "> A quote\n> over two lines\n\n```ts\nconst x = 1\n```\n\n---\n\nAfter the rule.\n",

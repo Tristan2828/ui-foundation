@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
-import { useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import {
   CalendarClockIcon,
@@ -42,6 +42,7 @@ import {
   type EntityViewRailFields,
   type EntityViewSection,
 } from './entity-view'
+import { EditInPlaceScope } from './edit-in-place-scope'
 import { KeyStats } from './key-stats'
 import { Markdown } from './markdown'
 import { Notice } from './notice'
@@ -219,6 +220,77 @@ function LoadingRail() {
 }
 
 export const RailLoading: StoryObj = { render: () => <LoadingRail /> }
+
+// A record with a strip of three figures that arrives after a second and
+// a half: the loading skeleton keeps the strip's box (`stripFigures`), so
+// the sections below don't jump down by its height
+// (e2e/record-extras.spec.ts measures it).
+const STRIP_STATS = [
+  { label: 'Boxes', value: 12, icon: PackageIcon },
+  { label: 'Starts', value: 'Mar 2', icon: CalendarIcon },
+  { label: 'Teams', value: 3, icon: HashIcon },
+]
+
+function StripArrives() {
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 1500)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <EntityView
+      layout="rail"
+      isLoading={loading}
+      title="Office move"
+      back={{ to: '/', label: 'Projects' }}
+      stripFigures={3}
+      strip={<KeyStats stats={STRIP_STATS} />}
+      sections={[{ title: 'Purpose', content: <p className="type-body">Move the team to the third floor.</p> }]}
+    />
+  )
+}
+
+export const StripWhileLoading: StoryObj = {
+  name: 'Strip while loading',
+  render: () => {
+    const Story = () => {
+      const [router] = useState(() => createMemoryRouter([{ path: '*', element: <StripArrives /> }]))
+      return <RouterProvider router={router} />
+    }
+    return <Story />
+  },
+}
+
+// A strip whose own query is still out (`loading`: the labels with a bar
+// each, never the dash), and one with a figure edited in place that's
+// empty (`edit`: the empty dash inside the editable value).
+function StripStatesDemo() {
+  const [boxes, setBoxes] = useState<number | null>(null)
+  return (
+    <EditInPlaceScope>
+      <div className="flex flex-col gap-4 p-6">
+        <KeyStats loading stats={STRIP_STATS} />
+        <KeyStats
+          stats={[
+            { label: 'Boxes', edit: inPlace.number({ value: boxes, min: 0, save: async (next) => setBoxes(next) }) },
+            { label: 'Teams', value: 3 },
+          ]}
+        />
+      </div>
+    </EditInPlaceScope>
+  )
+}
+
+export const StripStates: StoryObj = {
+  name: 'Strip states',
+  render: () => {
+    const Story = () => {
+      const [router] = useState(() => createMemoryRouter([{ path: '*', element: <StripStatesDemo /> }]))
+      return <RouterProvider router={router} />
+    }
+    return <Story />
+  },
+}
 
 // Rail fields stacked: `railFields="stacked"`, each rail label above its
 // value (Rail has them beside).
@@ -582,15 +654,11 @@ function FactsRailStatusRecord() {
   const [strip, setStrip] = useState(STRIP_START)
   const save = (patch: Partial<typeof STRIP_START>) =>
     new Promise((resolve) => setTimeout(() => resolve(setStrip((was) => ({ ...was, ...patch }))), 200))
+  // The numbers take `edit`, as a rail fact does; the words are the app's
+  // own EditableValue in `value`, the older way, which still works.
   const number = (key: 'boxes' | 'crates' | 'budget' | 'teams', label: string) => ({
     label,
-    value: (
-      <EditableValue
-        label={label}
-        layout="inline"
-        edit={inPlace.number({ value: strip[key], min: 0, save: (next) => save({ [key]: next ?? 0 }) })}
-      />
-    ),
+    edit: inPlace.number({ value: strip[key], min: 0, save: (next) => save({ [key]: next ?? 0 }) }),
   })
   const text = (key: 'floor' | 'lift', label: string) => ({
     label,
