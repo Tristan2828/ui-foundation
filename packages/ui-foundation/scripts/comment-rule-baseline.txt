@@ -1,0 +1,47 @@
+packages/backend-foundation/src/foundation_backend/mcp.py	"""What an AI chat can reach through MCP (issues #132, #230): `McpEntity`,
+packages/backend-foundation/src/foundation_backend/migrations/0010_login_limits_totp.py	"""Failed sign-in limits and TOTP sign-in (4.0.0, issues #124 and #125).
+packages/backend-foundation/src/foundation_backend/routers/auth.py	# says the account exists (#472).
+packages/backend-foundation/src/foundation_backend/routers/oauth.py	# (or is one of a burst sent to fill the cap, issue #491).
+packages/backend-foundation/src/foundation_backend/routers/oauth.py	# burst of anonymous registrations can't keep a real chat out (#491).
+packages/ui-foundation/conventions/docs/add-an-entity.md	- **Nothing in the rail is ever cut**, at any Text Size (4.145): a value
+packages/ui-foundation/conventions/docs/cell-patterns.md	first: Enter on "#12" opening record 12, `preventDefault()` keeping the
+packages/ui-foundation/conventions/docs/design-language.md	(`h-[--spacing(4.5)]`) instead.
+packages/ui-foundation/conventions/docs/design-language.md	- **The parts that draw an emoji beside its words** (4.145), each
+packages/ui-foundation/conventions/docs/design-language.md	every palette's cards (4.3 to 4.9): it is the ring, the primary fill and
+packages/ui-foundation/conventions/docs/design-language.md	is the sidebar footer's "Version abc1234 · PR #12", linking to the PR or
+packages/ui-foundation/e2e/app-shell-page-padding.spec.ts	// A page's padding at a phone's sides (#617): a page that calls
+packages/ui-foundation/e2e/data-table.spec.ts	// Since 4.83 at every width, not only from an 80rem table area.
+packages/ui-foundation/e2e/dev-console.spec.ts	// What an app's console shows in development (#474). The harness is a
+packages/ui-foundation/e2e/entity-view-tab-fade.spec.ts	// EntityView's tab row when it holds more than its width (#628): on a
+packages/ui-foundation/e2e/folding.spec.ts	// of the 2026-11-17 review): what it saved is read after that pause.
+packages/ui-foundation/e2e/list-editor.spec.ts	// On a phone (#628) each row shows the item and one ⋯ button whose menu
+packages/ui-foundation/e2e/rich-text-editor.spec.ts	// of the 2026-11-17 review): what it saved is read after that pause.
+packages/ui-foundation/e2e/rich-text-perf.spec.ts	// Typing in a long note (F6 of the 2026-11-17 review): about 5,000 words
+packages/ui-foundation/e2e/rich-text-phone.spec.ts	// The notes editor on a phone (review F11, the looks picked 2026-11-18:
+packages/ui-foundation/openapi/foundation.yaml	# The pattern before WKST (4.95 to 4.118). check-contract still
+packages/ui-foundation/src/components/app/app-version.tsx	// abc1234 · PR #12"), linking to its PR or commit: for an app that shows it
+packages/ui-foundation/src/components/app/editable-value.tsx	// title 3-5px short of its one line (4.145).
+packages/ui-foundation/src/components/app/entity-view-facts.tsx	// Nothing in the rail is ever cut, at any Text Size (4.145): a value too
+packages/ui-foundation/src/components/app/entity-view.fixtures.tsx	// phone, and fades out at each edge with more past it (#628). Measured in
+packages/ui-foundation/src/components/app/entity-view.tsx	(#366): the bar is in the flow, so without that everything under
+packages/ui-foundation/src/components/app/entity-view.tsx	edge with more past it (#628): a cut tab reads as "more this
+packages/ui-foundation/src/components/app/entity-view.tsx	row and left the title 0px wide, a letter per line (4.63.2). */}
+packages/ui-foundation/src/components/app/filter-bar.tsx	* "#12" going straight to record 12. Called before the box's own
+packages/ui-foundation/src/components/app/secondary-filters.tsx	// 4.14's label-content-name-mismatch): "Filters, 1 active". The comma
+packages/ui-foundation/src/components/theme-provider.tsx	// "Encountered a script tag" in development on every page (#474). In the
+packages/ui-foundation/src/lib/pending-edits.ts	// the 2026-11-17 review). Turning a long note back into Markdown that
+packages/ui-foundation/styles/index.css	/* The rich-text editor on a touch screen (review F11): rows 40px tall, so
+packages/ui-foundation/styles/theme.css	* (#466), and its chart series are greys (#467).
+packages/ui-foundation/styles/theme.css	review screenshots on 2026-11-04): 4px around the line, a 32px
+packages/ui-foundation/tests/emoji-parts.test.tsx	// The parts that draw an emoji beside the words that name them (4.145):
+packages/ui-foundation/tests/filter-date.test.tsx	// FilterDate's words while off (#473): "Any <label> Date" in the label's own
+packages/ui-foundation/tests/markdown-merge-budget.test.ts	// About 10 ms on a laptop (2026-12-04), where a whole parse of the note
+packages/ui-foundation/tests/markdown-merge-budget.test.ts	// About 10 ms on a laptop (2026-12-04); a whole parse of the note is
+packages/ui-foundation/tests/markdown-merge-budget.test.ts	// About 37 ms on a laptop (2026-11-18). 200 ms leaves room for a slow
+packages/ui-foundation/tests/markdown-merge-budget.test.ts	// mergeMarkdown's cost on a long note (F6 of the 2026-11-17 review): an
+packages/ui-foundation/tests/rows.test.ts	// 8px around the line and a 40px header, the size before 4.63; declared
+packages/ui-foundation/tests/theme-provider.test.tsx	// ThemeProvider's script (#474): in the browser next-themes' inline script
+template/backend/migrations/versions/0010_login_limits_totp.py	"""Failed sign-in limits and TOTP sign-in (4.0.0, issues #124 and #125).
+template/backend/tests/test_mcp.py	# Three addresses at 20 an hour fill the default cap of 50 (issue #491).
+template/e2e/csp.spec.ts	// #471) on the built app: each screen is loaded with the policy the backend
+template/src/routes/widgets/widget-view.tsx	// is a new line. Notes are inline by default (the developer, 2026-11-17).

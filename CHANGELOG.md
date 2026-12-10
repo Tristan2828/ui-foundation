@@ -7,6 +7,54 @@ published a patch, with its `release-smoke` result in the notes; those
 are listed on the
 [releases page](https://github.com/Tristan2828/ui-foundation/releases).
 
+## What an app must do, by version (6.x)
+
+Every row also means: bump both packages to that version and run
+`npx ui-foundation sync`. A summary only: an app taking a release still
+reads its entry below, which has the details and the optional steps.
+"Migration" is one to copy from `foundation_backend/migrations/` into the
+app's chain, renumbered, and run before the new version serves.
+
+| Version | Migration | What else an app must do |
+|---|---|---|
+| 6.24.0 | None | Fix (or allow by its text) any page error or `console.error` its tests now fail on; an own endpoint that answers 200/201 with an empty or non-JSON body answers 204; pages posting to the API from another origin pass `cross_site_writes=True` |
+| 6.23.1 | None | `npm update dompurify`; move any `npm:` alias, git, URL, `file:` or dist-tag spec in `package.json` to a registry range (`check-deps` refuses them) |
+| 6.23.0 | None | Jobs answer 403 to a run by hand until the app calls `allow_jobs(...)`; `APP_ENV` must be `production`, `development` or unset; decide whether sign-up stays open (`docs/deploy.md` step 6) |
+| 6.22.1 | None | Nothing |
+| 6.22.0 | None | Nothing |
+| 6.21.0 | None | An app with its own `src/components/ui/kbd.tsx` deletes it and imports the package's `Kbd` |
+| 6.20.0 | Only to turn read keys on (`0021_read_keys`) | Nothing; read keys are opt-in (`docs/consuming.md` "Read keys") |
+| 6.19.0 | None | A phone-width e2e test that clicks a list row's button goes through its ⋯ menu; a page using `max-md:-mx-3` switches to `usePagePadding('compact')` |
+| 6.18.1 | None | Nothing |
+| 6.18.0 | None | Nothing |
+| 6.17.0 | None | Nothing |
+| 6.16.0 | **Yes**, every app with `job_runs` (`0020_job_run_starter`) | The app's `openapi.yaml` gains `JobRun.userId` and `JobRun.params`; tests comparing a whole `lastRun` gain both |
+| 6.15.1 | None | Nothing |
+| 6.15.0 | None | Nothing |
+| 6.14.0 | None | Nothing |
+| 6.13.2 | None | Nothing |
+| 6.13.1 | None | Nothing |
+| 6.13.0 | **Yes**, every app with `job_runs` (`0019_job_run_log`) | The app's `openapi.yaml` gains the jobs changes (`docs/consuming.md` "Jobs run by hand") |
+| 6.12.2 | None | Nothing |
+| 6.12.1 | None | Nothing |
+| 6.12.0 | None | Nothing |
+| 6.11.1 | None | Nothing |
+| 6.11.0 | **Yes**, every app with `mcp_audit_log` (`0018_audit_log`, the table renamed `audit_log`) | Tests, scripts and docs that name `mcp_audit_log` name `audit_log` |
+| 6.10.0 | None | Nothing |
+| 6.9.0 | None | Nothing |
+| 6.8.0 | None | Nothing |
+| 6.7.0 | None | Nothing |
+| 6.6.1 | None | Nothing |
+| 6.6.0 | None | Nothing |
+| 6.5.0 | None | Nothing |
+| 6.4.0 | None | Nothing |
+| 6.3.0 | **Yes**, every app (`0017_user_disabled_at`) | Add `SecurityHeadersMiddleware` in `main.py` and allow what the app loads from other origins; an app on zod 4 copies `src/lib/zod-jitless.ts` |
+| 6.2.0 | None | Nothing; Change Password is opt-in (`docs/consuming.md`) |
+| 6.1.2 | None | A test that finds `FilterDate` by its old default words ("Any due date") uses the new ones |
+| 6.1.1 | None | Nothing |
+| 6.1.0 | None | Nothing |
+| 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
 ## 6.24.0 — The December 2026 review: safety net, session, tables, shell, OAuth
 
 npm package and `ui-foundation-backend` 6.24.0. Plan steps 11, 12, 13,
