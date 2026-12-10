@@ -2305,7 +2305,8 @@ days over the calendar, for a due day picked in one press:
 - **Off unless asked for:** a field without `quickPicks` is the calendar
   alone. Give them to a due day or a start day, the dates people set
   ahead; a day something happened (finished, bought) has no use for
-  them.
+  them. The entity plan says which each date is (ahead or past), and
+  add-an-entity.md "A date" turns ahead into `quickPicks`.
 
 ## A few choices, then the month
 

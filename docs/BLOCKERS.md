@@ -286,6 +286,22 @@ This is the only place a question for the developer goes, never a PR
     file instead would mean exporting a function from a component file
     (fast refresh's lint rule) and no unit test.
 
+- **Quick picks on days ahead, and the raw date lint** (the DateField
+  review, #660 and #661). Went ahead with each:
+  - The plan template asks whether each date is ahead or past, and the
+    playbook gives a day ahead `quickPicks`. The review's question, whether
+    Homebase left them off its due, review and start days on purpose, is
+    unanswered: if so, the rule is a default an app can still drop.
+  - The template's "Available From" isn't moved onto `DateField` here:
+    `template/` belongs to review step 14 (DEFERRED "Next" step 14), which
+    should give it `quickPicks` as a day ahead.
+  - `warnRawDateInputs` is opt-in, as `warnBareLinkLists` is, and the
+    template's `eslint.config.js` doesn't turn it on (template source,
+    step 14's). Turning it on there would warn every new app from its
+    first page.
+  - It flags `<input>` and `<Input>` only, with a literal `type`; a `type`
+    from a variable, or another component passing it on, isn't caught.
+
 - **"Every month" done on 31 January is next due 31 March** (the
   December 2026 review, "The package: shell, dates, pickers, charts").
   Plan step 15 left it as it is: RFC 5545 skips a month with no 31st,

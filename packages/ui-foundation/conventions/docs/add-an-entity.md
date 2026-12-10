@@ -501,9 +501,15 @@ button alone; in place then `editInPlace({ kind: 'choice', ... })` with
 start on Monday. An app whose weeks start on Sunday gives `DateField`,
 `inPlace.date`, `FilterDate` and `FillInField` `weekStart="SU"`, the
 `weekStart` it gives `MonthCalendar` and `RecurrenceField` (a `Calendar`
-of its own takes react-day-picker's `weekStartsOn={0}`). A due or start
-day can add `quickPicks` (Today, Tomorrow, This Weekend, Next Week over
-the calendar; design-language.md "A date field's quick picks"). The backend column
+of its own takes react-day-picker's `weekStartsOn={0}`). The plan says
+whether each day is ahead or past. A day **ahead** (due, start, review,
+closing) gets `quickPicks` on `DateField` and on `inPlace.date` (Today,
+Tomorrow, This Weekend, Next Week over the calendar; design-language.md
+"A date field's quick picks"); a day **past** (when something happened)
+gets none. Never the browser's own `<Input type="date">` (or
+`"datetime-local"`): it looks different on each browser and phone, and
+`uiFoundation({ warnRawDateInputs: true })` in `eslint.config.js` warns on
+one. A list's filter by day is `FilterDate`. The backend column
 is a SQL `date` (`datetime.date` in the model).
 
 ### A `month-day`
