@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.26.0 | None | Tests that read `ModuleCard`'s "Retry"/"Couldn't load" or press Try Again on a not-found read Try Again and the kind's title; a `ListHeader` in `pageHeader` now shows the total (`count={null}` to hide it); rows key by `id` without `getRowId` |
 | 6.25.0 | None | Nothing; an `onCuesRecovered` callback now also runs once just after Go, so one that assumed only interruptions (a log line, a message) allows for it |
 | 6.24.1 | None | Nothing; an app from the template may take its fixes by hand (the entry below) |
 | 6.24.0 | None | Fix (or allow by its text) any page error or `console.error` its tests now fail on; an own endpoint that answers 200/201 with an empty or non-JSON body answers 204; pages posting to the API from another origin pass `cross_site_writes=True` |
@@ -56,6 +57,59 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.26.0 — Error states, FactList, a list's count, DataTable's row keys
+
+npm package and `ui-foundation-backend` 6.26.0. From the improvement
+reviews of 2026-12-09 (`docs/reviews/`).
+
+- **ErrorState offers Try Again only where a retry can help** (`network`,
+  `server`, `rate_limited`, `conflict`), never for `notfound`, `auth` or
+  `validation`, even with `onRetry`. A new optional `back` (`{ label, to }`
+  or `{ label, onClick }`) draws "Back To {label}"; EntityView's not-found
+  uses it. `onRetry` may return a promise: Try Again shows it's working
+  (a spinner, `aria-busy`) and takes no second press until it settles,
+  also in `RefreshErrorNotice`, `FillInQueue` and `ModuleCard`.
+  `ModuleCard`'s failed body says the kind's title and **Try Again** (it
+  said "Couldn't load" and "Retry"). New type exports `ErrorStateBack`
+  and `RetryHandler`; design-language has an "Error states" section.
+- **FactList's items draw their own links**: `FactListItem` takes `to`,
+  `href` and `removed` (as the rail's list fact does), `meta` (a muted
+  second line) and `end` (at the item's end). `FactList` takes
+  `emptyText`. An opt-in lint, `uiFoundation({ warnBareLinkLists: true })`
+  (rule `ui-foundation/bare-link-list`), warns on a list whose every item
+  is only a link.
+- **A list's header shows its count.** A `ListHeader` passed as a
+  DataTable's `pageHeader` with no `count` shows the table's total (the
+  pager's "of N"), nothing while loading or failed; `count={null}` turns
+  it off. The playbook's list step names ListHeader in `pageHeader`.
+- **DataTable keys rows by their `id`** when there's no `getRowId` (by
+  index only for a row with no `id`), `RelatedTable` too. `TableRow` has
+  `highlighted`, the highlighted row's look for a hand-built table. A new
+  `stickyToolbar` pins the framed look's top bar, with the column header
+  and sticky group headings below it. An opt-in lint,
+  `uiFoundation({ requireStableColumns: true })` (`STABLE_COLUMNS`),
+  fails `columns` built inline in render.
+
+### How an app adopts it
+
+1. Bump `@tristan2828/ui-foundation` and `ui-foundation-backend` to
+   6.26.0, then `npx ui-foundation sync`.
+2. An e2e test that looks for **Retry** or "Couldn't load" in a
+   `ModuleCard`'s failed body looks for **Try Again** and the kind's
+   title. A test that pressed Try Again on a not-found, not-authorized or
+   check-the-form error drops that step: the button is gone there.
+3. A `ListHeader` in `pageHeader` with no `count` now shows the total. A
+   test that reads the header's text exactly allows for it, or the app
+   passes `count={null}`.
+4. Rows with an `id` are keyed by it. An app that relied on index keys
+   (a row's state kept by position across a re-sort) passes its own
+   `getRowId`.
+5. Optional: turn on `warnBareLinkLists` and `requireStableColumns` in
+   `eslint.config.js` and fix what they find.
+6. `npm run verify`.
+
+No backend change and no migration.
 
 ## 6.25.0 — Audio cues: one rebook at Go, and hush() leaves idle speech alone
 
