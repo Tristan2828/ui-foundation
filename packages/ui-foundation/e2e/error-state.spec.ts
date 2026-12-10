@@ -38,3 +38,48 @@ for (const [where, index] of [
     expect(await page.evaluate(() => (window as unknown as { beforeReload?: boolean }).beforeReload)).toBeUndefined()
   })
 }
+
+const story = (id: string) => `http://localhost:6180/story.html?id=app-errorstate--${id}`
+
+test('Try Again only for the kinds a retry can fix, in both sizes', async ({ page }) => {
+  await page.goto(story('every-kind-with-retry'))
+  for (const kind of ['network', 'server', 'rate_limited', 'conflict']) {
+    await expect(page.locator(`[data-kind-row=${kind}]`).getByRole('button', { name: 'Try Again' })).toHaveCount(2)
+  }
+  for (const kind of ['notfound', 'auth', 'validation', 'proxy_auth']) {
+    await expect(page.locator(`[data-kind-row=${kind}]`).getByRole('button', { name: 'Try Again' })).toHaveCount(0)
+  }
+  await page.goto(story('every-kind-without-retry'))
+  await expect(page.getByText('Changed elsewhere').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0)
+})
+
+test('a missing record: Not found and its way back, a link or a button, never a retry', async ({ page }) => {
+  await page.goto(story('not-found-with-back'))
+  const [linked, dialog] = [page.locator('[data-state=notfound]').nth(0), page.locator('[data-state=notfound]').nth(1)]
+  // A link drawn as a button (Base UI gives it the button role), as EntityView's was.
+  await expect(linked.locator('a', { hasText: 'Back To Widgets' })).toHaveAttribute('href', '/widgets')
+  await expect(dialog.getByRole('button', { name: 'Back To Projects' })).toBeVisible()
+  await expect(page.locator('[data-state=notfound]').getByRole('button', { name: 'Try Again' })).toHaveCount(0)
+  // A connection problem with `back` offers both.
+  const both = page.locator('[data-state=error]')
+  await expect(both.getByRole('button', { name: 'Try Again' })).toBeVisible()
+  await expect(both.locator('a', { hasText: 'Back To Widgets' })).toBeVisible()
+})
+
+test('a retry that returns a promise: busy with a spinner until it settles, and a second press starts nothing', async ({ page }) => {
+  await page.goto(story('slow-retry'))
+  const button = page.getByRole('button', { name: 'Try Again' })
+  await expect(button).not.toHaveAttribute('aria-busy', 'true')
+  await button.click()
+  await expect(button).toHaveAttribute('aria-busy', 'true')
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await expect(button.locator('[data-slot=spinner]')).toBeVisible()
+  await expect(button).toBeFocused()
+  await button.click({ force: true })
+  await expect(page.locator('[data-slot=retries-started]')).toHaveText('Retries started: 1')
+  await expect(button).not.toHaveAttribute('aria-busy', 'true', { timeout: 5000 })
+  await expect(button.locator('[data-slot=spinner]')).toHaveCount(0)
+  await button.click()
+  await expect(page.locator('[data-slot=retries-started]')).toHaveText('Retries started: 2')
+})

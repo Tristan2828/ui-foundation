@@ -44,11 +44,12 @@ import {
 } from 'react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
-import { ErrorState } from '@/components/app/error-state'
+import { ERROR_TITLE_BY_KIND, type RetryHandler } from '@/components/app/error-kinds'
+import { ErrorState, RetryButton } from '@/components/app/error-state'
 import type { IconComponent } from '@/components/app/icon-component'
 import { nextFillInKey, resolveFillInIndex } from '@/components/app/fill-in-queue-index'
 import { Button } from '@/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Toggle } from '@/components/ui/toggle'
@@ -95,7 +96,8 @@ export interface FillInQueueProps<T> {
   loading?: boolean
   /** An AppError (ErrorState, with `onRetry`), or the app's own message. */
   error?: AppError | ReactNode
-  onRetry?: () => void
+  /** A promise (a query's `refetch()`) shows Try Again busy until it settles. */
+  onRetry?: RetryHandler
   /** The empty queue's title. Default "Nothing left to fill in". */
   empty?: ReactNode
   /** Shows the record at this index; the queue still moves on its own after a save or a skip and reports it. */
@@ -299,13 +301,13 @@ export function FillInQueue<T>({
         ) : (
           <Empty data-state="error">
             <EmptyHeader>
-              <EmptyTitle>Something went wrong</EmptyTitle>
+              <EmptyTitle>{ERROR_TITLE_BY_KIND.server}</EmptyTitle>
               <EmptyDescription>{error as ReactNode}</EmptyDescription>
             </EmptyHeader>
             {onRetry && (
-              <Button size="sm" variant="outline" onClick={onRetry}>
-                Try Again
-              </Button>
+              <EmptyContent>
+                <RetryButton onRetry={onRetry} />
+              </EmptyContent>
             )}
           </Empty>
         )}
