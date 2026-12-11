@@ -94,6 +94,7 @@ import { ArrowLeftIcon, ChevronDownIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
 import { ErrorState, RefreshErrorNotice } from '@/components/app/error-state'
+import { queryFlags, type QueryState } from '@/components/app/query-state'
 import { NoticeRegion } from '@/components/app/notice'
 import { KeyStatsSkeleton } from '@/components/app/key-stats'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -395,7 +396,15 @@ export type EntityViewProps = {
    * by a screen reader as "Not set".
    */
   emptyText?: string
-  isLoading: boolean
+  /**
+   * The record's query (a gateway detail query's result passes straight
+   * in): loading, the error (a `notfound` with it) and Try Again (its
+   * `refetch`) come from it. Each of `isLoading`, `error` and `onRetry`
+   * given beside it wins over what it says.
+   */
+  query?: QueryState
+  /** True while the record loads. Required without `query`. */
+  isLoading?: boolean
   /**
    * The query's error. A `notfound` (including another user's record)
    * shows "Not found" and a way back, never a retry. Any other, before the
@@ -1068,11 +1077,13 @@ export function EntityView({
   emptyText = EMPTY_DASH,
   printLabel = 'Print Notes',
   printLook = 'icon',
-  isLoading,
-  error,
-  onRetry,
+  query,
+  isLoading: ownIsLoading,
+  error: ownError,
+  onRetry: ownOnRetry,
   back,
 }: EntityViewProps) {
+  const { isLoading, error, onRetry } = queryFlags(query, { isLoading: ownIsLoading, error: ownError, onRetry: ownOnRetry })
   // The record's status first among the sections in its place.
   const sections = statusSectionFirst(givenSections)
   keySections(sections)

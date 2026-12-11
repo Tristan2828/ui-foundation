@@ -241,16 +241,13 @@ export function WidgetsTableRoute() {
           opens={{ kind: 'page', to: (widget) => `/widgets/${widget.id}` }}
           rowName={(widget) => widget.name}
           deleted={deleted && { ...deleted, onRestore: (widget) => restoreWidget.mutateAsync(widget.id) }}
-          data={widgetsQuery.data?.items ?? []}
-          total={widgetsQuery.data?.total ?? 0}
+          // The rows, the total, loading, the error and Try Again.
+          query={widgetsQuery}
           page={page}
           pageSize={PAGE_SIZE}
           onPageChange={setPage}
           sorting={sorting}
           onSortingChange={setSorting}
-          isLoading={widgetsQuery.isLoading}
-          error={widgetsQuery.error}
-          onRetry={() => widgetsQuery.refetch()}
           // "No widgets yet" with Create Widget, "No widgets match your
           // filters" with Clear Filters, or "No deleted widgets".
           empty={{

@@ -21,6 +21,8 @@
 // as the legend does, then the total. `readable={false}` leaves it out.
 import { useState } from "react";
 import { cn } from "cn";
+import { ChartError, type ChartQueryProps } from "@/components/app/chart-states";
+import { queryFlags } from "@/components/app/query-state";
 import {
   ChartReader,
   type ChartReaderStop,
@@ -38,7 +40,7 @@ export type StackedSeries = {
   category?: CategorySlot;
 };
 
-export type StackedAreaChartProps = {
+export type StackedAreaChartProps = ChartQueryProps & {
   /** The figure's name: "Allocation over time". */
   label: string;
   /** The shared x of every band, oldest first: days ('YYYY-MM-DD'), numbers or names. */
@@ -51,7 +53,6 @@ export type StackedAreaChartProps = {
   formatX?: (x: LineChartPoint["x"]) => string;
   /** The plot's height in px; the chart fills its container's width. */
   height?: number;
-  isLoading?: boolean;
   /** What shows when there is nothing to stack. */
   emptyMessage?: string;
   /** Read point by point with a pointer, a finger or the arrow keys. Defaults to true; false for a chart that is decoration. */
@@ -105,12 +106,17 @@ export function StackedAreaChart({
   formatY = defaultY,
   formatX = defaultX,
   height = 160,
-  isLoading = false,
+  query,
+  isLoading: ownIsLoading,
+  error: ownError,
+  onRetry: ownOnRetry,
   emptyMessage = "No points yet",
   readable = true,
   className,
 }: StackedAreaChartProps) {
   const [reading, setReading] = useState<number | null>(null);
+  const { isLoading, error, onRetry } = queryFlags(query, { isLoading: ownIsLoading, error: ownError, onRetry: ownOnRetry });
+  if (error) return <ChartError slot="stacked-area-chart" error={error} onRetry={onRetry} height={height} className={className} />;
   if (isLoading) {
     return (
       <div
