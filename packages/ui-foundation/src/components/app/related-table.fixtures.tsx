@@ -1,0 +1,171 @@
+import type { Meta, StoryObj } from '@/fixtures/types'
+import { useRef, useState, type ReactNode } from 'react'
+import type { LegacyColumnDef } from '@tanstack/react-table/legacy'
+import { Trash2Icon } from 'lucide-react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import type { AppError } from '@/api/contracts'
+import { Input } from '@/components/ui/input'
+import { DateField } from './date-field'
+import { EditableValue } from './editable-value'
+import { inPlace } from './edit-in-place-presets'
+import { RelatedTable } from './related-table'
+import { DateCell } from './row-edit-cells'
+
+// RelatedTable drawing a record's own rows (cell pattern 26, "A record's
+// own rows"; e2e/related-table.spec.ts): an account's balances, all of
+// them, newest first. Each day and amount is edited in its cell, Delete is
+// the row's action, and the add row at the foot adds one (Enter or Add
+// Balance). The row from the account's funds is read-only. A blank amount
+// is refused before sending; an amount of 0 is refused as a server would.
+// - OwnRows: five balances.
+// - OwnRowsEmpty: none yet: the empty title in a row, then the add row.
+// A record's related lists (capped, View all) are app/DataTable tools'
+// Related story.
+const meta: Meta = {
+  title: 'app/RelatedTable',
+  parameters: { controls: { disable: true } },
+}
+
+export default meta
+
+type Source = 'statement' | 'typed' | 'funds'
+
+type Balance = { id: number; asOf: string; amount: number; source: Source }
+
+const SOURCE_LABELS: Record<Source, string> = { statement: 'Statement', typed: 'Typed', funds: 'From funds' }
+
+const BALANCES: Balance[] = [
+  { id: 5, asOf: '2026-12-01', amount: 84210.55, source: 'statement' },
+  { id: 4, asOf: '2026-11-01', amount: 82977.1, source: 'statement' },
+  { id: 3, asOf: '2026-10-15', amount: 81400, source: 'typed' },
+  { id: 2, asOf: '2026-10-01', amount: 80112.42, source: 'funds' },
+  { id: 1, asOf: '2026-09-01', amount: 79018.66, source: 'statement' },
+]
+
+const REFUSED: AppError = { kind: 'validation', message: 'A balance of $0.00 isn’t taken: delete the account instead.' }
+
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const dayFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
+const formatDay = (day: string) => dayFormat.format(new Date(`${day}T00:00:00Z`))
+const newestFirst = (rows: Balance[]) => [...rows].sort((a, b) => b.asOf.localeCompare(a.asOf))
+
+const later = <T,>(apply: () => T) => new Promise<T>((resolve) => setTimeout(() => resolve(apply()), 300))
+
+type Update = (id: number, change: Partial<Balance>) => Promise<unknown>
+
+// Each cell is its own component, as in an app, where it calls the
+// record's save hook.
+function AsOfCell({ row, update }: { row: Balance; update: Update }) {
+  if (row.source === 'funds') return <span className="whitespace-nowrap">{formatDay(row.asOf)}</span>
+  return <DateCell label={`Day of the ${formatDay(row.asOf)} balance`} value={row.asOf} save={(asOf) => update(row.id, { asOf: asOf ?? row.asOf })} />
+}
+
+function AmountCell({ row, update }: { row: Balance; update: Update }) {
+  if (row.source === 'funds') return <span className="tabular-nums">{money.format(row.amount)}</span>
+  return (
+    <EditableValue
+      layout="inline"
+      keepPencilRoom
+      label={`Amount of the ${formatDay(row.asOf)} balance`}
+      edit={inPlace.money({ value: row.amount, required: true, save: (amount) => update(row.id, { amount: Number(amount) }) })}
+    />
+  )
+}
+
+function balanceColumns(update: Update): LegacyColumnDef<Balance, unknown>[] {
+  return [
+    { id: 'asOf', header: 'As Of', cell: ({ row }) => <AsOfCell row={row.original} update={update} /> },
+    { id: 'amount', header: 'Balance', meta: { align: 'right' }, cell: ({ row }) => <AmountCell row={row.original} update={update} /> },
+    { id: 'source', header: 'Source', cell: ({ row }) => <span className="text-muted-foreground">{SOURCE_LABELS[row.original.source]}</span> },
+  ]
+}
+
+function Balances({ initial }: { initial: Balance[] }) {
+  const [rows, setRows] = useState(initial)
+  const next = useRef(Math.max(0, ...initial.map((row) => row.id)) + 1)
+  const [columns] = useState(() =>
+    balanceColumns((id, change) => later(() => setRows((all) => newestFirst(all.map((row) => (row.id === id ? { ...row, ...change } : row)))))),
+  )
+  const [asOf, setAsOf] = useState('2026-12-11')
+  const [amount, setAmount] = useState('')
+
+  const add = () => {
+    const text = amount.trim().replace(/[$,]/g, '')
+    if (!text) return 'Enter the balance.'
+    const value = Number(text)
+    if (!Number.isFinite(value)) return 'The balance is dollars and cents, like 1234.56.'
+    if (value === 0) return new Promise((_, reject) => setTimeout(() => reject(REFUSED), 300))
+    return later(() => {
+      setRows((all) => newestFirst([{ id: next.current++, asOf, amount: value, source: 'typed' }, ...all]))
+      setAmount('')
+    })
+  }
+
+  return (
+    <section aria-labelledby="balances-heading" className="flex max-w-3xl flex-col gap-3">
+      <h2 id="balances-heading" className="type-section-title">
+        Balances
+      </h2>
+      <RelatedTable
+        columns={columns}
+        data={rows}
+        total={rows.length}
+        limit={null}
+        isLoading={false}
+        emptyTitle="No balances yet: add the first below."
+        rowName={(row) => `the ${formatDay(row.asOf)} balance`}
+        rowActions={(row) =>
+          row.source === 'funds'
+            ? []
+            : [{ label: 'Delete', icon: Trash2Icon, tone: 'destructive', delete: { kind: 'hard', onDelete: () => later(() => setRows((all) => all.filter((other) => other.id !== row.id))) } }]
+        }
+        add={{
+          label: 'Add Balance',
+          cells: {
+            asOf: (
+              <>
+                <label htmlFor="new-balance-as-of" className="sr-only">
+                  New balance: day
+                </label>
+                <DateField id="new-balance-as-of" value={asOf} onChange={setAsOf} />
+              </>
+            ),
+            amount: (
+              <Input
+                aria-label="New balance: amount"
+                placeholder="$"
+                inputMode="decimal"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                className="ms-auto w-32 text-right"
+              />
+            ),
+          },
+          onAdd: add,
+        }}
+      />
+    </section>
+  )
+}
+
+// Editing in place asks before leaving mid-edit, which needs a router.
+function InRouter({ children }: { children: ReactNode }) {
+  const [router] = useState(() => createMemoryRouter([{ path: '/', element: children }]))
+  return <RouterProvider router={router} />
+}
+
+export const OwnRows: StoryObj = {
+  render: () => (
+    <InRouter>
+      <Balances initial={BALANCES} />
+    </InRouter>
+  ),
+}
+
+export const OwnRowsEmpty: StoryObj = {
+  render: () => (
+    <InRouter>
+      <Balances initial={[]} />
+    </InRouter>
+  ),
+}

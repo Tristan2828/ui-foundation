@@ -11,8 +11,9 @@ job, `ListEditor`'s, or a part of its own?
 **Pictures:** [`../options/record-sub-tables.md`](../options/record-sub-tables.md),
 each option at 1280px and 375px in both themes, drawn on one real-shaped
 sub-table (an account's balances).
-**Recommendation:** option 1, RelatedTable grown. **Pick:** the
-developer's (`BLOCKERS.md`).
+**Recommendation:** option 1, RelatedTable grown. **Outcome:** the
+developer picked option 1; built in 6.31.0 (`CHANGELOG.md`). The phone
+shape is `DEFERRED.md`, "A record's own rows scroll sideways on a phone".
 
 ## What the Pages Do
 
