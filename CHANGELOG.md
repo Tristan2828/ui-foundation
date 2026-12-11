@@ -66,6 +66,24 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+- **A crash inside a query or mutation function is reported.** With
+  error reporting on, anything a query or mutation function throws that
+  isn't an `AppError` (a `TypeError` from a bad field read, a failed parse,
+  a thrown string) is sent to `POST /client-errors` with its stack, as
+  source `query` or `mutation`, with no method or status. A cancelled,
+  aborted or timed-out query (TanStack's `CancelledError`, an `AbortError`
+  or `TimeoutError`) never is, and `AppError`s are as before: only kind
+  `server`. An app with reporting on may see reports for query bugs it
+  didn't see before; one that's noise goes in `ignore`.
+- **An MCP write whose answer fails to render stands, once.** `create`,
+  `update`, `edit_text` and `restore` write the `audit_log` row before
+  turning the record into the answer. If that render raises, the write is
+  reported (`report_error`, tags `mcp_render: failed`) and answered as
+  saved, with a note to fetch the record, instead of as a failure the chat
+  would retry into a duplicate.
+
 ## 6.33.0 — Lint checks what the Hard Rules say; a missing mock handler names itself; a record dialog's table keeps it open; specs wait instead of sleeping
 
 npm package and `ui-foundation-backend` 6.33.0. Additive, with no

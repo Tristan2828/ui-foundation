@@ -6,9 +6,13 @@
 // - `route`: a screen that crashed (RouteErrorBoundary),
 // - `window`: an uncaught error, `unhandledrejection`: an unhandled promise
 //   rejection that isn't an AppError (those are the cache's, below),
-// - `query` / `mutation`: a TanStack Query failure of kind `server`. Never
-//   `auth`, `notfound`, `validation`, `rate_limited` or `network`: those are
-//   expected answers or the connection, not bugs.
+// - `query` / `mutation`: a TanStack Query failure of kind `server`, and a
+//   crash in the query or mutation function: anything thrown that isn't an
+//   AppError (a `TypeError` from a bad field read, a failed parse), with its
+//   stack. Never `auth`, `notfound`, `validation`, `rate_limited` or
+//   `network`: those are expected answers or the connection, not bugs. Never
+//   a cancel or an abort either (TanStack's `CancelledError`, an
+//   `AbortError` or `TimeoutError`): a query given up on isn't a bug.
 //
 // What it never reports: a `window` or `unhandledrejection` error
 // that can't be the app's. That's `Script error.` with nothing else (a
@@ -25,7 +29,7 @@
 // stack. It goes to the app's own backend (POST /client-errors), which
 // adds the user from the session and forwards it; the DSN never ships in
 // the bundle. Only while signed in: the endpoint needs a session.
-import type { QueryClient } from "@tanstack/react-query";
+import { isCancelledError, type QueryClient } from "@tanstack/react-query";
 import type { AppError } from "../api/contracts";
 import type { ClientErrorReport } from "../api/gateway/client-errors";
 import { httpStatusOf } from "../api/gateway/errors";
@@ -89,6 +93,13 @@ function decodeSegment(segment: string): string {
 
 function isAppError(value: unknown): value is AppError {
   return typeof value === "object" && value !== null && "kind" in value && "message" in value;
+}
+
+/** A query cancelled or given up on: TanStack's cancel, or an aborted or timed-out signal. */
+function isCancelled(error: unknown): boolean {
+  if (isCancelledError(error)) return true;
+  const name = typeof error === "object" && error !== null && "name" in error ? error.name : undefined;
+  return name === "AbortError" || name === "TimeoutError";
 }
 
 type Described = { type: string; message: string; stack?: string };
@@ -200,9 +211,14 @@ export function createErrorReporter({
     send(sent);
   };
 
-  const reportAppError = (source: "query" | "mutation", error: unknown, method?: string) => {
-    if (!isAppError(error) || !REPORTED_KINDS.has(error.kind)) return;
-    report(source, error, { method, status: httpStatusOf(error) });
+  const reportQueryFailure = (source: "query" | "mutation", error: unknown, method?: string) => {
+    if (isAppError(error)) {
+      if (REPORTED_KINDS.has(error.kind)) report(source, error, { method, status: httpStatusOf(error) });
+      return;
+    }
+    // Not a request's answer: the query or mutation function itself threw.
+    if (isCancelled(error)) return;
+    report(source, error);
   };
 
   return {
@@ -230,10 +246,10 @@ export function createErrorReporter({
       target.addEventListener("error", onError);
       target.addEventListener("unhandledrejection", onRejection);
       const unsubscribeQueries = queryClient.getQueryCache().subscribe((event) => {
-        if (event.type === "updated" && event.action.type === "error") reportAppError("query", event.action.error, "GET");
+        if (event.type === "updated" && event.action.type === "error") reportQueryFailure("query", event.action.error, "GET");
       });
       const unsubscribeMutations = queryClient.getMutationCache().subscribe((event) => {
-        if (event.type === "updated" && event.action.type === "error") reportAppError("mutation", event.action.error);
+        if (event.type === "updated" && event.action.type === "error") reportQueryFailure("mutation", event.action.error);
       });
       return () => {
         target.removeEventListener("error", onError);

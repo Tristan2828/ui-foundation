@@ -57,8 +57,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [The template's mock validates far less than the backend](deferred/the-template-mock-validates-far-less-than-the-backend.md) |
 | [The template's edit form resets a time of day set through the API](deferred/the-template-edit-form-resets-a-time-of-day-set-through-the-api.md) |
 | [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
-| [A crash inside a query function is never reported](deferred/a-crash-inside-a-query-function-is-never-reported.md) |
-| [A render error after an MCP write reports it failed, so the chat writes it twice](deferred/a-render-error-after-an-mcp-write-reports-it-failed-so-the.md) |
 | [Two URL-state tables on one route share `page` and `sort`](deferred/two-url-state-tables-on-one-route-share-page-and-sort.md) |
 | [`data-table.tsx`, `entity-view.tsx` and `milkdown-editor.tsx` are too big to change safely](deferred/data-table-tsx-entity-view-tsx-and-milkdown-editor-tsx-are.md) |
 | [The `'auth'` and `'environment'` query keys aren't namespaced](deferred/the-auth-and-environment-query-keys-arent-namespaced.md) |

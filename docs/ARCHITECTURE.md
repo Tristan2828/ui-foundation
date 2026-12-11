@@ -180,7 +180,8 @@ src/main.tsx                           FoundationProviders (theme, query client,
 - **Error reporting** (4.1) is one seam on each side, off until an app
   turns it on: the backend's `report_error` (every 500, and app code),
   which logs and, with a DSN, sends a Sentry envelope; and the package's
-  reporter (`src/error-reporting/`), which posts crashes and `server`
+  reporter (`src/error-reporting/`), which posts crashes (a screen, an
+  uncaught error, a query or mutation function that throws) and `server`
   failures to the app's own `POST /client-errors` for the backend to
   forward. A report holds patterns and ids, never request data.
 - **Tables** keep page, sort and filters in the URL (`useTableUrlState`,
