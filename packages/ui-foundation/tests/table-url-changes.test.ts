@@ -13,6 +13,8 @@ import {
   readFilterState,
   sortingOf,
   sortParam,
+  typedNext,
+  typedStill,
   viewToUrlChanges,
 } from "../src/hooks/table-url-changes";
 
@@ -428,5 +430,34 @@ describe("chipsOf and chipsClear", () => {
   it("clears the secondary filters alone, or every chip's filter, each as one change", () => {
     expect(chipsClear(DEFS, ["rooms"], true)).toEqual({ light: "", kind: "" });
     expect(chipsClear(DEFS, ["rooms"], false)).toEqual({ status: "any", rooms: [], light: "", kind: "" });
+  });
+});
+
+// The search box's typed value while the router's transition brings the
+// URL up to it: two keys before the URL has the first, then the URL
+// catching up one value at a time, or changing to something nobody typed.
+describe("typedStill and typedNext", () => {
+  const twoKeys = typedNext(typedNext(null, "bsil", "basil"), "bsil", "bassil");
+
+  it("keeps every key typed before the URL caught up", () => {
+    expect(twoKeys).toEqual({ value: "bassil", passing: ["bsil", "basil", "bassil"] });
+  });
+
+  it("is the typed value while the URL passes through the values typed on the way", () => {
+    expect(typedStill(twoKeys, "bsil")?.value).toBe("bassil");
+    expect(typedStill(twoKeys, "basil")?.value).toBe("bassil");
+  });
+
+  it("is gone once the URL has it", () => {
+    expect(typedStill(twoKeys, "bassil")).toBeNull();
+  });
+
+  it("gives way to a URL value nobody typed (a clear, a view, Back)", () => {
+    expect(typedStill(twoKeys, "")).toBeNull();
+    expect(typedStill(twoKeys, "fern")).toBeNull();
+  });
+
+  it("starts over from the URL's value once what was typed has landed", () => {
+    expect(typedNext(twoKeys, "bassil", "bassi")).toEqual({ value: "bassi", passing: ["bassil", "bassi"] });
   });
 });

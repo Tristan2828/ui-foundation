@@ -21,10 +21,13 @@ import {
   serializeSort,
   sortingOf,
   sortParam,
+  typedNext,
+  typedStill,
   viewToUrlChanges,
   type FilterChipDef,
   type FilterChoices,
   type TableView,
+  type TypedSearch,
   type UrlChanges,
 } from './table-url-changes'
 import { browserStore } from './use-table-layout'
@@ -233,6 +236,7 @@ export function useTableUrlState<
   const multiFilters = state.multiFilters as ChosenMultiFilters<M, C>
   const searchValue = searchOption ? state.filters[searchOption.filter] : ''
   const searchTerm = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
+  const [typed, setTyped] = useTyped(searchValue)
 
   // The URL's sort, else the default view's at the list's plain address
   // (pressing the default view writes no `?sort=`, as it writes no
@@ -252,9 +256,11 @@ export function useTableUrlState<
   // From the address bar, not setParams' `previous`: react-router hands
   // that the params of the last render, so a second update before the
   // next render undid the first. See paramsToUpdate.
+  // The entry's state goes with it: a record dialog's table keeps the
+  // record over its list (RecordDialogRoute reads it from the state).
   function update(changes: UrlChanges) {
     const addressBar = typeof window === 'undefined' ? undefined : window.location
-    setParams(applyUrlChanges(paramsToUpdate(params, renderedPath, addressBar), changes), { replace: true })
+    setParams(applyUrlChanges(paramsToUpdate(params, renderedPath, addressBar), changes), { replace: true, state: location.state })
   }
 
   // `filtered` and `clearFilters`: every filter but the deleted switch.
@@ -268,8 +274,11 @@ export function useTableUrlState<
     update(viewToUrlChanges(filterNames, multiFilterNames, view, asDefault))
   }
   const search: FilterBarSearch | undefined = searchOption && {
-    value: searchValue,
-    onChange: (value: string) => changeFilters({ [searchOption.filter]: value }),
+    value: typed,
+    onChange: (value: string) => {
+      setTyped(value)
+      changeFilters({ [searchOption.filter]: value })
+    },
     placeholder: searchOption.placeholder,
     label: searchOption.label,
   }
@@ -421,6 +430,21 @@ function useKept<T>(value: T, keyOf: (value: T) => string): T {
   if (kept.key === key) return kept.value
   setKept({ key, value })
   return value
+}
+
+// The search box's value: what the reader typed until the URL has it.
+// The router applies an address change in a transition, after the key's
+// own render, so a box bound to the URL alone would be put back to the old
+// value for a moment, its caret thrown to the end and a quick key lost.
+// While the URL is still passing through the values typed on the way, the
+// box shows the last one; any other change of the URL's (a view, a clear,
+// Back) is what it shows.
+function useTyped(fromUrl: string): [string, (value: string) => void] {
+  const [typed, setTyped] = useState<TypedSearch | null>(null)
+  const live = typedStill(typed, fromUrl)
+  if (live !== typed) setTyped(live)
+  const type = (value: string) => setTyped((before) => typedNext(before, fromUrl, value))
+  return [live?.value ?? fromUrl, type]
 }
 
 // A value remembered on this device under `key`, or null (none, or no key).

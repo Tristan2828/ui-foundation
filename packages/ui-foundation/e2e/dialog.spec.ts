@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // DialogContent's `size` and `dirty` (ui/Dialog stories), in a real
 // browser: the three widths on a laptop, a confirm as a bottom sheet and a
@@ -16,7 +17,7 @@ async function box(page: Page, name: string | RegExp) {
   const dialog = page.getByRole('dialog', { name })
   await expect(dialog).toBeVisible()
   // Past the opening animation's zoom.
-  await page.waitForTimeout(200)
+  await waitForTransitions(page)
   const rect = await dialog.boundingBox()
   if (!rect) throw new Error('no dialog box')
   return rect

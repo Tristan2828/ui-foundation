@@ -15,7 +15,13 @@
 //     package's own code calls.
 //
 //   ui-foundation check-deps [--allowlist deps-allowlist.json]
-//     Fails if package.json names a dependency the allowlist doesn't.
+//     Fails if package.json names a dependency the allowlist doesn't, or a
+//     script runs a tool at `@latest`.
+//
+//   ui-foundation check-lint-disables
+//     Fails if a comment in src/, tests/ or e2e/ switches off one of the
+//     Hard Rules' lint rules, or every rule at once. A disable comment for
+//     any other rule, with its reason, is fine.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -319,9 +325,66 @@ function checkDeps(allowlistPath, packagePath) {
         ([where, spec]) =>
           `${where} is ${JSON.stringify(spec)}: an override gives a version range from the npm registry (or "$name"), not an alias, a git or URL spec, a path or a tag.`,
       ),
+    ...Object.entries(pkg.scripts ?? {})
+      .filter(([, script]) => /[\w@/.-]@latest\b/.test(script))
+      .map(([name, script]) => `scripts."${name}" runs ${JSON.stringify(script)}: give the tool's exact version (deps-allowlist.json's \`tools\`), never @latest.`),
   ]
   if (problems.length > 0) fail(problems.map((problem) => `check-deps: ${packagePath}: ${problem}`).join('\n'))
   console.log(`check-deps: all ${declared.size} declared dependencies in ${packagePath} are allowlisted registry versions`)
+}
+
+// ---------------------------------------------------- check-lint-disables
+
+// The rules that carry the Hard Rules (eslint/index.js): the token and
+// no-fetch rules, the import boundaries, kebab-case file names and
+// TanStack Query's. A comment that switches one off, or names no rule and
+// so switches off every rule, is refused; the check is right.
+const HARD_RULE_LINT = [/^no-restricted-syntax$/, /^no-restricted-imports$/, /^check-file\//, /^@tanstack\/query\//]
+const LINT_DIRS = ['src', 'tests', 'e2e']
+const LINT_FILE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
+// `// eslint-disable-next-line a, b -- why`, `/* eslint-disable */`, and an
+// inline config `/* eslint no-restricted-syntax: "off" */`.
+const DISABLE_COMMENT = /\/\/\s*(eslint-disable(?:-next-line|-line)?)\b([^\n]*)|\/\*\s*(eslint-disable(?:-next-line|-line)?|eslint)\s([\s\S]*?)\*\//g
+
+function sourceFiles(dir) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === 'node_modules' || entry.name === 'dist') return []
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) return sourceFiles(full)
+    return LINT_FILE.test(entry.name) ? [full] : []
+  })
+}
+
+function checkLintDisables() {
+  const problems = []
+  let checked = 0
+  for (const file of LINT_DIRS.flatMap((dir) => sourceFiles(path.join(APP_ROOT, dir)))) {
+    checked++
+    const text = read(file)
+    for (const match of text.matchAll(DISABLE_COMMENT)) {
+      const kind = match[1] ?? match[3]
+      const body = (match[2] ?? match[4]).split(/\s--\s/)[0].trim()
+      const where = `${path.relative(APP_ROOT, file).replace(/\\/g, '/')}:${text.slice(0, match.index).split('\n').length}`
+      if (kind === 'eslint') {
+        // An inline config: `rule: "off"` (or 0) for any rule it names.
+        for (const [, rule, level] of body.matchAll(/([@\w/-]+)\s*:\s*\[?\s*["']?(off|0)\b/g)) {
+          if (HARD_RULE_LINT.some((pattern) => pattern.test(rule))) problems.push(`${where}: switches off ${rule} (${level}), a Hard Rule's check`)
+        }
+        continue
+      }
+      const rules = body.split(',').map((rule) => rule.trim()).filter(Boolean)
+      if (rules.length === 0) {
+        problems.push(`${where}: \`${kind}\` with no rule switches off every rule, the Hard Rules' with them; name the rule and say why`)
+        continue
+      }
+      for (const rule of rules.filter((rule) => HARD_RULE_LINT.some((pattern) => pattern.test(rule)))) {
+        problems.push(`${where}: \`${kind} ${rule}\` switches off a Hard Rule's check. If you hit it, the check is right (AGENTS.md "Hard Rules")`)
+      }
+    }
+  }
+  if (problems.length > 0) fail(problems.map((problem) => `check-lint-disables: ${problem}`).join('\n'))
+  console.log(`check-lint-disables: no comment in ${checked} files switches off a Hard Rule's lint`)
 }
 
 // ------------------------------------------------------------------- main
@@ -342,9 +405,12 @@ switch (command) {
   case 'check-deps':
     checkDeps(option('--allowlist', 'deps-allowlist.json'), option('--package', 'package.json'))
     break
+  case 'check-lint-disables':
+    checkLintDisables()
+    break
   case '--version':
     console.log(PACKAGE.version)
     break
   default:
-    fail('usage: ui-foundation <sync [--check] | check-contract [openapi.yaml] | check-deps [--allowlist file] [--package file] | --version>')
+    fail('usage: ui-foundation <sync [--check] | check-contract [openapi.yaml] | check-deps [--allowlist file] [--package file] | check-lint-disables | --version>')
 }

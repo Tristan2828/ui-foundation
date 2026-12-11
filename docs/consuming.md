@@ -442,6 +442,15 @@ by the mock service worker in the browser. Two things keep it that way.
   at any time, forgetting the page, `startMockWorker` notices a request it
   passed through, joins again and makes the request once more (#367), and
   the check sees the worker answer it.
+- **A request no mock handler matches fails the test too.** In mock mode
+  `startMockWorker` answers an unhandled request to the app's own `/api`
+  501, with a `detail` naming its method and path, and logs that line
+  with `console.error`, which the same `test` fails on (in `npm run dev`
+  it's the console's red line to look for). It never reaches the server,
+  whose `index.html` would read as a lost session. Add the handler; a
+  test about a missing one allows the line by its text. An app in mock
+  mode that wants unhandled `/api` requests passed on passes
+  `{ onUnhandledRequest: 'bypass' }` to `startMockWorker`.
 - **A page settles before it navigates.** The same `test`'s `goto()` and
   `reload()` (`withBootWait`) first wait until none of the page's own
   `/api/` requests has been in flight for 150 ms, at most 3 s; reaching

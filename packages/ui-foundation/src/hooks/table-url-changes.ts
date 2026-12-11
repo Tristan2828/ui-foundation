@@ -110,6 +110,23 @@ export function paramsToUpdate(
   return addressBar !== undefined && addressBar.pathname === renderedPath ? new URLSearchParams(addressBar.search) : rendered
 }
 
+// The search box's value while the URL catches up with it (useTableUrlState's
+// useTyped): what was typed, and every value the URL passes through on
+// the way (the one it had when typing began, then each key's).
+export type TypedSearch = { value: string; passing: readonly string[] }
+
+// The typed value while the URL is still on its way to it; null once the
+// URL has it, or once the URL holds a value nobody typed (a view, a clear,
+// Back), which the box then shows.
+export function typedStill(typed: TypedSearch | null, fromUrl: string): TypedSearch | null {
+  return typed !== null && typed.value !== fromUrl && typed.passing.includes(fromUrl) ? typed : null
+}
+
+// A key in the box: `value` typed over what's still on its way, if anything.
+export function typedNext(before: TypedSearch | null, fromUrl: string, value: string): TypedSearch {
+  return { value, passing: [...(typedStill(before, fromUrl)?.passing ?? [fromUrl]), value] }
+}
+
 // A view is "this combination and nothing else": every filter and the sort
 // are set, and any the view doesn't name are cleared. Merging over the
 // current state instead would let a leftover filter silently show something

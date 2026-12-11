@@ -101,3 +101,34 @@ test('a page whose worker never restarts never probes after boot', async ({ page
   // Each reload boots once more, with one probe; none after.
   expect(worker.probes()).toBe(1)
 })
+
+// A request to the app's /api that no mock handler matches is a missing
+// handler: the mocks answer it 501 with a detail naming it, and log that
+// as an error (which fails the foundation's `test`, allowed here), instead
+// of passing it to the server, whose index.html read as a lost session.
+test.describe('an unhandled /api request', () => {
+  test.use({ pageErrors: { allow: [/No mock handler for /] } })
+
+  test('is answered 501 by the mocks, naming its method and path, and logged as an error', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('main').first()).toBeVisible()
+    const logged: string[] = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') logged.push(message.text())
+    })
+    const pastMsw: string[] = []
+    page.on('response', (response) => {
+      if (response.url().includes('/api/') && !response.fromServiceWorker()) pastMsw.push(response.url())
+    })
+
+    const answer = await page.evaluate(async () => {
+      const response = await fetch('/api/no-such-thing/7', { method: 'DELETE' })
+      return { status: response.status, body: await response.json() }
+    })
+
+    expect(answer.status).toBe(501)
+    expect(answer.body.detail).toContain('No mock handler for DELETE /api/no-such-thing/7')
+    expect(logged.some((line) => line.includes('No mock handler for DELETE /api/no-such-thing/7'))).toBe(true)
+    expect(pastMsw).toEqual([])
+  })
+})

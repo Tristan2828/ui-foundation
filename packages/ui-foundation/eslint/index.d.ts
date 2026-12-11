@@ -4,6 +4,7 @@ export declare const PACKAGE_NAME: string
 export declare const PRIMITIVES: string[]
 export declare const TOKEN_SYNTAX_RULES: { selector: string; message: string }[]
 export declare const NO_BARE_FETCH: { selector: string; message: string }
+export declare const NO_GLOBAL_FETCH: { selector: string; message: string }
 export declare const TABLE_OPENS: { selector: string; message: string }
 /** A list whose every item is only a link is a FactList (`ui-foundation/bare-link-list`). */
 export declare const BARE_LINK_LIST_RULE: Rule.RuleModule

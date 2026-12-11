@@ -47,6 +47,7 @@ async function watchTimedLongTasks(page: Page) {
 async function typeThenPause(page: Page, text: string): Promise<number[]> {
   await page.keyboard.type(text, { delay: 80 })
   const lastKey = await page.evaluate(() => performance.now())
+  // eslint-disable-next-line no-restricted-properties -- the measure: the long tasks a pause after the last key runs
   await page.waitForTimeout(1000)
   return page.evaluate(
     (after) => (window as unknown as { timedTasks: { start: number; duration: number }[] }).timedTasks.filter((task) => task.start >= after).map((task) => task.duration),
@@ -69,12 +70,14 @@ async function typeThrottled(page: Page) {
   // input-rule checks, up to about 50). After a pause or a caret move the
   // first key is about 25 ms. Their merge has run before typing starts.
   await page.keyboard.type('a b', { delay: 60 })
+  // eslint-disable-next-line no-restricted-properties -- the measure: a first merge run before the timed typing starts
   await page.waitForTimeout(1500)
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
   await watchLongTasks(page)
   await page.keyboard.type(KEYS, { delay: 60 })
   // Within the pause (300 ms), so the merge it waits for isn't counted.
+  // eslint-disable-next-line no-restricted-properties -- the measure: read within the 300 ms pause, so the merge it waits for isn't counted
   await page.waitForTimeout(100)
   const tasks = await longTasks(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
@@ -163,11 +166,13 @@ test.describe('rich text: the pause after typing in a 157,000-character note', (
     await expect(notes(page)).toBeVisible({ timeout: 60_000 })
     await notes(page).getByRole('heading', { name: 'Section 1', exact: true }).click()
     await expect(notes(page)).toBeFocused()
+    // eslint-disable-next-line no-restricted-properties -- the measure: focus settled the same way every run
     await page.waitForTimeout(400)
     await page.keyboard.press('ControlOrMeta+End')
     // A first edit and its save aren't measured: each path compiles once.
     await page.keyboard.type(' x', { delay: 80 })
     await expect(saved(page)).toContainText('another point x')
+    // eslint-disable-next-line no-restricted-properties -- the measure: the first save's work done before timing starts
     await page.waitForTimeout(2000)
     await watchTimedLongTasks(page)
     const tasks: number[] = []
@@ -235,12 +240,14 @@ test.describe('rich text: typed at length in one editor, a 157,000-character not
       document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
     }, markdown)
     await expect(saved(page)).toContainText('another point', { timeout: 60_000 })
+    // eslint-disable-next-line no-restricted-properties -- the measure: the paste's work done before timing starts
     await page.waitForTimeout(1500)
     // The pause after the paste's save (each path compiles once, and the
     // runs are checked).
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.type(' x', { delay: 80 })
     await expect(saved(page)).toContainText('another point x')
+    // eslint-disable-next-line no-restricted-properties -- the measure: the first save's work done before timing starts
     await page.waitForTimeout(2000)
     await watchTimedLongTasks(page)
     const tasks: number[] = []

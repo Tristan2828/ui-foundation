@@ -19,11 +19,14 @@ app. In development MSW serves the contract, so there may be no backend at
 all.
 
 Pinned tool versions live in `deps-allowlist.json` (`tools`). Never use
-`@latest` for a tool command.
+`@latest` for a tool command. (`ui-foundation check-deps` refuses one in
+`package.json`'s scripts.)
 
 ## Hard Rules
 Each rule names the check that enforces it. If you hit the check, the check
-is right. Do not disable, skip, or work around it.
+is right. Do not disable, skip, or work around it. (Enforced:
+`ui-foundation check-lint-disables` in verify refuses a comment that
+switches off one of these rules' lint, or every rule at once.)
 
 - NEVER copy a file out of `node_modules/@tristan2828/ui-foundation` to
   change it, and never patch it in place. Configure it through its props, or

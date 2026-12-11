@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
+import { afterPause, focusSettled } from './editor-timing'
 import { expect, test } from './test'
 
 // Code blocks coloured by their language, in the real editor and in
@@ -15,9 +16,6 @@ import { expect, test } from './test'
 // rich-text-code-block.test.ts, prose-table-scroll.test.ts.
 const HARNESS = 'http://localhost:6180'
 const CODE = `${HARNESS}/story.html?id=app-richtexteditor--code`
-
-// RichTextEditor reports an edit a pause after typing stops (300 ms).
-const afterPause = (page: Page) => page.waitForTimeout(400)
 
 const editor = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
 const saved = (page: Page, name: string) => page.getByTestId(`saved-${name}`)
@@ -36,7 +34,7 @@ async function colours(frame: Locator): Promise<[string, string][]> {
 
 async function caretAtEndOf(page: Page, frame: Locator) {
   await frame.locator('pre').click()
-  await page.waitForTimeout(300)
+  await focusSettled(page)
   await page.keyboard.press('End')
 }
 
@@ -187,6 +185,7 @@ test.describe('code blocks coloured by their language', () => {
     await page.keyboard.type('def f(): return 1')
     const typed = block(page, 'Empty', 'def f()')
     await expect(shown(typed)).toHaveText('brainfreeze')
+    // eslint-disable-next-line no-restricted-properties -- checks no colours appear for an unknown language: nothing to wait on
     await page.waitForTimeout(300)
     expect(await colours(typed)).toEqual([])
   })
@@ -236,6 +235,7 @@ test('the grammars load only for a block with a language', async ({ page }) => {
   await expect(editor(page, 'Notes').locator('[data-slot=code-block]')).toHaveCount(1)
   await page.goto(`${HARNESS}/story.html?id=app-markdown--default`)
   await expect(page.locator('[data-slot=code-block]')).toHaveCount(1)
+  // eslint-disable-next-line no-restricted-properties -- checks no grammar is asked for: nothing to wait on
   await page.waitForTimeout(500)
   expect(asked).toEqual([])
   await page.goto(CODE)

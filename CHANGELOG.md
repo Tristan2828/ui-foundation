@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.33.0 | None | Lint: a palette class outside `className` or `window.fetch` now fails; mock mode: an unhandled `/api` request fails naming itself; optional: `check-lint-disables` |
 | 6.32.0 | None | Nothing; a list with a `defaultView` says "No <noun> yet" at its plain address; optional: `useTableUrlState`'s `query`/`filterBar`/`empty`, `query={…}` on the composites |
 | 6.31.0 | None | Nothing; optional: a record's own rows on `RelatedTable`, a list's `defaultSort` and `{...list.table}`, the dev Postgres on `127.0.0.1` |
 | 6.30.0 | None | Notes headings follow the text: drop `headingFrom="text"`, pass `headingFrom="hash"` to keep the old rule; a Board drawing its own saving mark drops it; tests meet a Tab stop per chart |
@@ -64,6 +65,97 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.33.0 — Lint checks what the Hard Rules say; a missing mock handler names itself; a record dialog's table keeps it open; specs wait instead of sleeping
+
+npm package and `ui-foundation-backend` 6.33.0. Additive, with no
+migration. Two lint rules catch more, and in mock mode an unhandled
+`/api` request now fails instead of reaching the dev server.
+
+### Lint checks what the Hard Rules say
+
+- **Lint refuses what the Hard Rules say it does.** The token rule catches
+  a Tailwind palette class in any string or template text, not only a
+  literal `className`: through `cn()`, in a variable or a variants map.
+  `fetch` read off `window`, `globalThis` or `self` fails the no-fetch rule
+  (new export `NO_GLOBAL_FETCH`, beside `NO_BARE_FETCH`, in every config
+  that has it). An app that follows the rules sees no new errors.
+- **`ui-foundation check-lint-disables`**, a new command: fails if a
+  comment in `src/`, `tests/` or `e2e/` switches off a Hard Rule's lint
+  (`no-restricted-syntax`, `no-restricted-imports`, `check-file/*`,
+  `@tanstack/query/*`), or names no rule and so switches off every rule.
+  The template's `verify:fast` runs it after `check-deps`; optional for an
+  app: add `&& ui-foundation check-lint-disables` there.
+- **`check-deps` refuses a script that runs a tool at `@latest`.**
+- The repo's own rules get checks in the package's `verify:fast`
+  (`scripts/check-repo-rules.mjs`): every e2e spec in the harness config's
+  `testMatch`, the template's tool pins matching what is installed and the
+  docs, no `@latest`, one version across both packages. The package's
+  specs build axe only from `e2e/axe.ts` (lint).
+
+### A missing mock handler names itself
+
+In mock mode a request to the app's own `/api` that no handler matches
+used to pass to the dev server, whose SPA fallback answered it with
+`index.html`, which the app read as a lost session: the screen said
+"Sign-in expired" and the agent building the app looked at auth instead
+of the missing handler. `startMockWorker` now answers it 501 with a
+`detail` naming the method and path (`No mock handler for GET
+/api/gadgets`), so the screen shows an ordinary error, and logs the same
+line with `console.error`, so the foundation's Playwright `test` fails
+on it. Any other unhandled request (assets, other origins) still goes to
+the network. The answer is `onUnhandledMockRequest` in the package's
+`mocks/start-worker.ts`, the new default of `startMockWorker`'s
+`onUnhandledRequest`; an app passing its own keeps it.
+
+### Mock login signs in an account mock register made
+
+The mocks' `POST /auth/login` checked only the seeded `MOCK_USER`, so a
+mock-mode demo of sign-up ended at "wrong password" on the next sign-in.
+It now signs in any account the mocks know (the seeded ones, or one a
+mock registration made since the last `resetMockAuth()`) with its current
+password, as the reference backend does.
+
+### Fixes
+
+- **A table inside a record dialog keeps the record open.** A
+  `useTableUrlState` table in a record opened over its list (a
+  `RecordDialogRoute` child) turned the dialog into the record's full page
+  on its first page, sort, size, grouping or filter change: each update
+  replaced the history entry without its state, the state that says the
+  record is over its list. The hook's updates now keep the entry's state.
+  Reproduced in the harness (app/RecordDialog, "A URL-state table inside").
+- **The search box keeps its caret.** `useTableUrlState`'s `search` (the
+  FilterBar box) showed the URL's value only, and the router applies an
+  address change in a transition, after the key's own render: editing a
+  term in the middle put the box back for a moment, threw the caret to
+  the end and sent the next key there (`bsil` + "as" after the b read
+  `basils`). The box now shows what was typed until the URL has it; a
+  view, a clear or Back still shows the URL's value.
+
+`e2e/table-url-state.spec.ts` covers both.
+
+### The foundation's own specs wait instead of sleeping
+
+The package's and the template's specs wait on what is on screen, not a
+fixed `waitForTimeout`; lint refuses a new one in their `e2e/` folders.
+Nothing reaches an app.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Run lint: a Tailwind palette class outside a literal `className`
+   (through `cn()`, a variable, a variants map) or `window.fetch` now
+   fails. Move it onto a semantic token, or the fetch into
+   `src/api/transport/`.
+3. In mock mode, an unhandled `/api` request now answers 501 and logs
+   `No mock handler for <METHOD> <path>`, which fails a foundation
+   Playwright test. Add the handler, or pass
+   `startMockWorker(worker, { onUnhandledRequest: 'bypass' })` to keep
+   requests reaching a real server.
+4. Optional: add `&& ui-foundation check-lint-disables` to
+   `verify:fast` after `check-deps`.
+5. `npm run verify`.
 
 ## 6.32.0 — A list wired through useTableUrlState's returns; DataTable, EntityView, Board and the charts take their query
 

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // The dialogs and feedback standard in a real browser: DeleteAction,
 // the toaster's place and lifetimes, an action's error beside
@@ -79,7 +80,7 @@ test.describe('DeleteAction', () => {
     // The confirm's width and its order: sentence, field, buttons.
     // Its layout width: the opening zoom scales the box, not the layout.
     expect(await dialog.evaluate((element) => (element as HTMLElement).offsetWidth)).toBe(420)
-    await page.waitForTimeout(200)
+    await waitForTransitions(page)
     const box = dialog.getByRole('textbox', { name: 'Why remove it?' })
     await expect(dialog.getByText('Kept with its history.')).toBeVisible()
     const sentence = (await dialog.getByText('It comes off the list; its history stays.').boundingBox())!
@@ -149,13 +150,13 @@ test.describe('the toaster', () => {
     await expect(toaster).toHaveAttribute('data-y-position', 'bottom')
     const first = page.locator('[data-sonner-toast]').first()
     await expect(first).toBeVisible()
-    await page.waitForTimeout(500)
+    await waitForTransitions(page)
     const gapBefore = PHONE.height - (await first.boundingBox())!.y - (await first.boundingBox())!.height
     expect(gapBefore).toBeLessThan(40)
 
     // A stuck bar of 80px (EntityForm sets this on <html>): the toasts rise above it.
     await page.evaluate(() => document.documentElement.style.setProperty('--toast-bottom-offset', '80px'))
-    await page.waitForTimeout(500)
+    await waitForTransitions(page)
     const box = (await first.boundingBox())!
     expect(PHONE.height - box.y - box.height).toBeGreaterThanOrEqual(80 + 16 - 1)
   })
@@ -178,6 +179,7 @@ test.describe('the toaster', () => {
     const failed = toast(page, 'Couldn’t mark Harbor Light as read: the server didn’t answer.')
     await expect(failed).toBeVisible()
     // Past a toast's 4 seconds.
+    // eslint-disable-next-line no-restricted-properties -- checks the toast outlasts the standard 4 seconds: nothing to wait on
     await page.waitForTimeout(5_000)
     await expect(failed).toBeVisible()
     await failed.getByRole('button', { name: 'Close toast' }).click()

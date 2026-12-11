@@ -266,6 +266,7 @@ test.describe('DataTable, rows grouped under headings, with a pill filter', () =
     await expect(page.getByRole('cell', { name: /Audio ·/ })).toHaveCount(0)
     await pill(page, 'Video').click()
     // Proving nothing changes needs a moment for a change to have shown.
+    // eslint-disable-next-line no-restricted-properties -- checks a second click changes nothing: nothing to wait on
     await page.waitForTimeout(300)
     await expect(pill(page, 'Video')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByText('1–6 of 6')).toBeVisible()
@@ -672,6 +673,7 @@ test.describe('DataTable title column (4.103)', () => {
     // A short title isn't cut: no tooltip.
     await page.keyboard.press('Escape')
     await title(page, 'Shoes for the long walks').hover()
+    // eslint-disable-next-line no-restricted-properties -- checks no tooltip opens past its delay: nothing to wait on
     await page.waitForTimeout(800)
     await expect(tooltip).toHaveCount(0)
   })
@@ -720,6 +722,7 @@ test.describe('DataTable title column (4.103)', () => {
     expect(box.width).toBeLessThanOrEqual(24 * 16 + 1)
     expect(box.height).toBeGreaterThan(36)
     await wrapped.hover()
+    // eslint-disable-next-line no-restricted-properties -- checks no tooltip opens past its delay: nothing to wait on
     await page.waitForTimeout(800)
     await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0)
   })

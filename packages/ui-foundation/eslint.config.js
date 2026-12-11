@@ -4,7 +4,7 @@
 // the gateway modules may import it; auth internals stay behind use-auth.
 import tanstackQuery from '@tanstack/eslint-plugin-query'
 import { defineConfig, globalIgnores } from 'eslint/config'
-import { baseConfig, kebabCaseFilenames, NO_BARE_FETCH, TOKEN_SYNTAX_RULES } from './eslint/index.js'
+import { baseConfig, kebabCaseFilenames, NO_BARE_FETCH, NO_GLOBAL_FETCH, TOKEN_SYNTAX_RULES } from './eslint/index.js'
 
 const INTERNAL_BOUNDARIES = [
   {
@@ -22,7 +22,7 @@ export default defineConfig([
   {
     ...baseConfig(),
     rules: {
-      'no-restricted-syntax': ['error', ...TOKEN_SYNTAX_RULES, NO_BARE_FETCH],
+      'no-restricted-syntax': ['error', ...TOKEN_SYNTAX_RULES, NO_BARE_FETCH, NO_GLOBAL_FETCH],
       'no-restricted-imports': ['error', { patterns: INTERNAL_BOUNDARIES }],
     },
   },
@@ -81,6 +81,40 @@ export default defineConfig([
   {
     files: ['tests/**/*.{ts,tsx}', 'e2e/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', ...TOKEN_SYNTAX_RULES] },
+  },
+  {
+    // The package's specs build axe from e2e/axe.ts, which waits out the
+    // page's transitions before it measures; @axe-core/playwright's own
+    // builder measures a menu mid-fade and fails contrast on correct colours.
+    files: ['e2e/**/*.{ts,tsx}'],
+    ignores: ['e2e/axe.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...INTERNAL_BOUNDARIES,
+            { group: ['@axe-core/playwright'], message: "Build axe from './axe' (e2e/axe.ts): it waits out transitions before it measures." },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // A spec waits on what's on screen, never a bare sleep: a sleep is slow,
+    // flakes on a busy machine, and passes when the thing waited for never
+    // happens. A wait that has nothing to wait on (a check that something
+    // does NOT happen, a timer of the editor's own in e2e/editor-timing.ts)
+    // says why on its own eslint-disable line.
+    files: ['e2e/**/*.{ts,tsx}'],
+    // Its two waits past the dialog's opening animation are still sleeps.
+    ignores: ['e2e/record-dialog.spec.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { property: 'waitForTimeout', message: "Wait on what's on screen (expect(...).toBeVisible(), toHaveText, waitForResponse, expect.poll). A wait with nothing to wait on says why on an eslint-disable line." },
+      ],
+    },
   },
   {
     // The session's own unit test.

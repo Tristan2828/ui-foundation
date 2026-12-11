@@ -61,7 +61,7 @@ packages/ui-foundation/     the npm package
   styles/                   theme.css (tokens) + index.css (what apps import)
   eslint/                   the shared flat config
   vite/                     buildInfo(): dist/build-info.json and the build's commit/PR
-  bin/ui-foundation.mjs     sync | check-contract | check-deps
+  bin/ui-foundation.mjs     sync | check-contract | check-deps | check-lint-disables
   conventions/              AGENTS.md block, docs/ and agent files that `sync` writes into apps
   openapi/foundation.yaml   the part of every app's contract the package calls
   e2e/, src/fixtures/       the fixtures harness (e2e/harness/) and the accessibility + token-colour checks on every primitive
@@ -263,7 +263,7 @@ copies, never run from the package
 
 | Gate | Runs | Covers |
 |---|---|---|
-| `npm run verify:fast` (root) | every change | the package: codegen drift, the docs' index, the comment rule (`scripts/check-comment-rule.mjs`: no release tag, issue number, review ID or date in a code comment anywhere in the repo or in `conventions/`, past the lines in its baseline), `tsc -b`, ESLint, allowlist (its own `package.json` and the root's), the copy of shadcn's CSS, build, vitest. Then the template: codegen drift, `sync --check`, `check-contract`, `check-deps`, `tsc -b`, ESLint, vitest |
+| `npm run verify:fast` (root) | every change | the package: codegen drift, the docs' index, the comment rule (`scripts/check-comment-rule.mjs`: no release tag, issue number, review ID or date in a code comment anywhere in the repo or in `conventions/`, past the lines in its baseline), the repo's written rules (`scripts/check-repo-rules.mjs`: every `e2e/` spec in the harness config's `testMatch`, the template's tool pins matching what is installed and every `<tool>@<version>` in the docs, no `@latest`, the template's range taking the package's version, both packages at one version), `check-lint-disables`, `tsc -b`, ESLint, allowlist (its own `package.json` and the root's), the copy of shadcn's CSS, build, vitest. Then the template: codegen drift, `sync --check`, `check-contract`, `check-deps`, `check-lint-disables`, `tsc -b`, ESLint, vitest |
 | `npm run verify` (root) | before any PR; CI (`verify`, in parts: below) and on every push to `main` before a release | + the package's fixtures checks on every primitive (axe in both themes; every colour it paints resolves to a token; every icon in the design-language fixtures clears 3:1 against what's behind it, which axe doesn't measure), the rich-text editor's Markdown round trip on the real editor, and the template's Playwright suite (every screen's states, auth, `a11y.spec.ts` in light and dark, a phone-width project) |
 | `npm run verify:backend` | backend changes; CI (`verify-backend`), on PRs and on `main` | the venv against `requirements-lock.txt`, then `packages/backend-foundation`'s mypy strict and pytest (SQLite, against the package alone), then the template backend's mypy strict, pytest (SQLite; the MCP/OAuth flow in `tests/test_mcp.py`), spec conformance. In CI the job then runs `template/scripts/check-backend-live.sh` against a `postgres:19` service: the migrations, `check_db_comments.py` (every table and column has a `COMMENT ON`), `alembic check` (the models match the migrations: a model column with no migration fails) and a live server sent requests with curl |
 | `template/scripts/check-backend-postgres.sh` | backend changes (needs Docker) | all of the above + `check-backend-live.sh` + real-mode Playwright on real Postgres (its own throwaway compose project per checkout, on a free port, deleted after the run, so worktrees and dev databases don't collide) |
@@ -333,6 +333,15 @@ Rules learned the hard way:
   load resource" lines aside). The harness logs one for a fixture id it
   doesn't have, so no spec passes on that page. A test that causes an
   error on purpose allows it by its text (`pageErrors`).
+- **A spec doesn't sleep.** Lint refuses `waitForTimeout` in the package's
+  and the template's `e2e/`: a spec waits on what's on screen (an
+  `expect`, `waitForTransitions` (`src/testing/transitions.ts`) for an
+  animation, `expect.poll`). A wait with nothing to wait on (a check that something
+  does NOT happen, a debounce) keeps its sleep with the reason on an
+  `eslint-disable` line. The rich-text editor's own clocks (ProseMirror's
+  focus check and double-click window, the save pause) are named once, in
+  `e2e/editor-timing.ts`, and `caretRead` has the editor read a moved
+  caret without a wait.
 - **The axe sweep covers every fixture.** `fixtures-visual.spec.ts` makes
   one test per fixture in each theme from the fixture files
   (`e2e/fixture-list.ts`), checked against the harness's index page; a new
