@@ -1,8 +1,8 @@
 // The widget view (/widgets/:id): one widget laid out to read, opened from
 // the table by clicking its name. A thin consumer of the foundation's
 // EntityView composite, which owns the loading, not-found and error
-// states; this file owns what each section shows. Edit and Delete live in
-// its header. Table, view and form are the copy-this-file reference for
+// states; this file owns what each section shows. Delete lives in its
+// header; there's no Edit, since every field is edited where it's shown. Table, view and form are the copy-this-file reference for
 // the entity playbook (docs/foundation/add-an-entity.md).
 //
 // Every value renders the way the table's cell renders it (the shared
@@ -17,15 +17,16 @@
 // its labels beside their values. Description, Checklist and Pairings,
 // the long ones, follow it.
 //
-// Read-only, except what the plan names:
-// - Editing in place (cell pattern 18): Name (the title), Status (its
-//   header badge), Price, Description (rich text) and Extra Categories
-//   turn into the form's own control (widget-fields.tsx) where they're
-//   shown, and save when you leave them. Not optimistic: "Saving…" until
-//   the server agrees; a refusal stays open with its reason. Description
-//   is edited where it's read (`inline`, Notion-style, the default for
-//   notes): the editor drawn as the text, no click to open, saved a pause
-//   after typing stops, editable while it saves.
+// Every value is edited where it's shown, as the plan names:
+// - Editing in place (cell pattern 18): every field but the checklist's
+//   ticks and In Stock turns into the form's own control
+//   (widget-fields.tsx) where it's shown, and saves when you leave it (a
+//   pick saves at once). Not optimistic: "Saving…" until the server agrees;
+//   a refusal stays open with its reason. Description is edited where it's
+//   read (`inline`, Notion-style, the default for notes): the editor drawn
+//   as the text, no click to open, saved a pause after typing stops,
+//   editable while it saves. Available From is the `inPlace.date` preset
+//   with the form's quick picks, its rule and save from the form.
 // - The checklist, a list edited in place (editInPlace's `list` kind): an
 //   item is added at the end (Enter adds the next), its text edited where
 //   it's shown, moved and removed with the form's own buttons. Each change
@@ -35,23 +36,21 @@
 //   note), and each item reads as its category's name and its note.
 // - Quick actions (widget-quick-actions.tsx, cell pattern 17): In Stock
 //   flips from the header and checklist items tick in place.
-// Anything else goes through Edit.
-import { PencilIcon } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import {
   EditableValue,
   EntityView,
   Markdown,
   editInPlace,
   formEdits,
+  inPlace,
   useListReturnPath,
   type EditInPlace,
   type EditInPlaceList,
   type EntityViewSection,
 } from '@tristan2828/ui-foundation'
 import { Badge } from '@tristan2828/ui-foundation/ui/badge'
-import { Button } from '@tristan2828/ui-foundation/ui/button'
 import type { components } from '@/api/schema'
 import { CategoryName } from './category-names'
 import { CategoryNamesContext } from './category-names-context'
@@ -59,6 +58,8 @@ import { DeleteWidgetAction } from './delete-widget-action'
 import { useWidgetCategoriesByIdsQuery, widgetCategoryNames } from './use-widget-categories'
 import { useEditWidgetField, useWidgetQuery } from './use-widgets'
 import {
+  WidgetAssigneeInput,
+  WidgetCategoryCombobox,
   WidgetChecklistItemFields,
   WidgetDescriptionEditor,
   WidgetExtraCategoriesPicker,
@@ -66,11 +67,13 @@ import {
   WidgetPairingItemFields,
   WidgetPriceInput,
   WidgetStatusChoice,
+  WidgetTagsPicker,
 } from './widget-fields'
 import { CHECKLIST_STATE_BADGE_VARIANT, WIDGET_STATUS, dateFormatter, priceFormatter } from './widget-format'
 import { ChecklistDoneCount, ChecklistItem, WidgetInStockSwitch } from './widget-quick-actions'
 import {
   CHECKLIST_STATE_LABELS,
+  availableFromToDay,
   WIDGET_TAG_LABELS,
   formValuesToWidgetUpdate,
   widgetFormSchema,
@@ -80,7 +83,10 @@ import {
 type Widget = components['schemas']['Widget']
 type WidgetUpdate = components['schemas']['WidgetUpdate']
 
-type WidgetEdits = Record<'name' | 'status' | 'price' | 'description' | 'extraCategoryIds', EditInPlace> & {
+type WidgetEdits = Record<
+  'name' | 'categoryId' | 'status' | 'availableFrom' | 'price' | 'assigneeEmail' | 'description' | 'tags' | 'extraCategoryIds',
+  EditInPlace
+> & {
   checklist: EditInPlaceList
   pairings: EditInPlaceList
 }
@@ -153,6 +159,50 @@ function widgetEdits(
           aria-label={props.label}
           aria-describedby={props.describedBy}
         />
+      ),
+    }),
+    // A single reference: its list opens with the field, and a pick saves.
+    categoryId: form.edit('categoryId', {
+      kind: 'choice',
+      control: (props) => (
+        <WidgetCategoryCombobox
+          id={props.id}
+          value={props.value ?? null}
+          onChange={(categoryId) => props.commit(categoryId)}
+          invalid={props.invalid}
+          readOnly={props.disabled}
+          defaultOpen
+          aria-label={props.label}
+          aria-describedby={props.describedBy}
+        />
+      ),
+    }),
+    // A day: the package's date preset, with the form's quick picks; its
+    // rule and save are the form's. A day picked saves; a typed one saves
+    // on Enter or leaving it.
+    availableFrom: form.preset(
+      'availableFrom',
+      inPlace.date({ value: availableFromToDay(widget.availableFrom), required: true, quickPicks: true, save: async () => {} }),
+    ),
+    assigneeEmail: form.edit('assigneeEmail', {
+      kind: 'text',
+      control: (props) => (
+        <WidgetAssigneeInput
+          id={props.id}
+          value={props.value}
+          onChange={props.onChange}
+          invalid={props.invalid}
+          readOnly={props.disabled}
+          aria-label={props.label}
+          aria-describedby={props.describedBy}
+        />
+      ),
+    }),
+    // Several picks from a fixed list: leaving saves.
+    tags: form.edit('tags', {
+      kind: 'multi',
+      control: (props) => (
+        <WidgetTagsPicker id={props.id} value={props.value} onChange={props.onChange} invalid={props.invalid} aria-label={props.label} />
       ),
     }),
     price: form.edit('price', {
@@ -278,7 +328,7 @@ function widgetSections(widget: Widget, edits: WidgetEdits): EntityViewSection[]
         // A reference shows the linked record's name. WidgetCategory has no
         // view of its own, so it's plain text; a referenced entity that has
         // one links to it: <Link to={`/<other>/${id}`}>.
-        { label: 'Category', value: <CategoryName id={widget.categoryId} /> },
+        { label: 'Category', edit: edits.categoryId, value: <CategoryName id={widget.categoryId} /> },
         {
           label: 'Extra Categories',
           emptyLabel: 'No extra categories',
@@ -296,6 +346,7 @@ function widgetSections(widget: Widget, edits: WidgetEdits): EntityViewSection[]
         {
           label: 'Tags',
           emptyLabel: 'Untagged',
+          edit: edits.tags,
           value: widget.tags.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {widget.tags.map((tag) => (
@@ -306,13 +357,17 @@ function widgetSections(widget: Widget, edits: WidgetEdits): EntityViewSection[]
             </div>
           ),
         },
-        { label: 'Available From', value: dateFormatter.format(new Date(widget.availableFrom)) },
+        {
+          label: 'Available From',
+          edit: edits.availableFrom,
+          value: dateFormatter.format(new Date(widget.availableFrom)),
+        },
         {
           label: 'Price',
           edit: edits.price,
           value: <span className="tabular-nums">{priceFormatter.format(Number(widget.price))}</span>,
         },
-        { label: 'Assignee Email', emptyLabel: 'Unassigned', value: widget.assigneeEmail },
+        { label: 'Assignee Email', emptyLabel: 'Unassigned', edit: edits.assigneeEmail, value: widget.assigneeEmail },
       ],
     },
     {
@@ -407,10 +462,6 @@ export function WidgetViewRoute() {
         actions={
           widget && (
             <>
-              <Button nativeButton={false} render={<Link to={`/widgets/${widget.id}/edit`} />}>
-                <PencilIcon />
-                Edit
-              </Button>
               <DeleteWidgetAction widget={widget} onDeleted={() => navigate(listPath)} />
             </>
           )

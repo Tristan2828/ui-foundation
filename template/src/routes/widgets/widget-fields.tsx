@@ -7,7 +7,7 @@
 // `readOnly` is editing in place's "saving" state: the value stays on
 // screen, unchangeable, until the server answers.
 import { useState, type ComponentProps, type ReactNode } from 'react'
-import { ChoiceButtons, MultiReference, ReferenceCombobox, RichTextEditor } from '@tristan2828/ui-foundation'
+import { ChoiceButtons, MultiChoice, MultiReference, ReferenceCombobox, RichTextEditor } from '@tristan2828/ui-foundation'
 import { Checkbox } from '@tristan2828/ui-foundation/ui/checkbox'
 import { Field } from '@tristan2828/ui-foundation/ui/field'
 import { Input } from '@tristan2828/ui-foundation/ui/input'
@@ -19,7 +19,7 @@ import {
   useWidgetCategoriesQuery,
   widgetCategoryNames,
 } from './use-widget-categories'
-import { DESCRIPTION_MAX_LENGTH } from './widget-schema'
+import { DESCRIPTION_MAX_LENGTH, WIDGET_TAGS, WIDGET_TAG_LABELS, type WidgetTag } from './widget-schema'
 import { WIDGET_STATUS } from './widget-format'
 
 type WidgetStatus = components['schemas']['WidgetStatus']
@@ -37,6 +37,12 @@ export type WidgetFieldProps<T> = {
 
 export function WidgetNameInput({ value, onChange, invalid, ...props }: WidgetFieldProps<string>) {
   return <Input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={invalid} />
+}
+
+export function WidgetAssigneeInput({ value, onChange, invalid, ...props }: WidgetFieldProps<string>) {
+  return (
+    <Input {...props} type="email" value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={invalid} />
+  )
 }
 
 export function WidgetPriceInput({ value, onChange, invalid, ...props }: WidgetFieldProps<string>) {
@@ -169,6 +175,28 @@ export function WidgetChecklistItemFields({
   )
 }
 
+// Multi choice: the tags, each shown by its label (never its wire value).
+export function WidgetTagsPicker({
+  id,
+  value,
+  onChange,
+  invalid,
+  'aria-label': ariaLabel,
+}: WidgetFieldProps<WidgetTag[]>) {
+  return (
+    <MultiChoice
+      id={id}
+      options={WIDGET_TAGS}
+      getLabel={(tag) => WIDGET_TAG_LABELS[tag]}
+      value={value}
+      onValueChange={onChange}
+      placeholder="Add tags"
+      aria-label={ariaLabel}
+      aria-invalid={invalid}
+    />
+  )
+}
+
 // Multi reference: its own search for the dropdown, and a lookup by id for
 // the picked chips' names (a picked category may not be in the search).
 export function WidgetExtraCategoriesPicker({
@@ -217,7 +245,12 @@ export function WidgetCategoryCombobox({
   readOnly,
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedBy,
-}: Omit<WidgetFieldProps<number | null>, 'onChange'> & { onChange: (categoryId: number) => void }) {
+  defaultOpen,
+}: Omit<WidgetFieldProps<number | null>, 'onChange'> & {
+  onChange: (categoryId: number) => void
+  /** Its list open on mount: in place, where it opens with the field. */
+  defaultOpen?: boolean
+}) {
   const search = useSearchWidgetCategories()
   const pickedQuery = useWidgetCategoriesByIdsQuery(value == null ? [] : [value])
   const label = value == null ? undefined : widgetCategoryNames(pickedQuery.data).get(value)
@@ -233,6 +266,7 @@ export function WidgetCategoryCombobox({
       emptyText="No categories found."
       invalid={invalid}
       readOnly={readOnly}
+      defaultOpen={defaultOpen}
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
     />

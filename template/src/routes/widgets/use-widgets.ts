@@ -58,17 +58,6 @@ export function useCreateWidgetMutation() {
   })
 }
 
-export function useUpdateWidgetMutation(id: number) {
-  const queryClient = useQueryClient()
-  return useMutation<Widget, AppError, WidgetUpdate>({
-    mutationFn: (input) => updateWidget(id, input),
-    onSuccess: (widget) => {
-      queryClient.setQueryData(widgetsKeys.detail(id), widget)
-      queryClient.invalidateQueries({ queryKey: widgetsKeys.all })
-    },
-  })
-}
-
 export function useDeleteWidgetMutation() {
   const queryClient = useQueryClient()
   return useMutation<void, AppError, number>({

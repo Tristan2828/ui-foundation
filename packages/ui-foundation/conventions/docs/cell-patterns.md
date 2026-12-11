@@ -24,28 +24,28 @@
 - [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 593–611
 - [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 613–715
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
-- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
-- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1817
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1344–1417
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1419–1455
-  - [A link and its label](#a-link-and-its-label) · lines 1457–1481
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1483–1616
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1618–1727
-  - [In a table's rows](#in-a-tables-rows) · lines 1729–1809
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1811–1817
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1819–1885
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1887–1950
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1952–2042
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2044–2075
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2077–2110
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2112–2163
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2165–2239
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2185–2239
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2241–2520
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2460–2520
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2522–2556
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2558–2605
+- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–766
+- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 768–840
+- [18. Editable value](#18-editable-value) · lines 842–1820
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1347–1420
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1422–1458
+  - [A link and its label](#a-link-and-its-label) · lines 1460–1484
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1486–1619
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1621–1730
+  - [In a table's rows](#in-a-tables-rows) · lines 1732–1812
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1814–1820
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1822–1893
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1895–1958
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1960–2050
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2052–2083
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2085–2118
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2120–2171
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2173–2247
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2193–2247
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2249–2531
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2470–2531
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2533–2567
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2569–2616
 
 <!-- /index -->
 
@@ -741,15 +741,18 @@ cell: ({ row }) => (
   and keyboard focus. Foreground, not `text-primary`: it's the row's
   heading, and a column of coloured text pulls the eye from every other
   column.
-- **The view replaces the row actions.** Edit and Delete live in the
-  view's header, so a table whose title links to a view has no actions
-  column. A `yes/no` marked `toggle` (pattern 15) stays in its row.
+- **The view replaces the row actions.** Delete lives in the view's
+  header and every field is edited there, so a table whose title links
+  to a view has no row actions unless the entity's plan names some in its
+  List screen (a Delete from the list, a command used row after row):
+  then they're `rowActions` (pattern 25). A `yes/no` marked `toggle`
+  (pattern 15) stays in its row.
 - **A reference to another record** (a cell showing a linked record's
   name) uses the same link when *that* entity has a view, pointing at
   `/<other>/${id}`, on the table and on the view alike.
 - **Cost:** none to speak of. Specs that match the title as a cell still
   work (`getByRole('cell', { name })` reads the link's text); ones that
-  opened the form from a row button go through the view's Edit instead.
+  opened the form from a row button open the view and edit in place instead.
 - **DataTable caps the title column.** The first column is the title
   column, cut to one line at 24rem with an ellipsis, its whole text in a
   tooltip. Put the title column first and write no clip of your own
@@ -1823,6 +1826,11 @@ stages, in the same order, toward one that means *done*), with one or
 more exit states off the side. A small circle beside the word fills as
 the record moves on. The package ships it: `StageCircle`.
 
+**Only where the entity's plan names it**: a pipeline of four or more
+stages, where how far along a record is matters at a glance. Every other
+status, ordered or not (a draft, active, archived), is its `StatusMark`
+(design-language.md "Status marks"), declared with `defineStatuses`.
+
 | Stage (`stage`) | Drawn as | Say it for |
 |---|---|---|
 | `0` | a dashed outline | the first stage: not started |
@@ -2436,7 +2444,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
   its ticks remembered on this device under `storageKey`; a column added
   later shows. A column whose `header` isn't a string names itself in the
   menu with `meta.label`. It isn't shown with the phone's row list.
-- **Row actions** take a column of their own, pinned to the right
+- **Row actions**, only those the entity's plan names in its List
+  screen (none by default when the record opens: its view has them),
+  take a column of their own, pinned to the right
   edge with its header for screen readers only. One action is its icon,
   its label the tooltip; two or more are a ⋯ menu, its tooltip "Actions".
   Each is named with its row, so a screen reader's list of buttons tells
@@ -2459,8 +2469,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
 
 ### The framed look, and sibling lists beside the title
 
-`look="framed"` on `DataTable`, and `siblings` on `ListHeader`. Both are
-opt-in.
+`look="framed"` on `DataTable`, and `siblings` on `ListHeader`. The
+framed look is every list's (the Widgets table has it); `siblings` is
+for a list with sibling lists beside it.
 
 ```tsx
 <ListHeader

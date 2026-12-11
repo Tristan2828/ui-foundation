@@ -81,14 +81,17 @@ pairs with, each with a note.
 - Quick actions: `inStock`, `checklist`. Ticking an item can change
   `checklistState` (the server works it out), so the header's progress
   badge follows the tick once the save answers.
-- Edit in place: `name` (the title), `status` (its header badge), `price`,
-  `description` (Markdown, as rich text), `extraCategoryIds`, `checklist`
-  (its items added, edited, moved and removed; ticking stays a quick
-  action), `pairings` (the same, each item's category picked in its row).
+- Edit in place: every field: `name` (the title), `status` (its header
+  badge), `categoryId`, `extraCategoryIds`, `tags`, `availableFrom`,
+  `price`, `assigneeEmail`, `description` (Markdown, as rich text),
+  `checklist` (its items added, edited, moved and removed; ticking stays
+  a quick action), `pairings` (the same, each item's category picked in
+  its row). `inStock` is its quick action.
 
 ## Screens and access
 
-- Screens: list, view, create, edit, delete.
+- Screens: list, view, create, delete. No edit form: every field is
+  edited in place on the view.
 - Deleting: **soft-deleted**. Delete marks the widget (`deleted_at`); the
   toast offers Undo, which restores it. Chats can delete and restore it.
 - Ownership: **per-user** — each user sees only the widgets they created.

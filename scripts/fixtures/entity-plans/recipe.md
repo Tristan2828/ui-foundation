@@ -26,7 +26,8 @@ A recipe I might cook, with what it needs and whether I have it.
 
 - Most items: 30.
 - In the table: an on-hand count (`3/5 on hand`); an em dash when empty.
-- On the view: the on-hand count, then each ingredient, read-only.
+- On the view: the on-hand count, then each ingredient, edited in place
+  as a list (added, edited, moved, removed, and ticked on hand).
 
 | Field | Label | Type | Required | Options / rules |
 |---|---|---|---|---|
@@ -53,10 +54,13 @@ A recipe I might cook, with what it needs and whether I have it.
 
 - "Not set" labels: `categoryIds`: Uncategorised; `ingredients`: No
   ingredients; `notes`: No notes.
+- Edit in place: every field: `title` (the title), `favorite`,
+  `categoryIds`, `ingredients` (its items), `notes` (Markdown, as rich
+  text). Never `pantryState`, which is computed.
 
 ## Screens and access
 
-- Screens: list, view, create, edit, delete.
+- Screens: list, view, create, delete.
 - Deleting: soft-deleted, with Show Deleted and Restore.
 - Ownership: frontend only in this run (no backend); follow the Widget
   reference. The mocks compute `pantryState`.

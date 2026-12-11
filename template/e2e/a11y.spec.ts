@@ -23,7 +23,7 @@ import { clickRowAction } from './list-row'
 test.describe('a11y', () => {
   defineA11ySuite({
     nav: NAV_ITEMS,
-    formRoutes: ['/widgets/new', '/widgets/1/edit'],
+    formRoutes: ['/widgets/new'],
     viewRoutes: ['/widgets/1', '/widgets/4'],
     loggedOutRoutes: ['/login', '/register'],
     // The app's palette (src/main.tsx), checked in the dark theme it forces.

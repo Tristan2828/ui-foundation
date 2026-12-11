@@ -261,10 +261,10 @@ uses the pattern (the playbook then stops and asks).
 | Values shared by table and view (badge maps, formatters) | `src/routes/widgets/widget-format.ts` |
 | View: sections, not-set labels, Markdown | `src/routes/widgets/widget-view.tsx` |
 | Quick actions on the view (yes/no switch, ticking sub-record items) | `src/routes/widgets/widget-quick-actions.tsx` |
-| Editing in place on the view (title, badge, field rows, rich-text Markdown) | `widgetEdits` in `src/routes/widgets/widget-view.tsx`; `e2e/widget-edit-in-place.spec.ts` |
+| Editing in place on the view (every field: title, badge, field rows, a reference, a date preset, rich-text Markdown) | `widgetEdits` in `src/routes/widgets/widget-view.tsx`; `e2e/widget-edit-in-place.spec.ts` |
 | One control per field, shared by form and view; Markdown as rich text | `src/routes/widgets/widget-fields.tsx` |
-| Delete with a confirm dialog, in the view's header | `src/routes/widgets/delete-widget-action.tsx` |
-| Form, returning to the view | `src/routes/widgets/widget-form.tsx` |
+| Delete with a confirm dialog, in the view's header (no Edit button) | `src/routes/widgets/delete-widget-action.tsx` |
+| Form, for a new record only, in cards (`FormSection`), opening the new record's view | `src/routes/widgets/widget-form.tsx` |
 | `reference` (`ReferenceCombobox`) | Category: `WidgetCategoryCombobox` in `widget-fields.tsx`, over `useSearchWidgetCategories` in `src/routes/widgets/use-widget-categories.ts` |
 | `multi reference`, lookup by ids | Extra Categories in `widget-fields.tsx` (`WidgetExtraCategoriesPicker`) and `widgets-table.tsx`; `src/api/gateway/widget-categories.ts` (`getWidgetCategoriesByIds`) |
 | `single choice`, option labels; a status declared once | Status in `widget-fields.tsx` (`WidgetStatusChoice`, ChoiceButtons) and `widgets-table.tsx`; `WIDGET_STATUS` (`defineStatuses`) in `widget-format.ts` |

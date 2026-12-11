@@ -226,6 +226,9 @@ export function WidgetsTableRoute() {
     <div className="flex flex-col gap-6">
       <CategoryNamesContext.Provider value={names}>
         <DataTable
+          // The list standard's look: the table, its toolbar and its rows in
+          // one card (cell pattern 25, "The framed look").
+          look="framed"
           // The list's header: its title, its count (the table's total),
           // New, and "Show Deleted" in ⋯ with a notice while it's on.
           pageHeader={

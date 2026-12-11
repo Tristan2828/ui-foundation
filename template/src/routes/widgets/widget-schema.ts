@@ -11,7 +11,7 @@ type Widget = components['schemas']['Widget']
 type WidgetCreate = components['schemas']['WidgetCreate']
 type WidgetUpdate = components['schemas']['WidgetUpdate']
 type WidgetStatus = components['schemas']['WidgetStatus']
-type WidgetTag = components['schemas']['WidgetTag']
+export type WidgetTag = components['schemas']['WidgetTag']
 type WidgetChecklistState = components['schemas']['WidgetChecklistState']
 
 // The values zod checks the form's status against. Each one's word and

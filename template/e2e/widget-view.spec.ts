@@ -128,7 +128,7 @@ test.describe('widget view', () => {
     await expect(header.getByText('In progress', { exact: true })).toBeVisible()
     await expect(header.getByRole('switch', { name: 'In Stock' })).toBeChecked()
     await expect(header.getByText('In Stock', { exact: true })).toBeVisible()
-    await expect(header.getByRole('button', { name: 'Edit', exact: true })).toBeVisible()
+    await expect(header.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
     await expect(header.getByRole('button', { name: 'Delete' })).toBeVisible()
 
     // Details: names, never ids, for references; labels, never wire values.
@@ -299,28 +299,12 @@ test.describe('widget view', () => {
     await expect(page.getByText('Deleted Fountain Pen')).toBeVisible()
   })
 
-  test('edit: saving returns to the view, showing the change', async ({ page }) => {
+  // Every field is edited where it's shown: the header has Delete, no Edit.
+  test('the header has Delete and no Edit', async ({ page }) => {
     await page.goto('/widgets/1')
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
-    await expect(page).toHaveURL('/widgets/1/edit')
-    await page.locator('#widget-name').fill('Wireless Mouse Pro')
-    await page.getByRole('button', { name: 'Save changes' }).click()
-
-    await expect(page).toHaveURL('/widgets/1')
-    await expect(page.getByRole('heading', { level: 1, name: 'Wireless Mouse Pro' })).toBeVisible()
-    await expect(page).toHaveTitle('Wireless Mouse Pro · UI Foundation')
-  })
-
-  test('edit: Cancel returns to the view, unchanged', async ({ page }) => {
-    await page.goto('/widgets/1')
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
-    await page.locator('#widget-name').fill('Not Saved')
-    await page.getByRole('button', { name: 'Cancel' }).click()
-    // Something typed: the form asks first (EntityForm `dirty`).
-    await page.getByRole('dialog', { name: 'Discard your changes?' }).getByRole('button', { name: 'Discard' }).click()
-
-    await expect(page).toHaveURL('/widgets/1')
-    await expect(page.getByRole('heading', { level: 1, name: 'Wireless Mouse' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Delete Wireless Mouse' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0)
   })
 
   test('delete: confirming removes the widget and returns to the list', async ({ page }) => {
@@ -493,12 +477,12 @@ test.describe('widget view', () => {
 
     await expect(checklist.getByRole('status', { name: 'Saving' })).toBeVisible()
     await expect(page.locator('header').getByRole('status', { name: 'Saving' })).toHaveCount(0)
-    // Nothing is disabled: not the other controls, not this one, not Edit.
+    // Nothing is disabled: not the other controls, not this one, not Delete.
     await expect(checklist.getByRole('checkbox', { name: 'Done: Charge the battery' })).toBeEnabled()
     await expect(checklist.getByRole('checkbox', { name: 'Done: Pair the receiver' })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Edit Status' })).toBeEnabled()
     await expect(page.getByRole('switch', { name: 'In Stock' })).toBeEnabled()
-    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Delete Wireless Mouse' })).toBeEnabled()
 
     await expect(checklist.getByRole('status', { name: 'Saving' })).toHaveCount(0)
     await expect(checklist.getByText('2/2 done', { exact: true })).toBeVisible()
@@ -566,7 +550,6 @@ test.describe('widget view', () => {
     const description = await page.getByRole('region', { name: 'Description' }).boundingBox()
     expect(description!.y).toBeGreaterThanOrEqual(details!.y + details!.height)
 
-    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeInViewport()
     await expect(page.getByRole('button', { name: 'Delete' })).toBeInViewport()
     const pageOverflows = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
     expect(pageOverflows).toBe(false)
