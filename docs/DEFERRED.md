@@ -59,8 +59,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
 | [A crash inside a query function is never reported](deferred/a-crash-inside-a-query-function-is-never-reported.md) |
 | [A render error after an MCP write reports it failed, so the chat writes it twice](deferred/a-render-error-after-an-mcp-write-reports-it-failed-so-the.md) |
-| [A table inside a record dialog drops the dialog on its first page, sort or filter change](deferred/a-table-inside-a-record-dialog-drops-the-dialog-on-its.md) |
-| [The table's search box round-trips through the router, so the caret can jump](deferred/the-tables-search-box-round-trips-through-the-router-so-the.md) |
 | [Two URL-state tables on one route share `page` and `sort`](deferred/two-url-state-tables-on-one-route-share-page-and-sort.md) |
 | [`data-table.tsx`, `entity-view.tsx` and `milkdown-editor.tsx` are too big to change safely](deferred/data-table-tsx-entity-view-tsx-and-milkdown-editor-tsx-are.md) |
 | [The `'auth'` and `'environment'` query keys aren't namespaced](deferred/the-auth-and-environment-query-keys-arent-namespaced.md) |
