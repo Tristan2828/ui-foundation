@@ -3038,7 +3038,7 @@ test.describe('spaces', () => {
 
   test("a heading's spaces at either end are left out", async ({ page }) => {
     const box = editor(page, 'heading')
-    await box.locator('h4').click()
+    await box.locator('h3').click()
     await page.waitForTimeout(PAST_FOCUS_MS)
     await page.keyboard.press('End')
     await page.keyboard.type('s  ')
