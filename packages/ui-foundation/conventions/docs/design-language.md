@@ -28,34 +28,34 @@
 - [Error states](#error-states) · lines 1281–1318
 - [Notices](#notices) · lines 1320–1360
 - [Which chart](#which-chart) · lines 1362–1374
-- [A value over time](#a-value-over-time) · lines 1376–1511
-  - [Several values over time](#several-values-over-time) · lines 1430–1468
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1470–1511
-- [A list as a board](#a-list-as-a-board) · lines 1513–1636
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1579–1636
-- [A list as cards](#a-list-as-cards) · lines 1638–1685
-- [Images full screen](#images-full-screen) · lines 1687–1735
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1737–1787
-- [A value against named marks](#a-value-against-named-marks) · lines 1789–1838
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1840–1890
-- [A record's dated history](#a-records-dated-history) · lines 1892–1951
-- [A few equal things](#a-few-equal-things) · lines 1953–2068
-- [An overview page](#an-overview-page) · lines 2070–2137
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2139–2203
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2205–2301
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2303–2368
-- [Picking at random](#picking-at-random) · lines 2370–2401
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2403–2470
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2472–2491
-- [A quick add line](#a-quick-add-line) · lines 2493–2521
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2523–2548
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2550–2576
-- [A month calendar](#a-month-calendar) · lines 2578–2611
-- [A settings page](#a-settings-page) · lines 2613–2671
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2673–2764
-- [A bare shell](#a-bare-shell) · lines 2766–2800
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2802–2868
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2834–2868
+- [A value over time](#a-value-over-time) · lines 1376–1529
+  - [Several values over time](#several-values-over-time) · lines 1442–1483
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1485–1529
+- [A list as a board](#a-list-as-a-board) · lines 1531–1654
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1597–1654
+- [A list as cards](#a-list-as-cards) · lines 1656–1703
+- [Images full screen](#images-full-screen) · lines 1705–1753
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1755–1805
+- [A value against named marks](#a-value-against-named-marks) · lines 1807–1856
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1858–1908
+- [A record's dated history](#a-records-dated-history) · lines 1910–1969
+- [A few equal things](#a-few-equal-things) · lines 1971–2086
+- [An overview page](#an-overview-page) · lines 2088–2161
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2163–2227
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2229–2325
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2327–2392
+- [Picking at random](#picking-at-random) · lines 2394–2425
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2427–2494
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2496–2515
+- [A quick add line](#a-quick-add-line) · lines 2517–2545
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2547–2572
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2574–2600
+- [A month calendar](#a-month-calendar) · lines 2602–2635
+- [A settings page](#a-settings-page) · lines 2637–2695
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2697–2788
+- [A bare shell](#a-bare-shell) · lines 2790–2824
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2826–2892
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2858–2892
 
 <!-- /index -->
 
@@ -1424,8 +1424,20 @@ or `'last'`) with its value.
   one step), and the line steps instead of sloping. Values read by name
   in the mark, the summary and the table; don't pass `formatY` unless the
   names need more.
-- One series and a few dozen points. Zoom or tooltips are a request for
-  the foundation, not a hand-drawn chart in the app.
+- **It reads point by point**, as do `MultiLineChart` and
+  `StackedAreaChart`: the plot is the chart's one Tab stop. A pointer
+  reads the nearest point as it moves, a finger where it touches and
+  follows a drag (it stays where it lifts), and Left and Right step a
+  point at a time, Home and End to the ends. What's read is a rule at the
+  point, a dot on each line there, and a plate beside it (to its left past
+  60% of the plot): the date and the value, through the chart's own
+  `formatX` and `formatY`, a projection's points named by its label. The
+  mark is put away while a point is read; Escape, leaving the chart or
+  moving focus puts it back. A screen reader hears each point politely.
+  Nothing to set: `readable={false}` turns it off for a chart that is
+  decoration (a sparkline behind a number).
+- One series and a few dozen points. Zoom is a request for the
+  foundation, not a hand-drawn chart in the app.
 
 ### Several values over time
 
@@ -1463,6 +1475,9 @@ balance's history beside low, middle and high projections.
   when no series has a point, a dot for a series of one point.
 - **A screen reader gets a summary** (each series from first to last
   value, and the target) and a table with a column per series.
+- **It reads point by point** as `LineChart` does: at each x, a dot on
+  every series with a point there and each one's value on the plate, in
+  the legend's order.
 - Up to four or five series. More than that, or bars, are a request for
   the foundation. Amounts that add up to a total are a stacked area:
   `StackedAreaChart`, "Parts of a whole over time" below.
@@ -1502,6 +1517,9 @@ edge is the total and both the growth and the mix show.
 - **The legend** lists the top band first, as the picture reads, each
   with its latest value and its share of the latest total (rounded, so
   they may not add to exactly 100), then the total.
+- **It reads point by point** as `LineChart` does: at each x, a dot on
+  each band's top edge and the plate listing the bands top first, then
+  the total.
 - **The states:** a skeleton at its height while loading; one quiet line
   when there are no xs, no bands, or only zeros; one stacked column
   mid-plot for a single snapshot (it turns into bands at the second);
@@ -2105,15 +2123,21 @@ read alike.
   from `needs`, which draws nothing when nothing waits. Collect `needs`
   from what each part says about itself.
 - **From 48rem up, tiles.** One per part, at least 170px, as many as fit:
-  the icon and title, `value` in the numeric type (a value too wide for
-  its tile, "$1,240,330.12" at 170px, steps down to fit, to 70% of the
-  size at most, rather than being cut), and `freshness`. A
+  the icon and title, `value` in the numeric type, and `freshness`.
+  Money of $100,000 or more goes in compact: spread `compactMoney(amount)`
+  into the part for `value` ("$1.24M") and `fullValue`
+  ("$1,240,330.12"), which is the tile's tooltip, what a screen reader
+  reads, and the detail's value. Any other value too wide for its tile
+  ("3 of 6 collected" at 170px) steps down to fit, to 70% of the size at
+  most, rather than being cut. A part with no `value` shows its `line` in
+  the value's place, muted, on up to two lines, so every tile says
+  what's there; give every part a `line`. A
   tile is a button (`aria-expanded`, `aria-controls` the detail); a click
   opens its part's detail below the grid, one at a time, and a second
   click or Escape inside the detail closes it, focus back on the tile.
   `defaultOpen` names a part open at first.
 - **The detail is a `WidgetCard`:** the title as a link to `to` with a
-  chevron, `value`, `line`, the app's `detail` (a few `WidgetList` rows,
+  chevron, `value` (`fullValue` when given), `line`, the app's `detail` (a few `WidgetList` rows,
   a small `LineChart`) and `freshness`.
 - **Under 48rem, an accordion.** The same cards in a `WidgetCardGroup`,
   each folded to one line with its value; opening one folds the others.

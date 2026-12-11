@@ -96,6 +96,10 @@ This is the only place a question for the developer goes, never a PR
   past that); a value that fits keeps its size. A compact format
   ("$1.24M") instead would mean the app formats its own numbers short,
   or a new prop, and the full figure only in the detail.
+- **MultiPick's picked chip edge** (#552, shipped in 6.28.0): the
+  picked chip's edge is the foreground colour, the unpicked one's the
+  soft line. Blocked: the developer picks on the phase 2 options page
+  (keep it or an alternative).
 - **ImageField's improvements: defaults taken** (the ImageField review,
   issues #623 to #625). Went ahead with each:
   - The view side (#625) is its first step only: `viewFor(id)` makes the
@@ -210,6 +214,28 @@ This is the only place a question for the developer goes, never a PR
   finger, a polite announcement, Escape back to the mark) is additive
   once the look is picked; an options page of two or three readout
   places in both themes would settle it.
+- **Board's saving mark on a card** (the Board review, #533). Went ahead
+  with `onMove` returning the save's promise (over an `isSaving`
+  predicate): the board then knows when a save settles and announces a
+  refusal. While it saves the card is `aria-busy` and `renderCard` gets
+  `{ saving }`, but the board draws no mark of its own. Blocked: needs the
+  developer's look at the mark on a card (the review's "Needs a look"):
+  where it sits and what it is (the foundation's `Saving`, a dimmed card).
+  Until then an app draws its own from `saving`.
+- **ListHeader improvements: what the group left** (the ListHeader
+  review, [`reviews/2026-12-09-list-header-improvements.md`](reviews/2026-12-09-list-header-improvements.md)).
+  - Blocked: #613 (the title, ⋯ and New on one row on a phone) needs a
+    look: New shrinking to its icon or the title wrapping first, picked
+    on an options page.
+- **DataTable improvements: what the first group left** (the DataTable
+  review, [`reviews/2026-12-09-data-table-improvements.md`](reviews/2026-12-09-data-table-improvements.md)).
+  - Blocked: #601 (I6, columns hold their width while a search narrows
+    the rows) needs a look. Its direction is either of two behaviours
+    (keep the widths the loaded rows set, or give the frame a floor), to
+    be picked on an options page and confirmed on a framed homebase list.
+  - Blocked: #603's I8 (a quieter small-caps look for group headings)
+    needs a look: it's a named variant to pick by eye in both themes. Its
+    I7 half, `stickyToolbar`, is built.
 - **FilterBar improvements: what the group left** (the FilterBar
   review, [`reviews/2026-12-09-filter-bar-improvements.md`](reviews/2026-12-09-filter-bar-improvements.md)).
   - Blocked: #619's other half (filters make their own chips, Clear and

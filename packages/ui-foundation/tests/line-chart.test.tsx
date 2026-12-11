@@ -5,7 +5,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { LineChart } from '../src/components/app/line-chart'
-import { chartLayout, labelPlaces, seriesLayout, stackedLayout, steppedPlaces } from '../src/lib/line-chart-layout'
+import { chartLayout, labelPlaces, nearestStop, seriesLayout, stackedLayout, steppedPlaces, stepStop } from '../src/lib/line-chart-layout'
 
 const DAYS = [
   { x: '2026-10-01', y: 120 },
@@ -136,6 +136,40 @@ describe('labelPlaces', () => {
 
 const usd = (y: number) => `$${y.toFixed(2)}`
 
+describe('reading point by point', () => {
+  const ats = [0, 0.2, 0.25, 0.9, 1]
+
+  it('reads the stop nearest the pointer, the first of two as near', () => {
+    expect(nearestStop(ats, 0)).toBe(0)
+    expect(nearestStop(ats, 0.21)).toBe(1)
+    expect(nearestStop(ats, 0.24)).toBe(2)
+    expect(nearestStop(ats, 0.6)).toBe(3)
+    expect(nearestStop(ats, 1.3)).toBe(4)
+    expect(nearestStop(ats, -0.5)).toBe(0)
+    expect(nearestStop([0, 0.5, 1], 0.25)).toBe(0)
+  })
+
+  it('steps by one with Left and Right, held at the ends', () => {
+    expect(stepStop(2, 'ArrowRight', 5)).toBe(3)
+    expect(stepStop(4, 'ArrowRight', 5)).toBe(4)
+    expect(stepStop(2, 'ArrowLeft', 5)).toBe(1)
+    expect(stepStop(0, 'ArrowLeft', 5)).toBe(0)
+  })
+
+  it('starts from nothing read at the first point with Right and the last with Left', () => {
+    expect(stepStop(null, 'ArrowRight', 5)).toBe(0)
+    expect(stepStop(null, 'ArrowLeft', 5)).toBe(4)
+  })
+
+  it('goes to the ends with Home and End, stops with Escape, and leaves other keys alone', () => {
+    expect(stepStop(2, 'Home', 5)).toBe(0)
+    expect(stepStop(2, 'End', 5)).toBe(4)
+    expect(stepStop(2, 'Escape', 5)).toBeNull()
+    expect(stepStop(2, 'Tab', 5)).toBeUndefined()
+    expect(stepStop(2, 'a', 5)).toBeUndefined()
+  })
+})
+
 describe('<LineChart>', () => {
   it('loading: a skeleton at its height, busy, named', () => {
     const html = renderToStaticMarkup(<LineChart label="Price over time" points={[]} isLoading height={120} />)
@@ -174,6 +208,16 @@ describe('<LineChart>', () => {
       ['2026-10-02', '$100.00'],
       ['2026-10-05', '$110.00'],
     ])
+  })
+
+  it('is one Tab stop to read point by point, unless it is decoration or has one point', () => {
+    const html = renderToStaticMarkup(<LineChart label="Price" points={DAYS} formatY={usd} />)
+    expect(html.match(/data-slot="chart-reader"/g)).toHaveLength(1)
+    expect(html).toMatch(/role="group" tabindex="0" aria-label="Price, point by point"/)
+    expect(html).toContain('Left and Right read each point')
+    expect(html).toContain('aria-live="polite"')
+    expect(renderToStaticMarkup(<LineChart label="Price" points={DAYS} readable={false} />)).not.toContain('chart-reader')
+    expect(renderToStaticMarkup(<LineChart label="Price" points={DAYS.slice(0, 1)} />)).not.toContain('chart-reader')
   })
 
   it('leaves out a point whose value is not a finite number, drawing the rest', () => {

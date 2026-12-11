@@ -165,6 +165,31 @@ app's chain, renumbered, and run before the new version serves.
   under the card's content while `onMove`'s promise is out. An app that
   draws its own from `renderCard`'s `saving` drops it, or the card shows
   two.
+- **OverviewPage: compact money in a tile.** `OverviewPart.fullValue`
+  is the headline in full when `value` is a short form: the tile becomes
+  a tooltip trigger saying it, a screen reader reads it for the value,
+  and the open detail shows it. `compactMoney(amount)` (new export) gives
+  both for $100,000 or more ("$1.24M" and "$1,240,330.12"), the full
+  figure alone below that; spread it into the part. A long value that
+  isn't money still steps its size down to fit.
+- **OverviewPage: a tile with no value says something** (#558). A part
+  with no `value` shows its `line` in the value's place, muted, on up to
+  two lines, rather than its icon and title alone.
+- **Charts read point by point** (#576). `LineChart`, `MultiLineChart`
+  and `StackedAreaChart` are each one Tab stop: a pointer, a finger (it
+  follows a drag and stays where it lifts) or Left, Right, Home and End
+  show a rule at the nearest point, a dot on each line there and a plate
+  beside it with the date and each value (a StackedAreaChart's total
+  too), announced politely. The mark is put away meanwhile; Escape or
+  leaving puts it back. `readable={false}` turns it off for a chart that
+  is decoration.
+
+### How an app adopts it
+
+Nothing is required. A finance overview passes `...compactMoney(amount)`
+for its money parts; every part should have a `line`. A test that tabs
+through a page with a chart meets one more Tab stop per chart, or passes
+`readable={false}` where the chart is decoration.
 
 ## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
 
