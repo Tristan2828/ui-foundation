@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { waitForTransitions } from '../src/testing/transitions'
 import { expect, test } from './test'
 
 // A record opened in a dialog over its list (app/RecordDialog stories), in
@@ -350,7 +351,8 @@ test('the record dialog is 1,120px and its rail sits beside the main column', as
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(story('rail-beside'))
   await expect(dialog(page).getByRole('heading', { level: 1, name: 'Repaint the fence' })).toBeVisible()
-  await page.waitForTimeout(200)
+  // Measured once the dialog's opening animation (a scale) has ended.
+  await waitForTransitions(page)
   expect(Math.round((await dialog(page).boundingBox())!.width)).toBe(1120)
   const rail = (await dialog(page).getByRole('complementary').boundingBox())!
   const notes = (await dialog(page).getByRole('heading', { name: 'Notes' }).boundingBox())!
@@ -362,7 +364,8 @@ test('on a phone the record dialog keeps its margin and the rail goes under', as
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto(story('rail-beside'))
   await expect(dialog(page).getByRole('heading', { level: 1, name: 'Repaint the fence' })).toBeVisible()
-  await page.waitForTimeout(200)
+  // Measured once the dialog's opening animation (a scale) has ended.
+  await waitForTransitions(page)
   expect(Math.round((await dialog(page).boundingBox())!.width)).toBe(375 - 32)
   const rail = (await dialog(page).getByRole('complementary').boundingBox())!
   const notes = (await dialog(page).getByRole('heading', { name: 'Notes' }).boundingBox())!

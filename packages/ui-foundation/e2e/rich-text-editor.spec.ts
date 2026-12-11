@@ -2976,7 +2976,7 @@ test.describe('Tab stays in the text', () => {
     // The words shown pass axe (contrast included), in both themes.
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
-      const results = await new AxeBuilder({ page }).include('[data-fixture="page"]').setLegacyMode(true).analyze()
+      const results = await new AxeBuilder({ page }).include('[data-fixture="page"]').analyze()
       expect(results.violations).toEqual([])
     }
     await page.emulateMedia({ colorScheme: 'light' })

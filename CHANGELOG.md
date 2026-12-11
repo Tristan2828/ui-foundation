@@ -66,6 +66,21 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+### The plain themes are checked on whole screens
+
+- **New: `defineA11ySuite`'s `plainThemes`**, default `false`. With
+  `palettes`, it also checks every screen in the plain light and dark
+  themes, with the palette kept off the page and the theme following the
+  OS setting whatever `FoundationProviders` forces. The template passes
+  it: its screens are the only whole screens the foundation's plain
+  tokens are checked on, and until now its a11y run checked only
+  Graphite and Silver. An app made from the template may drop the line;
+  nothing else changes for an app.
+- The package's own specs' axe scans run in legacy mode, as
+  `expectNoAxeViolations` does (no change for an app).
+
 ## 6.33.0 — Lint checks what the Hard Rules say; a missing mock handler names itself; a record dialog's table keeps it open; specs wait instead of sleeping
 
 npm package and `ui-foundation-backend` 6.33.0. Additive, with no
