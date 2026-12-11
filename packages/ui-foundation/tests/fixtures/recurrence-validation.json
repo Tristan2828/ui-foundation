@@ -213,14 +213,14 @@
       "rule": "FREQ=DAILY;UNTIL=00991231"
     },
     {
-      "name": "a zone by a link's name",
+      "name": "a zone the browser may spell otherwise (Asia/Calcutta)",
       "recurrence": {
         "rule": "FREQ=DAILY",
         "start": "2026-11-01",
         "times": [
           "09:00"
         ],
-        "timeZone": "US/Pacific",
+        "timeZone": "Asia/Kolkata",
         "fromCompletion": false
       },
       "rule": "FREQ=DAILY"

@@ -191,7 +191,8 @@ def format_rule(parts: RuleParts) -> str:
     if parts.by_day:
         out.append("BYDAY=" + ",".join(f"{nth if nth is not None else ''}{WEEKDAYS[day]}" for nth, day in parts.by_day))
     if parts.until is not None:
-        out.append(f"UNTIL={parts.until:%Y%m%d}")
+        # Not strftime: %Y leaves year 99 unpadded on Linux.
+        out.append(f"UNTIL={parts.until.year:04d}{parts.until.month:02d}{parts.until.day:02d}")
     if parts.count is not None:
         out.append(f"COUNT={parts.count}")
     if parts.week_start:

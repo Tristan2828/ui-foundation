@@ -86,8 +86,10 @@ app's chain, renumbered, and run before the new version serves.
   - A zone is spelled as the time zone database spells it: the browser
     no longer takes an offset (`+05:00`) or another case
     (`america/chicago`, `utc`), which the server refused (on Windows and
-    macOS the server took another case too); a link's name
-    (`US/Pacific`) is still taken. The browser also refuses a zone over
+    macOS the server took another case too); a name the
+    browser spells another way (`Asia/Kolkata`, `Asia/Calcutta` in some)
+    is still taken. Link names (`US/Pacific`) work only where the
+    server's time zone database has them. The browser also refuses a zone over
     64 characters, as the contract says.
   - `fromCompletion` is `true` or `false` (or left out): the server no
     longer takes `"true"` or `1`, the browser no longer takes `null` or
