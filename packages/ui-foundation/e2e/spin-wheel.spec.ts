@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // SpinWheel (app/SpinWheel): a spin picks the item its `random` lands on,
 // stops with the pointer inside that slice, and says so; reduced motion
@@ -42,7 +43,7 @@ test('a spin turns with the button disabled, stops on the pick, and spins again 
   await expect(button).toBeEnabled()
   await expect(page.locator('[data-picked=true] title')).toHaveText('Clear the garage')
   // Let the transition settle before reading the pointer.
-  await page.waitForTimeout(200)
+  await waitForTransitions(page)
   expect(await sliceUnderPointer(page)).toBe('Clear the garage')
 
   const turned = await page.locator('[data-slot=spin-wheel-rotor]').evaluate((g) => (g as SVGGElement).style.transform)
@@ -53,7 +54,7 @@ test('a spin turns with the button disabled, stops on the pick, and spins again 
   const degrees = (value: string) => Number(value.match(/rotate\(([-\d.]+)deg\)/)?.[1])
   expect(degrees(again)).toBeGreaterThan(degrees(turned))
   await expect(button).toBeEnabled({ timeout: 5_000 })
-  await page.waitForTimeout(200)
+  await waitForTransitions(page)
   expect(await sliceUnderPointer(page)).toBe('Clear the garage')
 })
 
@@ -63,7 +64,7 @@ test('items changed mid-spin: the result is the slice the pointer stops on', asy
   await page.getByRole('button', { name: 'Remove the First Three' }).click()
   await expect(page.getByRole('status')).toHaveText('Picked Sort the photo albums', { timeout: 5_000 })
   await expect(page.locator('[data-picked=true] title')).toHaveText('Sort the photo albums')
-  await page.waitForTimeout(200)
+  await waitForTransitions(page)
   expect(await sliceUnderPointer(page)).toBe('Sort the photo albums')
 })
 

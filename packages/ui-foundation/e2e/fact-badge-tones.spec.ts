@@ -1,6 +1,7 @@
 import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // A record's flags as toned badges in the facts rail
 // (src/components/app/fact-badge-tones.fixtures.tsx): "Blocked" in the
@@ -78,10 +79,10 @@ for (const width of [1440, 375]) {
       await page.mouse.move(1, 1)
       const before = await box(blocked)
       await blocked.hover()
-      await page.waitForTimeout(250)
+      await waitForTransitions(page)
       const hovered = await box(blocked)
       await where.getByRole('button', { name: 'Edit Flags' }).focus()
-      await page.waitForTimeout(250)
+      await waitForTransitions(page)
       const focused = await box(blocked)
       for (const after of [hovered, focused]) {
         expect(Math.abs(after.x - before.x)).toBeLessThan(1)

@@ -1,6 +1,7 @@
 import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // The record extras: a `kind: 'switch'` fact toggled in place, badges edited in place keeping their
 // pencil's room, strip values with an info tip and action, and a header button's hint line.
@@ -59,7 +60,7 @@ test('hovering and toggling a switch moves nothing in the rail', async ({ page }
   const before = await boxes(values)
   const shared = rail(page).getByRole('switch', { name: 'Shared' })
   await shared.hover()
-  await page.waitForTimeout(250)
+  await waitForTransitions(page)
   same(await boxes(values), before)
   await shared.click()
   await expect(shared).not.toHaveAttribute('aria-busy', 'true')
@@ -97,7 +98,7 @@ test("hovering an inline-edited header badge moves nothing; a click there opens 
   const x = stage.x + stage.width / 2
   const y = stage.y + stage.height / 2
   await page.mouse.move(x, y)
-  await page.waitForTimeout(250)
+  await waitForTransitions(page)
   same(await boxes(badges), before)
   await page.mouse.click(x, y)
   await expect(page.getByRole('option', { name: 'Draft' })).toBeVisible()
@@ -127,7 +128,7 @@ test('hovering a strip value with an info tip or action moves nothing', async ({
   const before = await boxes(values)
   for (const name of ['About Readers', 'Check Now']) {
     await page.locator('[data-slot=key-stats]').getByRole('button', { name }).hover()
-    await page.waitForTimeout(250)
+    await waitForTransitions(page)
     same(await boxes(values), before)
   }
 })

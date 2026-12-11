@@ -75,6 +75,7 @@ for (const { name, search, height, tallerWhenWide } of CASES) {
     test(`${name}: the layout holds for a second near the line (${offset >= 0 ? '+' : ''}${offset}px)`, async ({ page }) => {
       const line = await onTheLine(page, search, height)
       await page.setViewportSize({ width: line + offset, height })
+      // eslint-disable-next-line no-restricted-properties -- the one layout a resize brings settles first; the count after is of swaps back and forth
       await page.waitForTimeout(200)
       expect(await swapsInASecond(page)).toBe(0)
     })

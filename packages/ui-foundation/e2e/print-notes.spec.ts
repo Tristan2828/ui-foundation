@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { focusSettled } from './editor-timing'
 import { expect, test } from './test'
 
 // PrintNotes on a page of the app's own (app/PrintNotes "Note"): a notes
@@ -74,7 +75,7 @@ test('what was typed last is printed, even with the press straight after the key
   await open(page)
   const note = page.getByRole('textbox', { name: 'Note' })
   await note.getByText('Things for the weekend.').click()
-  await page.waitForTimeout(300)
+  await focusSettled(page)
   await page.keyboard.press('End')
   await page.keyboard.type(' Typed last.')
   // A press that leaves focus in the text (a script's click), inside the
@@ -212,7 +213,7 @@ test.describe('from a menu', () => {
     await openMenuPage(page)
     const note = page.getByRole('textbox', { name: 'Open Note' })
     await note.getByText('Oat milk').click()
-    await page.waitForTimeout(300)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' and eggs')
     await page.getByRole('button', { name: 'Note Menu' }).click()

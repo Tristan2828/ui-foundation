@@ -76,6 +76,7 @@ test('a wheel gesture moves one image, either way', async ({ page }) => {
   // One flick: many small deltas in a burst, as a trackpad sends.
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 30)
   await expect(counter(page)).toHaveText('4 of 7')
+  // eslint-disable-next-line no-restricted-properties -- a pause between two flicks, so the second is a gesture of its own
   await page.waitForTimeout(400)
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -30)
   await expect(counter(page)).toHaveText('3 of 7')

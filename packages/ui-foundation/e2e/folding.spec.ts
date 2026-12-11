@@ -1,10 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
+import { afterPause, focusSettled } from './editor-timing'
 import { expect, test } from './test'
 import { FOLDING_SAMPLE } from '../src/components/app/folding.fixtures'
-
-// RichTextEditor reports an edit a pause after typing stops (300 ms):
-// what it saved is read after that pause.
-const afterPause = (page: Page) => page.waitForTimeout(400)
 
 // Folding by headings (`foldKey`) and NotesOutline, on the Folding stories
 // of <Markdown> and the rich-text editor. Each opens with Watering folded
@@ -158,7 +155,7 @@ test.describe('folding in the rich-text editor', () => {
     await afterPause(page)
     expect(await saved(page).textContent()).toBe(FOLDING_SAMPLE)
     await text(page).getByText('Twine').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' and labels')
     await expect(saved(page)).toContainText('Twine and labels')
@@ -169,7 +166,7 @@ test.describe('folding in the rich-text editor', () => {
   test('Ctrl+Alt+[ folds the toggle section the caret is in, Ctrl+Alt+] opens it', async ({ page }) => {
     // Under the plain Soil, in the toggle Beds: Beds folds.
     await text(page).getByText('Compost in March').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+Alt+BracketLeft')
     await expect(fold(page, 'Beds')).toHaveAttribute('aria-expanded', 'false')
     await expect(text(page).getByText('Compost in March')).toBeHidden()
@@ -187,7 +184,7 @@ test.describe('folding in the rich-text editor', () => {
   for (const level of [1, 2, 3]) {
     test(`a toggle heading ${level} typed in the editor shows its button and folds`, async ({ page }) => {
       await text(page).getByText('Twine').click()
-      await page.waitForTimeout(100)
+      await focusSettled(page)
       await page.keyboard.press('End')
       // Twine is a list's last item: a second Enter leaves the list.
       await page.keyboard.press('Enter')
@@ -214,7 +211,7 @@ test.describe('folding in the rich-text editor', () => {
 
   test('the caret put inside a folded section opens it (an undo there)', async ({ page }) => {
     await text(page).getByText('Compost in March').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' and May')
     await expect(saved(page)).toContainText('and May')
@@ -234,7 +231,7 @@ test.describe('folding in the rich-text editor', () => {
   test('arrow keys pass over a folded section', async ({ page }) => {
     await fold(page, 'Beds').click()
     await text(page).getByText('Beds', { exact: true }).click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('End')
@@ -246,7 +243,7 @@ test.describe('folding in the rich-text editor', () => {
   test("the outline lists the editor's headings as they're edited, before the edit is saved", async ({ page }) => {
     await expect(outline(page).getByRole('listitem')).toHaveText(['Garden plan', 'Beds', 'Watering (folded)', 'Harvest', 'Shopping list'])
     await text(page).getByText('Harvest', { exact: true }).click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' soon')
     // A frame after the change, not the 300 ms pause before a save.

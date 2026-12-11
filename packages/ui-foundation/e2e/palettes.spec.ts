@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // An app with a palette (design-language.md "Palettes"), in the app shell's
 // stories: no light/dark toggle in the header; with the picker, a palette
@@ -193,7 +194,7 @@ test('a primary button glows on hover and focus in a palette, and not without on
 
   await page.goto('http://localhost:6180/story.html?id=ui-button--variants&theme=dark')
   await page.getByRole('button', { name: 'Primary' }).hover()
-  await page.waitForTimeout(200)
+  await waitForTransitions(page)
   expect(glows(await shadow(page.getByRole('button', { name: 'Primary' })))).toBe(false)
 })
 
@@ -204,7 +205,7 @@ test('a hovered widget’s edge turns the accent in a palette', async ({ page })
     await expect(card).toBeVisible()
     const before = await shadow(card)
     await card.hover()
-    await page.waitForTimeout(300)
+    await waitForTransitions(page)
     return { before, after: await shadow(card) }
   }
   const inPalette = await edge('theme=dark&palette=graphite-green')
@@ -227,7 +228,7 @@ test('nothing glows under the light palette', async ({ page }) => {
   await expect(html(page)).toHaveAttribute('data-palette', 'palm-lcd')
   const primary = page.getByRole('button', { name: 'Primary' })
   await primary.hover()
-  await page.waitForTimeout(200)
+  await waitForTransitions(page)
   expect(glows(await shadow(primary))).toBe(false)
   const shine = await primary.evaluate((el) => getComputedStyle(el, '::after').content)
   expect(shine).toBe('none')
@@ -242,6 +243,6 @@ test('nothing glows under the light palette', async ({ page }) => {
   await expect(card).toBeVisible()
   const before = await shadow(card)
   await card.hover()
-  await page.waitForTimeout(300)
+  await waitForTransitions(page)
   expect(await shadow(card)).toBe(before)
 })

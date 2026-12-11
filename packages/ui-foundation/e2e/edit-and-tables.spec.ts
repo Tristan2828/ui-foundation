@@ -112,6 +112,7 @@ test('a second click on Remove before the list renders again removes nothing mor
     button.click()
   })
   await expect(region.getByText('Saving…')).toHaveCount(0, { timeout: 5000 })
+  // eslint-disable-next-line no-restricted-properties -- checks the second click removed nothing more: nothing to wait on
   await page.waitForTimeout(800)
   await expect(region.getByText('Book the lift')).toBeVisible()
   await expect(region.getByText('Label the boxes')).toHaveCount(0)

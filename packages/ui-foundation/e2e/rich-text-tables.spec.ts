@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
 import type { Page } from '@playwright/test'
+import { focusSettled } from './editor-timing'
 import { expect, test } from './test'
 
 // Tables in written text, on the RichTextEditor "Tables" story: columns
@@ -108,7 +109,7 @@ test.describe('rich-text tables', () => {
 
   test('Shift+F10 in a cell opens its menu; a whole row and a whole column take a colour', async ({ page }) => {
     await cell(page, 'compactTable', 1, 1).click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('Shift+F10')
     await expect(page.getByRole('menu')).toBeVisible()
     await page.keyboard.press('Escape')

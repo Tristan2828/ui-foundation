@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { focusSettled } from './editor-timing'
 import { expect, test } from './test'
 
 // Page links (src/lib/page-link.ts) on the real editor and <Markdown>, and
@@ -21,7 +22,7 @@ function saved(page: Page) {
 async function caretAtEnd(page: Page) {
   await notes(page).locator(':scope > p').last().click()
   await expect(notes(page)).toBeFocused()
-  await page.waitForTimeout(100)
+  await focusSettled(page)
   await page.keyboard.press('ControlOrMeta+End')
 }
 
@@ -130,9 +131,8 @@ test.describe('page links, edited', () => {
     const words = notes(page).getByText('Type / and pick Page to add one.')
     await words.click()
     await expect(notes(page)).toBeFocused()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await words.dblclick({ position: { x: 8, y: 8 } })
-    await page.waitForTimeout(100)
     await expect(page.getByRole('toolbar', { name: 'Format Selection' })).toBeVisible()
     await page.getByRole('button', { name: 'Turn Into Page' }).click()
     const title = page.getByRole('textbox', { name: 'Page Title' })

@@ -1,6 +1,7 @@
 import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // The record's status in the facts rail: a `recordStatus` fact leads the rail and Details,
 // with its action and hint (tooltip or inline line), badges with icons, and a strip edited in place.
@@ -127,7 +128,7 @@ for (const width of [1440, 375]) {
       const x = target.x + Math.min(12, target.width / 2)
       const y = target.y + target.height / 2
       await page.mouse.move(x, y)
-      await page.waitForTimeout(250)
+      await waitForTransitions(page)
       const after = await Promise.all(labels.map((_, at) => box(values.nth(at))))
       expect(after).toEqual(before)
       await page.mouse.click(x, y)
@@ -147,7 +148,7 @@ for (const width of [1440, 375]) {
     const before = await Promise.all(Array.from({ length: count }, (_, at) => box(values.nth(at))))
     for (let index = 0; index < count; index++) {
       await pencils.nth(index).focus()
-      await page.waitForTimeout(200)
+      await waitForTransitions(page)
       const after = await Promise.all(Array.from({ length: count }, (_, at) => box(values.nth(at))))
       expect(after).toEqual(before)
     }

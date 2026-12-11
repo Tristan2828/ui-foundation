@@ -36,6 +36,7 @@ test.describe('error reporting', () => {
     })
     expect(JSON.stringify(body)).not.toContain('alice')
     // And once only.
+    // eslint-disable-next-line no-restricted-properties -- checks it is reported once only: nothing to wait on
     await page.waitForTimeout(500)
     expect(reports).toHaveLength(1)
   })
@@ -53,6 +54,7 @@ test.describe('error reporting', () => {
     await forceMswOverride(page, { method: 'get', path: '*/api/widgets/2', status: 404, body: { detail: 'Not found' } })
     await page.goto('/widgets/2')
     await expect(page.locator('[data-state="error"], [data-state="notfound"]').first()).toBeVisible()
+    // eslint-disable-next-line no-restricted-properties -- checks nothing is reported: nothing to wait on
     await page.waitForTimeout(500)
     expect(reports).toEqual([])
   })
@@ -66,6 +68,7 @@ test.describe('error reporting', () => {
         throw new Error('a stray error on the login page')
       })
     })
+    // eslint-disable-next-line no-restricted-properties -- checks the stray error is not reported: nothing to wait on
     await page.waitForTimeout(500)
     expect(reports).toEqual([])
   })

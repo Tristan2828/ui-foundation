@@ -1,6 +1,7 @@
 import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // A rating in the facts rail: `kind: 'rating'` draws a score out
 // of five as stars (the default) or hearts (RatingScore), a quality level
@@ -60,7 +61,7 @@ for (const width of [1440, 375]) {
     const x = stars.x + 8
     const y = stars.y + stars.height / 2
     await page.mouse.move(x, y)
-    await page.waitForTimeout(250)
+    await waitForTransitions(page)
     const after = await Promise.all(Array.from({ length: count }, (_, at) => box(values.nth(at))))
     // Nothing moves: every value where it was, to the sub-pixel rounding of a line box.
     after.forEach((was, at) => {

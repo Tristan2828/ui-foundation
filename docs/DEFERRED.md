@@ -68,7 +68,7 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [localStorage keys aren't per app or per user](deferred/localstorage-keys-arent-per-app-or-per-user.md) |
 | [The TS and Python recurrence engines differ on `COUNT`'s digits and the `times` cap](deferred/the-ts-and-python-recurrence-engines-differ-on-counts.md) |
 | [No gate checks whole screens in the plain light or dark theme](deferred/no-gate-checks-whole-screens-in-the-plain-light-or-dark.md) |
-| [The specs sleep: 153 `waitForTimeout`s in the package, 23 in the template](deferred/the-specs-sleep-153-waitfortimeouts-in-the-package-23-in.md) |
+| [`record-dialog.spec.ts` still sleeps, outside the lint rule](deferred/record-dialog-spec-still-sleeps.md) |
 | [Unit tests never run effects](deferred/unit-tests-never-run-effects.md) |
 | [Nothing checks that a breaking change is a major](deferred/nothing-checks-that-a-breaking-change-is-a-major.md) |
 | [Each app reads every release](deferred/each-app-reads-every-release.md) |

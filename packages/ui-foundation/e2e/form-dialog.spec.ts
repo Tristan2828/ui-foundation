@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // FormDialog (app/FormDialog stories) in a real browser: 640px on a
 // laptop and the whole screen on a phone, the title and buttons pinned
@@ -24,7 +25,7 @@ test('640px on a laptop; Add with a title adds it and closes', async ({ page }) 
   await page.setViewportSize(LAPTOP)
   await page.goto(story('default'))
   await expect(book(page)).toBeVisible()
-  await page.waitForTimeout(200)
+  await waitForTransitions(page)
   expect(Math.round((await book(page).boundingBox())!.width)).toBe(640)
 
   await book(page).getByRole('button', { name: 'Add Book' }).click()
@@ -42,7 +43,7 @@ for (const viewport of [LAPTOP, PHONE]) {
     await page.setViewportSize(viewport)
     await page.goto(story('long'))
     await expect(book(page)).toBeVisible()
-    await page.waitForTimeout(200)
+    await waitForTransitions(page)
     const body = page.locator('[data-slot=form-dialog-body]')
     const scrolls = await body.evaluate((element) => element.scrollHeight > element.clientHeight)
     expect(scrolls).toBe(true)
@@ -62,7 +63,7 @@ test('on a phone: the whole screen, Cancel and Add two wide buttons', async ({ p
   await page.setViewportSize(PHONE)
   await page.goto(story('default'))
   await expect(book(page)).toBeVisible()
-  await page.waitForTimeout(200)
+  await waitForTransitions(page)
   const rect = (await book(page).boundingBox())!
   expect([Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)]).toEqual([
     0,

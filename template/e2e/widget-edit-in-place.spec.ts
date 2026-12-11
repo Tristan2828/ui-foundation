@@ -9,6 +9,29 @@ import { clickRowAction } from './list-row'
 // pause after typing stops. Nothing typed is ever lost: a refused save
 // stays open with what was typed and the reason.
 
+// The rich-text editor's own clocks, which nothing on screen shows.
+// ProseMirror reads the browser's caret on the page's `selectionchange`, a
+// task that can land after the next key: firing it has the editor read the
+// caret now.
+async function caretRead(page: Page) {
+  await page.evaluate(() => document.dispatchEvent(new Event('selectionchange')))
+}
+
+// ProseMirror checks the browser's caret 20 ms after the editor takes focus
+// and puts its own selection back if they differ, undoing a key pressed
+// in that moment.
+async function focusSettled(page: Page) {
+  // eslint-disable-next-line no-restricted-properties -- ProseMirror's focus check is a timer, with nothing on screen to wait on
+  await page.waitForTimeout(100)
+}
+
+// A caret collapsed onto the document's start within 200 ms of focus is
+// read as the browser resetting the selection, and put back.
+async function pastFocus(page: Page) {
+  // eslint-disable-next-line no-restricted-properties -- ProseMirror's 200 ms focus window, with nothing on screen to wait on
+  await page.waitForTimeout(300)
+}
+
 // The body of every PATCH the page sends, in order, without the version
 // each one carries (baseUpdatedAt: the widget it was built on), which
 // "two writers" below checks on its own.
@@ -211,7 +234,7 @@ test.describe('widget view: editing in place', () => {
     await expect(editor.locator('strong')).toHaveText('2.4GHz')
     await expect(editor.locator('li')).toHaveCount(2)
     await clickParagraphEnd(editor.locator('p').first())
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' Quiet clicks.')
     // Enter is a new line in long text, not a save.
@@ -244,7 +267,7 @@ test.describe('widget view: editing in place', () => {
     const editor = page.getByRole('textbox', { name: 'Description' })
     await expect(editor).toBeFocused()
     await editor.locator('p').last().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.type(' Two pages.')
 
@@ -279,7 +302,7 @@ test.describe('widget view: editing in place', () => {
     await page.getByRole('region', { name: 'Description' }).getByText('Runs on one AA battery').click()
     const editor = page.getByRole('textbox', { name: 'Description' })
     await editor.locator('p').last().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.type(' Left at once.')
     await page.getByRole('main').getByRole('link', { name: 'Widgets', exact: true }).click()
@@ -295,7 +318,7 @@ test.describe('widget view: editing in place', () => {
     await page.getByRole('region', { name: 'Description' }).getByText('Runs on one AA battery').click()
     const editor = page.getByRole('textbox', { name: 'Description' })
     await editor.locator('p').last().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.type(' Not saved.')
     await page.getByRole('main').getByRole('link', { name: 'Widgets', exact: true }).click()
@@ -315,7 +338,7 @@ test.describe('widget view: editing in place', () => {
     const editor = page.getByRole('textbox', { name: 'Description' })
     await expect(editor).toBeFocused()
     await editor.locator('p').last().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.type(' Two pages.')
     await page.keyboard.press('ControlOrMeta+Enter')
@@ -363,7 +386,7 @@ test.describe('widget view: editing in place', () => {
     const editor = page.getByRole('textbox', { name: 'Description' })
     await expect(editor).toBeFocused()
     await editor.getByRole('cell', { name: '120x60cm' }).click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' top')
     await page.keyboard.press('ControlOrMeta+Enter')
@@ -408,7 +431,7 @@ test.describe('widget view: editing in place', () => {
     const editor = page.getByRole('textbox', { name: 'Description' })
     await expect(editor).toBeFocused()
     await editor.getByText('Intro line.').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' Edited.')
     await page.keyboard.press('ControlOrMeta+Enter')
@@ -427,10 +450,10 @@ test.describe('widget view: editing in place', () => {
     await expect(editor).toBeFocused()
     // "Two buttons": the first two words of the first list item.
     await editor.locator('li').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('Home')
     for (let i = 0; i < 'Two buttons'.length; i++) await page.keyboard.press('Shift+ArrowRight')
-    await page.waitForTimeout(100)
+    await caretRead(page)
 
     // Esc closes the box only: the field stays open, nothing saved.
     await page.keyboard.press('ControlOrMeta+k')
@@ -480,17 +503,18 @@ test.describe('widget view: editing in place', () => {
     // the selection, and put back where it was, so a quicker Ctrl+Home
     // is undone.
     await editor.locator('p').first().click()
-    await page.waitForTimeout(300)
+    await pastFocus(page)
     await page.keyboard.press('ControlOrMeta+Home')
     for (let i = 0; i < 'A '.length; i++) await page.keyboard.press('ArrowRight')
     for (let i = 0; i < 'basic'.length; i++) await page.keyboard.press('Shift+ArrowRight')
-    await page.waitForTimeout(100)
+    await caretRead(page)
 
     // Alt+F10 into it: still open, nothing sent.
     const floating = description.getByRole('toolbar', { name: 'Format Selection' })
     await expect(floating).toBeVisible()
     await page.keyboard.press('Alt+F10')
     await expect(floating.getByRole('button', { name: 'Bold', exact: true })).toBeFocused()
+    // eslint-disable-next-line no-restricted-properties -- checks nothing is sent: nothing to wait on
     await page.waitForTimeout(100)
     await expect(editor).toBeVisible()
     expect(bodies).toEqual([])
@@ -529,7 +553,7 @@ test.describe('widget view: editing in place', () => {
     await expect(editor).toBeFocused()
     // A new line at the end, after "See the setup guide."
     await editor.locator('p').last().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('Enter')
 
@@ -548,6 +572,7 @@ test.describe('widget view: editing in place', () => {
     await expect(menu).toHaveCount(0)
     await expect(editor).toBeFocused()
     await page.keyboard.type('Care')
+    // eslint-disable-next-line no-restricted-properties -- checks nothing is sent before the pause: nothing to wait on
     await page.waitForTimeout(100)
     expect(bodies).toEqual([])
     await page.keyboard.press('ControlOrMeta+Enter')
@@ -608,7 +633,7 @@ test.describe('widget view: editing in place', () => {
     expect(before).toBeGreaterThan(0)
     await target.click()
     await expect(editor).toBeFocused()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' Here.')
     await expect(editor.getByText('Paragraph 45 of the notes. Here.', { exact: true })).toBeVisible()
@@ -1241,6 +1266,7 @@ test.describe('widget view: two writers', () => {
     expect(answers).toEqual([409])
     expect(sent[0]).toHaveProperty('baseUpdatedAt', '2026-11-01T09:00:01.000Z')
     // Nothing of this tab's was written over theirs, and it stays that way past the pause.
+    // eslint-disable-next-line no-restricted-properties -- checks nothing is written past the pause: nothing to wait on
     await page.waitForTimeout(2000)
     expect(answers).toEqual([409])
     expect(await stored(page)).toContain(THEIRS)
@@ -1308,6 +1334,7 @@ test.describe('widget view: two writers', () => {
     const editor = page.getByRole('textbox', { name: 'Description' })
     await expect(editor).toContainText(THEIRS)
     await expect(editor).not.toContainText('Mine.')
+    // eslint-disable-next-line no-restricted-properties -- checks nothing is written past the pause: nothing to wait on
     await page.waitForTimeout(1500)
     expect(await stored(page)).not.toContain('Mine.')
   })

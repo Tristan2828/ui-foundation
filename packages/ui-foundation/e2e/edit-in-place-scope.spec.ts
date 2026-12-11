@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { focusSettled } from './editor-timing'
 import { expect, test } from './test'
 
 // EditInPlaceScope (app/EditInPlaceScope stories), in a real browser: an
@@ -87,6 +88,7 @@ test.describe('EditInPlaceScope, one note that autosaves', () => {
     await press(page, 'Change Shopping Elsewhere')
     // Said under the note, and in a toast.
     await expect(page.getByRole('alert').filter({ hasText: /changed elsewhere/ })).toBeVisible()
+    // eslint-disable-next-line no-restricted-properties -- checks nothing saves past the pause: nothing to wait on
     await page.waitForTimeout(2000)
     await expect(saves(page, 'shopping')).toHaveText('0')
     await expect(saved(page, 'shopping')).toContainText('Added in another tab.')
@@ -136,6 +138,7 @@ test.describe('EditInPlaceScope, one note that autosaves', () => {
     await expect(saves(page, 'shopping')).toHaveText('1')
     await expect(saved(page, 'shopping')).toHaveText('Milk, eggs and bread.')
     // It stays until it's dealt with: nothing else holds the text now.
+    // eslint-disable-next-line no-restricted-properties -- checks the toast stays past the usual lifetime: nothing to wait on
     await page.waitForTimeout(5000)
     await expect(lost).toBeVisible()
     await lost.getByRole('button', { name: 'Copy Text' }).click()
@@ -265,7 +268,7 @@ test.describe('EditInPlaceScope, the save status on the note’s top line', () =
   async function typeAtTop(page: Page, text: string) {
     await editor(page).locator('p').first().click()
     await expect(editor(page)).toBeFocused()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(text)
   }

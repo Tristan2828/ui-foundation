@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
 import type { Page } from '@playwright/test'
+import { focusSettled } from './editor-timing'
 import { expect, test } from './test'
 
 // Notes edited where they're read, on the RichTextEditor Inline
@@ -24,14 +25,14 @@ async function openInline(page: Page, theme?: 'light' | 'dark') {
 async function caretAtEnd(page: Page) {
   await notes(page).locator('p').last().click()
   await expect(notes(page)).toBeFocused()
-  await page.waitForTimeout(100)
+  await focusSettled(page)
   await page.keyboard.press('ControlOrMeta+End')
 }
 
 // Selects "Pack", the first word, with a double click on it.
 async function pickWord(page: Page) {
   await notes(page).locator('p').first().dblclick({ position: { x: 8, y: 8 } })
-  await page.waitForTimeout(100)
+  await focusSettled(page)
 }
 
 test.describe('rich text edited inline', () => {
@@ -251,7 +252,7 @@ test.describe('a long note edited inline', () => {
   async function typeInFirst(page: Page, text: string) {
     await longNotes(page).locator('p').first().click()
     await expect(longNotes(page)).toBeFocused()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(text)
   }

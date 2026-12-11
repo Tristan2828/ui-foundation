@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
 import { listedFixtures } from './fixture-list'
+import { focusSettled } from './editor-timing'
 import { expect, test } from './test'
 
 // Every primitive the package ships with a story. Apps import these from
@@ -667,7 +668,7 @@ const GLYPH_STORIES: {
     open: async (page) => {
       // The editor's own table, not the text shown while it loads.
       await page.locator('[data-fixture="table"] [contenteditable] td').first().click()
-      await page.waitForTimeout(100)
+      await focusSettled(page)
       await page.keyboard.press('Shift+F10')
     },
     shows: '[data-slot=dropdown-menu-content]',
@@ -678,7 +679,7 @@ const GLYPH_STORIES: {
     name: 'slash menu',
     open: async (page) => {
       await page.getByRole('textbox', { name: 'formats', exact: true }).locator('p').last().click()
-      await page.waitForTimeout(100)
+      await focusSettled(page)
       await page.keyboard.press('ControlOrMeta+End')
       await page.keyboard.press('Enter')
       await page.keyboard.type('/')

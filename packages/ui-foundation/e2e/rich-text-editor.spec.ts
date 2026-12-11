@@ -1,14 +1,11 @@
 import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
+import { afterPause, caretRead, focusSettled, newUndoStep, PAST_FOCUS_MS, pastDoubleClick, pastFocus } from './editor-timing'
 import { expect, test } from './test'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { MARKDOWN_FIXTURES } from '../src/components/app/rich-text-editor.fixtures'
-
-// RichTextEditor reports an edit a pause after typing stops (300 ms):
-// what it saved is read after that pause.
-const afterPause = (page: Page) => page.waitForTimeout(400)
 
 // The rich-text editor's promise, in a real browser on the real editor:
 // Markdown in, Markdown out, nothing the person didn't touch rewritten,
@@ -29,13 +26,6 @@ function saved(page: Page, name: string) {
   return page.getByTestId(`saved-${name}`)
 }
 
-// How long a test waits after a click focuses the editor before a key
-// takes the caret to the document's start (Home on the first line,
-// Ctrl/Cmd+Home). ProseMirror reads a collapse onto the start within
-// 200ms of taking focus as the browser resetting the selection, and puts
-// the old one back, so a quicker key is undone. No person is that fast.
-const PAST_FOCUS_MS = 300
-
 // Puts the caret at the very end of the document: a click on its last
 // block, then the end of the document. ProseMirror settles the selection
 // a moment after it takes focus; a key pressed inside that moment (no
@@ -47,7 +37,7 @@ const PAST_FOCUS_MS = 300
 async function caretAtEnd(page: Page, name: string) {
   await editor(page, name).locator(':scope > *').last().click()
   await expect(editor(page, name)).toBeFocused()
-  await page.waitForTimeout(100)
+  await focusSettled(page)
   await page.keyboard.press('ControlOrMeta+End')
   await editor(page, name).evaluate((element) => element.ownerDocument.dispatchEvent(new Event('selectionchange')))
 }
@@ -88,7 +78,7 @@ test.describe('rich-text round trip', () => {
       // At its start: the middle of a paragraph can be a footnote's mark.
       await editor(page, name).locator('p').first().click({ position: { x: 4, y: 6 } })
       await expect(editor(page, name)).toBeFocused()
-      await page.waitForTimeout(100)
+      await focusSettled(page)
       await page.keyboard.press('End')
       await page.keyboard.type(' Edited')
       await afterPause(page)
@@ -207,17 +197,17 @@ async function selectFirstWord(page: Page, name: string) {
   for (let i = 0; i < 'Plain'.length; i++) await page.keyboard.press('Shift+ArrowRight')
   // ProseMirror reads a keyboard selection on the browser's next
   // selectionchange; a key pressed inside that moment sees the old one.
-  await page.waitForTimeout(100)
+  await caretRead(page)
 }
 
 // The caret in "setup guide" from the keyboard (a click on the link
 // opens it): the start of the first line, then into "setup".
 async function putCaretInLink(page: Page) {
   await editor(page, 'links').locator('p').first().click({ position: { x: 2, y: 8 } })
-  await page.waitForTimeout(100)
+  await focusSettled(page)
   await page.keyboard.press('Home')
   for (let i = 0; i < 'See the se'.length; i++) await page.keyboard.press('ArrowRight')
-  await page.waitForTimeout(100)
+  await caretRead(page)
 }
 
 test.describe('editing features', () => {
@@ -306,6 +296,7 @@ test.describe('editing features', () => {
     expect(tab.url()).toBe('https://example.com/setup')
     // This page stays where it was, and nothing was typed or saved.
     expect(page.url()).toBe(FEATURES)
+    // eslint-disable-next-line no-restricted-properties -- a new tab opening takes focus away: nothing typed or saved has no event to wait on
     await page.waitForTimeout(400)
     await afterPause(page)
     expect(await saved(page, 'links').textContent()).toBe(before)
@@ -337,7 +328,7 @@ test.describe('editing features', () => {
     page.on('popup', () => popups++)
     const link = editor(page, 'links').getByRole('link', { name: 'setup guide' })
     await editor(page, 'links').locator('p').first().click({ position: { x: 2, y: 8 } })
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await link.click({ modifiers: ['Shift'] })
     await link.click({ modifiers: ['ControlOrMeta', 'Shift'] })
     const box = (await link.boundingBox())!
@@ -352,6 +343,7 @@ test.describe('editing features', () => {
     await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 5 })
     await page.mouse.up()
     await page.keyboard.up('ControlOrMeta')
+    // eslint-disable-next-line no-restricted-properties -- checks no popup opens: nothing to wait on
     await page.waitForTimeout(PAST_FOCUS_MS)
     expect(popups).toBe(0)
     await expect(link).toHaveCSS('cursor', 'pointer')
@@ -379,6 +371,7 @@ test.describe('editing features', () => {
     await expect(box.getByRole('alert')).toHaveText('Enter a web or email address, like https://example.com.')
     await box.getByRole('textbox', { name: 'Link Address' }).fill('')
     await expect(open).toBeDisabled()
+    // eslint-disable-next-line no-restricted-properties -- checks no popup opens: nothing to wait on
     await page.waitForTimeout(PAST_FOCUS_MS)
     expect(popups).toBe(0)
     await page.keyboard.press('Escape')
@@ -418,7 +411,7 @@ test.describe('editing features', () => {
 
   test('Ctrl/Cmd+Shift+Enter ticks the task item the caret is in', async ({ page }) => {
     await editor(page, 'tasks').getByText('Open item').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+Shift+Enter')
     await expect(saved(page, 'tasks')).toContainText('- [x] Open item')
     await expect(page.locator('[data-fixture="tasks"]').getByRole('checkbox', { name: 'Done' }).first()).toBeChecked()
@@ -469,16 +462,16 @@ test.describe('toolbar', () => {
   // Selects the first word of the first line ("Format"), from the keyboard.
   async function selectFormat(page: Page) {
     await editor(page, 'formats').locator('p').first().click()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('Home')
     for (let i = 0; i < 'Format'.length; i++) await page.keyboard.press('Shift+ArrowRight')
-    await page.waitForTimeout(100)
+    await caretRead(page)
   }
 
   // The caret in the first line, for a block format.
   async function caretInFirstLine(page: Page) {
     await editor(page, 'formats').locator('p').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
   }
 
   const button = (page: Page, label: string) => toolbar(page, 'formats').getByRole('button', { name: label, exact: true })
@@ -657,16 +650,16 @@ test.describe('floating toolbar', () => {
   // (a line's box is the text's full width, so not at its middle).
   async function pickWord(page: Page, line: number) {
     await editor(page, 'formats').locator('p').nth(line).dblclick({ position: { x: 8, y: 8 } })
-    await page.waitForTimeout(100)
+    await focusSettled(page)
   }
 
   // Selects the first word of the first line ("Format"), from the keyboard.
   async function selectFormat(page: Page) {
     await editor(page, 'formats').locator('p').first().click()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('Home')
     for (let i = 0; i < 'Format'.length; i++) await page.keyboard.press('Shift+ArrowRight')
-    await page.waitForTimeout(100)
+    await caretRead(page)
   }
 
   test.beforeEach(async ({ page }) => {
@@ -712,6 +705,7 @@ test.describe('floating toolbar', () => {
     await page.mouse.move(line.x + 2, line.y + line.height / 2)
     await page.mouse.down()
     await page.mouse.move(line.x + 60, line.y + line.height / 2, { steps: 5 })
+    // eslint-disable-next-line no-restricted-properties -- checks the bar stays hidden while the mouse is down: nothing to wait on
     await page.waitForTimeout(100)
     await expect(floating(page)).toHaveCount(0)
     await page.mouse.up()
@@ -782,7 +776,7 @@ test.describe('floating toolbar', () => {
 
   test('Alt+F10 with nothing selected reaches the fixed toolbar', async ({ page }) => {
     await editor(page, 'formats').locator('p').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('Alt+F10')
     await expect(fixed(page).getByRole('button', { name: 'Bold', exact: true })).toBeFocused()
   })
@@ -800,12 +794,14 @@ test.describe('floating toolbar', () => {
 
   test('not in a code block, and not read-only', async ({ page }) => {
     await editor(page, 'formats').locator('p').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await fixed(page).getByRole('button', { name: 'Code Block', exact: true }).click()
     await editor(page, 'formats').locator('pre').dblclick({ position: { x: 16, y: 16 } })
+    // eslint-disable-next-line no-restricted-properties -- checks no bar opens in a code block: nothing to wait on
     await page.waitForTimeout(100)
     await expect(floating(page)).toHaveCount(0)
     await editor(page, 'readOnly').locator('p').dblclick({ position: { x: 8, y: 8 } })
+    // eslint-disable-next-line no-restricted-properties -- checks no bar opens when read-only: nothing to wait on
     await page.waitForTimeout(100)
     await expect(floating(page)).toHaveCount(0)
   })
@@ -965,7 +961,7 @@ test.describe('slash menu', () => {
   test('Ctrl/Cmd+Z after a pick brings the "/…" back', async ({ page }) => {
     await newLine(page)
     await page.keyboard.type('/quo')
-    await page.waitForTimeout(600)
+    await newUndoStep(page)
     await page.keyboard.press('Enter')
     await expect(saved(page, 'formats')).toContainText('Third line.\n\n>')
     await page.keyboard.press('ControlOrMeta+z')
@@ -1049,7 +1045,7 @@ test.describe('Notion shortcuts', () => {
 
   test('Ctrl+Shift and a digit turns the line into a block; 0 makes it text again', async ({ page }) => {
     await editor(page, 'formats').locator('p').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     const text = () => saved(page, 'formats')
     const steps: [string, string][] = [
       ['1', '# Format me here.'],
@@ -1074,11 +1070,11 @@ test.describe('Notion shortcuts', () => {
 
   test('Ctrl/Cmd+Shift+S strikes the selected words through', async ({ page }) => {
     await editor(page, 'formats').locator('p').first().click()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('Home')
     for (let i = 0; i < 'Format'.length; i++) await page.keyboard.press('Shift+ArrowRight')
     // ProseMirror reads a keyboard selection a moment after it changes.
-    await page.waitForTimeout(100)
+    await caretRead(page)
     await page.keyboard.press('ControlOrMeta+Shift+S')
     await expect(saved(page, 'formats')).toContainText('~~Format~~ me here.')
   })
@@ -1097,7 +1093,7 @@ test.describe('callouts', () => {
 
   test('drawn as its kind; typing in one writes it back as a callout', async ({ page }) => {
     await editor(page, 'callout').getByText('Measure twice.').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' Then cut.')
     await expect(saved(page, 'callout')).toContainText('> [!NOTE]\n> Measure twice. Then cut.\n\nAfter the callout.')
@@ -1158,7 +1154,7 @@ test.describe('callouts', () => {
   test("the toolbar's Callout puts the line in one, and takes it out again", async ({ page, isMobile }) => {
     test.skip(isMobile, "a laptop's toolbar: a phone has the bar pinned to its keyboard (rich-text-phone.spec.ts)")
     await editor(page, 'formats').locator('p').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     const button = page.locator('[data-fixture="formats"]').getByRole('button', { name: 'Callout', exact: true })
     await button.click()
     await expect(saved(page, 'formats')).toContainText('> [!NOTE]\n> Format me here.')
@@ -1197,7 +1193,7 @@ test.describe('tables', () => {
 
   async function caretIn(page: Page, row: number, column: number) {
     await cell(page, row, column).click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
   }
 
@@ -1271,7 +1267,7 @@ test.describe('tables', () => {
     await expect(menu).toHaveCount(0)
     await expect(editor(page, 'table')).toBeFocused()
     await editor(page, 'table').getByText('After the table.').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await expect(tableButton(page)).toBeEnabled()
     await tableButton(page).click()
     await expect(editor(page, 'table').locator('table')).toHaveCount(2)
@@ -1389,7 +1385,7 @@ test.describe('image upload', () => {
   test('words typed once a pasted image is in go on a line of their own under it', async ({ page }) => {
     await caretAtEnd(page, 'uploads')
     // A tap's caret can settle after the first key: the end again, past it.
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('Enter')
     await pasteFiles(page, 'uploads', [photo('screenshot.png')])
@@ -1523,6 +1519,7 @@ test.describe('image upload', () => {
       await picker.setFiles([{ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from([37, 80, 68, 70]) }])
       await expect(page.getByText('That file is a PDF. Choose a JPEG, PNG or WebP image.')).toBeVisible()
       await expect(editor(page, 'floating')).toBeFocused()
+      // eslint-disable-next-line no-restricted-properties -- checks no image goes in: nothing to wait on
       await page.waitForTimeout(PAST_FOCUS_MS)
       await expect(editor(page, 'floating').locator('[data-slot=rich-text-image-upload], img[src]')).toHaveCount(0)
       await afterPause(page)
@@ -1539,6 +1536,7 @@ test.describe('image upload', () => {
     await expect(page.getByText("Images can't be added here.")).toHaveCount(1)
     await dropFiles(page, 'noUpload', [photo()])
     await expect(page.getByText("Images can't be added here.")).toHaveCount(2)
+    // eslint-disable-next-line no-restricted-properties -- checks no image goes in: nothing to wait on
     await page.waitForTimeout(PAST_FOCUS_MS)
     await expect(editor(page, 'noUpload').locator('[data-slot=rich-text-image-upload], img[src]')).toHaveCount(0)
     await afterPause(page)
@@ -1630,7 +1628,7 @@ test.describe('image descriptions', () => {
     const before = await saved(page, 'described').textContent()
     // The caret at the start of the first photo's line, then onto the photo.
     await editor(page, 'described').locator('p').first().click()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Home')
     await page.keyboard.press('ArrowRight')
@@ -1803,7 +1801,7 @@ test.describe('heading levels', () => {
     }
     // A line made a Heading 1 under the page's title is an <h2>, saved as `#`.
     await editor(page, 'underPage').getByText('The last words.').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('Control+Shift+Digit1')
     await expect(saved(page, 'underPage')).toContainText('\n# The last words.\n')
     await expect(editor(page, 'underPage').locator('h2')).toHaveCount(2)
@@ -1872,7 +1870,7 @@ test.describe('table scroll', () => {
     await afterPause(page)
     const opened = (await saved(page, 'wideTable').textContent())!
     await editor(page, 'wideTable').getByText('After the wide table.').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('Tab')
     await expect(wide).toBeFocused()
     const position = () => wide.evaluate((element) => [element.scrollLeft, element.scrollWidth - element.clientWidth])
@@ -1887,6 +1885,7 @@ test.describe('table scroll', () => {
     await expect.poll(async () => (await position())[0]).toBe(0)
     await page.keyboard.type('q')
     await page.keyboard.press('Enter')
+    // eslint-disable-next-line no-restricted-properties -- checks the keys typed change nothing: nothing to wait on
     await page.waitForTimeout(200)
     await afterPause(page)
     expect(await saved(page, 'wideTable').textContent()).toBe(opened)
@@ -1898,7 +1897,7 @@ test.describe('table scroll', () => {
     await expect(wide).toHaveAttribute('tabindex', '0')
     await wide.getByText('Shelf', { exact: true }).click()
     await expect(editor(page, 'wideTable')).toBeFocused()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type('Z')
     await expect(saved(page, 'wideTable')).toContainText(/\| ShelfZ +\|/)
@@ -1946,7 +1945,7 @@ test.describe('a value that arrives later', () => {
     // and the caret stay, so every key lands in order where it's typed.
     await box.getByText('Loaded').click()
     await expect(box).toBeFocused()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('Home')
     await page.keyboard.type('Freshly ')
     await expect(box).toBeFocused()
@@ -1979,7 +1978,7 @@ test.describe('a refused edit', () => {
     await expect(box).not.toHaveAttribute('aria-invalid', 'true')
 
     await box.locator('li').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' EDIT')
     await expect(problem(page)).toBeVisible()
@@ -2000,7 +1999,7 @@ test.describe('a refused edit', () => {
   test('while a refused edit stands, a later edit elsewhere waits with it; undoing it saves the later one', async ({ page }) => {
     const box = editor(page, 'refused')
     await box.locator('li').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' EDIT')
     await expect(problem(page)).toBeVisible()
@@ -2012,7 +2011,7 @@ test.describe('a refused edit', () => {
     await expect(problem(page)).toBeVisible()
     expect(await saved(page, 'refused').textContent()).toBe('1) a\n2) b\n10. ten\n11. eleven\n\nTail paragraph.\n')
     await box.locator('li').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     for (let i = 0; i < ' EDIT'.length; i++) await page.keyboard.press('Backspace')
     await expect(problem(page)).toHaveCount(0)
@@ -2076,7 +2075,7 @@ test.describe('paste and addresses', () => {
     await expect(box).toContainText('Simple words here.')
     await page.keyboard.press('Home')
     for (let i = 0; i < 'Simple'.length; i++) await page.keyboard.press('Shift+ArrowRight')
-    await page.waitForTimeout(100)
+    await caretRead(page)
     await paste(page, 'links', { 'text/plain': 'https://example.com/guide', 'text/html': '<a href="https://example.com/guide">https://example.com/guide</a>' })
     await expect(box.locator('a[href="https://example.com/guide"]')).toHaveText('Simple')
     markdown = await text(page, 'links')
@@ -2168,7 +2167,7 @@ test.describe('paste and addresses', () => {
   test('lines pasted into a table cell join with spaces: no new column', async ({ page }) => {
     const table = editor(page, 'table').locator('table')
     await table.locator('td').first().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await paste(page, 'table', { 'text/plain': ' one\ntwo\nthree' })
     await paste(page, 'table', { 'text/html': '<p>four</p><ul><li>five</li></ul>', 'text/plain': 'four\nfive' })
@@ -2197,7 +2196,7 @@ test.describe('full screen', () => {
     await expect(field(page)).toHaveAttribute('data-full-screen', 'true')
     await expect(page.getByRole('dialog', { name: 'links' })).toHaveAttribute('aria-modal', 'true')
     await editor(page, 'links').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press('Tab')
       expect(await focusInField(page)).toBe(true)
@@ -2207,16 +2206,16 @@ test.describe('full screen', () => {
     // click to ProseMirror (1.43 handles the mouse itself), which selects
     // a word and opens the floating toolbar, and the first Esc is then the
     // toolbar's. Each click here is a single one.
-    await page.waitForTimeout(600)
+    await pastDoubleClick(page)
     await editor(page, 'links').click()
     await page.keyboard.press('Escape')
     await expect(field(page)).not.toHaveAttribute('data-full-screen', 'true')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     // Negative control: out of full screen, Tab leaves the field.
     await expect(page.locator('[data-fixture="tasks"]')).toHaveJSProperty('inert', false)
-    await page.waitForTimeout(600)
+    await pastDoubleClick(page)
     await editor(page, 'links').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     let left = false
     for (let i = 0; i < 8 && !left; i++) {
       await page.keyboard.press('Tab')
@@ -2247,24 +2246,25 @@ test.describe('typing', () => {
   async function caretAtStart(page: Page, name: string) {
     await editor(page, name).locator(':scope > *').first().click()
     await expect(editor(page, name)).toBeFocused()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('ControlOrMeta+Home')
   }
 
-  // The caret at the end of the line holding `text`.
+  // The caret at the end of the line holding `text`, past the focus window:
+  // a test may take it home from there, to the document's start.
   async function caretAfter(page: Page, name: string, text: string) {
     await editor(page, name).getByText(text, { exact: true }).click()
     await expect(editor(page, name)).toBeFocused()
-    await page.waitForTimeout(100)
+    await pastFocus(page)
     await page.keyboard.press('End')
-    await page.waitForTimeout(100)
+    await caretRead(page)
   }
 
   // A key that moves the caret, then the moment ProseMirror takes to read
   // where it went.
   async function move(page: Page, key: string) {
     await page.keyboard.press(key)
-    await page.waitForTimeout(100)
+    await caretRead(page)
   }
 
   // A click `dy` from the bottom of an editor's text, scrolled into view first.
@@ -2333,13 +2333,13 @@ test.describe('typing', () => {
     await expect(saved(page, 'codeFirst')).toHaveText('before\n\n```\nfirst line\n```\n\nAfter the code.\n')
 
     await editor(page, 'onlyTable').getByText('Part', { exact: true }).click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await move(page, 'Home')
     await page.keyboard.press('ArrowUp')
     await page.keyboard.type('above')
     await expect(saved(page, 'onlyTable')).toHaveText('above\n\n| Part | Count |\n| --- | --- |\n| Top | 1 |\n')
     await editor(page, 'onlyTable').getByText('Top', { exact: true }).click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ArrowDown')
     await page.keyboard.type('below')
     await expect(saved(page, 'onlyTable')).toContainText('| Top | 1 |\n\nbelow\n')
@@ -2447,7 +2447,7 @@ test.describe('typing', () => {
   test('a middle item selected whole and deleted leaves one list, after a second Backspace too', async ({ page }) => {
     const item = editor(page, 'threeItems').locator('li', { hasText: 'two' })
     await item.click({ clickCount: 3 })
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('Backspace')
     await page.keyboard.press('Backspace')
     await expect(editor(page, 'threeItems').locator('ul')).toHaveCount(1)
@@ -2546,7 +2546,7 @@ test.describe('typing', () => {
     await expect(saved(page, 'list')).toHaveText('Above.\n\n- one\n- two\n\n# Heading\n')
 
     await editor(page, 'cells').getByText('Top', { exact: true }).click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await move(page, 'Home')
     await page.keyboard.type('/')
     await expect(menu).toBeVisible()
@@ -2561,7 +2561,7 @@ test.describe('typing', () => {
     await page.keyboard.type('/quo')
     await page.keyboard.press('Enter')
     await page.keyboard.type('quoted')
-    await page.waitForTimeout(700)
+    await newUndoStep(page)
     await page.keyboard.type(' more')
     await expect(saved(page, 'writing')).toHaveText('Start here.\n\n> quoted more\n')
     for (let i = 0; i < 12; i++) await page.keyboard.press('ControlOrMeta+z')
@@ -2571,6 +2571,7 @@ test.describe('typing', () => {
     for (let i = 0; i < 12; i++) await page.keyboard.press('ControlOrMeta+Shift+z')
     await expect(saved(page, 'writing')).toHaveText('Start here.\n\n> quoted more\n')
     await page.keyboard.press('ControlOrMeta+Shift+z')
+    // eslint-disable-next-line no-restricted-properties -- checks a redo past the last step changes nothing: nothing to wait on
     await page.waitForTimeout(200)
     await expect(saved(page, 'writing')).toHaveText('Start here.\n\n> quoted more\n')
   })
@@ -2585,7 +2586,7 @@ test.describe('typing', () => {
     await expect(saved(page, 'heading')).toHaveText('- Title\n\n# item\n')
     await move(page, 'Home')
     for (let i = 0; i < 'item'.length; i++) await page.keyboard.press('Shift+ArrowRight')
-    await page.waitForTimeout(100)
+    await caretRead(page)
     await page.keyboard.press('ControlOrMeta+Shift+H')
     await expect(saved(page, 'heading')).toContainText('# ==item==\n')
     await page.keyboard.press('ControlOrMeta+Shift+H')
@@ -2687,6 +2688,7 @@ test.describe('starting', () => {
     await expect(page.locator('[data-fixture="inlineNote"] [data-state=loading]')).toBeVisible()
     release()
     await expect(editor(page, 'inlineNote')).toBeVisible()
+    // eslint-disable-next-line no-restricted-properties -- frames drawn after the mount, so the last height recorded is the one that stays
     await page.waitForTimeout(300)
     const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights)
     const final = heights.at(-1)!
@@ -2713,6 +2715,7 @@ test.describe('keys before the editor', () => {
       await page.keyboard.type('Milk and eggs')
       // No editor yet: the keys are held, and Enter didn't press New Note again.
       await expect(editor(page, 'next')).toHaveCount(0)
+      // eslint-disable-next-line no-restricted-properties -- the editor's code held loading a while, with keys typed meanwhile
       await page.waitForTimeout(700)
       release()
       const box = editor(page, 'next')
@@ -2736,6 +2739,7 @@ test.describe('keys before the editor', () => {
     await cdp.send('Input.imeSetComposition', { text: 'にほ', selectionStart: 2, selectionEnd: 2 })
     // The editor mounts mid-composition; the hand-over waits for its end.
     await expect(editor(page, 'next')).toBeVisible()
+    // eslint-disable-next-line no-restricted-properties -- a composition held open a while as the editor arrives
     await page.waitForTimeout(200)
     await cdp.send('Input.insertText', { text: '日本' })
     await expect.poll(() => saved(page, 'next').textContent()).toBe('Say 日本\n')
@@ -2894,6 +2898,7 @@ test.describe('keys before the editor', () => {
       // HTML by the editor's rules: its markup kept, its script not.
       await paste(page, 'web words', '<b>web</b> <span onclick="alert(1)">words</span><script>alert(2)</script>')
       await page.keyboard.type(' C')
+      // eslint-disable-next-line no-restricted-properties -- the editor's code held loading a while, with keys typed meanwhile
       await page.waitForTimeout(700)
       release()
       const box = editor(page, 'next')
@@ -2912,6 +2917,7 @@ test.describe('keys before the editor', () => {
     await paste(page, 'gone')
     await page.keyboard.press('Backspace')
     await page.keyboard.type('this')
+    // eslint-disable-next-line no-restricted-properties -- the editor's code held loading a while, with keys typed meanwhile
     await page.waitForTimeout(700)
     release()
     await expect.poll(() => saved(page, 'next').textContent()).toBe('Keep this\n')
@@ -2961,7 +2967,7 @@ test.describe('Tab stays in the text', () => {
     expect((await box.getAttribute('aria-describedby'))!.split(' ')).toContain(hintId)
     await expect(hint(page)).toHaveClass(/sr-only/)
     await box.locator('p').first().click()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('End')
     await page.keyboard.press('Tab')
     await expect(box).toBeFocused()
@@ -3001,7 +3007,7 @@ test.describe('Tab stays in the text', () => {
     await expect(box).not.toBeFocused()
 
     // Clicked again apart from a double-click, which would select a word.
-    await page.waitForTimeout(600)
+    await pastDoubleClick(page)
     await box.locator('p').first().click()
     await page.keyboard.press('End')
     await page.keyboard.press('Escape')
@@ -3039,7 +3045,7 @@ test.describe('spaces', () => {
   test("a heading's spaces at either end are left out", async ({ page }) => {
     const box = editor(page, 'heading')
     await box.locator('h3').click()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('End')
     await page.keyboard.type('s  ')
     await page.keyboard.press('Home')
@@ -3059,7 +3065,7 @@ test.describe('spaces', () => {
     await expect.poll(() => saved(page, 'escaped').textContent()).toBe('&#x20; escaped start.\n\nSecond. Edited\n')
     const box = editor(page, 'escaped')
     await box.locator('p').first().click()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('End')
     await page.keyboard.type(' Too')
     await expect.poll(() => saved(page, 'escaped').textContent()).toBe('escaped start. Too\n\nSecond. Edited\n')
@@ -3079,7 +3085,7 @@ test.describe('focus again', () => {
   async function leaveCaret(page: Page) {
     const box = editor(page, 'tabNote')
     await box.locator('p').first().click()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('End')
     await page.getByRole('button', { name: 'Show Other' }).click()
     await expect(box).toBeHidden()
@@ -3148,7 +3154,7 @@ test.describe('buttons left off', () => {
     const chooser = page.waitForEvent('filechooser')
     await editor(page, 'note').getByText('A note: paste, drop or /image.').click()
     await expect(editor(page, 'note')).toBeFocused()
-    await page.waitForTimeout(PAST_FOCUS_MS)
+    await pastFocus(page)
     await page.keyboard.press('End')
     await page.keyboard.press('Enter')
     await page.keyboard.type('/image')
@@ -3166,7 +3172,7 @@ test.describe('buttons left off', () => {
 
     test('the note has no "Editor Tools" strip at all, and Alt+F10 leaves the caret in the text', async ({ page }) => {
       await caretAtEnd(page, 'note')
-      await page.waitForTimeout(PAST_FOCUS_MS)
+      await pastFocus(page)
       await expect(note(page).getByRole('toolbar')).toHaveCount(0)
       await expect(note(page).getByRole('button', { name: 'Image', exact: true })).toHaveCount(0)
       await expect(note(page).getByRole('button', { name: 'Full Screen', exact: true })).toHaveCount(0)
