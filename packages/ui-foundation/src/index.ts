@@ -79,6 +79,7 @@ export {
   type DataTableWidth,
   type SortingState,
 } from '@/components/app/data-table'
+export type { DataTableAdd } from '@/components/app/data-table-add-row'
 export {
   type DataTableColumnsMenu,
   type DataTablePhoneRow,

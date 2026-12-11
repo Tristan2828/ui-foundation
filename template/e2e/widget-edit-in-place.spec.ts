@@ -92,18 +92,18 @@ async function descriptionSaved(page: Page) {
 }
 
 test.describe('widget view: editing in place', () => {
-  test('only the plan\'s fields offer it; the rest stay read-only', async ({ page }) => {
+  test('every field offers it, so the view has no Edit button', async ({ page }) => {
     await openWidget(page)
-    for (const label of ['Name', 'Status', 'Price', 'Extra Categories']) {
+    for (const label of ['Name', 'Category', 'Status', 'Available From', 'Price', 'Assignee Email', 'Tags', 'Extra Categories']) {
       await expect(page.getByRole('button', { name: `Edit ${label}`, exact: true })).toHaveCount(1)
     }
-    // Description is the editor at rest: no click to open, no pencil.
+    // Description is the editor at rest: no click to open, no pencil. The
+    // lists are edited item by item, and In Stock is its switch.
     await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible()
-    for (const label of ['Description', 'Category', 'Tags', 'Available From', 'Assignee Email', 'Checklist']) {
+    for (const label of ['Description', 'Checklist', 'Pairings']) {
       await expect(page.getByRole('button', { name: `Edit ${label}`, exact: true })).toHaveCount(0)
     }
-    // The view's own Edit button and form stay.
-    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
   })
 
   test('text: click the title, type, Enter saves; shown as saved only once it is', async ({ page }) => {
@@ -177,25 +177,25 @@ test.describe('widget view: editing in place', () => {
     expect(bodies).toEqual([])
   })
 
-  test('choice: the Status badge opens its list, and a pick saves', async ({ page }) => {
+  test('choice: the Status badge opens its buttons, and a press saves', async ({ page }) => {
     const bodies = patchBodies(page)
     await openWidget(page)
     await page.locator('header').last().getByText('Active', { exact: true }).click()
-    await page.getByRole('option', { name: 'Archived' }).click()
+    await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Archived' }).click()
     await expect(page.locator('header').last().getByText('Archived', { exact: true })).toBeVisible()
-    await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Status' })).toHaveCount(0)
     expect(bodies).toEqual([{ status: 'archived' }])
     // The keyboard keeps its place: back on the value's edit button.
     await expect(page.getByRole('button', { name: 'Edit Status' })).toBeFocused()
   })
 
-  test('choice: closing the list with nothing picked gives up', async ({ page }) => {
+  test('choice: Escape with nothing pressed gives up', async ({ page }) => {
     const bodies = patchBodies(page)
     await openWidget(page)
     await page.getByRole('button', { name: 'Edit Status' }).click()
-    await expect(page.getByRole('option', { name: 'Draft' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Draft' })).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Status' })).toHaveCount(0)
     await expect(page.locator('header').last().getByText('Active', { exact: true })).toBeVisible()
     expect(bodies).toEqual([])
   })
@@ -806,6 +806,94 @@ test.describe('widget view: editing in place', () => {
 // The checklist, a list edited in place (editInPlace's `list` kind): items
 // added at the end, edited where they're shown, moved and removed with the
 // form's own buttons. Every change is one PATCH of the whole list.
+// The fields that were the edit form's alone, now edited in place too.
+test.describe('widget view: the rest of the fields in place', () => {
+  test('reference: Category opens its list with the field, and a pick saves its id', async ({ page }) => {
+    const bodies = patchBodies(page)
+    await openWidget(page)
+    await page.getByRole('button', { name: 'Edit Category', exact: true }).click()
+    await page.getByRole('option', { name: 'Furniture', exact: true }).click()
+    await expect(fieldValue(page, 'Category')).toHaveText('Furniture')
+    expect(bodies).toEqual([{ categoryId: 2 }])
+  })
+
+  // The search shows only its first page (20 by default): a widget whose
+  // category isn't on it still shows the category's name, looked up by id.
+  test('reference: the box names a category outside the first page of results', async ({ page }) => {
+    await openWidget(page, 2)
+    await waitForMswReady(page)
+    await page.evaluate(() => {
+      const { worker, http, HttpResponse } = window.__msw
+      const all = [
+        ...Array.from({ length: 30 }, (_, i) => ({ id: 100 + i, name: `Aisle ${String(i).padStart(2, '0')}` })),
+        { id: 2, name: 'Furniture' },
+      ]
+      worker.use(
+        http.get('*/api/widget-categories', ({ request }) => {
+          const ids = new URL(request.url).searchParams.getAll('ids').map(Number)
+          if (ids.length > 0) return HttpResponse.json(all.filter((c) => ids.includes(c.id)))
+          return HttpResponse.json(all.slice(0, 20))
+        }),
+      )
+    })
+    await page.getByRole('button', { name: 'Edit Category', exact: true }).click()
+    await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('Furniture')
+  })
+
+  test('date: a typed day saves on Enter, at UTC midnight', async ({ page }) => {
+    const bodies = patchBodies(page)
+    await openWidget(page)
+    await page.getByRole('button', { name: 'Edit Available From', exact: true }).click()
+    const day = page.getByRole('textbox', { name: 'Available From' })
+    await expect(day).toBeFocused()
+    await day.fill('Mar 14, 2026')
+    await page.keyboard.press('Enter')
+    await expect(fieldValue(page, 'Available From')).toHaveText('Mar 14, 2026')
+    expect(bodies).toEqual([{ availableFrom: '2026-03-14T00:00:00.000Z' }])
+  })
+
+  test('text: Assignee Email saves on Enter; an address the form refuses is never sent; blank is unassigned', async ({ page }) => {
+    const bodies = patchBodies(page)
+    await openWidget(page)
+    await page.getByRole('button', { name: 'Edit Assignee Email', exact: true }).click()
+    const email = page.getByRole('textbox', { name: 'Assignee Email' })
+    await email.fill('not an address')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Enter a valid email address')).toBeVisible()
+    expect(bodies).toEqual([])
+
+    await email.fill('')
+    await page.keyboard.press('Enter')
+    await expect(fieldValue(page, 'Assignee Email')).toHaveText('Unassigned')
+    expect(bodies).toEqual([{ assigneeEmail: null }])
+  })
+
+  test('multi: Tags pick and save on Ctrl/Cmd+Enter', async ({ page }) => {
+    const bodies = patchBodies(page)
+    await openWidget(page)
+    await page.getByRole('button', { name: 'Edit Tags', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Tags' }).click()
+    await page.getByRole('option', { name: 'Featured', exact: true }).click()
+    await page.keyboard.press('ControlOrMeta+Enter')
+    await expect(fieldValue(page, 'Tags')).toHaveText('FragileFeatured')
+    expect(bodies).toEqual([{ tags: ['fragile', 'featured'] }])
+  })
+})
+
+// East of UTC, local midnight is the day before in UTC: the view and its
+// date field show the widget's own day wherever it runs.
+test.describe('east of UTC', () => {
+  test.use({ timezoneId: 'Pacific/Auckland', locale: 'en-US' })
+
+  test('the date shows the saved day, not the one before', async ({ page }) => {
+    await openWidget(page, 2)
+    // Standing Desk's availableFrom is 2026-03-01T00:00:00Z.
+    await expect(fieldValue(page, 'Available From')).toHaveText('Mar 1, 2026')
+    await page.getByRole('button', { name: 'Edit Available From', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: 'Available From' })).toHaveValue('Mar 1, 2026')
+  })
+})
+
 test.describe('widget view: the checklist edited in place', () => {
   const checklist = (page: Page) => page.getByRole('region', { name: 'Checklist' })
   const items = (page: Page) => checklist(page).getByRole('list', { name: 'Checklist' }).getByRole('listitem')

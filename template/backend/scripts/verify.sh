@@ -14,7 +14,7 @@ if [ ! -x "$PY" ]; then PY="$(command -v python)"; fi
 # pinned (ui-foundation-backend's check, like check-deps on the npm side).
 "$PY" -m foundation_backend.scripts.check_deps
 "$PY" -m mypy app scripts/check_spec_conformance.py scripts/check_db_comments.py \
-  scripts/check_mcp_live.py
+  scripts/check_mcp_live.py scripts/seed_demo.py
 "$PY" -m pytest -q
 "$PY" scripts/check_spec_conformance.py
 

@@ -8,54 +8,54 @@
 - [Semantic tones](#semantic-tones) · lines 200–228
 - [The three badge styles](#the-three-badge-styles) · lines 230–247
 - [Status marks](#status-marks) · lines 249–345
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 347–376
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 378–389
-- [Logos and brand marks](#logos-and-brand-marks) · lines 391–431
-- [Emoji](#emoji) · lines 433–473
-- [Categorical colour](#categorical-colour) · lines 475–540
-- [Heat scale](#heat-scale) · lines 542–594
-- [Depth ramps](#depth-ramps) · lines 596–663
-- [A stored colour](#a-stored-colour) · lines 665–712
-- [Shapes and sizes](#shapes-and-sizes) · lines 714–735
-- [Typography](#typography) · lines 737–943
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 771–803
-  - [Written text (notes)](#written-text-notes) · lines 805–943
-- [Density](#density) · lines 945–1074
-  - [Rows on this device](#rows-on-this-device) · lines 1018–1046
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1048–1074
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1076–1205
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1207–1279
-- [Error states](#error-states) · lines 1281–1318
-- [Notices](#notices) · lines 1320–1360
-- [Which chart](#which-chart) · lines 1362–1374
-- [A value over time](#a-value-over-time) · lines 1376–1534
-  - [Several values over time](#several-values-over-time) · lines 1447–1488
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1490–1534
-- [A list as a board](#a-list-as-a-board) · lines 1536–1658
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1601–1658
-- [A list as cards](#a-list-as-cards) · lines 1660–1707
-- [Images full screen](#images-full-screen) · lines 1709–1757
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1759–1809
-- [A value against named marks](#a-value-against-named-marks) · lines 1811–1860
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1862–1912
-- [A record's dated history](#a-records-dated-history) · lines 1914–1973
-- [A few equal things](#a-few-equal-things) · lines 1975–2090
-- [An overview page](#an-overview-page) · lines 2092–2165
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2167–2231
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2233–2329
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2331–2396
-- [Picking at random](#picking-at-random) · lines 2398–2429
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2431–2498
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2500–2519
-- [A quick add line](#a-quick-add-line) · lines 2521–2549
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2551–2576
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2578–2604
-- [A month calendar](#a-month-calendar) · lines 2606–2639
-- [A settings page](#a-settings-page) · lines 2641–2699
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2701–2792
-- [A bare shell](#a-bare-shell) · lines 2794–2828
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2830–2896
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2862–2896
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 347–377
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 379–390
+- [Logos and brand marks](#logos-and-brand-marks) · lines 392–432
+- [Emoji](#emoji) · lines 434–474
+- [Categorical colour](#categorical-colour) · lines 476–541
+- [Heat scale](#heat-scale) · lines 543–595
+- [Depth ramps](#depth-ramps) · lines 597–664
+- [A stored colour](#a-stored-colour) · lines 666–713
+- [Shapes and sizes](#shapes-and-sizes) · lines 715–736
+- [Typography](#typography) · lines 738–944
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 772–804
+  - [Written text (notes)](#written-text-notes) · lines 806–944
+- [Density](#density) · lines 946–1075
+  - [Rows on this device](#rows-on-this-device) · lines 1019–1047
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1049–1075
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1077–1206
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1208–1280
+- [Error states](#error-states) · lines 1282–1319
+- [Notices](#notices) · lines 1321–1361
+- [Which chart](#which-chart) · lines 1363–1375
+- [A value over time](#a-value-over-time) · lines 1377–1530
+  - [Several values over time](#several-values-over-time) · lines 1443–1484
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1486–1530
+- [A list as a board](#a-list-as-a-board) · lines 1532–1655
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1598–1655
+- [A list as cards](#a-list-as-cards) · lines 1657–1704
+- [Images full screen](#images-full-screen) · lines 1706–1754
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1756–1806
+- [A value against named marks](#a-value-against-named-marks) · lines 1808–1857
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1859–1909
+- [A record's dated history](#a-records-dated-history) · lines 1911–1970
+- [A few equal things](#a-few-equal-things) · lines 1972–2087
+- [An overview page](#an-overview-page) · lines 2089–2162
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2164–2228
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2230–2326
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2328–2393
+- [Picking at random](#picking-at-random) · lines 2395–2426
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2428–2495
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2497–2516
+- [A quick add line](#a-quick-add-line) · lines 2518–2546
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2548–2573
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2575–2601
+- [A month calendar](#a-month-calendar) · lines 2603–2636
+- [A settings page](#a-settings-page) · lines 2638–2696
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2698–2789
+- [A bare shell](#a-bare-shell) · lines 2791–2825
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2827–2893
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2859–2893
 
 <!-- /index -->
 
@@ -371,8 +371,9 @@ Two rules that keep this honest:
   greyscale screenshot and a printed page all lose it. The label text
   usually carries the meaning already; where a cell is a glyph rather than
   a word, vary the *shape* (filled / half / slashed) too, not just the hue.
-  The package's `StageCircle` does this for an ordered status: dashed,
-  filling, solid with a tick, struck through
+  The package's `StageCircle` does this for a status the plan names as a
+  pipeline of four or more stages: dashed, filling, solid with a tick,
+  struck through
   ([`cell-patterns.md`](cell-patterns.md) pattern 19).
 
 ## Glyphs and icons: 3:1
@@ -1367,9 +1368,9 @@ the foundation, never a chart drawn in the app.
 
 | What it shows | Use | Not | Always set |
 |---|---|---|---|
-| One value over time (a price, a weight, a balance) | `LineChart` ("A value over time") | a table of dates, a hand-drawn SVG | `label`, `formatX`, `formatY` (or `levels`), `mark`, `query`; `height` in a card |
-| Several values over time on one scale (net worth beside assets and debts) | `MultiLineChart` ("Several values over time") | several LineCharts stacked, more than five series | `label`, a `tone` per series by meaning, `formatX`, `formatY`, `query`; `height` in a card |
-| Amounts that add up to a total, over time (a portfolio by class) | `StackedAreaChart` ("Parts of a whole over time") | MultiLineChart (the total gets lost), more than six bands | `label`, one shared `xs`, `formatX`, `formatY`, `query`; `height` in a card |
+| One value over time (a price, a weight, a balance) | `LineChart` ("A value over time") | a table of dates, a hand-drawn SVG | `label`, `formatX`, `formatY` (or `levels`), `mark`, `isLoading`; `height` in a card |
+| Several values over time on one scale (net worth beside assets and debts) | `MultiLineChart` ("Several values over time") | several LineCharts stacked, more than five series | `label`, a `tone` per series by meaning, `formatX`, `formatY`, `isLoading`; `height` in a card |
+| Amounts that add up to a total, over time (a portfolio by class) | `StackedAreaChart` ("Parts of a whole over time") | MultiLineChart (the total gets lost), more than six bands | `label`, one shared `xs`, `formatX`, `formatY`, `isLoading`; `height` in a card |
 | One value against named points (a reading against its thresholds, a price against a target) | `MarkedScale` ("A value against named marks") | a Progress bar, a row of numbers | `label`, `min`, `max`, `value`, `marks`, the page's own `format` |
 | Done of total (steps, items) | `ProgressRing` (cell-patterns.md "The compact form") | a percentage in words alone | `done`, `total` |
 
@@ -1388,7 +1389,7 @@ or `'last'`) with its value.
   mark="min"
   formatY={usd}
   formatX={(x) => formatPlainDate(String(x), { month: 'short', day: 'numeric' })}
-  query={priceQuery}
+  isLoading={isLoading}
 />
 ```
 
@@ -1400,12 +1401,7 @@ or `'last'`) with its value.
   restyle them; a chart that needs another meaning (a limit not to
   cross) is a request for the foundation.
 - **It owns its states:** a skeleton at `height` while loading, one
-  quiet line with no points (`emptyMessage`), a dot for one point, and
-  a compact `ErrorState` with Try Again at its height when the points
-  failed to load. They come from `query` (the history's query; the
-  points are still made from its `data`), or `isLoading`, `error` and
-  `onRetry`, which win beside it. Every chart takes them the same way:
-  no `ErrorState` of the screen's own around a chart.
+  quiet line with no points (`emptyMessage`), a dot for one point.
 - **Its words keep clear of each other at any height:** the target's
   label sits over its line at the right end and the marked value over
   its dot, each under instead where the plot's edge leaves no room. When
@@ -1461,7 +1457,7 @@ balance's history beside low, middle and high projections.
   target={{ y: 1_500_000, label: 'Target' }}
   formatY={usd}
   formatX={month}
-  query={history}
+  isLoading={isLoading}
 />
 ```
 
@@ -1506,7 +1502,7 @@ edge is the total and both the growth and the mix show.
   ]}
   formatY={usd}
   formatX={month}
-  query={history}
+  isLoading={isLoading}
 />
 ```
 
@@ -1525,7 +1521,7 @@ edge is the total and both the growth and the mix show.
 - **It reads point by point** as `LineChart` does: at each x, a dot on
   each band's top edge and the plate listing the bands top first, then
   the total.
-- **The states:** the error as LineChart's; a skeleton at its height while loading; one quiet line
+- **The states:** a skeleton at its height while loading; one quiet line
   when there are no xs, no bands, or only zeros; one stacked column
   mid-plot for a single snapshot (it turns into bands at the second);
   the bands.
@@ -1545,13 +1541,16 @@ the table's.
 <Board
   aria-label="Projects by stage"
   columns={STAGES.map((stage) => ({ value: stage, name: STAGE_NAMES[stage], label: <StageLabel value={stage} />, count: totals[stage] }))}
-  query={projectsQuery}
+  items={projects}
   getId={(project) => project.id}
   getColumn={(project) => project.stage}
   getName={(project) => project.name}
   renderCard={(project) => <ProjectCard project={project} />}
   onMove={(project, stage) => saves.get(project.id)?.({ stage })}
   moveTo={[...STAGE_TARGETS, { value: 'archived', label: 'Archived' }]}
+  isLoading={isLoading}
+  error={error}
+  onRetry={refetch}
   emptyTitle="No projects yet"
 />
 ```
@@ -1580,14 +1579,12 @@ the table's.
   `renderCard`'s `saving`: the card would show two.
 - **A column is its own query** when a list can outgrow one page: give
   it `count` (the total) and a `footer` linking the table filtered to it
-  when it holds more than it shows. Give it its `query`: its states
-  come from it (skeleton cards under its heading while loading, its
-  count and footer waiting, still taking a drop; a compact `ErrorState`
-  with Try Again in the column when it failed), its `count` from the
-  page's `total`, and with no `items` on the board its cards from the
-  page's `items`, each card once. One slow or failing column leaves the
-  others' cards on screen. The board's own `query` (or `isLoading` and
-  `error`) is for a board loaded by one query.
+  when it holds more than it shows. Give it its query's states too:
+  `isLoading` (skeleton cards under its heading, its count and footer
+  waiting, still taking a drop) and `error` with `onRetry` (a compact
+  `ErrorState` in the column), so one slow or failing column leaves the
+  others' cards on screen. The board's own `isLoading` and `error` are for
+  a board loaded by one query.
 - **The card is short:** the title (a link to the record, cell pattern
   16) and three or four values as glyphs, the same cells the table uses.
   An empty value is left out, not shown as a dash.

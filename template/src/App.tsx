@@ -51,11 +51,6 @@ const router = createBrowserRouter([
         element: <WidgetViewRoute />,
         errorElement: <RouteErrorBoundary />,
       },
-      {
-        path: 'widgets/:id/edit',
-        element: <WidgetFormRoute />,
-        errorElement: <RouteErrorBoundary />,
-      },
       // Signed in, so inside AppShell. Its nav entry is src/nav.ts's Account.
       {
         path: 'account/password',
