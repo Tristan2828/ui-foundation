@@ -6,13 +6,19 @@
 // - from 48rem up, a grid of tiles, each at least 170px, as many as fit.
 //   A tile is a button: the part's icon and title, its `value` in the
 //   numeric type (a step smaller when it wouldn't fit the tile), and its
-//   `freshness`. A click opens the part's detail
+//   `freshness`. A `value` that is a short form ("$1.24M") with its
+//   `fullValue` beside it makes the tile the trigger of a tooltip saying
+//   the full one, which is also what a screen reader reads for the value.
+//   A part with no `value` shows its `line` in the value's place, muted,
+//   on up to two lines. A click opens the part's detail
 //   below the grid, one at a time (`aria-expanded`, `aria-controls` the
 //   detail); a second click, or Escape inside the detail, closes it.
 //   The detail is the part's WidgetCard: the title as a link to `to`
-//   with a chevron, `value`, `line`, the app's own `detail`, `freshness`.
+//   with a chevron, `value` (in full when there's a `fullValue`), `line`,
+//   the app's own `detail`, `freshness`.
 // - under 48rem, the same WidgetCards as an accordion (WidgetCardGroup):
-//   each folded to one line with its value, opening one folds the others.
+//   each folded to one line with its value (the short form when there's a
+//   `fullValue`), opening one folds the others.
 //
 // A part owns its states as a WidgetCard does (from its `query`, or the
 // flags): `isLoading` (a skeleton in
@@ -29,7 +35,7 @@
 // The breakpoint is read with matchMedia; on the server, or where it's
 // missing (a test's DOM), the page is drawn wide.
 import { ExternalLinkIcon } from 'lucide-react'
-import { useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
 import type { To } from 'react-router'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
@@ -41,6 +47,7 @@ import type { PartEmptyState } from '@/components/app/part-empty'
 import { queryFlags, type QueryState } from '@/components/app/query-state'
 import { WidgetCard, WidgetCardGroup } from '@/components/app/widget-card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFitText } from '@/hooks/use-fit-text'
 import { EmptyText } from './empty-value'
 
@@ -54,7 +61,13 @@ export type OverviewPart = {
   to: To
   /** The headline: a number or a word or two ("$412,300", "3 of 7"). */
   value?: ReactNode
-  /** One muted line under the value, in the detail: what it means. */
+  /**
+   * The headline in full when `value` is a short form: "$1,240,330.12"
+   * beside "$1.24M" (`compactMoney` gives both). The tile's tooltip and
+   * what a screen reader reads; the detail shows it.
+   */
+  fullValue?: string
+  /** One muted line under the value, in the detail: what it means. In the tile, in the value's place when there's no `value`. */
   line?: ReactNode
   /** How old the value is, in the tile and the detail. */
   freshness?: FreshnessProps
@@ -206,7 +219,7 @@ function OverviewLinkItem({ link }: { link: OverviewLink }) {
       data-slot="overview-link"
       className={cn(
         'inline-flex max-w-full items-center gap-1.5 rounded-sm py-1 type-body font-medium text-link underline-offset-4 outline-none',
-        'hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11',
+        'underline decoration-link/40 hover:decoration-link focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11',
       )}
     >
       {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
@@ -224,7 +237,8 @@ function PartCard({ part }: { part: OverviewPart }) {
       title={part.title}
       icon={part.icon}
       to={part.to}
-      value={part.value}
+      value={part.fullValue ?? part.value}
+      summary={part.fullValue === undefined ? undefined : <ShortValue value={part.value} fullValue={part.fullValue} />}
       line={part.line}
       freshness={part.freshness}
       isLoading={part.isLoading ?? false}
@@ -241,13 +255,23 @@ function PartCard({ part }: { part: OverviewPart }) {
   )
 }
 
+// A short form for the eye, the full one for a screen reader.
+function ShortValue({ value, fullValue }: { value: ReactNode; fullValue: string }) {
+  return (
+    <>
+      <span aria-hidden="true">{value}</span>
+      <span className="sr-only">{fullValue}</span>
+    </>
+  )
+}
+
 // The tile's headline: the numeric type, stepped down to fit a narrow
-// tile ("$1,240,330.12" at 170px) rather than cut; cut only past 70%.
-function TileValue({ value }: { value: ReactNode }) {
+// tile ("3 of 6 collected" at 170px) rather than cut; cut only past 70%.
+function TileValue({ value, fullValue }: { value: ReactNode; fullValue?: string }) {
   const ref = useFitText<HTMLSpanElement>(value)
   return (
     <span ref={ref} data-slot="overview-tile-value" className="w-full truncate type-numeric text-foreground">
-      {value}
+      {fullValue === undefined ? value : <ShortValue value={value} fullValue={fullValue} />}
     </span>
   )
 }
@@ -267,15 +291,22 @@ function OverviewTile({
 }) {
   const { icon: Icon } = part
   const state = part.error ? 'error' : part.isLoading ? 'loading' : part.empty ? 'empty' : 'success'
-  return (
+  const tooltip = state === 'success' && part.value !== undefined && part.fullValue !== undefined
+  // The tooltip's trigger props (its hover and focus handlers, its ref)
+  // go onto the tile's own button.
+  const tile = (trigger: ComponentProps<'button'> = {}) => (
     <button
+      {...trigger}
       type="button"
       id={id}
       data-slot="overview-tile"
       data-state={state}
       aria-expanded={open}
       aria-controls={controls}
-      onClick={onToggle}
+      onClick={(event) => {
+        trigger.onClick?.(event)
+        onToggle()
+      }}
       className={cn(
         'glow-edge flex w-full min-w-0 flex-col items-start gap-0.5 rounded-lg bg-card px-3 py-2.5 text-left text-card-foreground',
         'shadow-(--card-shadow) ring-1 ring-border outline-none hover:bg-muted',
@@ -297,10 +328,23 @@ function OverviewTile({
         <span data-state="empty" className="py-0.5 type-body text-muted-foreground">
           Nothing yet
         </span>
+      ) : part.value !== undefined ? (
+        <TileValue value={part.value} fullValue={part.fullValue} />
       ) : (
-        part.value !== undefined && <TileValue value={part.value} />
+        part.line !== undefined && (
+          <span data-slot="overview-tile-line" className="line-clamp-2 w-full type-body text-muted-foreground">
+            {part.line}
+          </span>
+        )
       )}
       {state === 'success' && part.freshness && <Freshness {...part.freshness} />}
     </button>
+  )
+  if (!tooltip) return tile()
+  return (
+    <Tooltip>
+      <TooltipTrigger render={(props) => tile(props)} />
+      <TooltipContent className="tabular-nums">{part.fullValue}</TooltipContent>
+    </Tooltip>
   )
 }

@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1813
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1340–1413
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1415–1451
-  - [A link and its label](#a-link-and-its-label) · lines 1453–1477
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1479–1612
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1614–1723
-  - [In a table's rows](#in-a-tables-rows) · lines 1725–1805
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1807–1813
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1815–1881
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1883–1946
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1948–2034
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2036–2067
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2069–2102
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2104–2155
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2157–2231
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2177–2231
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2233–2507
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2451–2507
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2509–2543
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2545–2592
+- [18. Editable value](#18-editable-value) · lines 839–1817
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1344–1417
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1419–1455
+  - [A link and its label](#a-link-and-its-label) · lines 1457–1481
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1483–1616
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1618–1727
+  - [In a table's rows](#in-a-tables-rows) · lines 1729–1809
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1811–1817
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1819–1885
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1887–1950
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1952–2042
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2044–2075
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2077–2110
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2112–2163
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2165–2239
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2185–2239
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2241–2520
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2460–2520
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2522–2556
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2558–2605
 
 <!-- /index -->
 
@@ -890,14 +890,15 @@ notes), which still navigates. The tint reaches 0.375rem past the value
 on each side without moving it, and never wraps it: a short title or
 badge edited in place (`layout="inline"`) stays on one line, and a long
 one wraps between words within its column.
-Inline, the pencil takes no room at rest: a value in a summary
-line ("Harbor Office · Tuesdays") is followed by its separator a space
-after it, not a pencil's width. The pencil keeps its 24px box out of the
-flow, hidden just past the value over the separator, so it's still a
-target to hover, click and Tab to. Hover or focus makes its room under
-it, eased (at once with reduced motion): what follows moves over by the
-pencil, smoothly, only while it shows, and the pencil stays put. A touch
-screen keeps the room open. `DataTable`'s cells keep the room at rest
+Inline, the pencil takes no room: a value in a summary line
+("Harbor Office · Tuesdays") is followed by its separator a space after
+it, not a pencil's width, and nothing on the line moves on hover or
+focus. The pencil keeps its 24px box out of the flow, hidden just past
+the value over the separator, so it's still a target to hover, click and
+Tab to. On hover or focus it shows there, on the value's own tint,
+covering the separator and the start of what follows only while it
+shows. A touch screen, where the pencil always shows, keeps its room
+open instead, so it never covers the text. `DataTable`'s cells keep the room at rest
 (a column never widens on hover), and so does `EntityView`'s title,
 which ends its line and can fill it. An app needs no override for this.
 
@@ -933,8 +934,11 @@ Backspace in the empty input, or unpicking it in the list.
 multi field whose options are few (up to about 25) and all loaded (a
 dozen labels, a short tag list) uses `MultiPick` instead, on the form
 and in place: every option a toggle chip with its icon or colour where
-the app draws one (`icon`), the picked ones pressed with a check, and a
-filter box above them, not in front of them. The chips wrap at every
+the app draws one (`icon`), and a filter box above them, not in front
+of them. An unpicked chip is a quiet word with no edge (its words in
+`--muted-foreground`); a picked one has the foreground edge, foreground
+words, the muted fill and a check, so a glance finds the picks in every
+palette. The chips wrap at every
 width; past 30 options (`limit`) it shows the picked ones and the
 first 30, then "Show All N", and a filter searches them all. The options
 can be the app's list of records (its query's rows as `{ id, label }`,
@@ -1991,6 +1995,10 @@ const { page, filters, setFilter, setPage } = useTableUrlState(['kind'])
   in the group's own `<tbody>`), so a screen reader names a cell's group
   as it names its column. It stays in view while a wide table scrolls
   sideways.
+- **`groupHeadingLook="eyebrow"`** for a feed whose headings are a day
+  or a source rather than a category (news, videos): the label small,
+  uppercase, spaced and muted, so the rows lead. Never restyle the
+  headings by class from outside the table.
 - **`stickyGroupHeadings`** pins the headings while their groups scroll,
   for a list long enough that "which day is this?" gets lost. An
   ancestor of your own with `overflow` set (a card with
@@ -2271,7 +2279,7 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
         <MultiChoice label="Rooms" placeholder="Any room" aria-label="Filter by rooms" options={ROOMS}
           value={multiFilters.rooms} onValueChange={(rooms) => setMultiFilter('rooms', rooms)} />
       </>}
-      primaryActive={/* the chips of the two, for a phone */}
+      primaryActive={/* the chips of the two */}
       secondary={<>{/* the rest, each a FilterSelect */}</>}
       active={/* the chips of the rest */}
       onClear={() => setFilters({ light: '', kind: '' })}
@@ -2373,8 +2381,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
   pinned and stuck ones too, in the plain and framed looks, so the names
   read apart from the rows; its words stay `--foreground`.
 - **The filters**: `FilterBar` holds search, the two filters used
-  most (`primary`), and the rest behind Filters (`secondary`, with their
-  chips, as `SecondaryFilters` draws them). No captions over controls:
+  most (`primary`), and the rest behind Filters (`secondary`). Under the
+  bar, a line holds a chip for every filter that's on, primary ones too,
+  then Clear All when two or more are. No captions over controls:
   each names itself. `FilterSelect` says "Any status" while off and
   "Status: Active" on, and is named by its label first: "Status"
   while it shows "Any status", "Status: Active", "Status: All reminders"
@@ -2389,9 +2398,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
   list, on each chip, and before the summary's first pick ("Status: ●
   Active +1"), so a status filter that takes several keeps its icons.
   Below 48rem search and Filters share a line and every filter, primary
-  ones too, is in Filters' bottom sheet, so pass
-  `primaryActive` (their chips) and an `onClearAll` that clears them all
-  in one `setFilters` call.
+  ones too, is in Filters' bottom sheet, the chips under them. Pass
+  `primaryActive` (the primary filters' chips) and an `onClearAll` that
+  clears them all in one `setFilters` call.
 - **A date filter** is `FilterDate`: "Any Due Date" while off
   (the label in its own case, with "Date" added unless it ends in one:
   "Release Date" reads "Any Release Date"),
@@ -2501,6 +2510,10 @@ where the card does:
   One at most: a third action goes in ⋯ (`more`). On a phone it's ⋯'s
   first item, so the row keeps the title, ⋯ and New; ⋯ shows on a phone
   for it alone when nothing else is in the menu.
+- **On a phone the title, ⋯ and New keep one row.** New is its + icon
+  alone, square like ⋯, its label still its accessible name; a title too
+  long even then wraps under itself, the buttons staying at the top
+  right. Nothing to pass.
 - **Siblings** are the page's peers, a switch of links beside the title,
   the current one marked (`aria-current="page"`); they don't go in ⋯,
   which keeps what's left. Two or more; on a phone the switch has its own

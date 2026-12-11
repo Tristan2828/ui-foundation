@@ -106,6 +106,15 @@ This is the only place a question for the developer goes, never a PR
     thumbnail open the photo in ImageViewer. Blocked for the rest (a
     view's photo tile that adds one when empty and replaces in its edit):
     needs homebase's item and print views to build it against.
+- **MultiPick's picked chip edge** (#552, shipped in 6.28.0): the
+  picked chip's edge is the foreground colour, the unpicked one's the
+  soft line. Blocked: the developer picks on the phase 2 options page
+  (keep it or an alternative).
+- **A record's photo tile: the viewer's button says Replace Photo**
+  (#625, `PhotoTile`). Went ahead with "Replace Photo" in the tile's own
+  viewer, ImageField's word for the same act; homebase's item viewer
+  says "Change Photo". "Change Photo" instead would mean ImageField's
+  Replace button changes to match, so a person meets one word for it.
 - **An inline value's pencil taking no room at rest** (#641, the
   improvement review `docs/reviews/2026-12-09-editable-value-improvements.md`
   I3). Blocked: needs a look, picked on an options page: the pencil
@@ -138,6 +147,11 @@ This is the only place a question for the developer goes, never a PR
     is in another lane tonight. The additive alternative would be an
     opt-in (an `edit.markdown` option, or a section flag) that hands the
     editor's save to the section's `<Markdown>` as `onTasksChange`.
+- **FactList: what the review's items went ahead with, and the one
+  skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
+  - Blocked: needs a look: #567 (a state on an item's mark, the mark
+    tinted or replaced by a StatusMark). The review asks for an options
+    page in both themes and every palette first; not built.
 - **Release guards only the developer can set** (the December 2026
   review, `REVIEW-2026-12.md`, now in git history, "Fix first" 1).
   Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.
@@ -191,6 +205,15 @@ This is the only place a question for the developer goes, never a PR
   before and after. The shell's header and sidebar-sheet insets wait with
   it: without `viewport-fit=cover` every inset is zero, so nothing could
   check them.
+- **Reading a value off a chart by pointer, touch or keys** (the
+  2026-12-09 charts review, #576). Blocked: needs a look. The issue says
+  so itself: the rule drawn at the point, and where the readout sits on
+  the plot's plate (over the line, at the plot's top, beside the
+  legend), on LineChart, MultiLineChart and StackedAreaChart. The
+  behaviour (one Tab stop, Left/Right/Home/End, touch that follows the
+  finger, a polite announcement, Escape back to the mark) is additive
+  once the look is picked; an options page of two or three readout
+  places in both themes would settle it.
 - **Board's saving mark on a card** (the Board review, #533). Went ahead
   with `onMove` returning the save's promise (over an `isSaving`
   predicate): the board then knows when a save settles and announces a
@@ -213,20 +236,12 @@ This is the only place a question for the developer goes, never a PR
   - Blocked: #603's I8 (a quieter small-caps look for group headings)
     needs a look: it's a named variant to pick by eye in both themes. Its
     I7 half, `stickyToolbar`, is built.
-- **Reading a value off a chart by pointer, touch or keys** (the
-  2026-12-09 charts review, #576). Blocked: needs a look. The issue says
-  so itself: the rule drawn at the point, and where the readout sits on
-  the plot's plate (over the line, at the plot's top, beside the
-  legend), on LineChart, MultiLineChart and StackedAreaChart. The
-  behaviour (one Tab stop, Left/Right/Home/End, touch that follows the
-  finger, a polite announcement, Escape back to the mark) is additive
-  once the look is picked; an options page of two or three readout
-  places in both themes would settle it.
 - **FilterBar improvements: what the group left** (the FilterBar
   review, [`reviews/2026-12-09-filter-bar-improvements.md`](reviews/2026-12-09-filter-bar-improvements.md)).
-  - Blocked: #619 (filters make their own chips, Clear and Clear All)
-    needs its approach settled on a homebase list first, as the issue
-    says. Two questions a prototype answers that the package can't: on a
+  - Blocked: #619's other half (filters make their own chips, Clear and
+    Clear All) needs its approach settled on a homebase list first, as
+    the issue says. Where the chips go is picked and built: every chip on
+    a line under the bar, then Clear All. Two questions a prototype answers that the package can't: on a
     phone every filter sits in the Filters sheet, which isn't mounted
     while closed, so controls that register their chips there have none
     to show until it's opened (rendering each control a second time,

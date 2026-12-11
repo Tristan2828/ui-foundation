@@ -72,3 +72,9 @@ export const AllTones: Story = {
     </div>
   ),
 }
+
+// The link variant as a link, underlined at rest
+// (e2e/marked-not-by-colour.spec.ts).
+export const AsLink: Story = {
+  args: { variant: 'link', children: 'Food and household', render: <a href="#food" /> },
+}

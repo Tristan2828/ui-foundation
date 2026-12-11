@@ -293,7 +293,9 @@ test.describe('a move that saves', () => {
     await page.getByRole('menuitemradio', { name: 'Finished' }).click()
     const moved = card(page, 'Fix the gate latch')
     await expect(moved).toHaveAttribute('aria-busy', 'true')
-    await expect(moved).toContainText('Saving…')
+    // Board's own line under the content, once: a spinner and "Saving…".
+    await expect(moved.locator('[data-slot=board-card-saving]')).toHaveText('Saving…')
+    await expect(moved.getByText('Saving…')).toHaveCount(1)
     await page.getByRole('button', { name: 'Finish the Save' }).click()
     await expect(moved).not.toHaveAttribute('aria-busy', /.*/)
     await expect(moved).not.toContainText('Saving…')

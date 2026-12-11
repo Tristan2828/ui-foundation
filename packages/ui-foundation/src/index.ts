@@ -397,6 +397,8 @@ export { IconField, type IconFieldOption, type IconFieldProps } from '@/componen
 export { MonthDayField, type MonthDayFieldProps } from '@/components/app/month-day-field'
 export { ImageField, type ImageFieldProps } from '@/components/app/image-field'
 export { ImageViewer, type ImageViewerImage, type ImageViewerProps } from '@/components/app/image-viewer'
+export { PhotoTile, type PhotoTileProps } from '@/components/app/photo-tile'
+export { photoInPlace, type PhotoInPlaceOptions } from '@/components/app/photo-in-place'
 export { DEFAULT_IMAGE_TYPES, shrinkImage, type ImageUpload, type ImageUploadResult, type ShrinkImageOptions } from '@/lib/image-file'
 export {
   formatPlainDate,
@@ -494,6 +496,7 @@ export {
   type WidgetListItemProps,
 } from '@/components/app/widget-card'
 export { OverviewPage, type OverviewLink, type OverviewPageProps, type OverviewPart } from '@/components/app/overview-page'
+export { compactMoney, type CompactMoney } from '@/lib/compact-money'
 export type { QueryState } from '@/components/app/query-state'
 export { WidgetLayoutSheet, type WidgetLayoutSheetProps } from '@/components/app/widget-layout-sheet'
 export { ThemeProvider } from '@/components/theme-provider'

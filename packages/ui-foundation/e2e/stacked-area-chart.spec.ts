@@ -72,3 +72,19 @@ test("on a phone: the chart fills its card's width, and nothing on it spills out
   const spill = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(spill).toBe(0)
 })
+
+test('read point by point: a dot on each band, the plate listing the bands top first, then the total', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(story('default'))
+  const figure = page.getByRole('figure', { name: 'Holdings over time' })
+  const reader = figure.getByRole('group', { name: 'Holdings over time, point by point' })
+  await reader.focus()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowRight')
+  await expect(figure.locator('[data-slot="chart-reader-dot"]')).toHaveCount(4)
+  await expect(figure.locator('[data-slot="chart-reader-plate"]')).toHaveText(
+    'May 2026Cash$7,200Bonds$15,200International$18,400US stocks$43,500Total$84,300',
+  )
+  await page.keyboard.press('Escape')
+  await expect(figure.locator('[data-slot="chart-reader-plate"]')).toHaveCount(0)
+})

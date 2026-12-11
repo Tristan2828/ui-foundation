@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
 import { useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { CalendarIcon, FileTextIcon, MessageSquareIcon, UnlinkIcon } from 'lucide-react'
+import { CalendarIcon, ClipboardListIcon, FileTextIcon, MessageSquareIcon, UnlinkIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EntityView } from './entity-view'
 import { FactList, FactListItem } from './fact-list'
+import { StatusMark } from './status-mark'
+import type { StatusKind } from '@/lib/status-kinds'
 
 // Several items in one fact, e2e/fact-list.spec.ts: a record's
 // Links box, whose Related row lists linked records with long titles that
@@ -142,3 +144,48 @@ function OwnBoxesInRouter() {
 }
 
 export const OwnBox: StoryObj = { name: 'Own box', render: () => <OwnBoxesInRouter /> }
+
+// Items whose records have a state: a task list, each item led by its
+// kind's icon (muted, never tinted) and its state a StatusMark at its end,
+// the word after the title (design-language.md "A list of things in a
+// box"). e2e/fact-list.spec.ts checks the order and the untinted mark.
+const BLOCKED_BY: { title: string; kind: StatusKind; word?: string; meta?: string }[] = [
+  { title: 'Order the floor tiles', kind: 'done', meta: 'Delivered Dec 4' },
+  { title: 'Take out the old vanity', kind: 'active' },
+  { title: "Get the plumber's quote for moving the drain", kind: 'attention', word: 'Overdue', meta: 'Due Dec 1' },
+  { title: 'Pick a paint for the ceiling', kind: 'planned' },
+  { title: 'Fix the extractor fan', kind: 'paused', word: 'On hold' },
+  { title: 'Replace the bath', kind: 'ended', word: 'Dropped' },
+]
+
+function WithStatesBox() {
+  return (
+    <section aria-labelledby="blocked-by" className="mx-auto flex max-w-xl flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground">
+      <h2 id="blocked-by" className="type-section-title">Blocked by</h2>
+      <FactList aria-label="Blocked by">
+        {BLOCKED_BY.map((task, index) => (
+          <FactListItem
+            key={task.title}
+            icon={ClipboardListIcon}
+            to={`/tasks/${index + 1}`}
+            meta={task.meta}
+            end={<StatusMark kind={task.kind}>{task.word}</StatusMark>}
+          >
+            {task.title}
+          </FactListItem>
+        ))}
+      </FactList>
+    </section>
+  )
+}
+
+function WithStatesInRouter() {
+  const [router] = useState(() => createMemoryRouter([{ path: '*', element: <WithStatesBox /> }]))
+  return (
+    <div className="p-4">
+      <RouterProvider router={router} />
+    </div>
+  )
+}
+
+export const WithStates: StoryObj = { name: 'With states', render: () => <WithStatesInRouter /> }

@@ -210,3 +210,31 @@ export function labelPlaces({
   }
   return { target: { side, below }, markBelow }
 }
+
+// Reading a chart point by point (ChartReader): the stop nearest a place
+// across the plot (`at`, 0…1, from a pointer or a finger), and the stop a
+// key moves to. `ats` are the stops' places, in order along the plot.
+export function nearestStop(ats: readonly number[], at: number): number {
+  return ats.reduce((best, place, i) => (Math.abs(place - at) < Math.abs(ats[best] - at) ? i : best), 0)
+}
+
+// Left and Right step by one, held at the ends; from nothing read, Right
+// starts at the first stop and Left at the last. Home and End go to the
+// ends, Escape reads nothing. Any other key is not the reader's: undefined.
+export function stepStop(current: number | null, key: string, count: number): number | null | undefined {
+  const last = count - 1
+  switch (key) {
+    case 'ArrowRight':
+      return current === null ? 0 : Math.min(last, current + 1)
+    case 'ArrowLeft':
+      return current === null ? last : Math.max(0, current - 1)
+    case 'Home':
+      return 0
+    case 'End':
+      return last
+    case 'Escape':
+      return null
+    default:
+      return undefined
+  }
+}

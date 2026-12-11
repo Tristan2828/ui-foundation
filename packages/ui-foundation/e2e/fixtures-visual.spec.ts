@@ -1367,9 +1367,9 @@ test.describe('a stored colour', () => {
 })
 
 // A MultiPick's picked chips read apart from the rest at a glance, not by
-// the tick alone: a picked chip's edge clears 3:1 against an unpicked
-// one's, each painted over what's behind it, in both themes and each
-// palette.
+// the tick alone: an unpicked chip has no edge (its edge is what's behind
+// it), and a picked chip's edge clears 3:1 against an unpicked one's, each
+// painted over what's behind it, in both themes and each palette.
 const PICK_STORIES = ['app-multipick--on-a-form', 'app-multipick--chips-alone']
 
 async function pickedEdgeContrast(page: import('@playwright/test').Page) {
@@ -1397,25 +1397,31 @@ async function pickedEdgeContrast(page: import('@playwright/test').Page) {
     // The chip's border over its own fill and every background behind it,
     // outermost first:
     // painted in that order, an opaque one covers what's under it.
-    const edge = (chip: Element) => {
+    const behind = (chip: Element) => {
       const layers: string[] = []
       for (let node: Element | null = chip.parentElement; node; node = node.parentElement) layers.unshift(getComputedStyle(node).backgroundColor)
-      const own = getComputedStyle(chip)
-      return luminance(paint('rgb(255, 255, 255)', ...layers, own.backgroundColor, own.borderTopColor))
+      return layers
     }
+    const edge = (chip: Element) => {
+      const own = getComputedStyle(chip)
+      return luminance(paint('rgb(255, 255, 255)', ...behind(chip), own.backgroundColor, own.borderTopColor))
+    }
+    const ratio = (a: number, b: number) => Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100
     const chips = Array.from(document.querySelectorAll('[data-slot=multi-pick] [data-slot=toggle-group-item]'))
     const picked = chips.find((chip) => chip.getAttribute('aria-pressed') === 'true')
     const unpicked = chips.find((chip) => chip.getAttribute('aria-pressed') === 'false')
     if (!picked || !unpicked) return null
-    const [a, b] = [edge(picked), edge(unpicked)]
-    return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100
+    return {
+      apart: ratio(edge(picked), edge(unpicked)),
+      unpickedEdge: ratio(edge(unpicked), luminance(paint('rgb(255, 255, 255)', ...behind(unpicked)))),
+    }
   })
 }
 
 test.describe('a picked chip stands out from an unpicked one', () => {
   for (const id of PICK_STORIES) {
     for (const theme of ['light', 'dark', ...PALETTES] as const) {
-      test(`${id}: a picked chip's edge clears 3:1 against an unpicked one's (${theme})`, async ({ page }) => {
+      test(`${id}: an unpicked chip has no edge, and a picked one's clears 3:1 against it (${theme})`, async ({ page }) => {
         if (theme === 'light' || theme === 'dark') {
           await page.goto(storyUrlById(id, theme))
           if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/dark/)
@@ -1424,9 +1430,10 @@ test.describe('a picked chip stands out from an unpicked one', () => {
           await expectPalette(page, theme)
         }
         await expect(page.locator('[data-slot=multi-pick] [aria-pressed=true]').first()).toBeVisible()
-        const ratio = await pickedEdgeContrast(page)
-        if (process.env.PRINT_GLYPHS) console.log(id, theme, ratio)
-        expect(ratio).toBeGreaterThanOrEqual(3)
+        const measured = await pickedEdgeContrast(page)
+        if (process.env.PRINT_GLYPHS) console.log(id, theme, measured)
+        expect(measured?.unpickedEdge).toBe(1)
+        expect(measured?.apart).toBeGreaterThanOrEqual(3)
       })
     }
   }

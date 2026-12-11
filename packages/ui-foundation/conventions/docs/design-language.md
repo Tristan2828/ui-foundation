@@ -3,59 +3,59 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 68–160
-- [Glow](#glow) · lines 162–181
-- [Semantic tones](#semantic-tones) · lines 183–211
-- [The three badge styles](#the-three-badge-styles) · lines 213–230
-- [Status marks](#status-marks) · lines 232–328
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 330–359
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 361–372
-- [Logos and brand marks](#logos-and-brand-marks) · lines 374–414
-- [Emoji](#emoji) · lines 416–456
-- [Categorical colour](#categorical-colour) · lines 458–523
-- [Heat scale](#heat-scale) · lines 525–577
-- [Depth ramps](#depth-ramps) · lines 579–646
-- [A stored colour](#a-stored-colour) · lines 648–695
-- [Shapes and sizes](#shapes-and-sizes) · lines 697–718
-- [Typography](#typography) · lines 720–923
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 754–786
-  - [Written text (notes)](#written-text-notes) · lines 788–923
-- [Density](#density) · lines 925–1054
-  - [Rows on this device](#rows-on-this-device) · lines 998–1026
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1028–1054
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1056–1185
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1187–1259
-- [Error states](#error-states) · lines 1261–1294
-- [Notices](#notices) · lines 1296–1336
-- [Which chart](#which-chart) · lines 1338–1350
-- [A value over time](#a-value-over-time) · lines 1352–1487
-  - [Several values over time](#several-values-over-time) · lines 1406–1444
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1446–1487
-- [A list as a board](#a-list-as-a-board) · lines 1489–1611
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1554–1611
-- [A list as cards](#a-list-as-cards) · lines 1613–1660
-- [Images full screen](#images-full-screen) · lines 1662–1708
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1710–1760
-- [A value against named marks](#a-value-against-named-marks) · lines 1762–1811
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1813–1860
-- [A record's dated history](#a-records-dated-history) · lines 1862–1914
-- [A few equal things](#a-few-equal-things) · lines 1916–2031
-- [An overview page](#an-overview-page) · lines 2033–2100
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2102–2166
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2168–2264
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2266–2326
-- [Picking at random](#picking-at-random) · lines 2328–2359
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2361–2428
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2430–2449
-- [A quick add line](#a-quick-add-line) · lines 2451–2479
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2481–2506
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2508–2534
-- [A month calendar](#a-month-calendar) · lines 2536–2569
-- [A settings page](#a-settings-page) · lines 2571–2629
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2631–2722
-- [A bare shell](#a-bare-shell) · lines 2724–2758
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2760–2826
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2792–2826
+- [Palettes](#palettes) · lines 68–177
+- [Glow](#glow) · lines 179–198
+- [Semantic tones](#semantic-tones) · lines 200–228
+- [The three badge styles](#the-three-badge-styles) · lines 230–247
+- [Status marks](#status-marks) · lines 249–345
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 347–376
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 378–389
+- [Logos and brand marks](#logos-and-brand-marks) · lines 391–431
+- [Emoji](#emoji) · lines 433–473
+- [Categorical colour](#categorical-colour) · lines 475–540
+- [Heat scale](#heat-scale) · lines 542–594
+- [Depth ramps](#depth-ramps) · lines 596–663
+- [A stored colour](#a-stored-colour) · lines 665–712
+- [Shapes and sizes](#shapes-and-sizes) · lines 714–735
+- [Typography](#typography) · lines 737–943
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 771–803
+  - [Written text (notes)](#written-text-notes) · lines 805–943
+- [Density](#density) · lines 945–1074
+  - [Rows on this device](#rows-on-this-device) · lines 1018–1046
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1048–1074
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1076–1205
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1207–1279
+- [Error states](#error-states) · lines 1281–1318
+- [Notices](#notices) · lines 1320–1360
+- [Which chart](#which-chart) · lines 1362–1374
+- [A value over time](#a-value-over-time) · lines 1376–1529
+  - [Several values over time](#several-values-over-time) · lines 1442–1483
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1485–1529
+- [A list as a board](#a-list-as-a-board) · lines 1531–1654
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1597–1654
+- [A list as cards](#a-list-as-cards) · lines 1656–1703
+- [Images full screen](#images-full-screen) · lines 1705–1753
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1755–1805
+- [A value against named marks](#a-value-against-named-marks) · lines 1807–1856
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1858–1908
+- [A record's dated history](#a-records-dated-history) · lines 1910–1969
+- [A few equal things](#a-few-equal-things) · lines 1971–2086
+- [An overview page](#an-overview-page) · lines 2088–2161
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2163–2227
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2229–2325
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2327–2392
+- [Picking at random](#picking-at-random) · lines 2394–2425
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2427–2494
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2496–2515
+- [A quick add line](#a-quick-add-line) · lines 2517–2545
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2547–2572
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2574–2600
+- [A month calendar](#a-month-calendar) · lines 2602–2635
+- [A settings page](#a-settings-page) · lines 2637–2695
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2697–2788
+- [A bare shell](#a-bare-shell) · lines 2790–2824
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2826–2892
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2858–2892
 
 <!-- /index -->
 
@@ -149,6 +149,23 @@ status colours as text are `--success-text`, `--warning-text` and
 keep the deeper shades with white text. Field borders (`--input`)
 measure 2.9 against the page, under 3:1; axe doesn't check
 borders.
+
+**A link is underlined at rest, not marked by colour alone.** Under
+Silver `--link` is a near-white beside near-white text (1.09:1), so
+every link outside written text (the `link` Button and Badge, a fact's
+value, a FactList item, a table's "See all", an overview's link) has
+an underline at 40% of its colour (`underline decoration-link/40`)
+that turns full on hover; under Silver it measures 3.5:1 on a card.
+`FACT_LINK_CLASS` is that look. A state works the same way: MonthCalendar's
+heading for today carries a Today pill (the grid's today mark), and a
+WidgetCard's title underlines on hover.
+
+**Chart series under Silver** (`--chart-1` to `--chart-5`, for an app's
+own chart library) are the categorical slots 1 to 5 (blue, orange,
+green, purple, pink), each 4.5:1 or more on a card, not the palette's
+greys. The other palettes keep theirs (the main colour's steps, its
+second colour and the border). The package's own charts draw in text
+tones and don't read these tokens.
 
 **An app's own axe specs** check its palettes instead of light and dark:
 `defineA11ySuite({ …, palettes: ['graphite-periwinkle'] })` (and
@@ -814,11 +831,14 @@ renders as: 2 straight under the page's `<h1>` (a form, or a page that is
 the note), 3 under a section's `<h2>` (the default). `##` is one below it
 and `###` two below, never past `<h6>`, so the outline never skips a
 level (axe's heading-order). Only the element moves: each level keeps its
-look, and the editor saves `#` as `#`. Text pasted or imported from
-another tool often has no `#` and starts at `##`; `headingFrom="text"`
-puts the text's own highest heading at `headingLevel` instead, the rest
-keeping their distance from it (the editor reads it from the text it
-opens with). The text isn't rewritten.
+look, and the editor saves `#` as `#`. It's the text's own highest
+heading that takes `headingLevel` (`headingFrom="text"`, the default),
+the rest keeping their distance from it, so text pasted or imported
+from another tool that starts at `##` never skips a level (the editor
+reads it from the text it opens with). Text that starts at `#` is the
+same either way. `headingFrom="hash"` pins `#` to `headingLevel`, for
+text whose `#` has a fixed place in an outline. The text isn't
+rewritten.
 
 Two rules about the words themselves, in `<Markdown>` (block and
 `inline`) and the editor alike, with nothing for an app to do. A range
@@ -1287,6 +1307,10 @@ Try Again is offered; the message under the title is the error's own.
   card of the app's own: `EntityView` draws its not-found this way.
 - **`size="compact"`** inside a small container (a `WidgetCard`, a
   settings row): the icon beside the title, less padding.
+- **`size="line"`** for a record's section that failed to load: one
+  line, no box, the icon and title in the error colour, then Try Again
+  (or Sign In Again) as an extra-small outline button. The message is
+  read to a screen reader. It's the same line as `PartEmpty`'s.
 - **One wording.** Every retry says Try Again, and a failure with no room
   for a title (a dash in a tile or a chip) is read as "Couldn't load".
   `ModuleCard` shows the kind's title and Try Again in its body.
@@ -1400,8 +1424,20 @@ or `'last'`) with its value.
   one step), and the line steps instead of sloping. Values read by name
   in the mark, the summary and the table; don't pass `formatY` unless the
   names need more.
-- One series and a few dozen points. Zoom or tooltips are a request for
-  the foundation, not a hand-drawn chart in the app.
+- **It reads point by point**, as do `MultiLineChart` and
+  `StackedAreaChart`: the plot is the chart's one Tab stop. A pointer
+  reads the nearest point as it moves, a finger where it touches and
+  follows a drag (it stays where it lifts), and Left and Right step a
+  point at a time, Home and End to the ends. What's read is a rule at the
+  point, a dot on each line there, and a plate beside it (to its left past
+  60% of the plot): the date and the value, through the chart's own
+  `formatX` and `formatY`, a projection's points named by its label. The
+  mark is put away while a point is read; Escape, leaving the chart or
+  moving focus puts it back. A screen reader hears each point politely.
+  Nothing to set: `readable={false}` turns it off for a chart that is
+  decoration (a sparkline behind a number).
+- One series and a few dozen points. Zoom is a request for the
+  foundation, not a hand-drawn chart in the app.
 
 ### Several values over time
 
@@ -1439,6 +1475,9 @@ balance's history beside low, middle and high projections.
   when no series has a point, a dot for a series of one point.
 - **A screen reader gets a summary** (each series from first to last
   value, and the target) and a table with a column per series.
+- **It reads point by point** as `LineChart` does: at each x, a dot on
+  every series with a point there and each one's value on the plate, in
+  the legend's order.
 - Up to four or five series. More than that, or bars, are a request for
   the foundation. Amounts that add up to a total are a stacked area:
   `StackedAreaChart`, "Parts of a whole over time" below.
@@ -1478,6 +1517,9 @@ edge is the total and both the growth and the mix show.
 - **The legend** lists the top band first, as the picture reads, each
   with its latest value and its share of the latest total (rounded, so
   they may not add to exactly 100), then the total.
+- **It reads point by point** as `LineChart` does: at each x, a dot on
+  each band's top edge and the plate listing the bands top first, then
+  the total.
 - **The states:** a skeleton at its height while loading; one quiet line
   when there are no xs, no bands, or only zeros; one stacked column
   mid-plot for a single snapshot (it turns into bands at the second);
@@ -1528,11 +1570,12 @@ the table's.
   refusal puts the card back with the toast. Without `onMove` the board
   is read-only, for a computed field.
 - **Return the save's promise from `onMove`** (`mutateAsync`): the card
-  is `aria-busy` until it settles, `renderCard(item, { saving })` hands
-  the card its state for a mark, and a refusal is said in the status line
-  ("Couldn't move <name>: it's back in <column>"), the focus following the
-  card back when it had lost it. Don't keep a saving state per card
-  yourself.
+  is `aria-busy` until it settles, with a muted spinner and "Saving…"
+  under its content that Board draws, and a refusal is said in the status
+  line ("Couldn't move <name>: it's back in <column>"), the focus
+  following the card back when it had lost it. Don't keep a saving state
+  per card yourself, and don't draw a mark of your own from
+  `renderCard`'s `saving`: the card would show two.
 - **A column is its own query** when a list can outgrow one page: give
   it `count` (the total) and a `footer` linking the table filtered to it
   when it holds more than it shows. Give it its query's states too:
@@ -1664,7 +1707,9 @@ const { layout, setLayout } = useTableLayout({
 `ImageViewer` shows one of an ordered list of images large, over
 the whole viewport: a cover clicked in a grid, a record's photos, the
 pages kept from a set. It's the package's modal dialog, so focus stays in
-it while it's open and goes back to the cover that opened it.
+it while it's open and goes back to the cover that opened it. A record's
+one photo on its view is a `PhotoTile`, which opens its own viewer
+(`add-an-entity.md` "An image on a record").
 
 ```tsx
 const [shown, setShown] = useState<number | null>(null)
@@ -1858,6 +1903,9 @@ overview. Their props are in the type declarations.
 - **`PartEmpty` and `WidgetCard`'s `empty`: a part with nothing yet.**
   `empty={{ text?, action? }}` draws "Nothing here yet" (or `text`) and,
   with an `action`, one outline button in place of the card's plain `emptyMessage` line.
+  `PartEmpty size="line"` is a record section's empty: the muted words
+  and, with an `action`, an extra-small outline button beside them, on
+  one line with no box.
 
 ## A record's dated history
 
@@ -1875,12 +1923,9 @@ the left, a dot and a thin line between, each entry on the right.
     dateTime: update.on,
     kind: KIND_LABEL[update.kind],
     body: <Markdown inline>{update.text}</Markdown>,
-    edit: (
-      <Button variant="ghost" size="icon-sm" aria-label={`Edit the ${update.on} update`} onClick={() => open(update)}>
-        <PencilIcon aria-hidden="true" />
-      </Button>
-    ),
+    editor: (done) => <UpdateForm update={update} onDone={done} />,
   }))}
+  add={{ label: 'Add an Update', editor: (done) => <UpdateForm onDone={done} /> }}
   isLoading={isLoading}
   error={error}
   onRetry={refetch}
@@ -1893,8 +1938,18 @@ the left, a dot and a thin line between, each entry on the right.
   2:03 PM") where the time of day matters; `body`, the words (a one-line
   Markdown value is `<Markdown inline>`); `kind`, a muted line under it
   ("Visit", "Call") when entries are of a few sorts; `edit`, the entry's
-  own control at its end (an edit button, a ⋯ menu). Named for the
-  entry, never just "Edit".
+  own control at its end (a ⋯ menu). Named for the entry, never just
+  "Edit".
+- **Edited and added in place:** an entry's `editor` is its form, and
+  Timeline draws its Edit button ("Edit the Nov 2 entry"): a click turns
+  the entry into the form where it stands, the date kept. `add` (its
+  label and its form) puts an Add button above the entries, opening the
+  new entry's form at the top, where it will land, with today in the
+  date column (`date` and `dateTime` for another). One is open at a time;
+  the caret goes into the form and back to Edit or Add after. Each form
+  gets `done` to call after Save or Cancel. The app keeps no `editing`
+  or `adding` state of its own, and never swaps an entry's `body` for its
+  form.
 - **Newest first**, in the order given: ask the API for it
   (`sort=-date`), and never reverse a list that already is.
 - **Short until asked:** the newest `initial` (5) show, then "Show All
@@ -2068,15 +2123,21 @@ read alike.
   from `needs`, which draws nothing when nothing waits. Collect `needs`
   from what each part says about itself.
 - **From 48rem up, tiles.** One per part, at least 170px, as many as fit:
-  the icon and title, `value` in the numeric type (a value too wide for
-  its tile, "$1,240,330.12" at 170px, steps down to fit, to 70% of the
-  size at most, rather than being cut), and `freshness`. A
+  the icon and title, `value` in the numeric type, and `freshness`.
+  Money of $100,000 or more goes in compact: spread `compactMoney(amount)`
+  into the part for `value` ("$1.24M") and `fullValue`
+  ("$1,240,330.12"), which is the tile's tooltip, what a screen reader
+  reads, and the detail's value. Any other value too wide for its tile
+  ("3 of 6 collected" at 170px) steps down to fit, to 70% of the size at
+  most, rather than being cut. A part with no `value` shows its `line` in
+  the value's place, muted, on up to two lines, so every tile says
+  what's there; give every part a `line`. A
   tile is a button (`aria-expanded`, `aria-controls` the detail); a click
   opens its part's detail below the grid, one at a time, and a second
   click or Escape inside the detail closes it, focus back on the tile.
   `defaultOpen` names a part open at first.
 - **The detail is a `WidgetCard`:** the title as a link to `to` with a
-  chevron, `value`, `line`, the app's `detail` (a few `WidgetList` rows,
+  chevron, `value` (`fullValue` when given), `line`, the app's `detail` (a few `WidgetList` rows,
   a small `LineChart`) and `freshness`.
 - **Under 48rem, an accordion.** The same cards in a `WidgetCardGroup`,
   each folded to one line with its value; opening one folds the others.
@@ -2311,6 +2372,11 @@ uses `FactList` and `FactListItem` directly:
   note), inside the hanging indent. **`end`** sits at the item's end on
   its first line (a small `icon-xs` button such as Unlink, a badge, a
   StatusMark) and never squeezes the words: they wrap beside it.
+- **An item's state** (a task done, blocked, dropped) is a StatusMark in
+  `end`, its word after the title: `end={<StatusMark kind="done" />}`.
+  The mark stays the item's kind; it is never tinted or swapped for the
+  status icon, so a state never reads by colour alone and a list of
+  tasks reads the same as a table of them.
 - **Empty:** `emptyText` is the muted line drawn in place of the list
   when it has no items ("No guides yet."), never an empty list a screen
   reader still announces by its name. Return nothing instead only where
@@ -2768,7 +2834,7 @@ the same printed copy, the same handling of a phone's print.
 <PrintNotes
   label="Print"
   title={noteName}
-  sections={[{ content: <Markdown headingLevel={2} headingFrom="text" foldKey={foldKey}>{markdown}</Markdown> }]}
+  sections={[{ content: <Markdown headingLevel={2} foldKey={foldKey}>{markdown}</Markdown> }]}
 />
 ```
 
@@ -2803,7 +2869,7 @@ const { print, copy } = usePrintNotes()
 const printNote = (note: Note) =>
   print(() => ({
     title: noteTitle(note),
-    sections: [{ content: <Markdown headingLevel={2} headingFrom="text">{latestText(note.id)}</Markdown> }],
+    sections: [{ content: <Markdown headingLevel={2}>{latestText(note.id)}</Markdown> }],
   }))
 
 <ContextMenuItem onClick={() => printNote(note)}>Print</ContextMenuItem>

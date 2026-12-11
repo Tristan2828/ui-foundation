@@ -175,6 +175,12 @@ export type EntityViewSection = (
        * and `emptyLabel` in place of the items when there are none.
        */
       edit?: EditInPlace | EditInPlaceList
+      /**
+       * With a long-text `edit`, whether the task boxes (`- [ ] item`) of
+       * the `<Markdown>` in `content` tick where they're read, saving
+       * through `edit`'s save. Default `true`; `false` keeps them pictures.
+       */
+      tasks?: boolean
     }
 ) & {
   /**
@@ -576,7 +582,7 @@ function ViewSection({
     ) : (
       <div className="min-w-0 type-body break-words text-foreground">
         {section.edit ? (
-          <EditableValue label={section.title} edit={section.edit}>
+          <EditableValue label={section.title} edit={section.edit} tasks={section.tasks}>
             <OrEmpty value={section.content} emptyLabel={section.emptyLabel} />
           </EditableValue>
         ) : (

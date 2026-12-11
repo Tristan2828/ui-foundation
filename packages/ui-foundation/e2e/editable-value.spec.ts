@@ -6,7 +6,8 @@ import { expect, test } from './test'
 // stories): at rest its pencil takes no room, so the "·" after a
 // value sits a space after it, not a pencil's width, yet the pencil is
 // still a whole 24px target (a test or a person can click it); hover or
-// focus makes its room; Tab still reaches it and Enter opens the value.
+// focus shows it over what follows, and nothing on the line moves; Tab
+// still reaches it and Enter opens the value.
 // Axe in both themes with a pencil focused.
 const story = (theme: 'light' | 'dark' = 'light') =>
   `http://localhost:6180/story.html?id=app-editablevalue--inline-in-a-line&theme=${theme}`
@@ -63,18 +64,21 @@ test('at rest the pencils take no room: each "·" sits a space after its value',
   await expect(pencil(page, 'Place')).toHaveCSS('opacity', '0')
 })
 
-test('hover makes room for the pencil beside its value, and only that one', async ({ page }) => {
+test('hover shows the pencil over what follows, and nothing on the line moves', async ({ page }) => {
   await open(page)
   const atRest = (await pencil(page, 'Place').boundingBox())!
+  const daysAtRest = await textEnd(page, 'Tuesdays')
   await page.getByText('Harbor Office', { exact: true }).hover()
-  // Eased open: the "·" moves over by the pencil's room; the pencil stays put.
-  await expect.poll(() => gapAfter(page, 'Harbor Office')).toBeGreaterThanOrEqual(28)
   await expect(pencil(page, 'Place')).toHaveCSS('opacity', '1')
+  // The "·" stays a space after the value; the pencil lies over it, on the value's tint.
+  expect(await gapAfter(page, 'Harbor Office')).toBeLessThan(10)
+  expect(await textEnd(page, 'Tuesdays')).toBeCloseTo(daysAtRest, 0)
   const shown = (await pencil(page, 'Place').boundingBox())!
   const end = await textEnd(page, 'Harbor Office')
   expect(shown.x).toBeGreaterThanOrEqual(end + 3)
   expect(shown.x + shown.width).toBeLessThanOrEqual(end + 28.5)
   expect(shown.x).toBe(atRest.x)
+  await expect(pencil(page, 'Place')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   expect(await gapAfter(page, 'Tuesdays')).toBeLessThan(10)
   await expect(pencil(page, 'Days')).toHaveCSS('opacity', '0')
   // A click on the value opens it, as before.
@@ -82,15 +86,15 @@ test('hover makes room for the pencil beside its value, and only that one', asyn
   await expect(page.getByRole('textbox', { name: 'Place' })).toBeFocused()
 })
 
-test('Tab still reaches each pencil, which makes its room while focused; Enter edits', async ({ page }) => {
+test('Tab still reaches each pencil, which shows without moving the line; Enter edits', async ({ page }) => {
   await open(page)
   await pencil(page, 'Place').focus()
   await page.keyboard.press('Tab')
   await expect(pencil(page, 'Days')).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(pencil(page, 'Place')).toBeFocused()
-  await expect.poll(() => gapAfter(page, 'Harbor Office')).toBeGreaterThanOrEqual(28)
   await expect(pencil(page, 'Place')).toHaveCSS('opacity', '1')
+  expect(await gapAfter(page, 'Harbor Office')).toBeLessThan(10)
   await page.keyboard.press('Enter')
   const box = page.getByRole('textbox', { name: 'Place' })
   await expect(box).toBeFocused()

@@ -295,6 +295,12 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    */
   stickyGroupHeadings?: boolean
   /**
+   * How a group's heading reads. `eyebrow` is the quieter look, for a feed
+   * whose headings are a day or a source rather than a category: small,
+   * uppercase, spaced and muted. The default is the label in full colour.
+   */
+  groupHeadingLook?: 'default' | 'eyebrow'
+  /**
    * With `stickyGroupHeadings`: how far from the top of the screen the
    * pinned header and headings sit, for a page with a bar of its own pinned
    * to the top. Any CSS length (`'3.5rem'`, `'var(--page-bar-height)'`),
@@ -1196,6 +1202,62 @@ const EMPTY_KEYS: ReadonlySet<string> = new Set()
 const CONTENT_WIDTH_CLASS =
   'w-fit max-w-full min-w-[min(100%,max(--spacing(144),var(--data-table-last-width,0px)))]'
 
+// `width="content"`: each column holds the widest it has been, so a search
+// that narrows the rows (or a page of shorter ones) leaves the columns,
+// the frame and the tools where they were. Measured from the header cells
+// after each render, as their width (a minimum for an auto-layout
+// table's column; `min-width` on a cell does nothing); a column only ever
+// grows. The widths are worked out afresh when the column set changes
+// (the Columns menu), the window's width does or a font finishes loading,
+// and a reload (a new mount) starts again.
+function useHeldColumnWidths(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+  columnKey: string,
+  renderKey: unknown,
+): Record<string, number> {
+  const [held, setHeld] = useState<{ key: string; widths: Record<string, number> }>({ key: columnKey, widths: {} })
+  useLayoutEffect(() => {
+    const container = containerRef.current
+    if (!enabled || !container) return
+    const measured = new Map<string, number>()
+    for (const cell of container.querySelectorAll<HTMLElement>('thead th[data-column-id]')) {
+      measured.set(cell.dataset.columnId!, cell.getBoundingClientRect().width)
+    }
+    setHeld((last) => {
+      const widths = last.key === columnKey ? { ...last.widths } : {}
+      let grew = last.key !== columnKey
+      for (const [id, width] of measured) {
+        // Half a pixel's slack, so a width given back to a cell measured
+        // a fraction off doesn't grow it on every render.
+        if (width > (widths[id] ?? 0) + 0.5) {
+          widths[id] = width
+          grew = true
+        }
+      }
+      return grew ? { key: columnKey, widths } : last
+    })
+  }, [containerRef, enabled, columnKey, renderKey, held])
+  useEffect(() => {
+    if (!enabled) return
+    let lastWidth = window.innerWidth
+    const reset = () => setHeld((last) => ({ key: last.key, widths: {} }))
+    const resized = () => {
+      if (window.innerWidth === lastWidth) return
+      lastWidth = window.innerWidth
+      reset()
+    }
+    window.addEventListener('resize', resized)
+    document.fonts.addEventListener('loadingdone', reset)
+    return () => {
+      window.removeEventListener('resize', resized)
+      document.fonts.removeEventListener('loadingdone', reset)
+    }
+  }, [enabled])
+  return enabled && held.key === columnKey ? held.widths : NO_WIDTHS
+}
+const NO_WIDTHS: Record<string, number> = {}
+
 // A second horizontal scrollbar, stuck to the viewport's bottom edge. The
 // real one sits directly under the last row, which on a full page is
 // off-screen until you have already scrolled past every row. Only rendered
@@ -1350,6 +1412,7 @@ function useHeight(ref: React.RefObject<HTMLElement | null>, enabled: boolean) {
 // menu that's open).
 const RowActionsContext = createContext<((row: never) => readonly DataTableRowAction[]) | undefined>(undefined)
 const RowNameContext = createContext<((row: never) => string) | undefined>(undefined)
+const GroupHeadingLookContext = createContext<'default' | 'eyebrow'>('default')
 
 // What a row's name is read from: the row and its cells.
 type NamedRow = { original: unknown; getVisibleCells(): readonly { column: { id: string }; getValue(): unknown }[] }
@@ -1411,6 +1474,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   groupBy,
   groupSummary,
   stickyGroupHeadings = false,
+  groupHeadingLook = 'default',
   stickyTop = '0px',
   stickyToolbar = false,
   header: showHeader = true,
@@ -1632,6 +1696,15 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   }, [fitsColumns, isSuccessView])
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const heldWidths = useHeldColumnWidths(
+    containerRef,
+    fitsColumns && isSuccessView,
+    table
+      .getVisibleLeafColumns()
+      .map((column) => column.id)
+      .join(' '),
+    data,
+  )
   const { barRef, isOverflowing, scrollWidth } = useBottomScrollbar(
     containerRef,
     Boolean(pinFirstColumn) && isSuccessView && !cardLayout && !showPhoneRows,
@@ -2169,6 +2242,8 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                       return (
                         <TableHead
                           key={header.id}
+                          data-column-id={header.column.id}
+                          style={heldWidths[header.column.id] ? { width: heldWidths[header.column.id] } : undefined}
                           className={cn(
                             !showHeader && HIDDEN_HEAD_CLASS,
                             pinFirstColumn && index === 0 && PINNED_COLUMN_CLASS,
@@ -2451,6 +2526,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
     <EditInPlaceContext.Provider value={store}>
       <RowActionsContext.Provider value={rowActions as ((row: never) => readonly DataTableRowAction[]) | undefined}>
       <RowNameContext.Provider value={rowName as ((row: never) => string) | undefined}>
+      <GroupHeadingLookContext.Provider value={groupHeadingLook}>
       {editing && <LeaveGuard store={store} />}
       {width === 'content' ? <div className="@container/data-table">{content}</div> : content}
       {detailPanel && (
@@ -2470,6 +2546,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
           </SheetContent>
         </Sheet>
       )}
+      </GroupHeadingLookContext.Provider>
       </RowNameContext.Provider>
       </RowActionsContext.Provider>
     </EditInPlaceContext.Provider>
@@ -2488,6 +2565,13 @@ function DetailFrame({ enabled, aside, children }: { enabled: boolean; aside: Re
   )
 }
 
+// A group heading's label: the default in full colour, `eyebrow` small,
+// uppercase, spaced and muted.
+const GROUP_LABEL_CLASS = {
+  default: 'type-label text-foreground',
+  eyebrow: 'text-xs font-semibold tracking-wider text-muted-foreground uppercase',
+} as const
+
 // A group's heading text: under a grouping, a button that folds the group,
 // with its row count; under `groupBy`, the label alone.
 function GroupLabel({
@@ -2501,6 +2585,7 @@ function GroupLabel({
   isFolded: boolean
   onToggle: () => void
 }) {
+  const labelClass = GROUP_LABEL_CLASS[useContext(GroupHeadingLookContext)]
   const label = (
     <>
       {icon ? (
@@ -2508,14 +2593,14 @@ function GroupLabel({
           {icon}
         </span>
       ) : null}
-      <span className="type-label text-foreground">{run.label}</span>
+      <span className={labelClass}>{run.label}</span>
     </>
   )
   if (!run.foldable) {
     return icon ? (
       <span className="inline-flex items-baseline gap-1.5">{label}</span>
     ) : (
-      <span className="type-label text-foreground">{run.label}</span>
+      <span className={labelClass}>{run.label}</span>
     )
   }
   return (

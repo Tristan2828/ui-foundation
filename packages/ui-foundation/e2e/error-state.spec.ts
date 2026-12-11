@@ -83,3 +83,27 @@ test('a retry that returns a promise: busy with a spinner until it settles, and 
   await button.click()
   await expect(page.locator('[data-slot=retries-started]')).toHaveText('Retries started: 2')
 })
+
+// A record's sections at `size="line"` (app/PartEmpty's Section Lines):
+// each empty or failed section is one line, its words and its button side
+// by side, with no box.
+test.describe('section lines', () => {
+  test('empty and failed sections are each one line, the button beside the words', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 })
+    await page.goto('http://localhost:6180/story.html?id=app-partempty--section-lines')
+    const lines = page.locator('[data-size=line]')
+    await expect(lines).toHaveCount(4)
+    for (const line of await lines.all()) {
+      const box = await line.boundingBox()
+      expect(box!.height).toBeLessThan(32)
+      expect(await line.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
+    }
+    await expect(page.getByRole('button', { name: 'Add a Note' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Try Again' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign In Again' })).toBeVisible()
+    // The failed line names the failure; its message is read, not shown.
+    const failed = page.locator('[data-slot=error-line][data-kind=server]')
+    await expect(failed).toContainText('The server hit an error.')
+    await expect(failed.getByText('The server hit an error.')).toHaveClass(/sr-only/)
+  })
+})

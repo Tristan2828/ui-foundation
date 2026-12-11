@@ -5,6 +5,10 @@
 // status" while it's off and "Status: Active" once it holds a value
 // (FilterSelect here, MultiChoice's `label`).
 //
+// At the page's width the controls are one line, and under it a line
+// holds a chip for every filter that's on, primary ones too, then Clear
+// All when two or more are. Each control still shows its own value.
+//
 // Below 48rem the search and Filters share one line and every filter,
 // primary ones included, is in Filters' bottom sheet; the chips of the ones
 // that are on follow on the next line. So a phone gets two lines of
@@ -15,10 +19,11 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { SearchIcon } from 'lucide-react'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useIsPhone } from '@/hooks/use-is-phone'
 import { filterName } from './filter-name'
-import { SecondaryFilters, type ActiveFilter } from './secondary-filters'
+import { FilterChip, SecondaryFilters, type ActiveFilter } from './secondary-filters'
 
 export type FilterBarSearch = {
   value: string
@@ -40,9 +45,9 @@ export type FilterBarProps = {
   /** The filters shown in the toolbar (two, usually): FilterSelect, MultiChoice with `label`. */
   primary?: ReactNode
   /**
-   * The primary filters that are on, as chips: shown only below 48rem,
-   * where those filters move into the sheet. Wider, each control shows its
-   * own value.
+   * The primary filters that are on, as chips: on the chip line under the
+   * bar, before the secondary ones', and below 48rem with the rest under
+   * the search.
    */
   primaryActive?: readonly ActiveFilter[]
   /** The rest, behind the Filters button: SecondaryFilters' children. */
@@ -52,8 +57,8 @@ export type FilterBarProps = {
   /** Takes every secondary filter off, in one update (useTableUrlState's `setFilters`). */
   onClear?: () => void
   /**
-   * Takes every filter in the sheet off below 48rem, primary ones too, in
-   * one update. `onClear` unless set.
+   * Takes every filter off, primary ones too, in one update: Clear All on
+   * the chip line. `onClear` unless set, while no primary filter is on.
    */
   onClearAll?: () => void
   /** The Filters button's text. */
@@ -111,14 +116,30 @@ export function FilterBar({
     )
   }
 
+  const chips = [...primaryActive, ...active]
+  const clearAll = onClearAll ?? (primaryActive.length === 0 ? onClear : undefined)
   return (
-    <div data-slot="filter-bar" className="flex flex-wrap items-center gap-2">
-      {searchBox}
-      {primary}
-      {secondary && (
-        <SecondaryFilters label={filtersLabel} active={active} onClear={onClear ?? (() => {})}>
-          {secondary}
-        </SecondaryFilters>
+    <div data-slot="filter-bar" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {searchBox}
+        {primary}
+        {secondary && (
+          <SecondaryFilters label={filtersLabel} active={active} onClear={onClear ?? (() => {})} chips={false}>
+            {secondary}
+          </SecondaryFilters>
+        )}
+      </div>
+      {chips.length > 0 && (
+        <div data-slot="filter-bar-chips" className="flex flex-wrap items-center gap-2">
+          {chips.map((filter) => (
+            <FilterChip key={filter.id} filter={filter} />
+          ))}
+          {chips.length > 1 && clearAll && (
+            <Button variant="ghost" size="sm" onClick={clearAll}>
+              Clear All
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )

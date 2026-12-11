@@ -175,7 +175,7 @@ export const ColumnStillLoading: StoryObj = {
 }
 
 // A move that saves: onMove returns the save's promise, so the card is busy
-// (its own "Saving" line here, from renderCard's `saving`) until the save
+// (Board's "Saving…" line under its content) until the save
 // is done, and a refused save puts the card back and says so. The two
 // buttons settle the save in flight. e2e/board.spec.ts.
 function SavingBoard() {
@@ -198,12 +198,7 @@ function SavingBoard() {
         getId={(project) => project.id}
         getColumn={(project) => project.stage}
         getName={(project) => project.name}
-        renderCard={(project, { saving }) => (
-          <>
-            <ProjectCard project={project} />
-            {saving && <span className="type-caption text-muted-foreground">Saving…</span>}
-          </>
-        )}
+        renderCard={(project) => <ProjectCard project={project} />}
         onMove={(project, stage) => {
           const before = project.stage
           setProjects((all) => all.map((p) => (p.id === project.id ? { ...p, stage } : p)))

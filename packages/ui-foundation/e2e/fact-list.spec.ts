@@ -101,3 +101,22 @@ test('an emptied list shows its own line, not an empty list', async ({ page }) =
   await expect(page.getByText('Nothing linked yet.')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Linked items' })).toHaveCount(0)
 })
+
+// An item's state is a StatusMark at its end, the word after the title;
+// the item's own mark stays its kind's, muted, never the state's colour.
+test("an item's state is its word after the title, and its mark stays muted", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 900 })
+  await page.goto('http://localhost:6180/story.html?id=app-factlist--with-states&theme=light')
+  const items = page.getByRole('list', { name: 'Blocked by' }).locator('[data-slot=fact-list-item]')
+  await expect(items).toHaveCount(6)
+  const overdue = items.nth(2)
+  await expect(overdue.locator('[data-slot=fact-list-end]')).toHaveText('Overdue')
+  const title = await rect(overdue.getByRole('link'))
+  const word = await rect(overdue.locator('[data-slot=fact-list-end]'))
+  expect(word.left).toBeGreaterThan(title.left)
+  const colours = await overdue.evaluate((item) => ({
+    mark: getComputedStyle(item.querySelector('[data-slot=fact-list-mark]')!).color,
+    meta: getComputedStyle(item.querySelector('[data-slot=fact-list-meta]')!).color,
+  }))
+  expect(colours.mark).toBe(colours.meta)
+})

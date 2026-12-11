@@ -400,7 +400,7 @@ export default function MilkdownEditor({
   imageButton = true,
   fullScreenButton = true,
   headingLevel = DEFAULT_HEADING_LEVEL,
-  headingFrom = 'hash',
+  headingFrom = 'text',
   foldKey,
   tableLook = 'compact',
   pageLink,

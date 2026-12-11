@@ -60,3 +60,22 @@ for (const [theme, query] of [
     expect(results.violations).toEqual([])
   })
 }
+
+// On a phone the title, ⋯ and New keep one row (app/ListHeader's Default:
+// Reminders, Medications with its count, Tasks): New is its + alone,
+// named by its label, and ⋯ and New sit level with the title's first line.
+test('on a phone the title, ⋯ and New keep one row, New its icon alone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto(`${HARNESS}app-listheader--default`)
+  const newButton = page.getByRole('button', { name: 'New medication' })
+  await expect(newButton).toBeVisible()
+  const newBox = (await newButton.boundingBox())!
+  expect(Math.round(newBox.width)).toBe(Math.round(newBox.height))
+  const header = page.locator('[data-slot=list-header]').filter({ has: newButton })
+  const title = (await header.getByRole('heading', { level: 1 }).boundingBox())!
+  const more = (await header.locator('[data-slot=list-header-more]').boundingBox())!
+  expect(Math.abs(more.y - newBox.y)).toBeLessThanOrEqual(1)
+  expect(newBox.y).toBeLessThan(title.y + title.height)
+  expect(title.x + title.width).toBeLessThanOrEqual(more.x)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false)
+})

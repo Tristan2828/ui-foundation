@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.30.0 | None | Notes headings follow the text: drop `headingFrom="text"`, pass `headingFrom="hash"` to keep the old rule; a Board drawing its own saving mark drops it; tests meet a Tab stop per chart |
 | 6.29.1 | None | Nothing |
 | 6.29.0 | None | A schedule on the 29th to 31st falls on a short month's last day instead of skipping it (a test that expected the skip changes) |
 | 6.28.0 | None | An empty `EditableValue` shows the dash (a test expecting nothing there reads it); the rest is optional |
@@ -61,6 +62,142 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.30.0 — The phase 2 picks: links without colour, notes headings, editing in place, quiet sections, compact money, charts you read, a record's photo
+
+npm package and `ui-foundation-backend` 6.30.0. The design picks from the
+phase 2 options pages, and `PhotoTile` (#625). One changed default:
+notes headings follow the text's own highest heading.
+
+
+- **Links and today read without colour** (#466). Under Graphite and
+  Silver the link colour is a near-white beside near-white text
+  (1.09:1), so links outside written text are now underlined at rest,
+  the line at 40% of the link's colour and full on hover (3.5:1 on a
+  card under Silver): Button's and Badge's `link` variants,
+  `FACT_LINK_CLASS` (a fact's value, a FactList item), DataTable's View
+  All and OverviewPage's links. MonthCalendar's heading for today drops
+  the link colour and " · Today" for a Today pill. Every palette and
+  theme gets the underline. A test that read the heading's text as
+  "<day> · Today" reads "<day>, Today" (the comma is for a screen
+  reader).
+- **Silver's chart series are colours** (#467): `--chart-1` to
+  `--chart-5` under `graphite-silver` are the categorical slots 1 to 5
+  (4.5:1 to 8.5:1 on a card), not five greys. The other palettes and
+  the default themes are unchanged; the package's own charts never read
+  these tokens.
+- **MultiPick's chips: no edge until picked.** An unpicked chip is a
+  quiet word with no edge (muted words, 4.5:1 or more); a picked one has
+  the foreground edge, foreground words, the muted fill and the tick.
+- **An item's state in a FactList** (#567) is a StatusMark in `end`,
+  the word after the title; the mark stays the item's kind
+  (`design-language.md`, synced). No API change.
+- **A record's photo on its view: `PhotoTile`**, the view's side of an
+  image as `ImageField` is the form's. A tile that opens the photo large
+  in ImageViewer, with Replace Photo beside it; empty, a dashed tile that
+  adds one. Both open a small dialog holding ImageField, and the new
+  photo (or none) saves the moment it's stored, a refusal shown there.
+  `size="thumb"` for a header's `leading`, `size="large"` for a Photo
+  section; `onOpen`, `picking` and `onPickingChange` for an app whose
+  viewer shows the record's other pictures too. `photoInPlace({ value,
+  save, upload, thumbFor })` is the section's pencil (ImageField in
+  place). Additive: ImageField's props are unchanged. An app with its
+  own photo button and an `editInPlace` around ImageField can use these
+  instead (`add-an-entity.md` "An image on a record").
+- **Notes headings fit the outline by default.** `<Markdown>` and
+  `RichTextEditor` take `headingLevel` from the text's own highest
+  heading (`headingFrom="text"` is now the default), so notes that start
+  at `##` (a paste, an import, an AI chat's text) never skip a level.
+  Text that starts at `#` renders as before. Only the element of a
+  heading in text that starts below `#` changes (`<h4>` to `<h3>` under a
+  section), never its look. `headingFrom="hash"` keeps the old rule.
+- **Task boxes tick wherever the notes are edited.** A `<Markdown>`
+  inside a long-text value edited in place (`EntityView`'s section with
+  a long-text `edit`, an `EditableValue`) ticks its `- [ ]` boxes with no
+  `onTasksChange`, saving the whole text through the editor's own save;
+  a tick shows "Saved", a refused one goes back and toasts. `tasks:
+  false` on the section (or `EditableValue`) keeps the boxes pictures.
+  An `onTasksChange` passed still wins.
+- **An inline value sits flush, and its line never moves.** An inline
+  `EditableValue`'s pencil takes no room on hover or focus either: it
+  shows over what follows the value, on the value's hover tint. A touch
+  screen keeps its room. `keepPencilRoom` is unchanged.
+- **Timeline adds and edits entries in place.** An item's `editor` gives
+  it an Edit button ("Edit the Nov 2 entry") that turns the entry into
+  its form where it stands, the date kept; `add` (`label`, `editor`,
+  optional `date` and `dateTime`) puts an Add button above the entries
+  that opens the new entry's form at the top, with today's date. One is
+  open at a time, the caret goes into the form and back to Edit or Add
+  after, and each form gets `done`. New type: `TimelineAdd`.
+- **The template:** the widget's description drops `headingFrom="text"`
+  and `onTasksChange`, now the defaults.
+- **A record's empty or failed section is one quiet line**:
+  `PartEmpty size="line"` (the muted words, then its action as an
+  extra-small outline button) and `ErrorState size="line"` (the icon and
+  title in the error colour, then Try Again or Sign In Again). The
+  playbook's record view says a section uses them, never a box or a
+  hand-written `<p>`.
+- **DataTable's columns hold their widths** with `width="content"`: a
+  search that narrows the rows, or a page of shorter ones, leaves the
+  columns, the frame and its tools where they were. The widths are
+  worked out again when the column set or the window's width changes.
+- **`groupHeadingLook="eyebrow"`** on DataTable: a group heading small,
+  uppercase, spaced and muted, for a feed grouped by day or source.
+- **ListHeader on a phone keeps the title, ⋯ and New on one row**: New
+  is its + icon alone (its label still its accessible name) and a long
+  title wraps under itself.
+- **FilterBar puts every chip on a line under the bar** at the page's
+  width, primary filters' too, then Clear All when two or more are on
+  (`onClearAll`, or `onClear` while no primary filter is on). The chips
+  no longer sit beside the Filters button there. `SecondaryFilters`
+  takes `chips={false}` to leave its own out.
+- **Board draws a saving card's mark**: a muted spinner and "Saving…"
+  under the card's content while `onMove`'s promise is out. An app that
+  draws its own from `renderCard`'s `saving` drops it, or the card shows
+  two.
+- **OverviewPage: compact money in a tile.** `OverviewPart.fullValue`
+  is the headline in full when `value` is a short form: the tile becomes
+  a tooltip trigger saying it, a screen reader reads it for the value,
+  and the open detail shows it. `compactMoney(amount)` (new export) gives
+  both for $100,000 or more ("$1.24M" and "$1,240,330.12"), the full
+  figure alone below that; spread it into the part. A long value that
+  isn't money still steps its size down to fit.
+- **OverviewPage: a tile with no value says something** (#558). A part
+  with no `value` shows its `line` in the value's place, muted, on up to
+  two lines, rather than its icon and title alone.
+- **Charts read point by point** (#576). `LineChart`, `MultiLineChart`
+  and `StackedAreaChart` are each one Tab stop: a pointer, a finger (it
+  follows a drag and stays where it lifts) or Left, Right, Home and End
+  show a rule at the nearest point, a dot on each line there and a plate
+  beside it with the date and each value (a StackedAreaChart's total
+  too), announced politely. The mark is put away meanwhile; Escape or
+  leaving puts it back. `readable={false}` turns it off for a chart that
+  is decoration.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Drop `headingFrom="text"` where you pass it (it's the default). Where
+   a note's `#` must stay pinned to `headingLevel` whatever the text
+   starts at, pass `headingFrom="hash"`
+   ([`docs/consuming.md`](docs/consuming.md), "Notes headings from the
+   text"). A test that found such a heading by its old level finds it
+   one level up.
+3. A Board whose `renderCard` draws its own mark from `saving` drops it,
+   or the card shows two.
+4. A test that tabs through a page with a chart meets one more Tab stop
+   per chart, or passes `readable={false}` where the chart is
+   decoration. A test that read MonthCalendar's heading as
+   "<day> · Today" reads "<day>, Today".
+5. Optional: drop `onTasksChange` from a `<Markdown>` inside a section
+   with a long-text `edit`, where it hands over the same save; add
+   `tasks: false` to a section whose boxes shouldn't tick.
+6. Optional: move a Timeline's own `editing`/`adding` state and its
+   swapped `body` onto `editor` and `add`; a finance overview passes
+   `...compactMoney(amount)` for its money parts; a record's own photo
+   button and `editInPlace` around ImageField can become `PhotoTile` and
+   `photoInPlace` (`add-an-entity.md` "An image on a record").
+7. `npm run verify`.
 
 ## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
 

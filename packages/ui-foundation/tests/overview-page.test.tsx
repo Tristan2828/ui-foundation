@@ -24,6 +24,30 @@ const part = (over: Partial<OverviewPart> = {}): OverviewPart => ({
 })
 
 describe('OverviewPage', () => {
+  it('a part with no value shows its line in the value\'s place, muted, on up to two lines', () => {
+    const html = render(<OverviewPage title="Media" parts={[part({ value: undefined, line: '12 films and 4 series to start' })]} />)
+    expect(html).toMatch(/data-slot="overview-tile-line" class="line-clamp-2 [^"]*text-muted-foreground">12 films and 4 series to start</)
+    expect(html).not.toContain('data-slot="overview-tile-value"')
+  })
+
+  it('a part with a value keeps its line for the detail alone', () => {
+    const html = render(<OverviewPage title="Household" parts={[part()]} />)
+    expect(html).toContain('data-slot="overview-tile-value"')
+    expect(html).not.toContain('overview-tile-line')
+  })
+
+  it('a short value shows on the tile, the full one for a screen reader; the open detail shows it in full', () => {
+    const html = render(
+      <OverviewPage title="Finance" parts={[part({ value: '$1.24M', fullValue: '$1,240,330.12' })]} defaultOpen="savings" />,
+    )
+    const tile = html.slice(html.indexOf('data-slot="overview-tile-value"'), html.indexOf('data-slot="overview-detail"'))
+    expect(tile).toContain('<span aria-hidden="true">$1.24M</span>')
+    expect(tile).toContain('<span class="sr-only">$1,240,330.12</span>')
+    const detail = html.slice(html.indexOf('data-slot="overview-detail"'))
+    expect(detail).toContain('$1,240,330.12')
+    expect(detail).not.toContain('$1.24M')
+  })
+
   it('draws the title as the h1, Needs You, and a tile per part, all closed', () => {
     const html = render(
       <OverviewPage title="Household" needs={[{ text: '2 deals at their target', to: '/deals' }]} parts={[part(), part({ id: 'deals', title: 'Deals', value: '2 now' })]} />,

@@ -120,7 +120,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [Print notes comes before the record's own commands](deferred/print-notes-comes-before-the-records-own-commands.md) |
 | [Nothing checks a label's case](deferred/nothing-checks-a-labels-case.md) |
 | [More graphite main colours](deferred/more-graphite-main-colours.md) |
-| [Graphite and Silver's gaps](deferred/graphite-and-silvers-gaps.md) |
 | [A light palette is never in the picker](deferred/a-light-palette-is-never-in-the-picker.md) |
 | [Major versions not taken](deferred/major-versions-not-taken.md) |
 | [TypeScript 7 (native compiler)](deferred/typescript-7-native-compiler.md) |

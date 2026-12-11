@@ -6,10 +6,11 @@ import { EditableValue } from './editable-value'
 import { EntityView, type EntityViewSection } from './entity-view'
 
 // <EditableValue layout="inline"> in a summary line: two values
-// joined by "·", each edited where it's shown. At rest a pencil takes no
-// room, so each "·" sits a space after its value; hover or focus opens
-// the pencil out beside the value. e2e/editable-value.spec.ts measures
-// the gaps, drives it from the keyboard and runs axe in both themes.
+// joined by "·", each edited where it's shown. A pencil takes no room,
+// so each "·" sits a space after its value; hover or focus shows the
+// pencil over what follows, on the value's tint, and nothing moves.
+// e2e/editable-value.spec.ts measures the gaps, drives it from the
+// keyboard and runs axe in both themes.
 
 const meta: Meta = {
   title: 'app/EditableValue',

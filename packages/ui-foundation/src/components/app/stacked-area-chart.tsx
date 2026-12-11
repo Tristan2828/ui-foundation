@@ -15,7 +15,16 @@
 // band and a Total column, all visually hidden. The states: a skeleton at
 // `height` while loading, one quiet line when there is nothing to stack,
 // one stacked column mid-plot for a single snapshot, and the bands.
+//
+// It reads point by point as LineChart does (ChartReader): at each x, a
+// dot on each band's top edge and the plate listing the bands top first,
+// as the legend does, then the total. `readable={false}` leaves it out.
+import { useState } from "react";
 import { cn } from "cn";
+import {
+  ChartReader,
+  type ChartReaderStop,
+} from "@/components/app/chart-reader";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CategorySlot } from "@/components/app/module-card";
 import { stackedLayout, type LineChartPoint } from "@/lib/line-chart-layout";
@@ -45,6 +54,8 @@ export type StackedAreaChartProps = {
   isLoading?: boolean;
   /** What shows when there is nothing to stack. */
   emptyMessage?: string;
+  /** Read point by point with a pointer, a finger or the arrow keys. Defaults to true; false for a chart that is decoration. */
+  readable?: boolean;
   className?: string;
 };
 
@@ -64,6 +75,22 @@ const CATEGORY: Record<CategorySlot, string> = {
   12: "text-category-12",
 };
 
+// The same slots as backgrounds: a dot and a swatch on the reader's plate.
+const CATEGORY_DOT: Record<CategorySlot, string> = {
+  1: "bg-category-1",
+  2: "bg-category-2",
+  3: "bg-category-3",
+  4: "bg-category-4",
+  5: "bg-category-5",
+  6: "bg-category-6",
+  7: "bg-category-7",
+  8: "bg-category-8",
+  9: "bg-category-9",
+  10: "bg-category-10",
+  11: "bg-category-11",
+  12: "bg-category-12",
+};
+
 const defaultY = (y: number) => y.toLocaleString();
 const defaultX = (x: LineChartPoint["x"]) => String(x);
 const percent = (fraction: number) => `${fraction * 100}%`;
@@ -80,8 +107,10 @@ export function StackedAreaChart({
   height = 160,
   isLoading = false,
   emptyMessage = "No points yet",
+  readable = true,
   className,
 }: StackedAreaChartProps) {
+  const [reading, setReading] = useState<number | null>(null);
   if (isLoading) {
     return (
       <div
@@ -144,6 +173,22 @@ export function StackedAreaChart({
       : `Total from ${formatY(layout.totals[0])} on ${formatX(xs[0])} to ${formatY(lastTotal)} on ${formatX(xs[last])}`,
     ...series.map((one, s) => `${one.label} ${withShare(s)}`),
   ].join("; ");
+  // Each x: the bands top first, then the total.
+  const stops: ChartReaderStop[] = xs.map((x, i) => ({
+    at: layout.across[i],
+    label: formatX(x),
+    rows: [
+      ...series
+        .map((one, s) => ({
+          label: one.label,
+          value: formatY(values[s][i]),
+          y: layout.bands[s].top[i],
+          dot: CATEGORY_DOT[slotOf(one, s)],
+        }))
+        .reverse(),
+      { label: "Total", value: formatY(layout.totals[i]) },
+    ],
+  }));
   const edge = (row: readonly number[]) =>
     row.map((y, i) => `${layout.across[i] * 100},${y * 100}`);
 
@@ -154,75 +199,86 @@ export function StackedAreaChart({
       aria-label={label}
       className={cn("flex min-w-0 flex-col gap-1.5", className)}
     >
-      <div
-        aria-hidden="true"
-        className="relative border-b border-border"
-        style={{ height }}
-      >
-        {xs.length === 1 ? (
-          // One snapshot: one stacked column mid-plot, a segment per band.
-          <div
-            data-slot="stacked-area-chart-column"
-            className="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2"
-          >
-            {series.map((one, s) => {
-              if (values[s][0] === 0) return null;
+      <div className="relative">
+        <div
+          aria-hidden="true"
+          className="relative border-b border-border"
+          style={{ height }}
+        >
+          {xs.length === 1 ? (
+            // One snapshot: one stacked column mid-plot, a segment per band.
+            <div
+              data-slot="stacked-area-chart-column"
+              className="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2"
+            >
+              {series.map((one, s) => {
+                if (values[s][0] === 0) return null;
+                const { top, bottom } = layout.bands[s];
+                return (
+                  <svg
+                    key={s}
+                    data-slot="stacked-area-chart-segment"
+                    className={cn(
+                      "absolute inset-x-0 w-full overflow-visible",
+                      CATEGORY[slotOf(one, s)],
+                    )}
+                    style={{
+                      top: percent(top[0]),
+                      height: percent(bottom[0] - top[0]),
+                    }}
+                  >
+                    <rect width="100%" height="100%" fill="currentColor" />
+                    <line
+                      x1="0"
+                      x2="100%"
+                      y1="0"
+                      y2="0"
+                      strokeWidth={1}
+                      className="stroke-card"
+                    />
+                  </svg>
+                );
+              })}
+            </div>
+          ) : (
+            series.map((one, s) => {
+              if (values[s].every((value) => value === 0)) return null;
               const { top, bottom } = layout.bands[s];
               return (
                 <svg
                   key={s}
-                  data-slot="stacked-area-chart-segment"
+                  data-slot="stacked-area-chart-band"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
                   className={cn(
-                    "absolute inset-x-0 w-full overflow-visible",
+                    "absolute inset-0 size-full overflow-visible",
                     CATEGORY[slotOf(one, s)],
                   )}
-                  style={{
-                    top: percent(top[0]),
-                    height: percent(bottom[0] - top[0]),
-                  }}
                 >
-                  <rect width="100%" height="100%" fill="currentColor" />
-                  <line
-                    x1="0"
-                    x2="100%"
-                    y1="0"
-                    y2="0"
+                  <polygon
+                    points={[...edge(top), ...edge(bottom).reverse()].join(" ")}
+                    fill="currentColor"
+                  />
+                  <polyline
+                    points={edge(top).join(" ")}
+                    fill="none"
                     strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
                     className="stroke-card"
                   />
                 </svg>
               );
-            })}
-          </div>
-        ) : (
-          series.map((one, s) => {
-            if (values[s].every((value) => value === 0)) return null;
-            const { top, bottom } = layout.bands[s];
-            return (
-              <svg
-                key={s}
-                data-slot="stacked-area-chart-band"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                className={cn(
-                  "absolute inset-0 size-full overflow-visible",
-                  CATEGORY[slotOf(one, s)],
-                )}
-              >
-                <polygon
-                  points={[...edge(top), ...edge(bottom).reverse()].join(" ")}
-                  fill="currentColor"
-                />
-                <polyline
-                  points={edge(top).join(" ")}
-                  fill="none"
-                  strokeWidth={1}
-                  vectorEffect="non-scaling-stroke"
-                  className="stroke-card"
-                />
-              </svg>
-            );
-          })
+            })
+          )}
+        </div>
+        {readable && stops.length > 1 && (
+          <ChartReader
+            label={label}
+            stops={stops}
+            height={height}
+            index={reading}
+            onIndex={setReading}
+          />
         )}
       </div>
       <div

@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 372–385
   - Step 10: Build the backend side · lines 386–400
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 401–405
-- [Step 6 in detail](#step-6-in-detail) · lines 407–1096
+- [Step 6 in detail](#step-6-in-detail) · lines 407–1130
   - [A `reference`](#a-reference) · lines 412–414
   - [A `single choice`](#a-single-choice) · lines 416–424
   - [A `date-time`](#a-date-time) · lines 426–432
@@ -29,30 +29,30 @@
   - [A `date`](#a-date) · lines 520–549
   - [A `month-day`](#a-month-day) · lines 551–571
   - [A `recurrence`](#a-recurrence) · lines 573–594
-  - [An image on a record](#an-image-on-a-record) · lines 596–654
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 656–715
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 717–732
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 734–746
-  - [The view](#the-view) · lines 748–887
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 889–950
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 952–1019
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1021–1032
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1034–1080
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1082–1096
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1098–1679
-  - [The record view](#the-record-view) · lines 1256–1452
-  - [Forms](#forms) · lines 1454–1563
-  - [Dialogs](#dialogs) · lines 1565–1604
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1606–1679
-- [What not to copy](#what-not-to-copy) · lines 1681–1708
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1710–1727
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1729–1795
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1797–1838
-- [Deleting](#deleting) · lines 1840–1877
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1879–1898
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1900–1909
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1912–1972
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1974–2007
+  - [An image on a record](#an-image-on-a-record) · lines 596–683
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 685–744
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 746–761
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 763–775
+  - [The view](#the-view) · lines 777–916
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 918–984
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 986–1053
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1055–1066
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1068–1114
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1116–1130
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1132–1719
+  - [The record view](#the-record-view) · lines 1290–1492
+  - [Forms](#forms) · lines 1494–1603
+  - [Dialogs](#dialogs) · lines 1605–1644
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1646–1719
+- [What not to copy](#what-not-to-copy) · lines 1721–1748
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1750–1767
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1769–1835
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1837–1878
+- [Deleting](#deleting) · lines 1880–1917
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1919–1938
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1940–1949
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1952–2012
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2014–2047
 
 <!-- /index -->
 
@@ -645,6 +645,35 @@ for a form of the app's own. The backend column is a foreign key to
 `files.id`, checked as the record's other references are (another
 user's file is a 422 on the field).
 
+**On the record's view, the photo is a `PhotoTile`**, the view's side
+of an image as `ImageField` is the form's, never a button around an
+`<img>` of the app's own. It opens the photo large in ImageViewer, with
+Replace Photo beside it there; empty, it's a dashed tile that adds one.
+Both open a small dialog holding `ImageField`, and the new photo (or
+none, on Remove) saves the moment it's stored, through the record's
+single-field save:
+
+```tsx
+<PhotoTile
+  value={item.photoFileId}
+  thumbFor={(id) => fileContentUrl(id, 'thumb')}
+  viewFor={(id) => fileContentUrl(id)}
+  alt={`Photo of ${item.name}`}
+  caption={item.name}
+  save={(photoFileId) => update.mutateAsync({ photoFileId })}
+  upload={uploadImage}
+/>
+```
+
+`size="thumb"` (the default, a 96px square) is the header's `leading`
+beside the title; `size="large"` (the photo whole, up to 320px tall) is
+a Photo section's `content`, whose pencil is `edit: photoInPlace({
+value, save, upload, thumbFor })` (ImageField in place, saving at once).
+A view whose viewer shows more than the photo (its image attachments
+after it) passes `onOpen` to open that instead, and opens the tile's
+dialog from its own Change Photo action with `picking` and
+`onPickingChange`.
+
 The types it takes default to JPEG, PNG and WebP; never add SVG or
 HTML, which run script when served from the app's own domain. An app's
 own types and size limit are set once, `FoundationProviders images={{
@@ -897,13 +926,18 @@ plan's "View screen" section lists:
   where they sit: the default (3) in an `EntityView` section,
   `headingLevel={2}` for a `RichTextEditor` on a form straight under
   the page's `<h1>`. Text that's imported or pasted from another
-  tool (often starting at `##`) also gets `headingFrom="text"`.
+  tool (often starting at `##`) needs nothing more: the text's own
+  highest heading takes `headingLevel`.
 - **A checklist kept in the text** (`- [ ] item`, `- [x] done`) is
-  ticked where it's read with `<Markdown onTasksChange={save}>`: each
-  box a checkbox named for its item, and a tick hands over the whole
-  text with only that box flipped, for the field's save
-  (`useEdit<Entity>Field`). Without the prop the boxes are pictures
-  and the text stays read-only. A list's "2/5" column counts them
+  ticked where it's read wherever the notes are edited in place (an
+  `EntityView` section with a long-text `edit`, an `EditableValue`
+  around the `<Markdown>`): each box a checkbox named for its item, and
+  a tick saves the whole text with only that box flipped, through the
+  section's own save, with nothing to wire. `tasks: false` on the
+  section keeps the boxes pictures (a checklist filled in elsewhere).
+  Notes read where nothing edits them pass the field's save
+  themselves, `<Markdown onTasksChange={save}>`; without it the boxes
+  are pictures and the text stays read-only. A list's "2/5" column counts them
   with `countTasks(text)` (`{ done, total }`; `total` 0 for none).
 - **Pages in the notes** (a record's notes linking to pages of their
   own, each a title and its own Markdown at its own URL, and a page's
@@ -1288,6 +1322,12 @@ A record uses the parts it has, in this order:
   facts may sit beside the one tab it explains (placed `rail` with that
   `tab`), never free text. Every value edited in place (`edit`), a
   sub-item list included (`editInPlace({ kind: 'list' })`).
+- **A section with nothing in it, or that failed to load**: one quiet
+  line, never a box or a hand-written `<p>`. Empty is `<PartEmpty
+  size="line" text="No linked notes yet." action={{ label: 'Add a Note',
+  to }} />` (the action when there's a way to start); failed is
+  `<ErrorState size="line" error={error} onRetry={refetch} />`, which
+  keeps Try Again and Sign In Again.
 - **Tabs**, for a main column with **three or more groups of
   long content** (the steps, where it's used, the reasoning): a `tab` on
   each main section groups them under a tab list, the selected one in
