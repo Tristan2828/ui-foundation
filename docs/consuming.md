@@ -54,7 +54,7 @@ one has a changelog entry and its upgrade steps in this file.
 run, `check-contract` fails if the foundation's part of the contract
 changed, and the lint rules and types flag whatever the release changed.
 
-## Notes headings from the text (Unreleased)
+## Notes headings from the text (6.30)
 
 `<Markdown>` and `RichTextEditor` now take `headingLevel` from the text's
 own highest heading (`headingFrom="text"`, the default), so notes that

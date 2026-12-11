@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.30.0 | None | Notes headings follow the text: drop `headingFrom="text"`, pass `headingFrom="hash"` to keep the old rule; a Board drawing its own saving mark drops it; tests meet a Tab stop per chart |
 | 6.29.1 | None | Nothing |
 | 6.29.0 | None | A schedule on the 29th to 31st falls on a short month's last day instead of skipping it (a test that expected the skip changes) |
 | 6.28.0 | None | An empty `EditableValue` shows the dash (a test expecting nothing there reads it); the rest is optional |
@@ -62,7 +63,12 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.30.0 — The phase 2 picks: links without colour, notes headings, editing in place, quiet sections, compact money, charts you read, a record's photo
+
+npm package and `ui-foundation-backend` 6.30.0. The design picks from the
+phase 2 options pages, and `PhotoTile` (#625). One changed default:
+notes headings follow the text's own highest heading.
+
 
 - **Links and today read without colour** (#466). Under Graphite and
   Silver the link colour is a near-white beside near-white text
@@ -125,22 +131,6 @@ app's chain, renumbered, and run before the new version serves.
   after, and each form gets `done`. New type: `TimelineAdd`.
 - **The template:** the widget's description drops `headingFrom="text"`
   and `onTasksChange`, now the defaults.
-
-### How an app adopts it
-
-1. Bump both packages, then `npx ui-foundation sync`.
-2. Drop `headingFrom="text"` where you pass it (it's the default). Where
-   a note's `#` must stay pinned to `headingLevel` whatever the text
-   starts at, pass `headingFrom="hash"`
-   ([`docs/consuming.md`](docs/consuming.md), "Notes headings from the
-   text"). A test that found such a heading by its old level finds it
-   one level up.
-3. Optional: drop `onTasksChange` from a `<Markdown>` inside a section
-   with a long-text `edit`, where it hands over the same save; add
-   `tasks: false` to a section whose boxes shouldn't tick.
-4. Optional: move a Timeline's own `editing`/`adding` state and its
-   swapped `body` onto `editor` and `add`.
-5. `npm run verify`.
 - **A record's empty or failed section is one quiet line**:
   `PartEmpty size="line"` (the muted words, then its action as an
   extra-small outline button) and `ErrorState size="line"` (the icon and
@@ -186,10 +176,28 @@ app's chain, renumbered, and run before the new version serves.
 
 ### How an app adopts it
 
-Nothing is required. A finance overview passes `...compactMoney(amount)`
-for its money parts; every part should have a `line`. A test that tabs
-through a page with a chart meets one more Tab stop per chart, or passes
-`readable={false}` where the chart is decoration.
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Drop `headingFrom="text"` where you pass it (it's the default). Where
+   a note's `#` must stay pinned to `headingLevel` whatever the text
+   starts at, pass `headingFrom="hash"`
+   ([`docs/consuming.md`](docs/consuming.md), "Notes headings from the
+   text"). A test that found such a heading by its old level finds it
+   one level up.
+3. A Board whose `renderCard` draws its own mark from `saving` drops it,
+   or the card shows two.
+4. A test that tabs through a page with a chart meets one more Tab stop
+   per chart, or passes `readable={false}` where the chart is
+   decoration. A test that read MonthCalendar's heading as
+   "<day> · Today" reads "<day>, Today".
+5. Optional: drop `onTasksChange` from a `<Markdown>` inside a section
+   with a long-text `edit`, where it hands over the same save; add
+   `tasks: false` to a section whose boxes shouldn't tick.
+6. Optional: move a Timeline's own `editing`/`adding` state and its
+   swapped `body` onto `editor` and `add`; a finance overview passes
+   `...compactMoney(amount)` for its money parts; a record's own photo
+   button and `editInPlace` around ImageField can become `PhotoTile` and
+   `photoInPlace` (`add-an-entity.md` "An image on a record").
+7. `npm run verify`.
 
 ## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
 
