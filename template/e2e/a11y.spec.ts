@@ -11,9 +11,9 @@ import {
 import { NAV_ITEMS } from '../src/nav'
 import { clickRowAction } from './list-row'
 
-// Every page in the sidebar is checked, in light and dark mode, one test
-// per page from the app's own nav (and one test that the sidebar links
-// exactly those). Form screens aren't in the sidebar: add each entity's
+// Every page in the sidebar is checked, in the app's palette and in the
+// plain light and dark themes, one test per page from the app's own nav
+// (and one test that the sidebar links exactly those). Form screens aren't in the sidebar: add each entity's
 // create route here, plus an edit route when the form shows something only
 // existing data has (the Wireless Mouse's tag chips, with their remove
 // buttons). Nor are views: add each entity's view of a full record and of
@@ -28,6 +28,10 @@ test.describe('a11y', () => {
     loggedOutRoutes: ['/login', '/register'],
     // The app's palette (src/main.tsx), checked in the dark theme it forces.
     palettes: ['graphite-silver'],
+    // The plain light and dark themes too, the palette kept off the page:
+    // the foundation's check, run here because the template is the app
+    // it's built against. An app made from it may drop this line.
+    plainThemes: true,
   })
 })
 

@@ -102,6 +102,18 @@ app's chain, renumbered, and run before the new version serves.
   tarball). Nothing for an app to do. `vite/emoji.js` gains `packEmoji`,
   `emojiAssets` and `EMOJI_PACK` for the package's own generator and
   tests.
+### The plain themes are checked on whole screens
+
+- **New: `defineA11ySuite`'s `plainThemes`**, default `false`. With
+  `palettes`, it also checks every screen in the plain light and dark
+  themes, with the palette kept off the page and the theme following the
+  OS setting whatever `FoundationProviders` forces. The template passes
+  it: its screens are the only whole screens the foundation's plain
+  tokens are checked on, and until now its a11y run checked only
+  Graphite and Silver. An app made from the template may drop the line;
+  nothing else changes for an app.
+- The package's own specs' axe scans run in legacy mode, as
+  `expectNoAxeViolations` does (no change for an app).
 
 ## 6.33.0 — Lint checks what the Hard Rules say; a missing mock handler names itself; a record dialog's table keeps it open; specs wait instead of sleeping
 

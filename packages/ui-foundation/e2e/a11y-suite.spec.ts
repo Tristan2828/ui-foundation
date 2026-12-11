@@ -1,3 +1,4 @@
+import AxeBuilder from './axe'
 import { expect, test } from './test'
 import { defineA11ySuite, expectNoAxeViolations } from '../src/testing'
 
@@ -31,5 +32,14 @@ test('an axe scan opens no page', async ({ page }) => {
   let opened = 0
   page.context().on('page', () => opened++)
   await expectNoAxeViolations(page)
+  expect(opened).toBe(0)
+})
+
+// The same for the builder this package's own specs use (e2e/axe.ts).
+test("the specs' own axe builder opens no page", async ({ page }) => {
+  await page.goto(ROW_PAGE)
+  let opened = 0
+  page.context().on('page', () => opened++)
+  await new AxeBuilder({ page }).analyze()
   expect(opened).toBe(0)
 })
