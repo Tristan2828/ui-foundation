@@ -41,6 +41,9 @@ import { RelatedTable } from './related-table'
 //   in one line, the query's term once typing pauses, and a status and a
 //   room the list doesn't know dropped from the URL it opens on
 //   (e2e/table-url-search.spec.ts).
+// - OneHook: every paging, sort, view and grouping prop from one spread of
+//   useTableUrlState's `table`, sorted by name until a header says
+//   otherwise, two plants a page (e2e/table-url-wiring.spec.ts).
 // - ListStates: a list's own states from `empty` and `deleted` (No plants
 //   yet, nothing matching with Clear Filters, Show Deleted with Restore,
 //   No deleted plants), and a plant's page whose back link returns to the
@@ -563,6 +566,51 @@ function BoundSearchList() {
   )
 }
 
+// --- a list wired through the hook's `table` -----------------------------------
+
+// Every paging, sort, view and grouping prop comes from one spread of
+// useTableUrlState's `table`; `defaultSort` is name A to Z, and two plants
+// a page (of 2, 5 and 10) so there's a second page. The rows are sorted,
+// filtered and paged here, as a server would.
+const ONE_HOOK_VIEWS = { growing: { label: 'Growing', filters: { status: 'thriving' } }, all: { label: 'All' } }
+const ONE_HOOK_GROUPINGS: readonly DataTableGrouping<Plant>[] = [
+  { id: 'kind', label: 'Kind', options: ['Foliage', 'Herb', 'Succulent', 'Flowering'].map((value) => ({ value, label: value })), value: (plant) => plant.kind },
+]
+
+function OneHookList() {
+  const list = useTableUrlState(['status'], [], ONE_HOOK_VIEWS, {
+    defaultSort: [{ id: 'name', desc: false }],
+    pageSizes: [2, 5, 10],
+    defaultPageSize: 2,
+  })
+  const location = useLocation()
+  const [sort] = list.sorting
+  const matching = PLANTS.filter((plant) => !list.filters.status || plant.status === list.filters.status)
+  const sorted = sort
+    ? [...matching].sort((a, b) => String(a[sort.id as keyof Plant]).localeCompare(String(b[sort.id as keyof Plant])) * (sort.desc ? -1 : 1))
+    : matching
+  const rows = sorted.slice((list.page - 1) * list.pageSize, list.page * list.pageSize)
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <h1 className="type-page-title">Houseplants</h1>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 type-body">
+        <dt>Address</dt>
+        <dd data-testid="address">{location.search || 'plain'}</dd>
+      </dl>
+      <DataTable<Plant>
+        {...list.table}
+        columns={plantColumns}
+        opens={{ kind: 'page', to: (plant) => `/plants/${plant.id}` }}
+        groupings={ONE_HOOK_GROUPINGS}
+        data={rows}
+        total={matching.length}
+        isLoading={false}
+        emptyTitle="No plants match"
+      />
+    </div>
+  )
+}
+
 // --- a list's own states: empty, nothing matching, deleted, the way back -----
 
 // Plants that can be soft-deleted (Rosemary and Jade start deleted). The
@@ -921,6 +969,8 @@ export const HeaderNoCount: StoryObj = { render: () => <InRouter element={<Heade
 export const BoundSearch: StoryObj = {
   render: () => <InRouter element={<BoundSearchList />} path="/?status=bogus&rooms=Attic&rooms=Hall" />,
 }
+
+export const OneHook: StoryObj = { render: () => <InRouter element={<OneHookList />} path="/" /> }
 
 export const ViewCounts: StoryObj = { render: () => <InRouter element={<ViewCountsList />} path="/" /> }
 

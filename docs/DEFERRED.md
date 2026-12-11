@@ -49,7 +49,8 @@ in the row's file, never here.
 The list screen's wiring: the build plan in
 [`reviews/2026-12-11-list-screen-wiring.md`](reviews/2026-12-11-list-screen-wiring.md),
 steps 1 to 5 in this repo, one after another (they share the hook). Its
-two questions are decided.
+two questions are decided. Step 1 (`defaultSort` and `table`) is built;
+steps 2 to 5 are left, and the release goes out with step 5.
 
 What step 1 of the December 2026 review still waits on (the `release`
 environment, protection for admins, a tag ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
