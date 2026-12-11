@@ -54,7 +54,7 @@ one has a changelog entry and its upgrade steps in this file.
 run, `check-contract` fails if the foundation's part of the contract
 changed, and the lint rules and types flag whatever the release changed.
 
-## A list through useTableUrlState's returns (Unreleased)
+## A list through useTableUrlState's returns (6.32)
 
 Optional, one list at a time. In place of the hand wiring:
 
