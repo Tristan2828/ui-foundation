@@ -6,6 +6,8 @@ import {
   pageFromUrl,
   paramsToUpdate,
   readFilterState,
+  sortingOf,
+  sortParam,
   viewToUrlChanges,
 } from "../src/hooks/table-url-changes";
 
@@ -269,5 +271,62 @@ describe("readFilterState with choices", () => {
 
   it("takes any value for a filter with no choices listed", () => {
     expect(readFilterState(new URLSearchParams("status=bogus"), FILTERS, MULTI).filters.status).toBe("bogus");
+  });
+});
+
+describe("sortingOf", () => {
+  const NAME = [{ id: "name", desc: false }];
+  const WATERED = [{ id: "watered", desc: true }];
+
+  it("is the URL's sort first", () => {
+    expect(sortingOf("status:desc", WATERED, NAME)).toEqual([{ id: "status", desc: true }]);
+  });
+
+  it("is the default view's sort at the plain address, over defaultSort", () => {
+    expect(sortingOf(null, WATERED, NAME)).toEqual(WATERED);
+  });
+
+  it("is defaultSort when neither the URL nor a view names one", () => {
+    expect(sortingOf(null, undefined, NAME)).toEqual(NAME);
+  });
+
+  it("skips the view's sort for sort=none, and falls back to defaultSort", () => {
+    expect(sortingOf("none", WATERED, NAME)).toEqual(NAME);
+    expect(sortingOf("none", WATERED, undefined)).toEqual([]);
+  });
+
+  it("is no sort with nothing to go on", () => {
+    expect(sortingOf(null, undefined, undefined)).toEqual([]);
+  });
+
+  it("hands back a copy, never defaultSort itself", () => {
+    expect(sortingOf(null, undefined, NAME)).not.toBe(NAME);
+  });
+});
+
+describe("sortParam", () => {
+  const NAME = [{ id: "name", desc: false }];
+  const WATERED = [{ id: "watered", desc: true }];
+
+  it("writes the picked sort", () => {
+    expect(sortParam([{ id: "status", desc: true }], undefined, NAME)).toBe("status:desc");
+  });
+
+  it("writes no param for defaultSort, so the plain address stays plain", () => {
+    expect(sortParam([{ id: "name", desc: false }], undefined, NAME)).toBeNull();
+  });
+
+  it("writes defaultSort out where a view's sort would otherwise come back", () => {
+    expect(sortParam(NAME, WATERED, NAME)).toBe("name:asc");
+  });
+
+  it("writes defaultSort's other direction", () => {
+    expect(sortParam([{ id: "name", desc: true }], undefined, NAME)).toBe("name:desc");
+  });
+
+  it("writes none for no sort over a view's, and nothing otherwise", () => {
+    expect(sortParam([], WATERED, NAME)).toBe("none");
+    expect(sortParam([], undefined, NAME)).toBeNull();
+    expect(sortParam([], undefined, undefined)).toBeNull();
   });
 });

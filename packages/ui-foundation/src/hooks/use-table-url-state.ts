@@ -12,6 +12,8 @@ import {
   readFilterState,
   ruleFilterNames,
   serializeSort,
+  sortingOf,
+  sortParam,
   viewToUrlChanges,
   type FilterChoices,
   type TableView,
@@ -99,6 +101,14 @@ export type TableUrlStateViewOptions<
    * `deleted`), and `filtered` and `clearFilters` leave it as it is.
    */
   deletedFilter?: string
+  /**
+   * The sort while the reader has picked none (`[{ id: 'name', desc: false }]`):
+   * `sorting` is the URL's, then the default view's `sort` at the list's
+   * plain address, then this. Picking it again writes no `?sort=`, and
+   * `table` turns DataTable's sort removal off, so a header's third click
+   * comes back to ascending rather than to no order.
+   */
+  defaultSort?: SortingState
 }
 
 const DEFAULT_PAGE_SIZES = [25, 50, 100] as const
@@ -160,6 +170,7 @@ export function useTableUrlState<
     deletedFilter,
     choices,
     search: searchOption,
+    defaultSort,
   }: TableUrlStateViewOptions<NoInfer<V>, NoInfer<F>, NoInfer<M>, C> = {},
 ) {
   const [params, setParams] = useSearchParams()
@@ -188,15 +199,11 @@ export function useTableUrlState<
   const searchTerm = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
 
   // The URL's sort, else the default view's at the list's plain address
-  //: pressing the default view writes no `?sort=`, as it writes no
-  // filters, and its sort still holds.
+  // (pressing the default view writes no `?sort=`, as it writes no
+  // filters, and its sort still holds), else `defaultSort`.
   const urlSort = params.get('sort')
-  const [sortField, sortDir] = (urlSort ?? '').split(':')
-  const sorting: SortingState = sortField && urlSort !== 'none'
-    ? [{ id: sortField, desc: sortDir === 'desc' }]
-    : urlSort === null && state.atDefault && fallback?.sort
-      ? [...fallback.sort]
-      : []
+  const viewSort = state.atDefault ? fallback?.sort : undefined
+  const sorting: SortingState = [...sortingOf(urlSort, viewSort, defaultSort)]
   // Leaving the plain address (a filter changed by hand) keeps the sort it showed.
   const keptSort: UrlChanges = urlSort === null && state.atDefault && fallback?.sort ? { sort: serializeSort(fallback.sort) } : {}
 
@@ -231,6 +238,19 @@ export function useTableUrlState<
     placeholder: searchOption.placeholder,
     label: searchOption.label,
   }
+
+  const setPage = (next: number) => update({ page: next > 1 ? String(next) : null })
+  // Unsorting where the default view's sort would come back writes `sort=none`.
+  const setSorting = (next: SortingState) => update({ sort: sortParam(next, viewSort, defaultSort), page: null })
+  const setPageSize = (next: number) => {
+    if (pageSizeStorageKey !== undefined) browserStore.set(pageSizeStorageKey, String(next))
+    update({ size: next === defaultPageSize ? null : String(next), page: null })
+  }
+  const setGrouping = (next: string) => {
+    rememberGrouping(next)
+    update({ group: next || null })
+  }
+  const hasViews = Object.keys(views).length > 0
 
   return {
     page,
@@ -268,18 +288,31 @@ export function useTableUrlState<
     grouping,
     pageSize,
     pageSizes,
-    setPageSize: (next: number) => {
-      if (pageSizeStorageKey !== undefined) browserStore.set(pageSizeStorageKey, String(next))
-      update({ size: next === defaultPageSize ? null : String(next), page: null })
+    setPageSize,
+    setGrouping,
+    setPage,
+    setSorting,
+    /**
+     * DataTable's paging, sort, views and grouping props, each this hook's
+     * value or setter, to spread: `<DataTable {...list.table} ... />`. The
+     * views are left out when the list has none. A prop given after the
+     * spread wins.
+     */
+    table: {
+      page,
+      pageSize,
+      pageSizes,
+      onPageChange: setPage,
+      onPageSizeChange: setPageSize,
+      sorting,
+      onSortingChange: setSorting,
+      enableSortingRemoval: defaultSort === undefined ? undefined : false,
+      views: hasViews ? views : undefined,
+      activeView,
+      onViewChange: (view: TableView<F, M>, id: string) => applyViewNow(view, id),
+      grouping,
+      onGroupingChange: setGrouping,
     },
-    setGrouping: (next: string) => {
-      rememberGrouping(next)
-      update({ group: next || null })
-    },
-    setPage: (next: number) => update({ page: next > 1 ? String(next) : null }),
-    // Unsorting where the default view's sort would come back writes `sort=none`.
-    setSorting: (next: SortingState) =>
-      update({ sort: serializeSort(next) ?? (fallback?.sort && state.atDefault ? 'none' : null), page: null }),
     setFilter: (name: F, value: string) => changeFilters({ [name]: value }),
     // Several filters in one call — for any user action that changes more
     // than one (both ends of a date range, "clear filters"). One call is
