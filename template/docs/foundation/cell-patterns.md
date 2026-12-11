@@ -2546,11 +2546,7 @@ const visits = useVisits({ provider: provider.id, sort: 'date:desc', page: 1, pa
 <RelatedTable
   columns={VISIT_COLUMNS}
   opens={{ kind: 'dialog', to: (visit) => `/health/visits/${visit.id}` }}
-  data={visits.data?.items ?? []}
-  total={visits.data?.total ?? 0}
-  isLoading={visits.isLoading}
-  error={visits.error}
-  onRetry={() => visits.refetch()}
+  query={visits}
   emptyTitle="No visits yet"
   viewAll={{ to: `/health/visits?provider=${provider.id}` }}
   phoneRow={{ title: (visit) => visit.what, facts: (visit) => [visit.date, visit.kind] }}
@@ -2613,12 +2609,8 @@ const [asOf, setAsOf] = useState(today)
 const [amount, setAmount] = useState('')
 <RelatedTable
   columns={BALANCE_COLUMNS}
-  data={balances.data?.items ?? []}
-  total={balances.data?.total ?? 0}
+  query={balances}
   limit={null}
-  isLoading={balances.isLoading}
-  error={balances.error}
-  onRetry={() => balances.refetch()}
   emptyTitle="No balances yet: add the first below."
   rowName={(b) => `the ${formatDay(b.asOf)} balance`}
   rowActions={(b) => (b.fromFunds ? [] : [{ label: 'Delete', icon: Trash2Icon, tone: 'destructive',

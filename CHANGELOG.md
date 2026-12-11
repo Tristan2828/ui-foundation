@@ -66,7 +66,7 @@ app's chain, renumbered, and run before the new version serves.
 
 ## Unreleased
 
-- **DataTable, EntityView, Board and the charts take their query**, as
+- **DataTable (and RelatedTable), EntityView, Board and the charts take their query**, as
   WidgetCard does: `query={list}` in place of the flags wired from it by
   hand. DataTable's rows are the page's `items` and the pager's count its
   `total` (`data` and `total` are optional with it); EntityView's

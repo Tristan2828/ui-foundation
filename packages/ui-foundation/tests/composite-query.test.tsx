@@ -14,6 +14,7 @@ import { DataTable, type DataTableProps } from '../src/components/app/data-table
 import { EntityView } from '../src/components/app/entity-view'
 import { LineChart } from '../src/components/app/line-chart'
 import { MultiLineChart } from '../src/components/app/multi-line-chart'
+import { RelatedTable } from '../src/components/app/related-table'
 import { StackedAreaChart } from '../src/components/app/stacked-area-chart'
 import { rowsOf, totalOf, type QueryState } from '../src/components/app/query-state'
 
@@ -84,6 +85,16 @@ describe('DataTable query', () => {
     const html = table({ isLoading: false, error: ERROR, data: { items: ITEMS, total: 2 } })
     expect(html).toContain('Desk lamp')
     expect(html).toContain('data-state="success"')
+  })
+})
+
+describe('RelatedTable query', () => {
+  it("a record's rows from its query, every one with limit null; loading and the error from it", () => {
+    const rows = render(<RelatedTable<Item> query={{ isLoading: false, data: { items: ITEMS, total: 2 } }} columns={columns} limit={null} emptyTitle="None" />)
+    expect(rows).toContain('Desk lamp')
+    expect(rows).toContain('Bookshelf')
+    expect(render(<RelatedTable<Item> query={{ isLoading: true }} columns={columns} emptyTitle="None" />)).toContain('data-state="loading"')
+    expect(render(<RelatedTable<Item> query={{ isLoading: false, error: ERROR, refetch: noop }} columns={columns} emptyTitle="None" />)).toContain('Try Again')
   })
 })
 
