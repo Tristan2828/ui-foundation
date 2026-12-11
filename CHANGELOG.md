@@ -86,6 +86,18 @@ app's chain, renumbered, and run before the new version serves.
 - **An item's state in a FactList** (#567) is a StatusMark in `end`,
   the word after the title; the mark stays the item's kind
   (`design-language.md`, synced). No API change.
+- **A record's photo on its view: `PhotoTile`**, the view's side of an
+  image as `ImageField` is the form's. A tile that opens the photo large
+  in ImageViewer, with Replace Photo beside it; empty, a dashed tile that
+  adds one. Both open a small dialog holding ImageField, and the new
+  photo (or none) saves the moment it's stored, a refusal shown there.
+  `size="thumb"` for a header's `leading`, `size="large"` for a Photo
+  section; `onOpen`, `picking` and `onPickingChange` for an app whose
+  viewer shows the record's other pictures too. `photoInPlace({ value,
+  save, upload, thumbFor })` is the section's pencil (ImageField in
+  place). Additive: ImageField's props are unchanged. An app with its
+  own photo button and an `editInPlace` around ImageField can use these
+  instead (`add-an-entity.md` "An image on a record").
 
 ## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
 

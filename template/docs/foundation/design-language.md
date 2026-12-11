@@ -34,28 +34,28 @@
 - [A list as a board](#a-list-as-a-board) · lines 1506–1628
   - [Order, groups and the header](#order-groups-and-the-header) · lines 1571–1628
 - [A list as cards](#a-list-as-cards) · lines 1630–1677
-- [Images full screen](#images-full-screen) · lines 1679–1725
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1727–1777
-- [A value against named marks](#a-value-against-named-marks) · lines 1779–1828
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1830–1877
-- [A record's dated history](#a-records-dated-history) · lines 1879–1931
-- [A few equal things](#a-few-equal-things) · lines 1933–2048
-- [An overview page](#an-overview-page) · lines 2050–2117
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2119–2183
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2185–2281
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2283–2348
-- [Picking at random](#picking-at-random) · lines 2350–2381
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2383–2450
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2452–2471
-- [A quick add line](#a-quick-add-line) · lines 2473–2501
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2503–2528
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2530–2556
-- [A month calendar](#a-month-calendar) · lines 2558–2591
-- [A settings page](#a-settings-page) · lines 2593–2651
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2653–2744
-- [A bare shell](#a-bare-shell) · lines 2746–2780
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2782–2848
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2814–2848
+- [Images full screen](#images-full-screen) · lines 1679–1727
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1729–1779
+- [A value against named marks](#a-value-against-named-marks) · lines 1781–1830
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1832–1879
+- [A record's dated history](#a-records-dated-history) · lines 1881–1933
+- [A few equal things](#a-few-equal-things) · lines 1935–2050
+- [An overview page](#an-overview-page) · lines 2052–2119
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2121–2185
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2187–2283
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2285–2350
+- [Picking at random](#picking-at-random) · lines 2352–2383
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2385–2452
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2454–2473
+- [A quick add line](#a-quick-add-line) · lines 2475–2503
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2505–2530
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2532–2558
+- [A month calendar](#a-month-calendar) · lines 2560–2593
+- [A settings page](#a-settings-page) · lines 2595–2653
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2655–2746
+- [A bare shell](#a-bare-shell) · lines 2748–2782
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2784–2850
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2816–2850
 
 <!-- /index -->
 
@@ -1681,7 +1681,9 @@ const { layout, setLayout } = useTableLayout({
 `ImageViewer` shows one of an ordered list of images large, over
 the whole viewport: a cover clicked in a grid, a record's photos, the
 pages kept from a set. It's the package's modal dialog, so focus stays in
-it while it's open and goes back to the cover that opened it.
+it while it's open and goes back to the cover that opened it. A record's
+one photo on its view is a `PhotoTile`, which opens its own viewer
+(`add-an-entity.md` "An image on a record").
 
 ```tsx
 const [shown, setShown] = useState<number | null>(null)

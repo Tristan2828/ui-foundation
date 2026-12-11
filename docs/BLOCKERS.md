@@ -102,6 +102,15 @@ This is the only place a question for the developer goes, never a PR
     thumbnail open the photo in ImageViewer. Blocked for the rest (a
     view's photo tile that adds one when empty and replaces in its edit):
     needs homebase's item and print views to build it against.
+- **MultiPick's picked chip edge** (#552, shipped in 6.28.0): the
+  picked chip's edge is the foreground colour, the unpicked one's the
+  soft line. Blocked: the developer picks on the phase 2 options page
+  (keep it or an alternative).
+- **A record's photo tile: the viewer's button says Replace Photo**
+  (#625, `PhotoTile`). Went ahead with "Replace Photo" in the tile's own
+  viewer, ImageField's word for the same act; homebase's item viewer
+  says "Change Photo". "Change Photo" instead would mean ImageField's
+  Replace button changes to match, so a person meets one word for it.
 - **An inline value's pencil taking no room at rest** (#641, the
   improvement review `docs/reviews/2026-12-09-editable-value-improvements.md`
   I3). Blocked: needs a look, picked on an options page: the pencil
