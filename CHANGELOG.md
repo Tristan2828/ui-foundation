@@ -65,6 +65,27 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+- **Lint refuses what the Hard Rules say it does.** The token rule catches
+  a Tailwind palette class in any string or template text, not only a
+  literal `className`: through `cn()`, in a variable or a variants map.
+  `fetch` read off `window`, `globalThis` or `self` fails the no-fetch rule
+  (new export `NO_GLOBAL_FETCH`, beside `NO_BARE_FETCH`, in every config
+  that has it). An app that follows the rules sees no new errors.
+- **`ui-foundation check-lint-disables`**, a new command: fails if a
+  comment in `src/`, `tests/` or `e2e/` switches off a Hard Rule's lint
+  (`no-restricted-syntax`, `no-restricted-imports`, `check-file/*`,
+  `@tanstack/query/*`), or names no rule and so switches off every rule.
+  The template's `verify:fast` runs it after `check-deps`; optional for an
+  app: add `&& ui-foundation check-lint-disables` there.
+- **`check-deps` refuses a script that runs a tool at `@latest`.**
+- The repo's own rules get checks in the package's `verify:fast`
+  (`scripts/check-repo-rules.mjs`): every e2e spec in the harness config's
+  `testMatch`, the template's tool pins matching what is installed and the
+  docs, no `@latest`, one version across both packages. The package's
+  specs build axe only from `e2e/axe.ts` (lint).
+
 ## 6.32.0 — A list wired through useTableUrlState's returns; DataTable, EntityView, Board and the charts take their query
 
 npm package and `ui-foundation-backend` 6.32.0. Additive, with one

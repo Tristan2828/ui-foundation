@@ -41,7 +41,11 @@ Run from an app's root:
   contains the foundation's part unchanged. A path marked `x-optional` may
   be left out, and so may the components only such a path uses.
 - `ui-foundation check-deps` fails if `package.json` names a dependency
-  missing from `deps-allowlist.json`.
+  missing from `deps-allowlist.json`, or a script runs a tool at `@latest`.
+- `ui-foundation check-lint-disables` fails if a comment in `src/`,
+  `tests/` or `e2e/` switches off a Hard Rule's lint rule
+  (`no-restricted-syntax`, `no-restricted-imports`, `check-file/*`,
+  `@tanstack/query/*`) or names no rule and so switches off all of them.
 
 ## Upgrading
 

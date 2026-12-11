@@ -41,14 +41,21 @@ export const PRIMITIVES = shippedPrimitives()
 
 // Raw Tailwind palette classes bypass the semantic token layer — this is
 // what makes "dark mode looks right" a lint error instead of a visual
-// surprise.
+// surprise. Any string or template text holding one is refused, not only a
+// literal `className`: a class passed through `cn()`, kept in a variable
+// or a variants map reaches the page all the same.
 const TAILWIND_PALETTE_CLASS =
   '/\\b(bg|text|border|ring|fill|stroke)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\\d{2,3}\\b/'
 const HEX_COLOR = '/#[0-9a-f]{3,8}/i'
 
 export const TOKEN_SYNTAX_RULES = [
   {
-    selector: `JSXAttribute[name.name='className'] Literal[value=${TAILWIND_PALETTE_CLASS}]`,
+    selector: `Literal[value=${TAILWIND_PALETTE_CLASS}]`,
+    message:
+      'Use semantic tokens (bg-primary, text-muted-foreground, ...), not raw Tailwind palette classes. See the design-language doc.',
+  },
+  {
+    selector: `TemplateElement[value.raw=${TAILWIND_PALETTE_CLASS}]`,
     message:
       'Use semantic tokens (bg-primary, text-muted-foreground, ...), not raw Tailwind palette classes. See the design-language doc.',
   },
@@ -58,10 +65,20 @@ export const TOKEN_SYNTAX_RULES = [
   },
 ]
 
+const NO_FETCH_MESSAGE =
+  'Do not call fetch directly. All server state goes through TanStack Query, which calls src/api/gateway/, which builds on the foundation gateway entry point.'
+
 export const NO_BARE_FETCH = {
   selector: "CallExpression[callee.name='fetch']",
-  message:
-    'Do not call fetch directly. All server state goes through TanStack Query, which calls src/api/gateway/, which builds on the foundation gateway entry point.',
+  message: NO_FETCH_MESSAGE,
+}
+
+// `fetch` read off `window`, `globalThis` or `self` (called, bound or
+// kept): the same network call by another name. Every config that has
+// NO_BARE_FETCH has this beside it.
+export const NO_GLOBAL_FETCH = {
+  selector: "MemberExpression[object.name=/^(window|globalThis|self)$/][property.name='fetch']",
+  message: NO_FETCH_MESSAGE,
 }
 
 // Every list says how its rows open their records (DataTable's `opens`:
@@ -291,6 +308,7 @@ export default function uiFoundation(options = {}) {
           'error',
           ...TOKEN_SYNTAX_RULES,
           NO_BARE_FETCH,
+          NO_GLOBAL_FETCH,
           ...(options.requireTableOpens ? [TABLE_OPENS] : []),
           ...(options.requireStableColumns ? [STABLE_COLUMNS] : []),
         ],

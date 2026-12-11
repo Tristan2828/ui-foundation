@@ -4,7 +4,7 @@
 // the gateway modules may import it; auth internals stay behind use-auth.
 import tanstackQuery from '@tanstack/eslint-plugin-query'
 import { defineConfig, globalIgnores } from 'eslint/config'
-import { baseConfig, kebabCaseFilenames, NO_BARE_FETCH, TOKEN_SYNTAX_RULES } from './eslint/index.js'
+import { baseConfig, kebabCaseFilenames, NO_BARE_FETCH, NO_GLOBAL_FETCH, TOKEN_SYNTAX_RULES } from './eslint/index.js'
 
 const INTERNAL_BOUNDARIES = [
   {
@@ -22,7 +22,7 @@ export default defineConfig([
   {
     ...baseConfig(),
     rules: {
-      'no-restricted-syntax': ['error', ...TOKEN_SYNTAX_RULES, NO_BARE_FETCH],
+      'no-restricted-syntax': ['error', ...TOKEN_SYNTAX_RULES, NO_BARE_FETCH, NO_GLOBAL_FETCH],
       'no-restricted-imports': ['error', { patterns: INTERNAL_BOUNDARIES }],
     },
   },
@@ -81,6 +81,24 @@ export default defineConfig([
   {
     files: ['tests/**/*.{ts,tsx}', 'e2e/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', ...TOKEN_SYNTAX_RULES] },
+  },
+  {
+    // The package's specs build axe from e2e/axe.ts, which waits out the
+    // page's transitions before it measures; @axe-core/playwright's own
+    // builder measures a menu mid-fade and fails contrast on correct colours.
+    files: ['e2e/**/*.{ts,tsx}'],
+    ignores: ['e2e/axe.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            ...INTERNAL_BOUNDARIES,
+            { group: ['@axe-core/playwright'], message: "Build axe from './axe' (e2e/axe.ts): it waits out transitions before it measures." },
+          ],
+        },
+      ],
+    },
   },
   {
     // The session's own unit test.
