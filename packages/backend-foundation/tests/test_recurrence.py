@@ -54,6 +54,9 @@ SHAPES_FILE = CASES_FILE.with_name("recurrence-shapes.json")
 SHAPES: list[dict[str, Any]] = json.loads(SHAPES_FILE.read_text(encoding="utf-8"))["shapes"]
 # Recurrences both engines accept or refuse alike; the package's suite reads them too.
 VALIDATION: list[dict[str, Any]] = json.loads(CASES_FILE.with_name("recurrence-validation.json").read_text(encoding="utf-8"))["cases"]
+# Random recurrences and early years with their next occurrences, written by
+# scripts/recurrence_walks.py; the package's suite checks them too.
+WALKS: list[dict[str, Any]] = json.loads(CASES_FILE.with_name("recurrence-walks.json").read_text(encoding="utf-8"))["cases"]
 
 try:
     ZoneInfo("America/Chicago")
@@ -69,7 +72,8 @@ def at(text: str) -> datetime:
 
 
 def iso(moment: datetime) -> str:
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # isoformat, not strftime: %Y leaves year 50 unpadded on Linux.
+    return moment.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def rule(text: str, start: str = "2026-11-01", times: list[str] | None = None, zone: str = "America/Chicago", **more: Any) -> Recurrence:
@@ -106,6 +110,17 @@ def test_the_shared_validation_cases(case: dict[str, Any]) -> None:
     assert recurrence.rule == case["rule"]
     if "times" in case:
         assert recurrence.times == case["times"]
+
+
+@pytest.mark.parametrize("case", WALKS, ids=[f"{index} {case['recurrence']['rule']}" for index, case in enumerate(WALKS)])
+def test_the_shared_walks(case: dict[str, Any]) -> None:
+    recurrence = Recurrence.model_validate(case["recurrence"])
+    assert recurrence.rule == case["recurrence"]["rule"]
+    after = at(case["after"])
+    assert [iso(each) for each in occurrences(recurrence, after, 8)] == case["next"]
+    if recurrence.from_completion:
+        following = next_after_completion(recurrence, after)
+        assert (iso(following) if following else None) == case["nextAfterDone"]
 
 
 # ------------------------------------------------------------------ the walk

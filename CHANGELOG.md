@@ -66,6 +66,50 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+- **The browser's and the server's recurrence engines accept and refuse
+  the same recurrences.** The two named in the queue (COUNT's digits and
+  the 24-times cap) already agreed; probing both with edge cases found
+  these, now the same rule on both sides:
+  - A rule is ASCII: COUNT, INTERVAL, BYMONTHDAY and UNTIL in other
+    digits (`COUNT=١٢`, a fullwidth `５`), which the server read as
+    numbers, are refused, and so is a rule with a no-break space or other
+    non-ASCII letter in it. Only spaces, tabs and newlines are trimmed
+    from its ends.
+  - INTERVAL and COUNT are one number: `COUNT=5,6`, which the browser
+    read as 5, is refused.
+  - A newline inside a rule (`BYDAY=MO\n;COUNT=3`) or after a time
+    (`"09:00\n"`), which the server let through, is refused.
+  - A start is `YYYY-MM-DD`: the server no longer takes a date and time
+    (`2026-11-01T00:00:00`).
+  - A zone is spelled as the time zone database spells it: the browser
+    no longer takes an offset (`+05:00`) or another case
+    (`america/chicago`, `utc`), which the server refused (on Windows and
+    macOS the server took another case too); a link's name
+    (`US/Pacific`) is still taken. The browser also refuses a zone over
+    64 characters, as the contract says.
+  - `fromCompletion` is `true` or `false` (or left out): the server no
+    longer takes `"true"` or `1`, the browser no longer takes `null` or
+    keeps a non-boolean.
+  - A start or UNTIL before year 1000 is read as that year in the
+    browser, as on the server: year 50 was 1950 or refused, and the
+    walk failed on such a day.
+- Both suites read a new `tests/fixtures/recurrence-walks.json`: 127
+  random recurrences and early years with their next occurrences,
+  written by `packages/backend-foundation/scripts/recurrence_walks.py`,
+  and `recurrence-validation.json` has 29 more cases.
+
+**Adoption:** nothing for a recurrence made with `RecurrenceField`,
+`from_weekdays` or the phrase reader, or stored through the server's
+`Recurrence`, which never wrote a refused form on Linux. Two can be in a
+stored row and now fail `Recurrence.model_validate` (the send-reminders job
+skips such a row, logging "unreadable recurrence"): a zone in another case, saved
+by a server on Windows or macOS, and a time with a newline after it, sent
+by an API client. Look for them before upgrading and fix them in place.
+An API client sending any other refused form gets a 422 where it got a
+200.
+
 ## 6.33.0 — Lint checks what the Hard Rules say; a missing mock handler names itself; a record dialog's table keeps it open; specs wait instead of sleeping
 
 npm package and `ui-foundation-backend` 6.33.0. Additive, with no

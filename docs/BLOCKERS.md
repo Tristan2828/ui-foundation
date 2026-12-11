@@ -10,6 +10,16 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Recurrences: where the two engines differed, went ahead with the
+  stricter reading on both** (the "Unreleased" entry in `CHANGELOG.md`).
+  Each choice follows the contract's `Recurrence` schema (an ASCII rule
+  pattern, `format: date`, a boolean `fromCompletion`), so a value either
+  side takes is one the contract describes. The one an app may feel: a
+  zone in another case (`america/chicago`), which a server on Windows or
+  macOS took and stored, is now refused, so such a stored row stops being
+  sent until fixed. Accepting any case instead would mean both sides
+  mapping a name to the database's spelling before storing it.
+
 - **A record's own rows on a phone: went ahead with the table
   scrolling sideways** (6.31.0, the record sub-tables pick, option 1).
   `RelatedTable` with `limit={null}` and `add` stays a table on a phone,

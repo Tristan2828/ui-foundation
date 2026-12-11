@@ -66,7 +66,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [The emoji field has about 1,900 tab stops](deferred/the-emoji-field-has-about-1-900-tab-stops.md) |
 | [A timer on a locked phone can undercount](deferred/a-timer-on-a-locked-phone-can-undercount.md) |
 | [localStorage keys aren't per app or per user](deferred/localstorage-keys-arent-per-app-or-per-user.md) |
-| [The TS and Python recurrence engines differ on `COUNT`'s digits and the `times` cap](deferred/the-ts-and-python-recurrence-engines-differ-on-counts.md) |
 | [No gate checks whole screens in the plain light or dark theme](deferred/no-gate-checks-whole-screens-in-the-plain-light-or-dark.md) |
 | [`record-dialog.spec.ts` still sleeps, outside the lint rule](deferred/record-dialog-spec-still-sleeps.md) |
 | [Unit tests never run effects](deferred/unit-tests-never-run-effects.md) |
