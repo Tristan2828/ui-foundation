@@ -236,6 +236,17 @@ This is the only place a question for the developer goes, never a PR
   - Blocked: #603's I8 (a quieter small-caps look for group headings)
     needs a look: it's a named variant to pick by eye in both themes. Its
     I7 half, `stickyToolbar`, is built.
+- **A list screen's wiring: two choices before it's built** (the review
+  [`reviews/2026-12-11-list-screen-wiring.md`](reviews/2026-12-11-list-screen-wiring.md)
+  Q1 and Q2). Blocked: the build plan's steps 1 and 4 need these.
+  - Q2: grow `useTableUrlState` with `defaultSort`, `query` and `chips`,
+    returning `query`, `table` and `filterBar` to spread into DataTable
+    and FilterBar (recommended: every list already calls it), or a new
+    `useListScreen` around it that returns only those.
+  - Q1: on a list with a default view, `filtered` reads false at its
+    plain address (recommended, as 10 of homebase's lists do by hand), so
+    an empty list there says "No items yet", not "No items match your
+    filters" with a Clear Filters that writes `?view=none`.
 - **FilterBar improvements: what the group left** (the FilterBar
   review, [`reviews/2026-12-09-filter-bar-improvements.md`](reviews/2026-12-09-filter-bar-improvements.md)).
   - Blocked: #619's other half (filters make their own chips, Clear and
