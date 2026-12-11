@@ -1,6 +1,7 @@
 import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // The page standards' gaps apps worked around: src/components/app/page-gaps.fixtures.tsx.
 const STORY = (id: string, theme: 'light' | 'dark' = 'light') => `http://localhost:6180/story.html?id=app-page-gaps--${id}&theme=${theme}`
@@ -18,6 +19,7 @@ test.describe('links and filters', () => {
     await print.hover()
     await expect(page.locator('[data-slot=tooltip-content][data-open]')).toHaveText('Print')
     // Once it has settled: a Button-drawn link lost its href after mounting.
+    // eslint-disable-next-line no-restricted-properties -- checks the link keeps its href after mounting: nothing to wait on
     await page.waitForTimeout(300)
     expect(await print.evaluate((node) => [node.tagName, node.getAttribute('href'), node.getAttribute('type'), node.getAttribute('role')])).toEqual([
       'A',
@@ -98,7 +100,7 @@ test.describe('the record', () => {
       await page.mouse.move(1, 1)
       const before = await box(items)
       await items.hover()
-      await page.waitForTimeout(250)
+      await waitForTransitions(page)
       const after = await box(items)
       expect(Math.abs(after.x - before.x)).toBeLessThan(1)
       expect(Math.abs(after.y - before.y)).toBeLessThan(1)
@@ -165,6 +167,7 @@ test("an inline editor's text holds its place while the editor loads, so what's 
   const loading = await box(after)
   release()
   await expect(page.getByRole('textbox', { name: 'Guide' })).toBeVisible()
+  // eslint-disable-next-line no-restricted-properties -- checks the loaded editor does not move what is under it: nothing to wait on
   await page.waitForTimeout(300)
   const loaded = await box(after)
   expect(Math.abs(loaded.y - loading.y)).toBeLessThan(4)

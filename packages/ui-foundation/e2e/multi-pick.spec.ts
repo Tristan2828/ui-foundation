@@ -70,6 +70,7 @@ test.describe('MultiPick edited in place', () => {
     await page.getByRole('heading', { level: 1, name: 'Office move' }).click()
     await expect(chips(page)).toHaveCount(0)
     await expect(page.getByTestId('saved-labels')).toHaveText('DesignSupportLegalHiring')
+    // eslint-disable-next-line no-restricted-properties -- checks nothing more is sent: nothing to wait on
     await page.waitForTimeout(700)
     await expect(saves(page)).toHaveText('4')
   })
@@ -130,6 +131,7 @@ test.describe('MultiPick edited in place', () => {
     await expect(chips(page)).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Edit Labels' })).toBeFocused()
     await expect(page.getByTestId('saved-labels')).toHaveText('FinanceDesignSupport')
+    // eslint-disable-next-line no-restricted-properties -- checks nothing more is sent: nothing to wait on
     await page.waitForTimeout(700)
     await expect(saves(page)).toHaveText('1')
   })

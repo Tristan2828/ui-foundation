@@ -333,6 +333,15 @@ Rules learned the hard way:
   load resource" lines aside). The harness logs one for a fixture id it
   doesn't have, so no spec passes on that page. A test that causes an
   error on purpose allows it by its text (`pageErrors`).
+- **A spec doesn't sleep.** Lint refuses `waitForTimeout` in the package's
+  and the template's `e2e/`: a spec waits on what's on screen (an
+  `expect`, `waitForTransitions` (`src/testing/transitions.ts`) for an
+  animation, `expect.poll`). A wait with nothing to wait on (a check that something
+  does NOT happen, a debounce) keeps its sleep with the reason on an
+  `eslint-disable` line. The rich-text editor's own clocks (ProseMirror's
+  focus check and double-click window, the save pause) are named once, in
+  `e2e/editor-timing.ts`, and `caretRead` has the editor read a moved
+  caret without a wait.
 - **The axe sweep covers every fixture.** `fixtures-visual.spec.ts` makes
   one test per fixture in each theme from the fixture files
   (`e2e/fixture-list.ts`), checked against the harness's index page; a new

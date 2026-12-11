@@ -71,6 +71,7 @@ test('the toast keeps the standard 4 seconds', async ({ page }) => {
   await expect(added).toBeVisible()
   // Not hovered or focused (which pause it): gone by about 4 seconds on.
   await page.mouse.move(0, 0)
+  // eslint-disable-next-line no-restricted-properties -- checks the toast is still there part-way through its 4 seconds: nothing to wait on
   await page.waitForTimeout(2500)
   await expect(added).toBeVisible()
   await expect(added).toHaveCount(0, { timeout: 4000 })

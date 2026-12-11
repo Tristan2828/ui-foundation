@@ -1,5 +1,6 @@
 import AxeBuilder from './axe'
 import type { Page } from '@playwright/test'
+import { caretRead, focusSettled } from './editor-timing'
 import { expect, test } from './test'
 
 // The notes editor's highlight, full screen, Indent and Outdent, and the
@@ -17,7 +18,7 @@ const button = (page: Page, name: string, within = page.locator('body')) => with
 // Selects "Format", the first word of the formats editor.
 async function selectFormat(page: Page) {
   await editor(page, 'formats').locator('p').first().dblclick({ position: { x: 8, y: 8 } })
-  await page.waitForTimeout(100)
+  await focusSettled(page)
 }
 
 const AXE_RULES = ['landmark-one-main', 'page-has-heading-one', 'region']
@@ -59,7 +60,7 @@ test.describe('highlight', () => {
   test('the slash menu highlights what is typed next', async ({ page }) => {
     await page.goto(FEATURES)
     await editor(page, 'formats').locator('p').last().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('Enter')
     await page.keyboard.type('/yellow')
@@ -134,7 +135,7 @@ test.describe('indent and outdent', () => {
     await page.goto(FEATURES)
     const tasks = field(page, 'tasks')
     await editor(page, 'tasks').getByText('Done item').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await button(page, 'Indent', tasks).click()
     await expect(saved(page, 'tasks')).toContainText('- [ ] Open item\n  - [x] Done item')
     await button(page, 'Outdent', tasks).click()
@@ -157,7 +158,7 @@ test.describe('a new task item', () => {
   test('shows where typing goes: a placeholder with room, and the caret there', async ({ page }) => {
     await page.goto(FEATURES)
     await editor(page, 'tasks').getByText('Done item').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('Enter')
     const empty = editor(page, 'tasks').locator('p[data-placeholder="To-do"]')
@@ -173,7 +174,7 @@ test.describe('a new task item', () => {
   test('the Task list button makes one with the placeholder showing', async ({ page }) => {
     await page.goto(FEATURES)
     await editor(page, 'formats').locator('p').last().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('Enter')
     await button(page, 'Task List', field(page, 'formats')).click()
@@ -186,7 +187,7 @@ test.describe('a new task item', () => {
 test.describe('typing a task list', () => {
   async function newLine(page: Page) {
     await editor(page, 'formats').locator('p').last().click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('Enter')
   }
@@ -229,7 +230,7 @@ test.describe('typing a task list', () => {
   test('Enter after a ticked item makes an unticked one', async ({ page }) => {
     await page.goto(FEATURES)
     await editor(page, 'tasks').getByText('Done item').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     await page.keyboard.press('End')
     await page.keyboard.press('Enter')
     await page.keyboard.type('Next item')
@@ -239,16 +240,15 @@ test.describe('typing a task list', () => {
   test('Enter inside a ticked item splits it, the new half unticked', async ({ page }) => {
     await page.goto(FEATURES)
     await editor(page, 'tasks').getByText('Done item').click()
-    await page.waitForTimeout(100)
+    await focusSettled(page)
     // The editor reads a caret moved by End and the arrows from the page's
-    // selectionchange, which lands a moment after each key.
+    // selectionchange, which lands a moment after each key: each is read now.
     await page.keyboard.press('End')
-    await page.waitForTimeout(50)
+    await caretRead(page)
     for (let i = 0; i < 'item'.length; i++) {
       await page.keyboard.press('ArrowLeft')
-      await page.waitForTimeout(50)
+      await caretRead(page)
     }
-    await page.waitForTimeout(100)
     await page.keyboard.press('Enter')
     await expect(saved(page, 'tasks')).toContainText('- [x] Done')
     await expect(saved(page, 'tasks')).toContainText('- [ ] item\n')

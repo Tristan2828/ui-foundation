@@ -16,6 +16,9 @@ const count = (page: Page) => page.getByLabel('Count')
 const padState = (page: Page) => page.getByTestId('pad-state')
 const last = (page: Page) => page.getByTestId('last-action')
 
+// Two frames: long enough for the pad, read on every frame, to be seen.
+const frames = (page: Page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+
 async function open(page: Page, theme: 'light' | 'dark' = 'light') {
   await page.goto(`${STORY}&theme=${theme}`)
   await expect(count(page)).toHaveText('0')
@@ -53,7 +56,7 @@ test('the press that shows the pad to the page only connects it', async ({ page 
   await pad.connect()
   await expect(padState(page)).toHaveText('connected')
   await pad.release('south')
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await frames(page)
   await expect(count(page)).toHaveText('0')
   await expect(last(page)).toHaveText('nothing yet')
   await pad.press('south')
@@ -75,12 +78,13 @@ test('a pad the browser cannot map is unsupported and fires nothing', async ({ p
   await open(page)
   await pad.connect()
   await expect(padState(page)).toHaveText('unsupported')
+  // Each state held for two frames: the pad is read on every frame.
   await pad.hold('south')
-  await page.waitForTimeout(100)
+  await frames(page)
   await pad.release('south')
-  await page.waitForTimeout(100)
+  await frames(page)
   await pad.hold('south')
-  await page.waitForTimeout(100)
+  await frames(page)
   await expect(count(page)).toHaveText('0')
   await expect(page.getByRole('heading', { name: 'Keys', exact: true })).toBeVisible()
 })

@@ -119,6 +119,7 @@ test('opening downloads the pictures in view, not all of them', async ({ page })
   await page.goto(story('default'))
   await openList(page)
   await expect.poll(() => asked.size).toBeGreaterThan(8)
+  // eslint-disable-next-line no-restricted-properties -- checks no more pictures are asked for: nothing to wait on
   await page.waitForTimeout(500)
   expect(asked.size).toBeLessThan(250)
 })

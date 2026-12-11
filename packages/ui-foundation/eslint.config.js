@@ -83,6 +83,22 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...TOKEN_SYNTAX_RULES] },
   },
   {
+    // A spec waits on what's on screen, never a bare sleep: a sleep is slow,
+    // flakes on a busy machine, and passes when the thing waited for never
+    // happens. A wait that has nothing to wait on (a check that something
+    // does NOT happen, a timer of the editor's own in e2e/editor-timing.ts)
+    // says why on its own eslint-disable line.
+    files: ['e2e/**/*.{ts,tsx}'],
+    // Its two waits past the dialog's opening animation are still sleeps.
+    ignores: ['e2e/record-dialog.spec.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { property: 'waitForTimeout', message: "Wait on what's on screen (expect(...).toBeVisible(), toHaveText, waitForResponse, expect.poll). A wait with nothing to wait on says why on an eslint-disable line." },
+      ],
+    },
+  },
+  {
     // The session's own unit test.
     files: ['tests/auth-session.test.ts'],
     rules: { 'no-restricted-imports': 'off' },

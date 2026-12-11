@@ -448,6 +448,7 @@ test.describe('EntityView, long text that autosaves', () => {
     await changeElsewhere(page)
     await expect(notes.getByText(/changed elsewhere/)).toBeVisible()
     // Past the pause: no save dropped the other tab's paragraph.
+    // eslint-disable-next-line no-restricted-properties -- checks nothing saves past the pause: nothing to wait on
     await page.waitForTimeout(2000)
     await expect(saves(page)).toHaveText('0')
     await expect(page.getByTestId('saved-notes')).toContainText('Added in another tab.')
