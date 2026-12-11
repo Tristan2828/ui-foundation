@@ -117,6 +117,24 @@ or adds the missing handler. An e2e test that made an unhandled `/api`
 request without noticing now fails naming it; add the handler (or allow
 the line by its text, `test.use({ pageErrors: { allow: [/No mock handler for /] } })`,
 for a test about it).
+### Fixes
+
+- **A table inside a record dialog keeps the record open.** A
+  `useTableUrlState` table in a record opened over its list (a
+  `RecordDialogRoute` child) turned the dialog into the record's full page
+  on its first page, sort, size, grouping or filter change: each update
+  replaced the history entry without its state, the state that says the
+  record is over its list. The hook's updates now keep the entry's state.
+  Reproduced in the harness (app/RecordDialog, "A URL-state table inside").
+- **The search box keeps its caret.** `useTableUrlState`'s `search` (the
+  FilterBar box) showed the URL's value only, and the router applies an
+  address change in a transition, after the key's own render: editing a
+  term in the middle put the box back for a moment, threw the caret to
+  the end and sent the next key there (`bsil` + "as" after the b read
+  `basils`). The box now shows what was typed until the URL has it; a
+  view, a clear or Back still shows the URL's value.
+
+Nothing for an app to do. `e2e/table-url-state.spec.ts` covers both.
 
 ## 6.32.0 — A list wired through useTableUrlState's returns; DataTable, EntityView, Board and the charts take their query
 

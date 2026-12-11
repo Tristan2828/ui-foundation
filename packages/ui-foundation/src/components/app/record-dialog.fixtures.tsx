@@ -7,9 +7,11 @@ import { Trash2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { DataTable } from './data-table'
 import { editInPlace } from './edit-in-place'
 import { EntityView } from './entity-view'
+import { FilterBar } from './filter-bar'
 import { FormDialog } from './form-dialog'
 import { IconAction } from './icon-action'
 import { KeyStats } from './key-stats'
@@ -37,7 +39,9 @@ import { recordDialogState, useNewRecordDialog } from './record-dialog-context'
 // link to /projects/new too, and a name of "fail" is refused. The Rail
 // stories use EntityView's `rail` layout at the dialog's 1,120px. The Card
 // stories (record standard 8A) open a tiny record as a small 420px card,
-// `look="card"`; Card, dialog only has no full page.
+// `look="card"`; Card, dialog only has no full page. A URL-state table
+// inside has a table of steps in the record whose search, sort and page
+// live in the record's address (useTableUrlState).
 // e2e/record-dialog.spec.ts drives it; axe in both themes is
 // fixtures-visual.spec.ts's COMPOSITE_STORIES.
 
@@ -159,7 +163,17 @@ function useProject(id: string | undefined) {
   }
 }
 
-function ProjectView({ listAt = '/projects', tasks = false, rail = false }: { listAt?: string; tasks?: boolean; rail?: boolean }) {
+function ProjectView({
+  listAt = '/projects',
+  tasks = false,
+  rail = false,
+  urlTasks = false,
+}: {
+  listAt?: string
+  tasks?: boolean
+  rail?: boolean
+  urlTasks?: boolean
+}) {
   const { id } = useParams()
   const { project, error, isLoading, retry } = useProject(id)
   const [owner, setOwner] = useState('Ada Lovelace')
@@ -204,6 +218,7 @@ function ProjectView({ listAt = '/projects', tasks = false, rail = false }: { li
         },
         { title: 'Notes', content: project?.notes && <Markdown>{project.notes}</Markdown>, emptyLabel: 'No notes' },
         ...(tasks && project ? [{ title: 'Tasks', content: <TaskList projectId={project.id} /> }] : []),
+        ...(urlTasks && project ? [{ title: 'Steps', content: <UrlStepTable /> }] : []),
       ]}
     />
   )
@@ -306,6 +321,50 @@ function TaskList({ projectId }: { projectId: number }) {
   )
 }
 
+// A table inside the record whose page, sort and search live in the
+// record's own address (useTableUrlState), as a record's related rows
+// would: each change keeps the record open over its list.
+type Step = { id: number; name: string; hours: number }
+
+const STEPS: Step[] = Array.from({ length: 5 }, (_, at) => ({
+  id: at + 1,
+  name: ['Sand', 'Prime', 'Paint', 'Varnish', 'Wax'][at],
+  hours: [3, 1, 4, 2, 5][at],
+}))
+
+const STEP_COLUMNS: LegacyColumnDef<Step, unknown>[] = [
+  { id: 'name', accessorKey: 'name', header: 'Step' },
+  { id: 'hours', accessorKey: 'hours', header: 'Hours' },
+]
+
+function UrlStepTable() {
+  const list = useTableUrlState(['search'], [], {}, {
+    pageSizes: [2, 5],
+    defaultPageSize: 2,
+    search: { filter: 'search', label: 'Search steps' },
+  })
+  const [sort] = list.sorting
+  const term = list.searchTerm.toLowerCase()
+  const matching = STEPS.filter((step) => step.name.toLowerCase().includes(term))
+  const sorted = sort
+    ? [...matching].sort((a, b) => (a[sort.id as keyof Step] > b[sort.id as keyof Step] ? 1 : -1) * (sort.desc ? -1 : 1))
+    : matching
+  return (
+    <div className="flex flex-col gap-3">
+      <FilterBar {...list.filterBar} />
+      <DataTable<Step>
+        {...list.table}
+        columns={STEP_COLUMNS}
+        data={sorted.slice((list.page - 1) * list.pageSize, list.page * list.pageSize)}
+        total={sorted.length}
+        isLoading={false}
+        emptyTitle="No steps"
+        getRowId={(row) => String(row.id)}
+      />
+    </div>
+  )
+}
+
 function TaskView() {
   const { id, taskId } = useParams()
   const task = TASKS.find((candidate) => String(candidate.id) === taskId && String(candidate.projectId) === id)
@@ -400,9 +459,17 @@ function Layout() {
 // How the routes are laid out: the record a child of its list (`nested`,
 // the default), the list a sibling at /projects/list (`sibling`), or a
 // project's page whose tasks open over it (`sub-records`).
-type Shape = 'nested' | 'sibling' | 'sub-records' | 'new' | 'card' | 'tabs'
+type Shape = 'nested' | 'sibling' | 'sub-records' | 'new' | 'card' | 'tabs' | 'url-table'
 
 function projectRoutes(shape: Shape, opens: Opens, rail: boolean) {
+  if (shape === 'url-table')
+    return [
+      {
+        path: 'projects',
+        element: <RecordDialogRoute list={<ProjectList opens={opens} />} label="Project" />,
+        children: [{ path: ':id', element: <ProjectView urlTasks /> }],
+      },
+    ]
   if (shape === 'tabs')
     return [
       {
@@ -620,4 +687,9 @@ export const CardDialogOnly: Story = {
 export const TabsOpen: Story = {
   name: 'Tabs, open',
   render: () => <Projects initialEntries={openOver('1')} initialIndex={1} shape="tabs" />,
+}
+
+export const TableInsideOpen: Story = {
+  name: 'A URL-state table inside, open',
+  render: () => <Projects initialEntries={openOver('1')} initialIndex={1} shape="url-table" />,
 }
