@@ -665,7 +665,7 @@ function ListStatesList({ none }: { none: boolean }) {
         sorting={[]}
         onSortingChange={noop}
         isLoading={false}
-        empty={{ noun: 'plants', filtered, onClearFilters: clearFilters, newAction: <Button>Add Plant</Button> }}
+        empty={{ noun: 'plants', filtered, onClearFilters: clearFilters, newAction: <Button>Add Plant</Button>, description: 'Add the plants in the house.' }}
         deleted={
           deleted && {
             ...deleted,

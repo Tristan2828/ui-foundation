@@ -12,6 +12,8 @@ const toast = (page: Page, text: string) => page.locator('[data-sonner-toast]').
 test('a list with nothing yet says so, with its New button', async ({ page }) => {
   await page.goto(story('list-states-none'))
   await expect(empty(page)).toContainText('No plants yet')
+  // `empty.description`: the line under "No plants yet", in that state only.
+  await expect(empty(page)).toContainText('Add the plants in the house.')
   await expect(empty(page).getByRole('button', { name: 'Add Plant' })).toBeVisible()
 })
 
@@ -20,6 +22,7 @@ test('nothing matching says so, and Clear Filters takes the filters off', async 
   await page.getByRole('searchbox', { name: 'Search' }).fill('zzz')
   await expect(empty(page)).toContainText('No plants match your filters')
   await expect(empty(page)).toContainText('Try different filters.')
+  await expect(empty(page)).not.toContainText('Add the plants in the house.')
   await empty(page).getByRole('button', { name: 'Clear Filters' }).click()
   await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('')
   await expect(page.getByRole('cell', { name: 'Basil', exact: true })).toBeVisible()
@@ -43,6 +46,7 @@ test('Show Deleted: the deleted rows with Restore, nothing opens, no views; rest
   await expect(page.getByRole('cell', { name: 'Rosemary', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Restore Jade' }).click()
   await expect(empty(page)).toContainText('No deleted plants')
+  await expect(empty(page)).not.toContainText('Add the plants in the house.')
 })
 
 test("a record's back link returns to the list as it was left", async ({ page }) => {

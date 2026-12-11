@@ -646,6 +646,11 @@ export type DataTableEmpty = {
   onClearFilters?: () => void
   /** Under "No <noun> yet": the New button ("Add Plant"), an element. */
   newAction?: ReactNode
+  /**
+   * A line under "No <noun> yet", in that state only ("Add the plants in
+   * the house."). `emptyDescription` still wins in every state.
+   */
+  description?: string
 }
 
 /** DataTable's `deleted`: the list showing its soft-deleted records. */
@@ -1374,7 +1379,7 @@ function emptyStateWords(
       ) : undefined,
     }
   }
-  return { title: `No ${empty.noun} yet`, action: empty.newAction }
+  return { title: `No ${empty.noun} yet`, description: empty.description, action: empty.newAction }
 }
 
 // `deleted`'s Restore: the app's restore, then "Restored <name>" (its
