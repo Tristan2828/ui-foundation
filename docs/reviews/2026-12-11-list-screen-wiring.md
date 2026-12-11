@@ -49,8 +49,9 @@ The plan below grows `useTableUrlState` by three options and three
 returns, all optional, so a list file passes its filters' meaning once and
 spreads the results into DataTable and FilterBar. Estimated with the
 upgrade: **about 2,500 lines off homebase's lists (18%), 45 a file**,
-plus every stable-array trick and dependency array in them. One question
-for the developer is in [`BLOCKERS.md`](../BLOCKERS.md).
+plus every stable-array trick and dependency array in them. The
+developer took both questions' recommendations (Q1, Q2), so the plan is
+ready to build.
 
 ## What Repeats and What Varies
 
@@ -99,7 +100,7 @@ What varies, and stays in each file:
 ## The Hook
 
 Grow `useTableUrlState`, the hook every list already calls, rather than
-add a second one around it (the question is Q2). Everything is optional,
+add a second one around it (Q2, decided). Everything is optional,
 so no list changes until it opts in.
 
 ### New Options
@@ -295,7 +296,7 @@ spec, as `e2e/table-url-search.spec.ts` tests `search` and `choices`.
      it (no new token).
    - e2e `table-url-wiring.spec.ts`: OneHookList, emptied by a search,
      offers Clear Filters through `list.empty`.
-   - If the developer picks Q1's default, `filtered` also reads false at
+   - Q1 (decided): `filtered` also reads false at
      the plain address of a list with a `defaultView`; unit-test it in the
      same PR, and say so in the CHANGELOG (behaviour, not type).
 5. **The playbook and the template.** `conventions/add-an-entity.md`'s
@@ -348,8 +349,8 @@ yet". The template has no default view, so nothing in this repo shows the
 difference.
 
 **Recommendation:** `filtered` is false while the list is at its plain
-address (the default view, untouched), matching homebase. In
-[`BLOCKERS.md`](../BLOCKERS.md).
+address (the default view, untouched), matching homebase.
+**Decided:** the developer took the recommendation. Built in step 4.
 
 ### Q2. One Hook, or a Second One
 
@@ -360,7 +361,8 @@ returns only the bundles, leaving `useTableUrlState` as it is.
 
 **Recommendation:** grow `useTableUrlState`. Every list already calls it,
 an agent learns one hook, and it already holds the filter names and
-choices the chips need. In [`BLOCKERS.md`](../BLOCKERS.md), with Q1.
+choices the chips need.
+**Decided:** the developer took the recommendation.
 
 ## How This Was Done
 

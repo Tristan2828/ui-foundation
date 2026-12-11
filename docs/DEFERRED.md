@@ -46,9 +46,13 @@ in the row's file, never here.
 
 ## Next
 
-Nothing queued from a review. What step 1 of the December 2026 review
-still waits on (the `release` environment, protection for admins, a tag
-ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
+The list screen's wiring: the build plan in
+[`reviews/2026-12-11-list-screen-wiring.md`](reviews/2026-12-11-list-screen-wiring.md),
+steps 1 to 5 in this repo, one after another (they share the hook). Its
+two questions are decided.
+
+What step 1 of the December 2026 review still waits on (the `release`
+environment, protection for admins, a tag ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 
 ## Deferred
 
