@@ -1,7 +1,7 @@
 // One emoji drawn as Noto's own SVG, so it looks the same on every device
-// (no Noto font draws reliably on iPhone Safari). The pictures are the
-// package's emoji/ folder, served at /assets/emoji-18.0/ by the `emoji()`
-// Vite plugin; an app adds it to its vite.config.ts. The path is
+// (no Noto font draws reliably on iPhone Safari). The pictures ship packed
+// in the package's emoji/ folder and are served at /assets/emoji-18.0/ by
+// the `emoji()` Vite plugin; an app adds it to its vite.config.ts. The path is
 // root-relative: apps are served at their own root.
 //
 // EmojiTile is a row's emoji on a small tile (a to-do between its tick

@@ -8,6 +8,12 @@
 // bottom of the screen, with bigger emoji. Like DateField it is one
 // control for a react-hook-form `Controller`.
 //
+// The grid is one tab stop: the arrow keys move through it (Up and Down
+// by a row of 8, crossing into the next group), Home and End to a row's
+// ends, Ctrl+Home and Ctrl+End to the first and last emoji, and Enter or
+// Space picks. The stop starts on the picked emoji, or the first one, and
+// a group tab moves it to that group's first emoji.
+//
 // Every emoji (emoji-data.generated.ts, about 190 KB) loads only when a
 // picker opens; Recent and Suggested show at once. Recent is this device's
 // last 16 picks, kept in localStorage (a convenience, not per account).
@@ -43,6 +49,7 @@ import {
   readRecentEmoji,
   writeRecentEmoji,
   mergeSuggestedKeywords,
+  moveInGrid,
   searchEmoji,
   type EmojiEntry,
   type EmojiGroup,
@@ -123,6 +130,8 @@ function blocks(emojis: EmojiEntry[]): EmojiEntry[][] {
   for (let index = 0; index < emojis.length; index += BLOCK) out.push(emojis.slice(index, index + BLOCK))
   return out
 }
+
+const cellKey = (section: string, emoji: string) => `${section}|${emoji}`
 
 const sectionId = (base: string, key: string) => `${base}${key.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
@@ -315,10 +324,41 @@ function EmojiPicker({
     return () => observer.disconnect()
   }, [sections])
 
+  // The grid's one tab stop: a section's key and an emoji. When it names
+  // nothing on screen (a new search, the data still loading), the picked
+  // emoji's first button has it, or else the first button.
+  const [active, setActive] = useState<string | null>(null)
+  const cells = new Set(sections.flatMap((section) => (section.emojis ?? []).map((entry) => cellKey(section.key, entry.emoji))))
+  const stop = (() => {
+    if (active !== null && cells.has(active)) return active
+    const picked = value ? sections.find((section) => section.emojis?.some((entry) => entry.emoji === value)) : undefined
+    if (picked) return cellKey(picked.key, value)
+    const first = sections.find((section) => (section.emojis?.length ?? 0) > 0)
+    return first?.emojis ? cellKey(first.key, first.emojis[0].emoji) : null
+  })()
+
+  const onGridKey = (event: KeyboardEvent<HTMLButtonElement>, section: number, index: number) => {
+    const sizes = sections.map((each) => each.emojis?.length ?? 0)
+    const to = moveInGrid(sizes, section, index, event.key, event.ctrlKey || event.metaKey)
+    if (!to) return
+    event.preventDefault()
+    const target = sections[to.section]
+    const entry = target.emojis?.[to.index]
+    if (!entry) return
+    const key = cellKey(target.key, entry.emoji)
+    setActive(key)
+    event.currentTarget
+      .closest('[data-slot=emoji-grid]')
+      ?.querySelector<HTMLButtonElement>(`[data-emoji-cell="${CSS.escape(key)}"]`)
+      ?.focus()
+  }
+
   const pressTab = (key: string) => {
     // While searching, the groups come back first, then it scrolls.
     if (searching) flushSync(() => setQuery(''))
     scrollTo(key)
+    const first = sections.find((section) => section.key === key)?.emojis?.[0]
+    if (first) setActive(cellKey(key, first.emoji))
   }
 
   const selected = searching ? null : current
@@ -373,7 +413,7 @@ function EmojiPicker({
         {nothing ? (
           <p className="p-2 text-sm text-muted-foreground">No emoji match "{query.trim()}".</p>
         ) : (
-          sections.map((section) => (
+          sections.map((section, sectionIndex) => (
             <section
               key={section.key}
               id={sectionId(base, section.key)}
@@ -387,27 +427,34 @@ function EmojiPicker({
                 <Skeleton delay={0} data-slot="emoji-loading" className={cn('mx-1', large ? 'h-40' : 'h-32')} />
               ) : (
                 <div className="flex flex-col gap-0.5">
-                  {blocks(section.emojis).map((block, index) => {
-                    const blockKey = `${section.key}:${index}`
+                  {blocks(section.emojis).map((block, blockIndex) => {
+                    const blockKey = `${section.key}:${blockIndex}`
                     const drawn = near.has(blockKey)
                     return (
                       <div key={blockKey} data-emoji-block={blockKey} className="grid grid-cols-8 gap-0.5">
-                        {block.map((entry) => (
-                          <button
-                            key={entry.emoji}
-                            type="button"
-                            aria-label={entry.name}
-                            title={entry.name}
-                            aria-pressed={entry.emoji === value}
-                            onClick={() => onPick(entry.emoji)}
-                            className={cn(
-                              'flex aspect-square w-full items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-accent',
-                              large && 'min-h-10',
-                            )}
-                          >
-                            {drawn ? <Emoji emoji={entry.emoji} className={large ? 'size-7' : 'size-6'} /> : null}
-                          </button>
-                        ))}
+                        {block.map((entry, inBlock) => {
+                          const key = cellKey(section.key, entry.emoji)
+                          return (
+                            <button
+                              key={entry.emoji}
+                              type="button"
+                              data-emoji-cell={key}
+                              aria-label={entry.name}
+                              title={entry.name}
+                              aria-pressed={entry.emoji === value}
+                              tabIndex={key === stop ? 0 : -1}
+                              onFocus={() => setActive(key)}
+                              onKeyDown={(event) => onGridKey(event, sectionIndex, blockIndex * BLOCK + inBlock)}
+                              onClick={() => onPick(entry.emoji)}
+                              className={cn(
+                                'flex aspect-square w-full items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-accent',
+                                large && 'min-h-10',
+                              )}
+                            >
+                              {drawn ? <Emoji emoji={entry.emoji} className={large ? 'size-7' : 'size-6'} /> : null}
+                            </button>
+                          )
+                        })}
                       </div>
                     )
                   })}

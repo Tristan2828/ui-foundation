@@ -1,7 +1,5 @@
 // emojiImageName, EmojiField's search, Suggested's merged keywords and
 // Recent's order.
-import fs from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { EMOJI_GROUPS_ALL } from '@/components/app/emoji-data.generated'
 import {
@@ -9,11 +7,13 @@ import {
   addRecentEmoji,
   emojiMatches,
   mergeSuggestedKeywords,
+  moveInGrid,
   searchEmoji,
 } from '@/components/app/emoji-field-data'
 import { EMOJI_ASSET_PATH, emojiImageName } from '@/components/app/emoji-image'
+import { emojiFiles } from '../vite/emoji.js'
 
-const EMOJI_DIR = path.join(import.meta.dirname, '..', 'emoji')
+const pictures = new Set(emojiFiles())
 
 describe('emojiImageName', () => {
   it('leaves fe0f out', () => {
@@ -40,9 +40,7 @@ describe('emojiImageName', () => {
 describe('Suggested', () => {
   it('is 101 emoji, each with a picture', () => {
     expect(SUGGESTED_EMOJI).toHaveLength(101)
-    const missing = SUGGESTED_EMOJI.filter(
-      (entry) => !fs.existsSync(path.join(EMOJI_DIR, `${emojiImageName(entry.emoji)}.svg`)),
-    )
+    const missing = SUGGESTED_EMOJI.filter((entry) => !pictures.has(`${emojiImageName(entry.emoji)}.svg`))
     expect(missing).toEqual([])
   })
   it("adds its keywords to the generated entries'", () => {
@@ -82,5 +80,41 @@ describe('Recent', () => {
     expect(next).toHaveLength(16)
     expect(next[0]).toBe('🐶')
     expect(next).not.toContain(many[15])
+  })
+})
+
+describe('moveInGrid', () => {
+  // Three groups: 10 emoji (a full row of 8 and 2), none (still loading), 20.
+  const sizes = [10, 0, 20]
+  it('moves along a row and wraps into the next and previous group', () => {
+    expect(moveInGrid(sizes, 0, 3, 'ArrowRight')).toEqual({ section: 0, index: 4 })
+    expect(moveInGrid(sizes, 0, 9, 'ArrowRight')).toEqual({ section: 2, index: 0 })
+    expect(moveInGrid(sizes, 2, 0, 'ArrowLeft')).toEqual({ section: 0, index: 9 })
+    expect(moveInGrid(sizes, 0, 0, 'ArrowLeft')).toBeNull()
+    expect(moveInGrid(sizes, 2, 19, 'ArrowRight')).toBeNull()
+  })
+  it('moves a row down and up, keeping the column across groups', () => {
+    expect(moveInGrid(sizes, 2, 3, 'ArrowDown')).toEqual({ section: 2, index: 11 })
+    // Row two of the first group is short: its last emoji.
+    expect(moveInGrid(sizes, 0, 5, 'ArrowDown')).toEqual({ section: 0, index: 9 })
+    // From the last row, into the next group with emoji, same column.
+    expect(moveInGrid(sizes, 0, 9, 'ArrowDown')).toEqual({ section: 2, index: 1 })
+    expect(moveInGrid(sizes, 2, 5, 'ArrowUp')).toEqual({ section: 0, index: 9 })
+    expect(moveInGrid(sizes, 2, 1, 'ArrowUp')).toEqual({ section: 0, index: 9 })
+    expect(moveInGrid(sizes, 2, 0, 'ArrowUp')).toEqual({ section: 0, index: 8 })
+    expect(moveInGrid(sizes, 2, 13, 'ArrowDown')).toEqual({ section: 2, index: 19 })
+    expect(moveInGrid(sizes, 2, 18, 'ArrowDown')).toBeNull()
+    expect(moveInGrid(sizes, 0, 2, 'ArrowUp')).toBeNull()
+  })
+  it("goes to a row's ends with Home and End, and the grid's with Ctrl", () => {
+    expect(moveInGrid(sizes, 2, 13, 'Home')).toEqual({ section: 2, index: 8 })
+    expect(moveInGrid(sizes, 2, 13, 'End')).toEqual({ section: 2, index: 15 })
+    expect(moveInGrid(sizes, 2, 17, 'End')).toEqual({ section: 2, index: 19 })
+    expect(moveInGrid(sizes, 2, 13, 'Home', true)).toEqual({ section: 0, index: 0 })
+    expect(moveInGrid(sizes, 0, 3, 'End', true)).toEqual({ section: 2, index: 19 })
+  })
+  it('ignores other keys', () => {
+    expect(moveInGrid(sizes, 0, 0, 'Enter')).toBeNull()
+    expect(moveInGrid([0, 0], 0, 0, 'ArrowRight')).toBeNull()
   })
 })
