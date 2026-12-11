@@ -138,7 +138,7 @@ environment, protection for admins, a tag ruleset) is the developer's, in [`BLOC
 | [The framed list is opt-in](deferred/the-framed-list-is-opt-in.md) |
 | [The template's Widgets list still draws its own toolbar](deferred/the-templates-widgets-list-still-draws-its-own-toolbar.md) |
 | [A list screen is about 200 lines of the same wiring](deferred/a-list-screen-is-about-200-lines-of-the-same-wiring.md) |
-| [A record's own rows are drawn in hand-built tables](deferred/a-records-own-rows-are-drawn-in-hand-built-tables.md) |
+| [A record's own rows scroll sideways on a phone](deferred/a-records-own-rows-scroll-sideways-on-a-phone.md) |
 | [DataTable's groupings group one page's rows](deferred/datatables-groupings-group-one-pages-rows.md) |
 | [EntityView's tabs hold a name and a count only](deferred/entityviews-tabs-hold-a-name-and-a-count-only.md) |
 | [`stickyGroupHeadings` is the table layout's](deferred/stickygroupheadings-is-the-table-layouts.md) |

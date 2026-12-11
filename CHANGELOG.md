@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.31.0 | None | Nothing; a record's own rows may move from a hand-built `Table` to `RelatedTable` (`limit={null}`, `add`) |
 | 6.30.0 | None | Notes headings follow the text: drop `headingFrom="text"`, pass `headingFrom="hash"` to keep the old rule; a Board drawing its own saving mark drops it; tests meet a Tab stop per chart |
 | 6.29.1 | None | Nothing |
 | 6.29.0 | None | A schedule on the 29th to 31st falls on a short month's last day instead of skipping it (a test that expected the skip changes) |
@@ -62,6 +63,32 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.31.0 — A record's own rows in RelatedTable
+
+npm package and `ui-foundation-backend` 6.31.0. The pick from the record
+sub-tables options page
+([`docs/options/record-sub-tables.md`](docs/options/record-sub-tables.md),
+the review [`docs/reviews/2026-12-11-record-sub-tables.md`](docs/reviews/2026-12-11-record-sub-tables.md)):
+a record's own rows (an account's balances, an item's prices) are drawn
+in `RelatedTable`, where apps hand-built a `Table`. Additive.
+
+- **DataTable `add`**: a row at the table's foot for adding one, the
+  app's fields (`cells`, keyed by column id) under the columns they fill,
+  then the button (`label`). Enter in a field or the button runs
+  `onAdd`; it says Adding… while that runs, a rejection's message (or a
+  message `onAdd` returns, to refuse before sending) shows under the row
+  with the fields kept, and a row added puts the focus back on the first
+  field. With no rows, the table still shows, its empty title a row above
+  the add row. The table's alone: a card layout, or a phone with
+  `phoneRow`, leaves it out. `DataTableAdd` is exported.
+- **RelatedTable for a record's own rows**: `limit={null}` shows every
+  row with no View all, `opens` is optional (the rows open nothing), and
+  it passes on `add`, `detailPanel`, `detailLabel`, `totals` and
+  `groupBy`. Each value is edited in its cell as cell pattern 18's are,
+  Delete a row action. Cell pattern 26 has the recipe.
+- **On a phone** the table scrolls sideways, as the hand-built ones did;
+  a phone shape for editable rows is not built yet (`docs/BLOCKERS.md`).
 
 ## 6.30.0 — The phase 2 picks: links without colour, notes headings, editing in place, quiet sections, compact money, charts you read, a record's photo
 

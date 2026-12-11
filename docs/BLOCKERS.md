@@ -10,6 +10,14 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **A record's own rows on a phone: went ahead with the table
+  scrolling sideways** (6.31.0, the record sub-tables pick, option 1).
+  `RelatedTable` with `limit={null}` and `add` stays a table on a phone,
+  its cells editable, as homebase's hand-built tables are today. A phone
+  shape (each row a card with editable values) would mean an options
+  round of its own: `DEFERRED.md`, "A record's own rows scroll sideways on
+  a phone".
+
 - **The template on the 6.26 to 6.28 APIs: what a person sees changed**
   (the template's Widgets). Went ahead with each:
   - The Widgets list's header is a `ListHeader` in DataTable's

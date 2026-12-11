@@ -17,42 +17,42 @@
   - Step 9: Register the nav entry and route names · lines 372–385
   - Step 10: Build the backend side · lines 386–400
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 401–405
-- [Step 6 in detail](#step-6-in-detail) · lines 407–1130
+- [Step 6 in detail](#step-6-in-detail) · lines 407–1135
   - [A `reference`](#a-reference) · lines 412–414
   - [A `single choice`](#a-single-choice) · lines 416–424
   - [A `date-time`](#a-date-time) · lines 426–432
   - [A `yes/no`](#a-yesno) · lines 434–441
   - [A `multi choice`](#a-multi-choice) · lines 443–450
   - [A `multi reference`](#a-multi-reference) · lines 452–464
-  - [Sub-records](#sub-records) · lines 466–507
-  - [A `computed` field](#a-computed-field) · lines 509–518
-  - [A `date`](#a-date) · lines 520–549
-  - [A `month-day`](#a-month-day) · lines 551–571
-  - [A `recurrence`](#a-recurrence) · lines 573–594
-  - [An image on a record](#an-image-on-a-record) · lines 596–683
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 685–744
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 746–761
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 763–775
-  - [The view](#the-view) · lines 777–916
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 918–984
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 986–1053
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1055–1066
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1068–1114
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1116–1130
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1132–1719
-  - [The record view](#the-record-view) · lines 1290–1492
-  - [Forms](#forms) · lines 1494–1603
-  - [Dialogs](#dialogs) · lines 1605–1644
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1646–1719
-- [What not to copy](#what-not-to-copy) · lines 1721–1748
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1750–1767
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1769–1835
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1837–1878
-- [Deleting](#deleting) · lines 1880–1917
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1919–1938
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1940–1949
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1952–2012
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2014–2047
+  - [Sub-records](#sub-records) · lines 466–512
+  - [A `computed` field](#a-computed-field) · lines 514–523
+  - [A `date`](#a-date) · lines 525–554
+  - [A `month-day`](#a-month-day) · lines 556–576
+  - [A `recurrence`](#a-recurrence) · lines 578–599
+  - [An image on a record](#an-image-on-a-record) · lines 601–688
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 690–749
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 751–766
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 768–780
+  - [The view](#the-view) · lines 782–921
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 923–989
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 991–1058
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1060–1071
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1073–1119
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1121–1135
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1137–1724
+  - [The record view](#the-record-view) · lines 1295–1497
+  - [Forms](#forms) · lines 1499–1608
+  - [Dialogs](#dialogs) · lines 1610–1649
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1651–1724
+- [What not to copy](#what-not-to-copy) · lines 1726–1753
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1755–1772
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1774–1840
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1842–1883
+- [Deleting](#deleting) · lines 1885–1922
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1924–1943
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1945–1954
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1957–2017
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2019–2052
 
 <!-- /index -->
 
@@ -505,6 +505,11 @@ either end, a move is announced, and Remove hands the focus to the next
 row. Rows the app draws itself (a settings table, a list of its own) take
 the same order buttons from `<RowOrder index count name onMove />`, never
 hand-made Up and Down.
+
+Rows that are records of their own, each saved alone by the server (an
+account's balances, an item's prices), aren't sub-records: they're the
+record's own rows, a `RelatedTable` on its view with `limit={null}` and
+`add` ([cell pattern 26](cell-patterns.md#a-records-own-rows)).
 
 ### A `computed` field
 
