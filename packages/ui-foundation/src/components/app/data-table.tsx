@@ -90,6 +90,7 @@ import {
   type DataTableViewsMenuItem,
 } from './data-table-tools'
 import { ROW_ACTIONS_COLUMN_ID, visibleFromPick } from './table-columns'
+import { DataTableAddRow, type DataTableAdd } from './data-table-add-row'
 import { useColumnsPick } from '@/hooks/use-columns-pick'
 import { useIsPhone } from '@/hooks/use-is-phone'
 import {
@@ -411,6 +412,15 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * has come) for no row.
    */
   totals?: DataTableTotals | null
+  /**
+   * A row at the table's foot for adding one of a record's own rows (an
+   * account's balances): the app's fields under the columns they fill, then
+   * the button. Enter in a field adds, a refusal shows under the row, and
+   * an empty list shows its empty title in a row above it rather than the
+   * empty state, so the first one can be added. The table's alone: a card
+   * layout, or a phone with `phoneRow`, leaves it out.
+   */
+  add?: DataTableAdd
   /**
    * Card layouts besides the table (a thumbnail grid, covers, one line
    * each), and a switch between them at the end of the toolbar, the table
@@ -1485,6 +1495,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   header: showHeader = true,
   highlightRow,
   totals,
+  add: addProp,
   layouts,
   layout: layoutProp,
   onLayoutChange,
@@ -1678,7 +1689,10 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
     if (isPastLastPage) onPageChange(pageCount)
   }, [isPastLastPage, pageCount, onPageChange])
 
-  const isEmpty = !isLoading && !failed && data.length === 0 && !isPastLastPage
+  // `add`: with no rows the table still shows, so its add row can add
+  // the first; its empty title is a row above the add row.
+  const add = cardLayout || (phoneRow && isPhone) ? undefined : addProp
+  const isEmpty = !isLoading && !failed && data.length === 0 && !isPastLastPage && !add
   const isSuccessView = !failed && !isLoading && !isPastLastPage && !isEmpty
   // The count a ListHeader in `pageHeader` shows: the total for the
   // filters, the pager's "of N", once it's known.
@@ -2340,7 +2354,17 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                   )
                 })
               ) : (
-                <TableBody className={cn(!striped && UNSTRIPED_BODY_CLASS)}>{rows.map((row) => renderRow(row))}</TableBody>
+                <TableBody className={cn(!striped && UNSTRIPED_BODY_CLASS)}>
+                  {rows.length === 0 && add ? (
+                    <TableRow data-slot="table-add-empty" className="hover:bg-transparent">
+                      <TableCell colSpan={visibleColumnCount} className="whitespace-normal text-muted-foreground">
+                        {shownEmptyTitle}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    rows.map((row) => renderRow(row))
+                  )}
+                </TableBody>
               )}
               {totals && (
                 // After every group's body, so it totals the table, not the
@@ -2370,6 +2394,18 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                     })}
                   </TableRow>
                 </TableFooter>
+              )}
+              {add && (
+                <DataTableAddRow
+                  add={add}
+                  columns={visibleLeafColumns.map((column) => ({ id: column.id, align: column.columnDef.meta?.align }))}
+                  cellClassName={(index) =>
+                    cn(
+                      pinFirstColumn && index === 0 && PINNED_COLUMN_CLASS,
+                      pinLast && index === visibleColumnCount - 1 && PINNED_LAST_COLUMN_CLASS,
+                    )
+                  }
+                />
               )}
             </Table>
           )}

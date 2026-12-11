@@ -34,6 +34,22 @@ const DEFAULT_HEADERS: readonly (readonly [string, string])[] = [
   ["x-requested-with", "XMLHttpRequest"],
 ];
 
+/**
+ * How long a request may take, body included, before it's given up: a
+ * server that accepts the connection and never answers would otherwise
+ * leave a spinner up for the browser's own limit (minutes). It rejects
+ * with a `TimeoutError`, which the gateway reports as the `network` kind.
+ */
+export const REQUEST_TIMEOUT_MS = 30_000;
+
+// The timeout, and the caller's own signal (a query cancelled) when it
+// passed one: whichever fires first ends the request.
+function withTimeout(signal: AbortSignal | null | undefined): AbortSignal {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  if (!signal) return timeout;
+  return typeof AbortSignal.any === "function" ? AbortSignal.any([signal, timeout]) : signal;
+}
+
 export async function apiFetch(path: string, init?: RequestInit): Promise<ApiResponse> {
   const headers = new Headers(init?.headers);
   for (const [name, value] of DEFAULT_HEADERS) if (!headers.has(name)) headers.set(name, value);
@@ -49,6 +65,7 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<ApiRes
     ...init,
     headers,
     redirect: init?.redirect ?? "manual",
+    signal: withTimeout(init?.signal),
     ...(keepalive ? { keepalive } : {}),
   });
   if (response.type === "opaqueredirect") {
@@ -100,7 +117,7 @@ export async function apiFetchBytes(
 ): Promise<{ status: number; bytes?: ArrayBuffer; headers: Headers }> {
   const headers = new Headers({ accept });
   for (const [name, value] of DEFAULT_HEADERS) if (!headers.has(name)) headers.set(name, value);
-  const response = await fetch(`${BASE_URL}${path}`, { headers, redirect: "manual" });
+  const response = await fetch(`${BASE_URL}${path}`, { headers, redirect: "manual", signal: withTimeout(undefined) });
   if (response.status !== 200) return { status: response.status, headers: response.headers };
   return { status: response.status, bytes: await response.arrayBuffer(), headers: response.headers };
 }

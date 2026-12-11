@@ -40,10 +40,13 @@ An invoice sent to a customer, tracked until it's paid.
 
 - "Not set" labels: `dueDate`: No due date; `labels`: No labels; `notes`:
   No notes.
+- Edit in place: every field: `number` (the title), `status` (its header
+  badge), `customerName`, `amount`, `issuedAt`, `dueDate`, `labels`,
+  `notes` (Markdown, as rich text).
 
 ## Screens and access
 
-- Screens: list, view, create, edit, delete.
+- Screens: list, view, create, delete.
 - Deleting: soft-deleted, with Show Deleted and Restore.
 - Ownership: frontend only in this run (no backend); follow the Widget
   reference.

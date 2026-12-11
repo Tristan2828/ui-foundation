@@ -1,5 +1,6 @@
 # The local database: what `backend/scripts/dev.sh` uses by default, on
-# :5432. scripts/check-backend-postgres.sh starts its own copy of it, a
+# :5432 of this machine only (127.0.0.1): its password is in this file, so
+# it isn't published to the network. scripts/check-backend-postgres.sh starts its own copy of it, a
 # separate project on a free port (POSTGRES_PORT), deleted after each run.
 # The backend itself runs on the host
 # (`uvicorn app.main:app --reload` from backend/, after `alembic upgrade
@@ -14,7 +15,7 @@ services:
       POSTGRES_PASSWORD: ui_foundation
       POSTGRES_DB: ui_foundation
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       # postgres:18+ images expect a single mount at /var/lib/postgresql
       # (not .../data) — the image manages a major-version-specific

@@ -1,8 +1,8 @@
-// TanStack Query hook backing the widget-form's async-search category
-// combobox. See src/api/gateway/widget-categories.ts (the ACL) for the wire
+// TanStack Query hooks backing the widget's category pickers. See src/api/gateway/widget-categories.ts (the ACL) for the wire
 // translation.
-import { useQuery } from '@tanstack/react-query'
-import type { AppError } from '@tristan2828/ui-foundation'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
+import type { AppError, ReferenceRecord } from '@tristan2828/ui-foundation'
 import { getWidgetCategoriesByIds, listWidgetCategories } from '@/api/gateway/widget-categories'
 import type { components } from '@/api/schema'
 
@@ -14,6 +14,23 @@ export function useWidgetCategoriesQuery(search: string) {
     queryFn: () => listWidgetCategories(search),
     placeholderData: (previous) => previous,
   })
+}
+
+// The search a ReferenceCombobox calls with what's typed: the same query
+// as useWidgetCategoriesQuery's, fetched through the cache, so a search
+// already run answers at once.
+export function useSearchWidgetCategories() {
+  const queryClient = useQueryClient()
+  return useCallback(
+    async (search: string): Promise<ReferenceRecord<number>[]> => {
+      const categories = await queryClient.fetchQuery<WidgetCategory[], AppError>({
+        queryKey: ['widget-categories', 'search', search],
+        queryFn: () => listWidgetCategories(search),
+      })
+      return categories.map((category) => ({ id: category.id, label: category.name }))
+    },
+    [queryClient],
+  )
 }
 
 // Names for exactly these category ids (GET /widget-categories?ids=...): the chips

@@ -72,10 +72,10 @@ One or two sentences: what one record is, and who uses the screens.
   An **optional `single choice`** needs one extra decision: the label for
   "not set" (`Not checked`, `Any`, `None`…), because the form shows it as
   a real option rather than a blank. Say it in the Options column. Widget
-  has no optional choice field, so the playbook builds this one from the
-  worked example in `docs/foundation/add-an-entity.md` step 6 rather than by copying
-  a screen — a Base UI `Select` can't take `""` as an item value, so the
-  pattern needs a sentinel and gets the display wrong without one.
+  has no optional choice field: the playbook builds it with the package's
+  `OptionSelect` or clearable `ChoiceButtons`
+  (`docs/foundation/add-an-entity.md` "`<SelectValue>` shows the value,
+  not the label").
 - **List**: `column` if it shows in the table, and `sortable` if you can
   sort by it; blank if it's only on the form and the view. The title
   field's column links to the record's view. A `yes/no` can also say `toggle`:
@@ -151,6 +151,9 @@ per list; delete the section if there are none.
 | All tasks | none | dueDate asc | |
 | Bugs | kind = bug | dueDate asc | title, severity, assignee, dueDate |
 
+- Row actions (optional; delete if none): the commands a row offers
+  without opening the record (Delete, a command used row after row).
+  None by default: the record's view has Delete and edits every field.
 - Width (optional): `full` for a table that should take the whole page.
   Leave it out for the default, as wide as the columns need (cell pattern
   18, "`width="content"`").
@@ -162,13 +165,14 @@ One record (`/<entities>/:id`), opened from its list as the List screen
 says: the same view in a dialog or on its page. Its shape is the one in
 add-an-entity.md "The record view": values edited in place, Delete in its
 header, and no Edit unless a field can't be edited in place, so the
-table has no row actions. Every field it shows renders as its table cell
+table needs no row actions unless the List screen names some. Every field it shows renders as its table cell
 does, except the quick actions, if any.
 
 - Title: the field that names a record, shown as the page heading and
   linked from the table: `title`.
 - Badges beside the title: a few status-like fields: `status` (its
-  StatusMark), `priority`.
+  StatusMark; a `StageCircle` instead only if you say the status is a
+  pipeline of four or more stages, cell pattern 19), `priority`.
 - Sections, in order. Each lists its fields in the order they show. A
   section holding a single long text or a single sub-records list shows
   it under the section's heading, with no label of its own. Placement
@@ -215,8 +219,9 @@ does, except the quick actions, if any.
 
 ## Screens and access
 
-- Screens: list, view, create, edit, delete (the shape the playbook
-  builds). Or, for a small entity (a name and a few fields, no page of
+- Screens: list, view, create, delete (the shape the playbook builds:
+  every field edited in place on the view). Add `edit` only for a field
+  the view can't edit in place yet, and say which. Or, for a small entity (a name and a few fields, no page of
   its own): `list, edited in the row`, with no View screen section. Every
   field the table shows is edited in its cell, a new record is created
   from its name in the table's toolbar (say what every other field

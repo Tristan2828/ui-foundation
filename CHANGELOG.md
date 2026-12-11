@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.31.0 | None | Nothing; optional: a record's own rows on `RelatedTable`, a list's `defaultSort` and `{...list.table}`, the dev Postgres on `127.0.0.1` |
 | 6.30.0 | None | Notes headings follow the text: drop `headingFrom="text"`, pass `headingFrom="hash"` to keep the old rule; a Board drawing its own saving mark drops it; tests meet a Tab stop per chart |
 | 6.29.1 | None | Nothing |
 | 6.29.0 | None | A schedule on the 29th to 31st falls on a short month's last day instead of skipping it (a test that expected the skip changes) |
@@ -70,15 +71,14 @@ Additive: no app must change anything. A list can drop its hand-built
 now returns (`docs/consuming.md` "A list through useTableUrlState's
 returns"; the review is `docs/reviews/2026-12-11-list-screen-wiring.md`).
 
-- `useTableUrlState` options: `defaultSort` (the sort while none is
-  picked; picking it again writes no `?sort=`, and sort removal is off),
-  `query` (the API's filters from the URL's) and `chips` (each filter's
-  chip: label, `of` for its words, `secondary`, `clearTo`).
-- Its returns: `query` (a `QuerySpec` that keeps its identity while its
-  value is the same: no `useMemo`, no joined keys), `table` (DataTable's
-  paging, sort, views and grouping props, to spread), `filterBar`
-  (FilterBar's search, chips and clears, to spread) and `empty`
-  (`filtered` and Clear Filters, for DataTable's `empty`).
+- `useTableUrlState` options, beside 6.31.0's `defaultSort`: `query`
+  (the API's filters from the URL's) and `chips` (each filter's chip:
+  label, `of` for its words, `secondary`, `clearTo`).
+- Its returns, beside 6.31.0's `table`: `query` (a `QuerySpec` that
+  keeps its identity while its value is the same: no `useMemo`, no
+  joined keys), `filterBar` (FilterBar's search, chips and clears, to
+  spread) and `empty` (`filtered` and Clear Filters, for DataTable's
+  `empty`).
 - `DataTableEmpty.description`: the line under "No <noun> yet", in that
   state only.
 - **Changed:** `filtered` is false at the plain address of a list with a
@@ -89,6 +89,119 @@ returns"; the review is `docs/reviews/2026-12-11-list-screen-wiring.md`).
   Widgets list uses `search`, `choices`, `query` and the plain-address
   rule (its own toolbar still waits for FilterBar, so it doesn't spread
   `table` or `filterBar` yet).
+
+## 6.31.0 — A record's own rows in RelatedTable; the playbook and the demo agree; a list's sort and table props from one hook; six fixes
+
+npm package and `ui-foundation-backend` 6.31.0. Additive. Nothing an
+app must do; the optional steps are below.
+
+### A record's own rows
+
+The pick from the record sub-tables options page
+([`docs/options/record-sub-tables.md`](docs/options/record-sub-tables.md),
+the review [`docs/reviews/2026-12-11-record-sub-tables.md`](docs/reviews/2026-12-11-record-sub-tables.md)):
+a record's own rows (an account's balances, an item's prices) are drawn
+in `RelatedTable`, where apps hand-built a `Table`.
+
+- **DataTable `add`**: a row at the table's foot for adding one, the
+  app's fields (`cells`, keyed by column id) under the columns they fill,
+  then the button (`label`). Enter in a field or the button runs
+  `onAdd`; it says Adding… while that runs, a rejection's message (or a
+  message `onAdd` returns, to refuse before sending) shows under the row
+  with the fields kept, and a row added puts the focus back on the first
+  field. With no rows, the table still shows, its empty title a row above
+  the add row. The table's alone: a card layout, or a phone with
+  `phoneRow`, leaves it out. `DataTableAdd` is exported.
+- **RelatedTable for a record's own rows**: `limit={null}` shows every
+  row with no View all, `opens` is optional (the rows open nothing), and
+  it passes on `add`, `detailPanel`, `detailLabel`, `totals` and
+  `groupBy`. Each value is edited in its cell as cell pattern 18's are,
+  Delete a row action. Cell pattern 26 has the recipe.
+- **On a phone** the table scrolls sideways, as the hand-built ones did;
+  a phone shape for editable rows is not built yet (`docs/BLOCKERS.md`).
+
+### A list's wiring, step 1
+
+Step 1 of the plan in
+[`docs/reviews/2026-12-11-list-screen-wiring.md`](docs/reviews/2026-12-11-list-screen-wiring.md).
+
+- **`useTableUrlState`'s `defaultSort`**: the sort while none is
+  picked, after the URL's and the default view's `sort`. Picking it
+  again writes no `?sort=`, and sorting can't be removed to nothing.
+  Without it the hook behaves as before.
+- **Its `table` return**: DataTable's paging, sort, views and grouping
+  props, to spread: `<DataTable {...list.table} />`. Views are left out
+  when the list has none; a prop after the spread wins.
+
+### The entity playbook and the Widgets demo agree
+
+The playbook (`add-an-entity.md`, the plan template, the cell patterns
+and `design-language.md`, synced) and the template's Widgets demo now
+give the same answers, with the developer's decisions:
+
+- **Every field is edited in place; no Edit button.** The form is for a
+  new record only; Screens is `list, view, create, delete`, with `edit`
+  only for a field the view can't edit in place yet. The template's
+  `/widgets/:id/edit` and `useUpdateWidgetMutation` are gone.
+- **A form of eight fields or more puts each sub-record list in a card**
+  of its own (`FormSection`); a shorter one keeps a `FieldSet`.
+- **No row actions by default on a list whose records open**; the plan's
+  List screen can name some (`rowActions`).
+- **A status is its `StatusMark`**; `StageCircle` only for a pipeline of
+  four or more stages.
+- **Every list is framed** (`look="framed"`).
+- The demo follows the playbook's settled rules: Add Widget, `notify.done`,
+  validation that says what to do, `ReferenceCombobox`, `ChoiceButtons`,
+  `OptionSelect`, `DeleteAction`.
+
+### Six fixes
+
+- **Every request has a 30-second timeout** (`src/api/transport/`). A
+  server that accepts the connection and never answers used to leave the
+  spinner up for the browser's own limit (minutes); now the request ends
+  as the `network` kind, so a query retries it and ErrorState offers Try
+  again. A caller's own `signal` still cancels it as before. The limit is
+  `REQUEST_TIMEOUT_MS` in the transport; a request that rightly takes
+  longer (a large upload) would need it raised.
+- **The push device list retries only a network error**, twice, as every
+  other query does. A 401, a 404 (push off on the server), a 422 or a
+  500 shows at once instead of after two retries.
+- **`useAction` with two runs at once**: `pending` stays true until the
+  latest run settles, and `error` is the latest run's. The first of two
+  overlapping runs to finish used to clear `pending` while the second
+  was still running. Each `run` still resolves with its own outcome.
+- **`returnPath` refuses `/\host`**, which a browser reads as `//host`,
+  another site. A backslash further along a path is still accepted.
+- **The template's dev Postgres listens on `127.0.0.1` only**
+  (`docker-compose.yml`), not every interface, since its password is in
+  the file. Optional for an app: change its `docker-compose.yml`'s port
+  to `"127.0.0.1:${POSTGRES_PORT:-5432}:5432"`. Nothing else connects
+  differently: `localhost` reaches it, and CI's Postgres is its own
+  service.
+- **The template's demo widgets are out of its migrations.** A new app's
+  chain no longer writes the Widgets demo's three widgets and their tags,
+  extra categories, checklist items and pairings (`0001`, `0004`,
+  `0007`, `0008`, `0016`). `backend/scripts/seed_demo.py` writes them to
+  a development database, once: `dev.sh` runs it on the local database,
+  and `check-backend-live.sh` checks that a fresh chain has no widgets
+  before it runs it. The seeded dev user (`0002`) and the three
+  categories stay: the user is a deployment's first account
+  (`deploy.md`), still refused in production while it takes the
+  published password. Nothing for an existing app: its chain has
+  already run, and its database keeps whatever rows it holds.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Optional: move a record's hand-built `Table` of its own rows onto
+   `RelatedTable` (`limit={null}`, `add`), cell pattern 26.
+3. Optional: a list passes `defaultSort` and spreads `{...list.table}`
+   into DataTable in place of its paging, sort and view props.
+4. Optional: bind the dev database's port to `127.0.0.1` in
+   `docker-compose.yml` (`"127.0.0.1:${POSTGRES_PORT:-5432}:5432"`).
+5. A new entity follows the updated playbook; existing screens need no
+   change.
+6. `npm run verify`.
 
 ## 6.30.0 — The phase 2 picks: links without colour, notes headings, editing in place, quiet sections, compact money, charts you read, a record's photo
 

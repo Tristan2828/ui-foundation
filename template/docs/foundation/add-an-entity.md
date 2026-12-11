@@ -4,55 +4,55 @@
 ## Index
 
 - [The reference files](#the-reference-files) · lines 73–99
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 101–141
-- [The steps](#the-steps) · lines 143–445
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 145–151
-  - Step 2: `npm run gen:api` · lines 152–155
-  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 156–164
-  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 165–170
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 171–177
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 178–313
-  - Step 7: Register routes · lines 314–329
-  - Step 8: Add Playwright specs for all three screens · lines 330–411
-  - Step 9: Register the nav entry and route names · lines 412–425
-  - Step 10: Build the backend side · lines 426–440
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 441–445
-- [Step 6 in detail](#step-6-in-detail) · lines 447–1170
-  - [A `reference`](#a-reference) · lines 452–454
-  - [A `single choice`](#a-single-choice) · lines 456–464
-  - [A `date-time`](#a-date-time) · lines 466–472
-  - [A `yes/no`](#a-yesno) · lines 474–481
-  - [A `multi choice`](#a-multi-choice) · lines 483–490
-  - [A `multi reference`](#a-multi-reference) · lines 492–504
-  - [Sub-records](#sub-records) · lines 506–547
-  - [A `computed` field](#a-computed-field) · lines 549–558
-  - [A `date`](#a-date) · lines 560–589
-  - [A `month-day`](#a-month-day) · lines 591–611
-  - [A `recurrence`](#a-recurrence) · lines 613–634
-  - [An image on a record](#an-image-on-a-record) · lines 636–723
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 725–784
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 786–801
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 803–815
-  - [The view](#the-view) · lines 817–956
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 958–1024
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1026–1093
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1095–1106
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1108–1154
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1156–1170
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1172–1761
-  - [The record view](#the-record-view) · lines 1332–1534
-  - [Forms](#forms) · lines 1536–1645
-  - [Dialogs](#dialogs) · lines 1647–1686
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1688–1761
-- [What not to copy](#what-not-to-copy) · lines 1763–1790
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1792–1809
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1811–1877
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1879–1920
-- [Deleting](#deleting) · lines 1922–1959
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1961–1980
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1982–1991
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1994–2054
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2056–2089
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 101–144
+- [The steps](#the-steps) · lines 146–451
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 148–154
+  - Step 2: `npm run gen:api` · lines 155–158
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 159–167
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 168–173
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 174–180
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 181–318
+  - Step 7: Register routes · lines 319–335
+  - Step 8: Add Playwright specs for all three screens · lines 336–417
+  - Step 9: Register the nav entry and route names · lines 418–431
+  - Step 10: Build the backend side · lines 432–446
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 447–451
+- [Step 6 in detail](#step-6-in-detail) · lines 453–1158
+  - [A `reference`](#a-reference) · lines 458–463
+  - [A `single choice`](#a-single-choice) · lines 465–474
+  - [A `date-time`](#a-date-time) · lines 476–482
+  - [A `yes/no`](#a-yesno) · lines 484–491
+  - [A `multi choice`](#a-multi-choice) · lines 493–500
+  - [A `multi reference`](#a-multi-reference) · lines 502–514
+  - [Sub-records](#sub-records) · lines 516–565
+  - [A `computed` field](#a-computed-field) · lines 567–576
+  - [A `date`](#a-date) · lines 578–607
+  - [A `month-day`](#a-month-day) · lines 609–629
+  - [A `recurrence`](#a-recurrence) · lines 631–652
+  - [An image on a record](#an-image-on-a-record) · lines 654–741
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 743–802
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 804–819
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 821–833
+  - [The view](#the-view) · lines 835–973
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 975–1041
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1043–1110
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1112–1123
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1125–1142
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1144–1158
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1160–1750
+  - [The record view](#the-record-view) · lines 1320–1522
+  - [Forms](#forms) · lines 1524–1634
+  - [Dialogs](#dialogs) · lines 1636–1675
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1677–1750
+- [What not to copy](#what-not-to-copy) · lines 1752–1779
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1781–1798
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1800–1867
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1869–1910
+- [Deleting](#deleting) · lines 1912–1949
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1951–1970
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1972–1981
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1984–2044
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2046–2079
 
 <!-- /index -->
 
@@ -118,11 +118,14 @@ is a filled-in example while the Widgets demo is still here).
   unresolved item under "Open questions", or needs a field type or screen
   shape the foundation doesn't support yet (the supported list is in the
   template). Write the case in `docs/BLOCKERS.md`.
-- **The plan's "Screens" line names a view** (`list, view, create, edit,
+- **The plan's "Screens" line names a view** (`list, view, create,
   delete`), and its "View screen" section says what the view shows. A plan
   written before the view existed has neither: ask the developer whether
   to add them before step 1. The reference files build the table *with* a
-  view, where Edit and Delete live, so the table has no row actions.
+  view, where Delete lives and every field is edited in place, so there's
+  no edit form and the table has no row actions unless the plan's List
+  screen names some. `edit` in Screens is only for a plan whose "Edit in
+  place" leaves out a field the view can't edit in place yet.
 - **The plan's List screen says how a row opens its record**: a dialog,
   a dialog only, its page, the panel, or edited in its rows (`DataTable`'s
   `opens`, [How a list opens a record](#how-a-list-opens-a-record)). A
@@ -200,7 +203,9 @@ is a filled-in example while the Widgets demo is still here).
    - `src/routes/widgets/widgets-columns.tsx` →
      `src/routes/<entities>/<entities>-columns.tsx` (column defs: the plan's
      title field is a link to the record's view, cell pattern 16, and
-     there is no row-actions column)
+     no row actions unless the plan's List screen names some: then
+     DataTable's `rowActions`, cell pattern 25, never a hand-made Actions
+     column)
    - `src/routes/widgets/widgets-table.tsx` →
      `src/routes/<entities>/<entities>-table.tsx` — thin consumer of the
      foundation's `<DataTable>`. Swap the type, columns, and toolbar
@@ -283,8 +288,8 @@ is a filled-in example while the Widgets demo is still here).
      plan's "View screen" lists `Quick actions`**: one component per
      control the plan names (below).
    - `src/routes/widgets/widget-fields.tsx` →
-     `src/routes/<entities>/<entity>-fields.tsx`: **one control per field
-     the plan edits in place** (`Edit in place`), shared by the form
+     `src/routes/<entities>/<entity>-fields.tsx`: **one control per field**
+     (the plan's `Edit in place` names them all), shared by the form
      (through a `Controller`) and the view (through `editInPlace`), and
      the Markdown long text's `RichTextEditor` (on the form whether or
      not it edits in place), given a `placeholder` and `maxLength` (the
@@ -296,10 +301,10 @@ is a filled-in example while the Widgets demo is still here).
      An edit the editor can't save without rewriting text nobody touched
      never reaches `onChange`, so a form without it would send the last
      text that could be saved and say it worked. (An editor given no
-     `onProblem` says it inside the field itself.) Every other field's control stays inline in
-     the form, as `widget-form.tsx`'s Category, Tags and Available From
-     do. No `Edit in place` line and no Markdown long text: no fields
-     file.
+     `onProblem` says it inside the field itself.) A field edited in place
+     through an `inPlace` preset keeps the package's control inline in the
+     form, as `widget-form.tsx`'s Available From (`DateField`, and
+     `inPlace.date` on the view) does.
    - `src/routes/widgets/delete-widget-action.tsx` →
      `src/routes/<entities>/delete-<entity>-action.tsx` (Delete in the
      view's header: the foundation's `DeleteAction` with the entity's
@@ -307,12 +312,13 @@ is a filled-in example while the Widgets demo is still here).
      its own file, a fast-refresh hazard otherwise)
    - `src/routes/widgets/widget-form.tsx` →
      `src/routes/<entities>/<entity>-form.tsx` — thin consumer of the
-     foundation's `<EntityForm>` (its `danger` slot takes an edit-only
-     delete). Swap the zod schema and fields, each `Field` with its
-     `size` and the required ones' `<FieldLabel required>` ("Forms"
-     below). Every way out lands on a view (below).
-7. **Register routes** for `/<entities>`, `/<entities>/new`, `/<entities>/:id`
-   (the view) and `/<entities>/:id/edit` in `src/App.tsx`, and add a nav
+     foundation's `<EntityForm>`, for a new record only: a saved one is
+     edited in place on its view. Swap the zod schema and fields, each a
+     `FormField` with its `size` and `required` ("Forms" below). Adding
+     opens the new record's view (below).
+7. **Register routes** for `/<entities>`, `/<entities>/new` and
+   `/<entities>/:id` (the view) in `src/App.tsx` (`/<entities>/:id/edit`
+   only when the plan's Screens names `edit`), and add a nav
    entry to `src/nav.ts`. Its label names the browser tab on the list and
    every page under it ("Widgets · <app>"; the home entry, '/', gives the
    app's name alone). For a list that should open on one of its saved
@@ -338,8 +344,8 @@ is a filled-in example while the Widgets demo is still here).
    (a failed load, then Try Again recovering) and success (every section,
    each value as its cell shows it), plus the sparse record showing its
    "not set" labels and no blank value. Its flows: the table's title link
-   opens it, saving and cancelling the form return to it, creating opens
-   the new record's view, and Delete confirms then lands on the list
+   opens it, adding opens the new record's view, cancelling the form goes
+   back to the list, the header has no Edit, and Delete confirms then lands on the list
    (a soft-deleted entity's toast also has an Undo that restores it).
    Each quick action gets its own tests (copy `quick action: …` in
    `e2e/widget-view.spec.ts`): the change shows and the PATCH carries it
@@ -451,11 +457,15 @@ the way between the screens, and the columns.
 
 ### A `reference`
 
-A `reference` field copies Category's searchable combobox.
+A `reference` field copies Category: the package's `ReferenceCombobox`
+(`WidgetCategoryCombobox` in `widget-fields.tsx`), its `search` the app's
+own through TanStack Query (`useSearchWidgetCategories`) and its `label`
+the picked record's name from the lookup by id.
 
 ### A `single choice`
 
-A `single choice` copies Status's select — each option shows its label,
+A `single choice` copies Status's `ChoiceButtons` (two to four short
+options; five or more are an `OptionSelect`, "Forms" below) — each option shows its label,
 never its wire value, from one table read by the options, the trigger
 (through `<SelectValue>`'s children, which otherwise shows the raw value),
 the toolbar filter and every badge. For a status that table is
@@ -508,7 +518,10 @@ a 422 on the field, never a foreign-key 500.
 Each **sub-records** list copies Checklist: an array of item objects on the
 wire, read and written whole and in order (no item ids), a child table with
 a `position` column, react-hook-form's `useFieldArray` feeding the
-foundation's `<ListEditor>` inside a `FieldSet`/`FieldLegend` on the form,
+foundation's `<ListEditor>` on the form in a card of its own
+(`<FormSection title="Checklist">`, the card's title naming it) on a form
+of eight fields or more, as Widget's is, or a `FieldSet`/`FieldLegend`
+on a shorter form, which has no cards,
 each row's controls named by position ("Item 2 text"), a per-item
 `FieldError` (a server 422 at `["body", "checklist", 2, "text"]` arrives as
 `fieldErrors["checklist.2.text"]` and binds to that row). Then a summary in
@@ -545,6 +558,11 @@ either end, a move is announced, and Remove hands the focus to the next
 row. Rows the app draws itself (a settings table, a list of its own) take
 the same order buttons from `<RowOrder index count name onMove />`, never
 hand-made Up and Down.
+
+Rows that are records of their own, each saved alone by the server (an
+account's balances, an item's prices), aren't sub-records: they're the
+record's own rows, a `RelatedTable` on its view with `limit={null}` and
+`add` ([cell pattern 26](cell-patterns.md#a-records-own-rows)).
 
 ### A `computed` field
 
@@ -826,11 +844,10 @@ plan's "View screen" section lists:
 
 - **Title and badges.** The plan's title field is the page's `<h1>`.
   Its badge fields sit on its line, after it (`badges`), each the same
-  `Badge` and variant map as its table cell. Edit (a `Button`
-  rendering a `Link` to `/<entities>/:id/edit`) and the delete action go
-  in `actions`, Delete as an `IconAction` (`icon={Trash2Icon}
-  label="Delete" tone="destructive"`, the dialog's trigger through
-  `render`).
+  `Badge` and variant map as its table cell. The delete action goes in
+  `actions`: the entity's `DeleteAction` (its trigger is the Trash2
+  `IconAction`, named "Delete <name>"; "Toasts and feedback"). No Edit:
+  every field is edited where it's shown ("The record view").
 - **The way back is a trail.** `back={{ to: '/widgets', label:
   'Widgets', trail: [{ label: 'Inventory', href: '/inventory' }, {
   label: 'Widgets', href: '/widgets' }] }}`: the crumbs above the
@@ -1092,15 +1109,15 @@ plan's "View screen" section lists:
   line, nothing is editable in place** and none of this is copied.
   Never a computed field.
 
-### The table opens the view, and the form returns to it
+### The table opens the view, and the form opens the new record
 
-**The table opens the view, and the form returns to it.** The title
+**The table opens the view, and the form opens the new record.** The title
 column's link is the way in (a `yes/no` marked `toggle` stays in its
-row). Saving an edit, or cancelling one, goes back to the record's view;
-creating opens the new record's view (the id the create returns);
-cancelling a create goes back to the list. Each navigates with
-`{ replace: true }`, so Back from the view doesn't reopen the form. The
-create and update mutations put the saved record into its detail cache
+row). Adding opens the new record's view (the id the create returns);
+cancelling goes back to the list. Each navigates with `{ replace: true }`,
+so Back from the view doesn't reopen the form. (An edit form, where the
+plan has one, goes back to the record's view on saving or cancelling.)
+The create and update mutations put the saved record into its detail cache
 (`setQueryData`), so the view shows the save at once, and the delete
 mutation drops it (`removeQueries`), so the view it leaves never
 refetches a record that's gone (`use-widgets.ts`).
@@ -1111,47 +1128,18 @@ refetches a record that's gone (`use-widgets.ts`).
 raw *value*, and `placeholder` only applies when the value is `null`.
 Any `Select` whose "nothing chosen" state is a sentinel rather than
 `null` therefore displays that sentinel on screen unless you pass the
-children function. Two cases, both needing it:
+children function. That's a toolbar filter, where "no filter" is
+`'all'` — copied straight from `widgets-table.tsx`: a label constant
+read by both the trigger and its `<SelectItem>`.
 
-- **A toolbar filter**, where "no filter" is `'all'` — copied straight
-  from `widgets-table.tsx`: a label constant read by both the trigger and its `<SelectItem>`.
-- **An optional `single choice` field**, which Widget has no example of
-  (its `status` is required and its `categoryId` is a combobox). A Base
-  UI `Select` item's value cannot be `''`, so the field's own unset
-  value is remapped through a sentinel:
-
-  ```tsx
-  const UNSET = '__unset__'
-  const UNSET_LABEL = 'Not set'   // the plan's "not set" label
-  // ...
-  <Controller
-    control={form.control}
-    name="priority"
-    render={({ field }) => (
-      <Select
-        value={field.value === '' ? UNSET : field.value}
-        onValueChange={(value) => field.onChange(value === UNSET ? '' : value)}
-      >
-        <SelectTrigger id="<entity>-priority">
-          {/* Without this the trigger reads the literal "__unset__" */}
-          <SelectValue>{(value) => (value === UNSET ? UNSET_LABEL : value)}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={UNSET}>{UNSET_LABEL}</SelectItem>
-          {PRIORITIES.map((option) => (
-            <SelectItem key={option} value={option}>{option}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    )}
-  />
-  ```
-
-  The zod schema keeps `''` as the unset value and converts it to
-  `null` on the way to the wire, the way `widget-schema.ts` already
-  handles a blank `assigneeEmail`. Step 8's specs must assert the
-  **unset** display, not only a picked one — a select whose enum values
-  equal their labels passes either way.
+**An optional `single choice` field** is never a hand-written `Select`
+with a sentinel: it's the package's control, which holds "nothing
+chosen" as `null` and shows its words itself. Five or more options are
+an `OptionSelect` (its first item "Not set", `emptyLabel` for other
+words); two to four are `ChoiceButtons` with `clearable`, pressing the
+picked one again to clear it. The zod schema takes `null` for unset
+(`.nullable()`) and sends it as it is. Step 8's specs assert the
+**unset** display, not only a picked one.
 
 ### Choosing how each column looks
 
@@ -1610,8 +1598,9 @@ shape:
   with the name filled in, and resolve with the record it saves (or
   `null` on Cancel), through `usePickerCreate`.
 - **Cards** (`<FormSection title>`) only on a form of eight fields or
-  more, never in a dialog; a short form is one run of fields. Sub-record
-  editors (`ListEditor`) sit in a card of their own.
+  more, never in a dialog; a short form is one run of fields. There,
+  each sub-record editor (`ListEditor`) sits in a card of its own, titled
+  by the list; on a shorter form it's a `FieldSet` with its `FieldLegend`.
 - **Pass `form={form}`** (react-hook-form's `useForm()`). From it,
   leaving (a link, Back, the sidebar, Cancel) asks "Discard your
   changes?" once something is typed and a reload asks the browser;
@@ -1840,7 +1829,7 @@ through MCP) needs a version, or the last save wins. The fix is optimistic concu
   paragraph it says so, and only a second Keep Mine replaces theirs. Any
   other field's Keep Mine saves what's typed over theirs. An `editInPlace`
   takes its own `rebase`, or `rebase: false`.
-- **The edit form sends it too: `useFormVersion`**, with the same
+- **An edit form, where the plan has one, sends it too: `useFormVersion`**, with the same
   `withVersion`. `useFormVersion({ record: query.data, withVersion,
   refetch: query.refetch })` keeps the record the form opened with: the
   form's `values` come from `version.record`, so a refetch in the
@@ -1872,9 +1861,10 @@ through MCP) needs a version, or the last save wins. The fix is optimistic concu
 - **Copy:** `backend/app/routers/widgets.py` (`update_widget`),
   migration `0017_widget_updated_at.py`, `WidgetOut.updated_at` and
   `WidgetUpdate.base_updated_at` in `backend/app/schemas.py`, the PATCH mock in
-  `src/mocks/handlers.ts`, `withVersion` in `use-widgets.ts`,
-  `useFormVersion` in `widget-form.tsx`, and the "two writers" specs in
-  `e2e/widget-edit-in-place.spec.ts` and `e2e/widget-form.spec.ts`.
+  `src/mocks/handlers.ts`, `withVersion` in `use-widgets.ts`, and the
+  "two writers" specs in `e2e/widget-edit-in-place.spec.ts`. Widget has no
+  edit form: an edit form's `useFormVersion` follows the bullet above,
+  and the package's `e2e/form-conflict.spec.ts` shows its Notice.
 
 ## Log the entity's writes
 

@@ -56,8 +56,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 |---|
 | [The template's mock validates far less than the backend](deferred/the-template-mock-validates-far-less-than-the-backend.md) |
 | [The template's edit form resets a time of day set through the API](deferred/the-template-edit-form-resets-a-time-of-day-set-through-the-api.md) |
-| [The template's Compose file publishes Postgres on all interfaces with a default password](deferred/the-templates-compose-file-publishes-postgres-on-all-interfaces.md) |
-| [The template's migrations seed demo widgets and a default-password user into every app](deferred/the-templates-migrations-seed-demo-widgets-and-a-default-user.md) |
 | [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
 | [A crash inside a query function is never reported](deferred/a-crash-inside-a-query-function-is-never-reported.md) |
 | [A render error after an MCP write reports it failed, so the chat writes it twice](deferred/a-render-error-after-an-mcp-write-reports-it-failed-so-the.md) |
@@ -65,13 +63,9 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [The table's search box round-trips through the router, so the caret can jump](deferred/the-tables-search-box-round-trips-through-the-router-so-the.md) |
 | [Two URL-state tables on one route share `page` and `sort`](deferred/two-url-state-tables-on-one-route-share-page-and-sort.md) |
 | [`data-table.tsx`, `entity-view.tsx` and `milkdown-editor.tsx` are too big to change safely](deferred/data-table-tsx-entity-view-tsx-and-milkdown-editor-tsx-are.md) |
-| [`returnPath` accepts `/\evil.com`](deferred/returnpath-accepts-evil-com.md) |
-| [`use-push-devices` retries a 401 and a 422](deferred/use-push-devices-retries-a-401-and-a-422.md) |
 | [The `'auth'` and `'environment'` query keys aren't namespaced](deferred/the-auth-and-environment-query-keys-arent-namespaced.md) |
 | [Mock login can't sign in an account mock register made](deferred/mock-login-cant-sign-in-an-account-mock-register-made.md) |
 | [The widget-layout store has no `storage` listener](deferred/the-widget-layout-store-has-no-storage-listener.md) |
-| [`useAction`: the first of two overlapping runs to settle clears `pending`](deferred/useaction-the-first-of-two-overlapping-runs-to-settle.md) |
-| [The transport has no timeout](deferred/the-transport-has-no-timeout.md) |
 | [A missing mock handler shows "Sign-in expired"](deferred/a-missing-mock-handler-shows-sign-in-expired.md) |
 | [The emoji field has about 1,900 tab stops](deferred/the-emoji-field-has-about-1-900-tab-stops.md) |
 | [A timer on a locked phone can undercount](deferred/a-timer-on-a-locked-phone-can-undercount.md) |
@@ -124,7 +118,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [Major versions not taken](deferred/major-versions-not-taken.md) |
 | [TypeScript 7 (native compiler)](deferred/typescript-7-native-compiler.md) |
 | [No Widget example of a small set (`MultiPick`, 4.19)](deferred/no-widget-example-of-a-small-set-multipick-4-19.md) |
-| [The entity playbook and the Widgets demo give different answers in 11 places](deferred/the-entity-playbook-and-the-widgets-demo-give-different.md) |
 | [`EditableValue` is `layout="block"` by default, though nearly every use is inline](deferred/editablevalue-is-layout-block-by-default-though-nearly.md) |
 | [The `inPlace` presets cover the plain kinds only](deferred/the-inplace-presets-cover-the-plain-kinds-only.md) |
 | [A month and day has no Widget example, no backend check and no `FillInField` kind](deferred/a-month-and-day-has-no-widget-example-no-backend-check-and.md) |
@@ -133,7 +126,7 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [Reordering columns](deferred/reordering-columns.md) |
 | [The framed list is opt-in](deferred/the-framed-list-is-opt-in.md) |
 | [The template's Widgets list still draws its own toolbar](deferred/the-templates-widgets-list-still-draws-its-own-toolbar.md) |
-| [A record's own rows are drawn in hand-built tables](deferred/a-records-own-rows-are-drawn-in-hand-built-tables.md) |
+| [A record's own rows scroll sideways on a phone](deferred/a-records-own-rows-scroll-sideways-on-a-phone.md) |
 | [DataTable's groupings group one page's rows](deferred/datatables-groupings-group-one-pages-rows.md) |
 | [EntityView's tabs hold a name and a count only](deferred/entityviews-tabs-hold-a-name-and-a-count-only.md) |
 | [`stickyGroupHeadings` is the table layout's](deferred/stickygroupheadings-is-the-table-layouts.md) |
