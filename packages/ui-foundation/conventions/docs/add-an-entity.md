@@ -17,42 +17,42 @@
   - Step 9: Register the nav entry and route names · lines 372–385
   - Step 10: Build the backend side · lines 386–400
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 401–405
-- [Step 6 in detail](#step-6-in-detail) · lines 407–1130
-  - [A `reference`](#a-reference) · lines 412–414
-  - [A `single choice`](#a-single-choice) · lines 416–424
-  - [A `date-time`](#a-date-time) · lines 426–432
-  - [A `yes/no`](#a-yesno) · lines 434–441
-  - [A `multi choice`](#a-multi-choice) · lines 443–450
-  - [A `multi reference`](#a-multi-reference) · lines 452–464
-  - [Sub-records](#sub-records) · lines 466–507
-  - [A `computed` field](#a-computed-field) · lines 509–518
-  - [A `date`](#a-date) · lines 520–549
-  - [A `month-day`](#a-month-day) · lines 551–571
-  - [A `recurrence`](#a-recurrence) · lines 573–594
-  - [An image on a record](#an-image-on-a-record) · lines 596–683
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 685–744
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 746–761
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 763–775
-  - [The view](#the-view) · lines 777–916
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 918–984
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 986–1053
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1055–1066
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1068–1114
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1116–1130
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1132–1719
-  - [The record view](#the-record-view) · lines 1290–1492
-  - [Forms](#forms) · lines 1494–1603
-  - [Dialogs](#dialogs) · lines 1605–1644
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1646–1719
-- [What not to copy](#what-not-to-copy) · lines 1721–1748
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1750–1767
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1769–1835
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1837–1878
-- [Deleting](#deleting) · lines 1880–1917
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1919–1938
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1940–1949
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1952–2012
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2014–2047
+- [Step 6 in detail](#step-6-in-detail) · lines 407–1104
+  - [A `reference`](#a-reference) · lines 412–417
+  - [A `single choice`](#a-single-choice) · lines 419–428
+  - [A `date-time`](#a-date-time) · lines 430–436
+  - [A `yes/no`](#a-yesno) · lines 438–445
+  - [A `multi choice`](#a-multi-choice) · lines 447–454
+  - [A `multi reference`](#a-multi-reference) · lines 456–468
+  - [Sub-records](#sub-records) · lines 470–511
+  - [A `computed` field](#a-computed-field) · lines 513–522
+  - [A `date`](#a-date) · lines 524–553
+  - [A `month-day`](#a-month-day) · lines 555–575
+  - [A `recurrence`](#a-recurrence) · lines 577–598
+  - [An image on a record](#an-image-on-a-record) · lines 600–687
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 689–748
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 750–765
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 767–779
+  - [The view](#the-view) · lines 781–919
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 921–987
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 989–1056
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1058–1069
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1071–1088
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1090–1104
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1106–1693
+  - [The record view](#the-record-view) · lines 1264–1466
+  - [Forms](#forms) · lines 1468–1577
+  - [Dialogs](#dialogs) · lines 1579–1618
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1620–1693
+- [What not to copy](#what-not-to-copy) · lines 1695–1722
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1724–1741
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1743–1809
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1811–1852
+- [Deleting](#deleting) · lines 1854–1891
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1893–1912
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1914–1923
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1926–1986
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1988–2021
 
 <!-- /index -->
 
@@ -411,11 +411,15 @@ the way between the screens, and the columns.
 
 ### A `reference`
 
-A `reference` field copies Category's searchable combobox.
+A `reference` field copies Category: the package's `ReferenceCombobox`
+(`WidgetCategoryCombobox` in `widget-fields.tsx`), its `search` the app's
+own through TanStack Query (`useSearchWidgetCategories`) and its `label`
+the picked record's name from the lookup by id.
 
 ### A `single choice`
 
-A `single choice` copies Status's select — each option shows its label,
+A `single choice` copies Status's `ChoiceButtons` (two to four short
+options; five or more are an `OptionSelect`, "Forms" below) — each option shows its label,
 never its wire value, from one table read by the options, the trigger
 (through `<SelectValue>`'s children, which otherwise shows the raw value),
 the toolbar filter and every badge. For a status that table is
@@ -788,9 +792,8 @@ plan's "View screen" section lists:
   Its badge fields sit on its line, after it (`badges`), each the same
   `Badge` and variant map as its table cell. Edit (a `Button`
   rendering a `Link` to `/<entities>/:id/edit`) and the delete action go
-  in `actions`, Delete as an `IconAction` (`icon={Trash2Icon}
-  label="Delete" tone="destructive"`, the dialog's trigger through
-  `render`).
+  in `actions`, Delete as the entity's `DeleteAction` (its trigger is
+  the Trash2 `IconAction`, named "Delete <name>"; "Toasts and feedback").
 - **The way back is a trail.** `back={{ to: '/widgets', label:
   'Widgets', trail: [{ label: 'Inventory', href: '/inventory' }, {
   label: 'Widgets', href: '/widgets' }] }}`: the crumbs above the
@@ -1071,47 +1074,18 @@ refetches a record that's gone (`use-widgets.ts`).
 raw *value*, and `placeholder` only applies when the value is `null`.
 Any `Select` whose "nothing chosen" state is a sentinel rather than
 `null` therefore displays that sentinel on screen unless you pass the
-children function. Two cases, both needing it:
+children function. That's a toolbar filter, where "no filter" is
+`'all'` — copied straight from `widgets-table.tsx`: a label constant
+read by both the trigger and its `<SelectItem>`.
 
-- **A toolbar filter**, where "no filter" is `'all'` — copied straight
-  from `widgets-table.tsx`: a label constant read by both the trigger and its `<SelectItem>`.
-- **An optional `single choice` field**, which Widget has no example of
-  (its `status` is required and its `categoryId` is a combobox). A Base
-  UI `Select` item's value cannot be `''`, so the field's own unset
-  value is remapped through a sentinel:
-
-  ```tsx
-  const UNSET = '__unset__'
-  const UNSET_LABEL = 'Not set'   // the plan's "not set" label
-  // ...
-  <Controller
-    control={form.control}
-    name="priority"
-    render={({ field }) => (
-      <Select
-        value={field.value === '' ? UNSET : field.value}
-        onValueChange={(value) => field.onChange(value === UNSET ? '' : value)}
-      >
-        <SelectTrigger id="<entity>-priority">
-          {/* Without this the trigger reads the literal "__unset__" */}
-          <SelectValue>{(value) => (value === UNSET ? UNSET_LABEL : value)}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={UNSET}>{UNSET_LABEL}</SelectItem>
-          {PRIORITIES.map((option) => (
-            <SelectItem key={option} value={option}>{option}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    )}
-  />
-  ```
-
-  The zod schema keeps `''` as the unset value and converts it to
-  `null` on the way to the wire, the way `widget-schema.ts` already
-  handles a blank `assigneeEmail`. Step 8's specs must assert the
-  **unset** display, not only a picked one — a select whose enum values
-  equal their labels passes either way.
+**An optional `single choice` field** is never a hand-written `Select`
+with a sentinel: it's the package's control, which holds "nothing
+chosen" as `null` and shows its words itself. Five or more options are
+an `OptionSelect` (its first item "Not set", `emptyLabel` for other
+words); two to four are `ChoiceButtons` with `clearable`, pressing the
+picked one again to clear it. The zod schema takes `null` for unset
+(`.nullable()`) and sends it as it is. Step 8's specs assert the
+**unset** display, not only a picked one.
 
 ### Choosing how each column looks
 

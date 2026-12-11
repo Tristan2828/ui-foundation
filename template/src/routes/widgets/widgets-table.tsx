@@ -251,7 +251,7 @@ export function WidgetsTableRoute() {
           isLoading={widgetsQuery.isLoading}
           error={widgetsQuery.error}
           onRetry={() => widgetsQuery.refetch()}
-          // "No widgets yet" with Create Widget, "No widgets match your
+          // "No widgets yet" with Add Widget, "No widgets match your
           // filters" with Clear Filters, or "No deleted widgets".
           empty={{
             noun: 'widgets',
@@ -259,7 +259,7 @@ export function WidgetsTableRoute() {
             onClearFilters: clearFilters,
             newAction: (
               <Button size="sm" nativeButton={false} render={<Link to="/widgets/new" />}>
-                Create Widget
+                Add Widget
               </Button>
             ),
           }}

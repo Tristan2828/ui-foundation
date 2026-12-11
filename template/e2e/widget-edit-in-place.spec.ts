@@ -177,25 +177,25 @@ test.describe('widget view: editing in place', () => {
     expect(bodies).toEqual([])
   })
 
-  test('choice: the Status badge opens its list, and a pick saves', async ({ page }) => {
+  test('choice: the Status badge opens its buttons, and a press saves', async ({ page }) => {
     const bodies = patchBodies(page)
     await openWidget(page)
     await page.locator('header').last().getByText('Active', { exact: true }).click()
-    await page.getByRole('option', { name: 'Archived' }).click()
+    await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Archived' }).click()
     await expect(page.locator('header').last().getByText('Archived', { exact: true })).toBeVisible()
-    await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Status' })).toHaveCount(0)
     expect(bodies).toEqual([{ status: 'archived' }])
     // The keyboard keeps its place: back on the value's edit button.
     await expect(page.getByRole('button', { name: 'Edit Status' })).toBeFocused()
   })
 
-  test('choice: closing the list with nothing picked gives up', async ({ page }) => {
+  test('choice: Escape with nothing pressed gives up', async ({ page }) => {
     const bodies = patchBodies(page)
     await openWidget(page)
     await page.getByRole('button', { name: 'Edit Status' }).click()
-    await expect(page.getByRole('option', { name: 'Draft' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Draft' })).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Status' })).toHaveCount(0)
     await expect(page.locator('header').last().getByText('Active', { exact: true })).toBeVisible()
     expect(bodies).toEqual([])
   })

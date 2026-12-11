@@ -116,7 +116,7 @@ test.describe('widget form', () => {
   // A description the editor's merge refuses an edit in (a `1)` list right
   // before a `10.` one): the edit can't be saved as it stands, so the form
   // says so on the field and Save sends nothing, rather than the old text
-  // with "Widget updated".
+  // with "Saved Standing Desk".
   test('refused: an edit the description editor cannot save is the field’s error, and Save sends nothing', async ({ page }) => {
     await forceWidgetGetOverride(page, {
       body: {
@@ -194,7 +194,7 @@ test.describe('widget form', () => {
     await pickAvailableFromDate(page)
     await page.locator('#widget-price').fill('19.99')
     await page.locator('#widget-description').fill('Exercises the 422 -> fieldErrors path.')
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page.getByText('must be greater than zero')).toBeVisible()
     // Still on the form — a validation error must not navigate away.
@@ -213,11 +213,13 @@ test.describe('widget form', () => {
     await page.locator('#widget-description').fill('Created by the success e2e test.')
     await pickTag(page, 'Bulky')
     await pickTag(page, 'Seasonal')
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     // The new widget's own view (the four seeded widgets are ids 1–4).
     await expect(page).toHaveURL('/widgets/5')
     await expect(page.getByRole('heading', { level: 1, name: 'Playwright Success Widget' })).toBeVisible()
+    // The toast's words come from notify.done: the verb, then the name.
+    await expect(page.getByText('Added Playwright Success Widget', { exact: true })).toBeVisible()
     await expect(fieldValue(page, 'Tags')).toHaveText('BulkySeasonal')
 
     // And it's in the table.
@@ -273,19 +275,22 @@ test.describe('widget form', () => {
   test('the form standard: required marked, short fields sharing a row, a refused submit counted', async ({ page }) => {
     await page.goto('/widgets/new')
     // Available From is DateField's box, which takes no aria-required (its asterisk still shows).
-    for (const id of ['widget-name', 'widget-category', 'widget-status', 'widget-price']) {
+    // Status is ChoiceButtons, a group: a role that takes no aria-required.
+    for (const id of ['widget-name', 'widget-category', 'widget-price']) {
       await expect(page.locator(`#${id}`)).toHaveAttribute('aria-required', 'true')
     }
     await expect(page.locator('#widget-assignee')).not.toHaveAttribute('aria-required')
     await expect(page.getByText('(optional)')).toHaveCount(0)
     const top = async (id: string) => Math.round((await page.locator(`[data-slot=field]:has(#${id})`).boundingBox())!.y)
     const viewport = page.viewportSize()!
+    // A choice shares a row only with another choice: Status alone, then
+    // Available From and Price side by side.
     if (viewport.width >= 768) {
-      expect(await top('widget-available-from')).toBe(await top('widget-status'))
-      expect(await top('widget-price')).toBe(await top('widget-status'))
+      expect(await top('widget-price')).toBe(await top('widget-available-from'))
+      expect(await top('widget-available-from')).toBeGreaterThan(await top('widget-status'))
     }
 
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
     await expect(page.locator('#widget-name')).toBeFocused()
     await expect(page.locator('[data-slot=entity-form-to-fix]')).toHaveText(/^\d+ to fix$/)
   })
@@ -315,7 +320,7 @@ test.describe('widget form', () => {
     await pickExtraCategory(page, 'stat', 'Stationery')
     await expect(page.getByRole('button', { name: 'Remove Furniture' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Remove Stationery' })).toBeVisible()
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page).toHaveURL(/\/widgets\/\d+$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Linked Widget' })).toBeVisible()
@@ -617,7 +622,7 @@ test.describe('widget form', () => {
     await pickAvailableFromDate(page)
     await page.locator('#widget-price').fill('5.00')
     await page.locator('#widget-description').fill('Saved with the switch off.')
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page).toHaveURL(/\/widgets\/\d+$/)
     await expect(page.getByRole('switch', { name: 'In Stock' })).not.toBeChecked()

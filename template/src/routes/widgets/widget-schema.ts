@@ -52,11 +52,11 @@ const requiredError = (message: string) => (issue: { input: unknown }) =>
 export const DESCRIPTION_MAX_LENGTH = 2000
 
 export const widgetFormSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(200, 'Name must be 200 characters or fewer'),
-  categoryId: z.number({ error: requiredError('Category is required') }),
+  name: z.string().trim().min(1, 'Give it a name').max(200, 'Keep the name to 200 characters'),
+  categoryId: z.number({ error: requiredError('Pick a category') }),
   status: z.enum(WIDGET_STATUSES),
   // A calendar day, 'YYYY-MM-DD' (DateField's value); '' until one is picked.
-  availableFrom: z.string().min(1, 'Available-from date is required'),
+  availableFrom: z.string().min(1, "Pick the day it's available from"),
   // The input stays a plain string; '' means "no assignee" and is mapped to
   // null at submit time (formValuesToWidgetInput), not encoded in the schema
   // itself, so the empty string is always valid here.
@@ -72,8 +72,8 @@ export const widgetFormSchema = z.object({
   // goes), and the rich-text editor saves only what was typed.
   description: z
     .string()
-    .max(DESCRIPTION_MAX_LENGTH, `Description must be ${DESCRIPTION_MAX_LENGTH} characters or fewer`)
-    .refine((value) => value.trim() !== '', 'Description is required'),
+    .max(DESCRIPTION_MAX_LENGTH, `Keep the description to ${DESCRIPTION_MAX_LENGTH} characters`)
+    .refine((value) => value.trim() !== '', 'Describe the widget'),
   // Multi choice: any number of options, none required, no repeats (the
   // combobox can't produce a repeat, but the wire contract forbids one).
   tags: z
@@ -96,7 +96,7 @@ export const widgetFormSchema = z.object({
           .string()
           .trim()
           .min(1, 'Write something or remove the item')
-          .max(300, 'An item must be 300 characters or fewer'),
+          .max(300, 'Keep an item to 300 characters'),
         done: z.boolean(),
       }),
     )
@@ -109,7 +109,7 @@ export const widgetFormSchema = z.object({
     .array(
       z.object({
         categoryId: z.number({ error: requiredError('Pick a category or remove the pairing') }),
-        note: z.string().trim().max(100, 'A note must be 100 characters or fewer'),
+        note: z.string().trim().max(100, 'Keep a note to 100 characters'),
       }),
     )
     .max(20, 'A widget can have at most 20 pairings'),

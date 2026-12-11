@@ -64,7 +64,7 @@ test.describe('widgets table', () => {
     await expect(page.getByText('No widgets yet')).toBeVisible()
     // Base UI's Button forces role="button" via ARIA even when it renders
     // as a react-router <Link> (nativeButton={false}) — it's not role=link.
-    await expect(page.getByRole('button', { name: 'Create Widget' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add Widget' })).toBeVisible()
   })
 
   // DataTable's `empty`: with a filter on, nothing matching says so and
@@ -73,7 +73,7 @@ test.describe('widgets table', () => {
     await page.goto('/widgets?search=no-such-widget&status=active')
     await expect(page.getByText('No widgets match your filters')).toBeVisible()
     await expect(page.getByText('Try different filters.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Create Widget' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Add Widget' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Clear Filters' }).click()
     await expect(page).not.toHaveURL(/search=|status=/)
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()

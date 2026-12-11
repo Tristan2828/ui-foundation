@@ -31,14 +31,18 @@ This is the only place a question for the developer goes, never a PR
     Weekend and Next Week over it, in place of a button that opened a
     calendar. `typing={false}` instead would keep the button alone, with
     the quick picks.
-  - The form's and the toolbar's Status select keep their plain words
-    (from `WIDGET_STATUS.options`); the playbook's ChoiceButtons with each
-    kind's icon, for a status of two to four, would mean a different
-    control on the form and a change to its specs.
-- **The Widgets demo and the playbook differ in two more places** (found
+  - The form's toast is `notify.done`: "Added <name>" after a create, as
+    the playbook says, and "Saved <name>" after an edit, which the
+    playbook's table has no row for. No toast after an edit instead would
+    follow "a toast is for what happened out of sight", since the view the
+    form returns to shows what was saved.
+  - The toolbar's Status filter keeps its plain words (from
+    `WIDGET_STATUS.options`); each kind's icon there too would mean a
+    filter control of the template's own.
+- **The Widgets demo and the playbook differ on the list's look** (found
   by the 6.29.0 Fresh UI Build; the build agent followed the playbook,
   as add-an-entity.md "Copy a reference file's structure" says to).
-  Blocked: needs which one is right for each.
+  Blocked: needs which one is right.
   - `widgets-table.tsx` passes its `ListHeader` as `pageHeader` with no
     `look`, so the table is the plain look. add-an-entity.md step 6 says
     the header goes to "the framed table", and its example has
@@ -46,10 +50,6 @@ This is the only place a question for the developer goes, never a PR
     opt-in. Framed for every list would mean `look="framed"` on the
     Widgets table and its specs; plain would mean dropping `look="framed"`
     and "framed" from step 6.
-  - `widget-form.tsx` toasts "Widget created" / "Widget updated" with
-    `toast.success`; the playbook's words are `notify.done('Added', name)`,
-    "Added The Long Walk" (Messages). Following the playbook would change
-    the form and its specs.
 - **A month day a month doesn't have: defaults taken** (the developer's
   decision that monthly on the 31st falls on a short month's last day,
   in `lib/recurrence.ts` and `foundation_backend.recurrence`). Went ahead

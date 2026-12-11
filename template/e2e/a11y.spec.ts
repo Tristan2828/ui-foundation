@@ -137,14 +137,11 @@ test.describe('a11y: editing in place on the view', () => {
         await expectNoAxeViolations(page)
       })
 
-      test("a choice's list and a picker's list", async ({ page }) => {
+      test("a choice's buttons and a picker's list", async ({ page }) => {
         await page.goto('/widgets/1')
         await page.getByRole('button', { name: 'Edit Status' }).click()
-        await expect(page.getByRole('option', { name: 'Archived' })).toBeVisible()
-        // An open list is portaled to <body>, outside the landmarks by
-        // design, with focus guards of its own; contrast and every other
-        // rule still check it.
-        await test.step('status list', () => expectNoAxeViolations(page, OPEN_LIST))
+        await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Archived' })).toBeVisible()
+        await test.step('status buttons', () => expectNoAxeViolations(page))
         await page.keyboard.press('Escape')
 
         await page.getByRole('button', { name: 'Edit Extra Categories' }).click()

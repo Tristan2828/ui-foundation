@@ -65,7 +65,7 @@ import {
   WidgetNameInput,
   WidgetPairingItemFields,
   WidgetPriceInput,
-  WidgetStatusSelect,
+  WidgetStatusChoice,
 } from './widget-fields'
 import { CHECKLIST_STATE_BADGE_VARIANT, WIDGET_STATUS, dateFormatter, priceFormatter } from './widget-format'
 import { ChecklistDoneCount, ChecklistItem, WidgetInStockSwitch } from './widget-quick-actions'
@@ -140,21 +140,16 @@ function widgetEdits(
         />
       ),
     }),
-    // A choice: its list opens with the field, and a pick saves.
+    // A choice of three, as on the form: a press saves.
     status: form.edit('status', {
       kind: 'choice',
       control: (props) => (
-        <WidgetStatusSelect
+        <WidgetStatusChoice
           id={props.id}
           value={props.value}
           onChange={(status) => props.commit(status)}
           invalid={props.invalid}
           readOnly={props.disabled}
-          defaultOpen
-          modal={false}
-          onOpenChange={(open) => {
-            if (!open) props.cancel()
-          }}
           aria-label={props.label}
           aria-describedby={props.describedBy}
         />
@@ -396,7 +391,7 @@ export function WidgetViewRoute() {
           widget &&
           edits && (
             <>
-              {/* Edited in place: the badge turns into the form's Status picker. */}
+              {/* Edited in place: the badge turns into the form's Status buttons. */}
               <EditableValue label="Status" edit={edits.status} layout="inline">
                 {WIDGET_STATUS.mark(widget.status)}
               </EditableValue>

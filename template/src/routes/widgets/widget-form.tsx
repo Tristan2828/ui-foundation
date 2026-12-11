@@ -15,10 +15,9 @@
 // and the bar asks "Changed elsewhere": Keep Mine or Show Saved
 // (docs/foundation/add-an-entity.md "Saves that don't overwrite").
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type FormEvent, useMemo, useState } from 'react'
-import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { type FormEvent, useState } from 'react'
+import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
-import { toast } from 'sonner'
 import {
   type AppError,
   DateField,
@@ -27,31 +26,24 @@ import {
   FormField,
   ListEditor,
   MultiChoice,
+  notify,
   useFormVersion,
 } from '@tristan2828/ui-foundation'
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from '@tristan2828/ui-foundation/ui/combobox'
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@tristan2828/ui-foundation/ui/field'
 import { Input } from '@tristan2828/ui-foundation/ui/input'
 import { Skeleton } from '@tristan2828/ui-foundation/ui/skeleton'
 import { Switch } from '@tristan2828/ui-foundation/ui/switch'
 import type { components } from '@/api/schema'
-import { useWidgetCategoriesByIdsQuery, useWidgetCategoriesQuery, widgetCategoryNames } from './use-widget-categories'
 import { useCreateWidgetMutation, useUpdateWidgetMutation, useWidgetQuery, withVersion } from './use-widgets'
 import {
+  WidgetCategoryCombobox,
   WidgetChecklistItemFields,
   WidgetDescriptionEditor,
   WidgetExtraCategoriesPicker,
   WidgetNameInput,
   WidgetPairingItemFields,
   WidgetPriceInput,
-  WidgetStatusSelect,
+  WidgetStatusChoice,
 } from './widget-fields'
 import {
   WIDGET_FORM_DEFAULTS,
@@ -90,9 +82,6 @@ export function WidgetFormRoute() {
   // refetch in the background never resets what's typed.
   const version = useFormVersion({ record: widgetQuery.data, withVersion, refetch: widgetQuery.refetch })
 
-  const [categorySearch, setCategorySearch] = useState('')
-  const categoriesQuery = useWidgetCategoriesQuery(categorySearch)
-
   const [submitError, setSubmitError] = useState<AppError | null>(null)
   const [descriptionProblem, setDescriptionProblem] = useState<string | null>(null)
 
@@ -108,16 +97,6 @@ export function WidgetFormRoute() {
 
   // Sub-records: the items live in the form's own state and save with the
   // widget. useFieldArray's `fields` carry the stable keys ListEditor needs.
-  // The chosen category's name, looked up by its id: a search shows only
-  // its first page, so a widget's category may not be among the results,
-  // and the box would show nothing for it.
-  const categoryId = useWatch({ control: form.control, name: 'categoryId' })
-  const chosenCategoryQuery = useWidgetCategoriesByIdsQuery(categoryId == null ? [] : [categoryId])
-  const categoryNames = useMemo(
-    () => widgetCategoryNames(categoriesQuery.data, chosenCategoryQuery.data),
-    [categoriesQuery.data, chosenCategoryQuery.data],
-  )
-
   const checklist = useFieldArray({ control: form.control, name: 'checklist' })
   const pairings = useFieldArray({ control: form.control, name: 'pairings' })
 
@@ -145,7 +124,8 @@ export function WidgetFormRoute() {
     setSubmitError(null)
 
     const onSuccess = (widget: Widget) => {
-      toast.success(isEdit ? 'Widget updated' : 'Widget created')
+      // The toast's words from notify.done: the verb, then the name.
+      notify.done(isEdit ? 'Saved' : 'Added', widget.name)
       navigate(`/widgets/${widget.id}`, { replace: true })
     }
     const onError = (error: AppError) => {
@@ -182,7 +162,7 @@ export function WidgetFormRoute() {
       isSubmitting={isSubmitting}
       submitError={submitError}
       conflict={version.conflict}
-      submitLabel={isEdit ? 'Save Changes' : 'Create Widget'}
+      submitLabel={isEdit ? 'Save Changes' : 'Add Widget'}
       onCancel={() => navigate(isEdit ? `/widgets/${widgetId}` : '/widgets', { replace: true })}
       // From the form: leaving with something typed asks first; a refused
       // submit moves to the first problem and counts them ("2 to fix").
@@ -202,74 +182,35 @@ export function WidgetFormRoute() {
         )}
       </FormField>
 
-      <Field data-invalid={!!form.formState.errors.categoryId}>
-        <FieldLabel htmlFor="widget-category" required>
-          Category
-        </FieldLabel>
-        <Controller
-          control={form.control}
-          name="categoryId"
-          render={({ field }) => (
-            <Combobox
-              // `items` must carry the same shape as `value` (a plain category id), not the raw
-              // Category objects: Base UI compares with Object.is, so objects never match a numeric
-              // value and the input stays blank in edit mode.
-              items={(categoriesQuery.data ?? []).map((category) => category.id)}
-              // Base UI decides controlled-vs-uncontrolled from whether
-              // `value` is `undefined` on the FIRST render, not on every
-              // render — the schema's default (no category chosen yet)
-              // starts as `undefined`, so without this coalesce, selecting
-              // a category flips the combobox from uncontrolled to
-              // controlled mid-lifecycle and Base UI logs a warning. `null`
-              // is a defined "nothing selected" value the field never had.
-              value={field.value ?? null}
-              onValueChange={(value) => field.onChange(value)}
-              // Deliberately uncontrolled: only listening via onInputValueChange (for the server-side
-              // search). Controlling inputValue would leave a categoryId set from outside (editing)
-              // with no path to populate the box; uncontrolled, Base UI resolves the text itself.
-              onInputValueChange={setCategorySearch}
-              itemToStringLabel={(id: number) => categoryNames.get(id) ?? ''}
-              filter={null}
-            >
-              <ComboboxInput
-                id="widget-category"
-                aria-invalid={!!form.formState.errors.categoryId}
-                placeholder="Search categories"
-              />
-              <ComboboxContent>
-                <ComboboxEmpty>No categories found.</ComboboxEmpty>
-                <ComboboxList>
-                  {(categoriesQuery.data ?? []).map((category) => (
-                    <ComboboxItem key={category.id} value={category.id}>
-                      {category.name}
-                    </ComboboxItem>
-                  ))}
-                </ComboboxList>
-              </ComboboxContent>
-            </Combobox>
-          )}
-        />
-        <FieldError errors={[form.formState.errors.categoryId]} />
-      </Field>
+      {/* A single reference: the package's ReferenceCombobox
+          (WidgetCategoryCombobox), searched as you type, the picked
+          category's name from a lookup by id. */}
+      <FormField<WidgetFormValues, 'categoryId'> name="categoryId" label="Category" required size="l" id="widget-category">
+        {({ field, id, invalid, aria }) => (
+          <WidgetCategoryCombobox
+            id={id}
+            value={field.value ?? null}
+            onChange={field.onChange}
+            invalid={invalid}
+            aria-describedby={aria['aria-describedby']}
+          />
+        )}
+      </FormField>
 
-      <Field size="m" data-invalid={!!form.formState.errors.status}>
-        <FieldLabel htmlFor="widget-status" required>
-          Status
-        </FieldLabel>
-        <Controller
-          control={form.control}
-          name="status"
-          render={({ field }) => (
-            <WidgetStatusSelect
-              id="widget-status"
-              value={field.value}
-              onChange={field.onChange}
-              invalid={!!form.formState.errors.status}
-            />
-          )}
-        />
-        <FieldError errors={[form.formState.errors.status]} />
-      </Field>
+      {/* A status of three: ChoiceButtons. A group of buttons isn't what a
+          <label> names, so it carries the label's words itself. */}
+      <FormField<WidgetFormValues, 'status'> name="status" label="Status" required size="m" id="widget-status">
+        {({ field, id, invalid, aria }) => (
+          <WidgetStatusChoice
+            id={id}
+            value={field.value}
+            onChange={field.onChange}
+            invalid={invalid}
+            aria-label="Status"
+            aria-describedby={aria['aria-describedby']}
+          />
+        )}
+      </FormField>
 
       {/* A day ahead: the foundation's DateField, typed or picked, with
           Today, Tomorrow, This Weekend and Next Week over its calendar

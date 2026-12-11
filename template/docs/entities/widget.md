@@ -57,6 +57,8 @@ pairs with, each with a note.
 
 ## List screen
 
+- Opens a record: `page` (its Markdown description, checklist and
+  pairings are too much for a dialog).
 - Default sort: none (server order).
 - Page size: 10.
 

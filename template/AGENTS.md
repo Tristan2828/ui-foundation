@@ -265,9 +265,9 @@ uses the pattern (the playbook then stops and asks).
 | One control per field, shared by form and view; Markdown as rich text | `src/routes/widgets/widget-fields.tsx` |
 | Delete with a confirm dialog, in the view's header | `src/routes/widgets/delete-widget-action.tsx` |
 | Form, returning to the view | `src/routes/widgets/widget-form.tsx` |
-| `reference` (searchable combobox) | Category in `widget-form.tsx`, over `src/routes/widgets/use-widget-categories.ts` |
+| `reference` (`ReferenceCombobox`) | Category: `WidgetCategoryCombobox` in `widget-fields.tsx`, over `useSearchWidgetCategories` in `src/routes/widgets/use-widget-categories.ts` |
 | `multi reference`, lookup by ids | Extra Categories in `widget-fields.tsx` (`WidgetExtraCategoriesPicker`) and `widgets-table.tsx`; `src/api/gateway/widget-categories.ts` (`getWidgetCategoriesByIds`) |
-| `single choice`, option labels; a status declared once | Status in `widget-fields.tsx` (`WidgetStatusSelect`) and `widgets-table.tsx`; `WIDGET_STATUS` (`defineStatuses`) in `widget-format.ts` |
+| `single choice`, option labels; a status declared once | Status in `widget-fields.tsx` (`WidgetStatusChoice`, ChoiceButtons) and `widgets-table.tsx`; `WIDGET_STATUS` (`defineStatuses`) in `widget-format.ts` |
 | `multi choice`, option labels | Tags in `widget-form.tsx`, `widgets-table.tsx`, `widgets-columns.tsx`; `WIDGET_TAG_LABELS` in `widget-schema.ts` |
 | `yes/no` marked `toggle` | `src/routes/widgets/in-stock-toggle.tsx` |
 | `computed` | Progress (`checklistState`): `widget-schema.ts`, `widgets-columns.tsx`, the backend's `routers/widgets.py` |
