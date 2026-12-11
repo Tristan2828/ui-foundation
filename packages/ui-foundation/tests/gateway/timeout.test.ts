@@ -4,7 +4,6 @@
 // own limit. A caller's own cancel still ends it as before.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { safeFetch } from "../../src/api/gateway/errors";
-import { REQUEST_TIMEOUT_MS } from "../../src/api/transport";
 import type { AppError } from "../../src/api/contracts";
 import { isOffline, reportAnswered } from "../../src/lib/connection";
 
@@ -44,11 +43,11 @@ afterEach(() => {
 });
 
 describe("the transport's timeout", () => {
-  it("gives every request a timeout", async () => {
+  it("gives every request a 30-second timeout (the transport's REQUEST_TIMEOUT_MS)", async () => {
     const timeout = shortenTimeout();
     stubHangingFetch();
     await rejection(safeFetch("/widgets"));
-    expect(timeout).toHaveBeenCalledWith(REQUEST_TIMEOUT_MS);
+    expect(timeout).toHaveBeenCalledWith(30_000);
   });
 
   it("ends a request that never gets an answer as the network kind", async () => {
