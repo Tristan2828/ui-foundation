@@ -63,7 +63,7 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased — Five fixes from the December review: a timeout, retries, a pending flag, a return path, the dev database
+## Unreleased — Six fixes from the December review: a timeout, retries, a pending flag, a return path, the dev database, the demo seed
 
 Not released yet: no version bump, it goes out with the next release.
 Nothing an app must do; one optional step for the dev database.
@@ -90,6 +90,17 @@ Nothing an app must do; one optional step for the dev database.
   to `"127.0.0.1:${POSTGRES_PORT:-5432}:5432"`. Nothing else connects
   differently: `localhost` reaches it, and CI's Postgres is its own
   service.
+- **The template's demo widgets are out of its migrations.** A new app's
+  chain no longer writes the Widgets demo's three widgets and their tags,
+  extra categories, checklist items and pairings (`0001`, `0004`,
+  `0007`, `0008`, `0016`). `backend/scripts/seed_demo.py` writes them to
+  a development database, once: `dev.sh` runs it on the local database,
+  and `check-backend-live.sh` checks that a fresh chain has no widgets
+  before it runs it. The seeded dev user (`0002`) and the three
+  categories stay: the user is a deployment's first account
+  (`deploy.md`), still refused in production while it takes the
+  published password. Nothing for an existing app: its chain has
+  already run, and its database keeps whatever rows it holds.
 
 ## 6.30.0 — The phase 2 picks: links without colour, notes headings, editing in place, quiet sections, compact money, charts you read, a record's photo
 

@@ -40,6 +40,7 @@ case "$DB_HOST" in
   localhost|127.0.0.1|"")
     echo "backend/scripts/dev.sh: DATABASE_URL is local — starting Docker Compose Postgres"
     docker compose -f ../docker-compose.yml up -d --wait
+    LOCAL_DB=1
     ;;
   *)
     echo "backend/scripts/dev.sh: using hosted Postgres at $DB_HOST"
@@ -47,6 +48,12 @@ case "$DB_HOST" in
 esac
 
 "$PY" -m alembic upgrade head
+
+# The Widgets demo's rows, on the local database only: never part of the
+# migrations, which run in production too. Does nothing once written.
+if [ "${LOCAL_DB:-}" = "1" ]; then
+  "$PY" scripts/seed_demo.py
+fi
 
 echo "backend/scripts/dev.sh: http://localhost:8000 (Ctrl+C to stop)"
 exec "$PY" -m uvicorn app.main:app --reload

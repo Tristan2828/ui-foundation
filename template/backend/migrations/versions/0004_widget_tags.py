@@ -5,8 +5,8 @@ column: "has any of these tags" filters the same way on Postgres and on the
 SQLite engine the pytest suite uses, and it's the relational shape a future
 multi-choice field copies. Deleting a widget deletes its tag rows.
 
-The seeded widgets from 0001 get the same tags the MSW mocks give them
-(src/mocks/data.ts), so both backends show the same demo data.
+The demo widgets' tags are written by backend/scripts/seed_demo.py, not
+here.
 
 Revision ID: 0004
 Revises: 0003
@@ -32,21 +32,11 @@ widget_tag = PGEnum("fragile", "bulky", "seasonal", "featured", name="widgettag"
 def upgrade() -> None:
     widget_tag.create(op.get_bind(), checkfirst=True)
 
-    widget_tags = op.create_table(
+    op.create_table(
         "widget_tags",
         sa.Column("widget_id", sa.Integer(), sa.ForeignKey("widgets.id", ondelete="CASCADE"), primary_key=True),
         sa.Column("tag", widget_tag, primary_key=True),
     )
-
-    # Only tag the demo widgets that still exist (a dev database may have
-    # deleted some since 0001 seeded them).
-    existing = {row[0] for row in op.get_bind().execute(sa.text("SELECT id FROM widgets WHERE id IN (1, 2)"))}
-    seed = [
-        {"widget_id": 1, "tag": "fragile"},
-        {"widget_id": 2, "tag": "bulky"},
-        {"widget_id": 2, "tag": "featured"},
-    ]
-    op.bulk_insert(widget_tags, [row for row in seed if row["widget_id"] in existing])
 
 
 def downgrade() -> None:

@@ -56,7 +56,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 |---|
 | [The template's mock validates far less than the backend](deferred/the-template-mock-validates-far-less-than-the-backend.md) |
 | [The template's edit form resets a time of day set through the API](deferred/the-template-edit-form-resets-a-time-of-day-set-through-the-api.md) |
-| [The template's migrations seed demo widgets and a default-password user into every app](deferred/the-templates-migrations-seed-demo-widgets-and-a-default-user.md) |
 | [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
 | [A crash inside a query function is never reported](deferred/a-crash-inside-a-query-function-is-never-reported.md) |
 | [A render error after an MCP write reports it failed, so the chat writes it twice](deferred/a-render-error-after-an-mcp-write-reports-it-failed-so-the.md) |

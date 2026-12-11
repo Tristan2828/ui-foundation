@@ -5,8 +5,8 @@ because order is part of the data. The API reads and writes the list
 whole, in order, so neither column reaches the wire. Deleting a widget
 deletes its items.
 
-Widget 1 gets the same two items the MSW mocks give it (src/mocks/data.ts).
-Commented in the same migration (0005's rule); COMMENT ON is Postgres-only.
+The demo widget's items are written by backend/scripts/seed_demo.py, not
+here. Commented in the same migration (0005's rule); COMMENT ON is Postgres-only.
 
 Revision ID: 0008
 Revises: 0007
@@ -40,7 +40,7 @@ def _quote(value: str) -> str:
 
 
 def upgrade() -> None:
-    items = op.create_table(
+    op.create_table(
         "widget_checklist_items",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("widget_id", sa.Integer(), sa.ForeignKey("widgets.id", ondelete="CASCADE"), nullable=False),
@@ -51,14 +51,6 @@ def upgrade() -> None:
     op.create_index("ix_widget_checklist_items_widget_id", "widget_checklist_items", ["widget_id"])
 
     bind = op.get_bind()
-    if bind.execute(sa.text("SELECT 1 FROM widgets WHERE id = 1")).first():
-        op.bulk_insert(
-            items,
-            [
-                {"widget_id": 1, "position": 0, "text": "Charge the battery", "done": True},
-                {"widget_id": 1, "position": 1, "text": "Pair the receiver", "done": False},
-            ],
-        )
 
     if bind.dialect.name == "postgresql":
         op.execute(f"COMMENT ON TABLE widget_checklist_items IS {_quote(TABLE_COMMENT)}")
