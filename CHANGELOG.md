@@ -17,7 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.31.0 | None | Nothing; a record's own rows may move from a hand-built `Table` to `RelatedTable` (`limit={null}`, `add`) |
+| 6.31.0 | None | Nothing; optional: a record's own rows on `RelatedTable`, a list's `defaultSort` and `{...list.table}`, the dev Postgres on `127.0.0.1` |
 | 6.30.0 | None | Notes headings follow the text: drop `headingFrom="text"`, pass `headingFrom="hash"` to keep the old rule; a Board drawing its own saving mark drops it; tests meet a Tab stop per chart |
 | 6.29.1 | None | Nothing |
 | 6.29.0 | None | A schedule on the 29th to 31st falls on a short month's last day instead of skipping it (a test that expected the skip changes) |
@@ -64,14 +64,18 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.31.0 — A record's own rows in RelatedTable
+## 6.31.0 — A record's own rows in RelatedTable; the playbook and the demo agree; a list's sort and table props from one hook; six fixes
 
-npm package and `ui-foundation-backend` 6.31.0. The pick from the record
-sub-tables options page
+npm package and `ui-foundation-backend` 6.31.0. Additive. Nothing an
+app must do; the optional steps are below.
+
+### A record's own rows
+
+The pick from the record sub-tables options page
 ([`docs/options/record-sub-tables.md`](docs/options/record-sub-tables.md),
 the review [`docs/reviews/2026-12-11-record-sub-tables.md`](docs/reviews/2026-12-11-record-sub-tables.md)):
 a record's own rows (an account's balances, an item's prices) are drawn
-in `RelatedTable`, where apps hand-built a `Table`. Additive.
+in `RelatedTable`, where apps hand-built a `Table`.
 
 - **DataTable `add`**: a row at the table's foot for adding one, the
   app's fields (`cells`, keyed by column id) under the columns they fill,
@@ -89,10 +93,42 @@ in `RelatedTable`, where apps hand-built a `Table`. Additive.
   Delete a row action. Cell pattern 26 has the recipe.
 - **On a phone** the table scrolls sideways, as the hand-built ones did;
   a phone shape for editable rows is not built yet (`docs/BLOCKERS.md`).
-## Unreleased — Six fixes from the December review: a timeout, retries, a pending flag, a return path, the dev database, the demo seed
 
-Not released yet: no version bump, it goes out with the next release.
-Nothing an app must do; one optional step for the dev database.
+### A list's wiring, step 1
+
+Step 1 of the plan in
+[`docs/reviews/2026-12-11-list-screen-wiring.md`](docs/reviews/2026-12-11-list-screen-wiring.md).
+
+- **`useTableUrlState`'s `defaultSort`**: the sort while none is
+  picked, after the URL's and the default view's `sort`. Picking it
+  again writes no `?sort=`, and sorting can't be removed to nothing.
+  Without it the hook behaves as before.
+- **Its `table` return**: DataTable's paging, sort, views and grouping
+  props, to spread: `<DataTable {...list.table} />`. Views are left out
+  when the list has none; a prop after the spread wins.
+
+### The entity playbook and the Widgets demo agree
+
+The playbook (`add-an-entity.md`, the plan template, the cell patterns
+and `design-language.md`, synced) and the template's Widgets demo now
+give the same answers, with the developer's decisions:
+
+- **Every field is edited in place; no Edit button.** The form is for a
+  new record only; Screens is `list, view, create, delete`, with `edit`
+  only for a field the view can't edit in place yet. The template's
+  `/widgets/:id/edit` and `useUpdateWidgetMutation` are gone.
+- **A form of eight fields or more puts each sub-record list in a card**
+  of its own (`FormSection`); a shorter one keeps a `FieldSet`.
+- **No row actions by default on a list whose records open**; the plan's
+  List screen can name some (`rowActions`).
+- **A status is its `StatusMark`**; `StageCircle` only for a pipeline of
+  four or more stages.
+- **Every list is framed** (`look="framed"`).
+- The demo follows the playbook's settled rules: Add Widget, `notify.done`,
+  validation that says what to do, `ReferenceCombobox`, `ChoiceButtons`,
+  `OptionSelect`, `DeleteAction`.
+
+### Six fixes
 
 - **Every request has a 30-second timeout** (`src/api/transport/`). A
   server that accepts the connection and never answers used to leave the
@@ -127,6 +163,19 @@ Nothing an app must do; one optional step for the dev database.
   (`deploy.md`), still refused in production while it takes the
   published password. Nothing for an existing app: its chain has
   already run, and its database keeps whatever rows it holds.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Optional: move a record's hand-built `Table` of its own rows onto
+   `RelatedTable` (`limit={null}`, `add`), cell pattern 26.
+3. Optional: a list passes `defaultSort` and spreads `{...list.table}`
+   into DataTable in place of its paging, sort and view props.
+4. Optional: bind the dev database's port to `127.0.0.1` in
+   `docker-compose.yml` (`"127.0.0.1:${POSTGRES_PORT:-5432}:5432"`).
+5. A new entity follows the updated playbook; existing screens need no
+   change.
+6. `npm run verify`.
 
 ## 6.30.0 — The phase 2 picks: links without colour, notes headings, editing in place, quiet sections, compact money, charts you read, a record's photo
 
