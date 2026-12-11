@@ -4,3 +4,4 @@
 # merge) — which once broke both a hash check and a bash script's
 # line-flattening in the same session.
 * text=auto eol=lf
+*.br binary

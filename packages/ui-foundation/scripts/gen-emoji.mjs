@@ -18,12 +18,15 @@
 //
 // Writes:
 // - src/components/app/emoji-data.generated.ts: EMOJI_GROUPS_ALL.
-// - emoji/: one SVG per entry, made smaller by a few regex passes, and
-//   LICENSE (Noto's Apache-2.0 and OFL, the flags' public domain note and
-//   the Unicode License v3).
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+// - emoji/pictures.json.br: one SVG per entry, made smaller by a few regex
+//   passes, packed into one Brotli-compressed JSON file (vite/emoji.js's
+//   packEmoji, which the emoji() plugin unpacks), and emoji/LICENSE (Noto's
+//   Apache-2.0 and OFL, the flags' public domain note and the Unicode
+//   License v3).
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { EMOJI_PACK, packEmoji } from '../vite/emoji.js'
 
 export const EMOJI_VERSION = '18.0'
 export const NOTO_TAG = 'v2026-09-24-unicode18_0'
@@ -205,6 +208,7 @@ async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
   let before = 0
   let after = 0
+  const pictures = {}
   await mapLimit(entries, 16, async (entry, index) => {
     let source = entry.source
     if (files.get(source) === '120000') source = path.posix.join(path.posix.dirname(source), (await get(`${NOTO}/${source}`)).trim())
@@ -217,9 +221,12 @@ async function main() {
     }
     before += Buffer.byteLength(raw)
     after += Buffer.byteLength(small)
-    writeFileSync(path.join(OUT_DIR, `${entry.image}.svg`), small)
+    pictures[`${entry.image}.svg`] = small
     if ((index + 1) % 250 === 0) console.log(`gen-emoji: ${index + 1} of ${entries.length} pictures`)
   })
+
+  const packed = packEmoji(pictures)
+  writeFileSync(path.join(OUT_DIR, EMOJI_PACK), packed)
 
   const [ofl, apache, flags, unicode] = await Promise.all([
     get(`${NOTO}/LICENSE`),
@@ -230,7 +237,7 @@ async function main() {
   writeFileSync(
     path.join(OUT_DIR, 'LICENSE'),
     [
-      `The pictures in this folder are Noto Emoji's SVGs (https://github.com/googlefonts/noto-emoji, tag ${NOTO_TAG}),`,
+      `The pictures packed in ${EMOJI_PACK} are Noto Emoji's SVGs (https://github.com/googlefonts/noto-emoji, tag ${NOTO_TAG}),`,
       'made smaller by scripts/gen-emoji.mjs (comments, metadata and editor data removed). The emoji names and',
       `keywords in src/components/app/emoji-data.generated.ts come from Unicode's emoji-test.txt ${EMOJI_VERSION} and CLDR (${CLDR_TAG}).`,
       '',
@@ -280,7 +287,7 @@ async function main() {
   const mb = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`
   console.log(`gen-emoji: ${entries.length} emoji in ${kept.length} groups, ${missing.length} left out with no picture`)
   console.log(`gen-emoji: pictures ${mb(before)} before stripping, ${mb(after)} after`)
-  console.log(`gen-emoji: ${readdirSync(OUT_DIR).length} files in emoji/`)
+  console.log(`gen-emoji: ${Object.keys(pictures).length} pictures packed into emoji/${EMOJI_PACK}, ${mb(packed.length)}`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,5 +1,5 @@
 // Where <Emoji> finds an emoji's picture: the `emoji()` Vite plugin serves
-// the package's emoji/ folder there, each file named as Noto names it.
+// the package's packed pictures there, each file named as Noto names it.
 
 /** Where the `emoji()` plugin serves the pictures. The version makes the immutable cache safe. */
 export const EMOJI_ASSET_PATH = '/assets/emoji-18.0/'

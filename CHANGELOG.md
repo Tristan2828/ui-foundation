@@ -83,6 +83,25 @@ app's chain, renumbered, and run before the new version serves.
   reported (`report_error`, tags `mcp_render: failed`) and answered as
   saved, with a note to fetch the record, instead of as a failure the chat
   would retry into a duplicate.
+- **EmojiField's grid is one tab stop.** It had a stop per emoji, about
+  1,900, so Tab couldn't get past it. Now Tab reaches the grid once: the
+  arrow keys move through it (Up and Down by a row, into the group above
+  or below), Home and End go to a row's ends, Ctrl+Home and Ctrl+End to
+  the first and last emoji, and Enter or Space picks. The stop starts on
+  the picked emoji, or the first one, and a group tab moves it to that
+  group's first emoji. Nothing for an app to do; a test that tabbed
+  through emoji one by one presses an arrow key instead.
+- **The emoji pictures ship as one packed file.** The package's `emoji/`
+  folder held 1,923 SVGs (21 MB unpacked); it now holds
+  `emoji/pictures.json.br`, the same SVGs Brotli-compressed into one file
+  (6.1 MB), beside its `LICENSE`. The `emoji()` Vite plugin unpacks it
+  with Node's own zlib, so an app's dev server and build serve the same
+  files at the same `/assets/emoji-18.0/` paths as before, byte for byte,
+  and the picker still works offline. The published package goes from
+  25.0 MB unpacked in 2,709 files to 9.8 MB in 787 (7.8 MB to 7.2 MB as a
+  tarball). Nothing for an app to do. `vite/emoji.js` gains `packEmoji`,
+  `emojiAssets` and `EMOJI_PACK` for the package's own generator and
+  tests.
 
 ## 6.33.0 — Lint checks what the Hard Rules say; a missing mock handler names itself; a record dialog's table keeps it open; specs wait instead of sleeping
 
