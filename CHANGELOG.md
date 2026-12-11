@@ -98,6 +98,49 @@ app's chain, renumbered, and run before the new version serves.
   place). Additive: ImageField's props are unchanged. An app with its
   own photo button and an `editInPlace` around ImageField can use these
   instead (`add-an-entity.md` "An image on a record").
+- **Notes headings fit the outline by default.** `<Markdown>` and
+  `RichTextEditor` take `headingLevel` from the text's own highest
+  heading (`headingFrom="text"` is now the default), so notes that start
+  at `##` (a paste, an import, an AI chat's text) never skip a level.
+  Text that starts at `#` renders as before. Only the element of a
+  heading in text that starts below `#` changes (`<h4>` to `<h3>` under a
+  section), never its look. `headingFrom="hash"` keeps the old rule.
+- **Task boxes tick wherever the notes are edited.** A `<Markdown>`
+  inside a long-text value edited in place (`EntityView`'s section with
+  a long-text `edit`, an `EditableValue`) ticks its `- [ ]` boxes with no
+  `onTasksChange`, saving the whole text through the editor's own save;
+  a tick shows "Saved", a refused one goes back and toasts. `tasks:
+  false` on the section (or `EditableValue`) keeps the boxes pictures.
+  An `onTasksChange` passed still wins.
+- **An inline value sits flush, and its line never moves.** An inline
+  `EditableValue`'s pencil takes no room on hover or focus either: it
+  shows over what follows the value, on the value's hover tint. A touch
+  screen keeps its room. `keepPencilRoom` is unchanged.
+- **Timeline adds and edits entries in place.** An item's `editor` gives
+  it an Edit button ("Edit the Nov 2 entry") that turns the entry into
+  its form where it stands, the date kept; `add` (`label`, `editor`,
+  optional `date` and `dateTime`) puts an Add button above the entries
+  that opens the new entry's form at the top, with today's date. One is
+  open at a time, the caret goes into the form and back to Edit or Add
+  after, and each form gets `done`. New type: `TimelineAdd`.
+- **The template:** the widget's description drops `headingFrom="text"`
+  and `onTasksChange`, now the defaults.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Drop `headingFrom="text"` where you pass it (it's the default). Where
+   a note's `#` must stay pinned to `headingLevel` whatever the text
+   starts at, pass `headingFrom="hash"`
+   ([`docs/consuming.md`](docs/consuming.md), "Notes headings from the
+   text"). A test that found such a heading by its old level finds it
+   one level up.
+3. Optional: drop `onTasksChange` from a `<Markdown>` inside a section
+   with a long-text `edit`, where it hands over the same save; add
+   `tasks: false` to a section whose boxes shouldn't tick.
+4. Optional: move a Timeline's own `editing`/`adding` state and its
+   swapped `body` onto `editor` and `add`.
+5. `npm run verify`.
 
 ## 6.29.1 — The playbook after a Fresh UI Build; clean comments; steadier tests
 

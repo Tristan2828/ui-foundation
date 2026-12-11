@@ -18,10 +18,11 @@
 // Headings start at <h3> by default: the page owns the <h1> (the
 // record's title) and each section its <h2>, so a `# Heading` in the text
 // sits under them instead of competing with the page's own outline. Text
-// that sits elsewhere says so with `headingLevel`, the level `#` renders
-// as (2 straight under the page's <h1>), each level below it one deeper,
-// never past <h6>, so the page's outline never skips a level (axe's
-// heading-order). They look like what they are in the text, wherever they
+// that sits elsewhere says so with `headingLevel`, the level the text's
+// highest heading renders as (2 straight under the page's <h1>), each
+// level below it one deeper, never past <h6>, so the page's outline never
+// skips a level (axe's heading-order), even for notes that start at `##`.
+// `headingFrom="hash"` pins `#` to `headingLevel` instead. They look like what they are in the text, wherever they
 // sit: `#` and `##` on a tinted band, `###` a small uppercase label, and
 // the text under them lined up with the words in the band (prose-look.ts).
 //
@@ -81,7 +82,9 @@
 // words: read-only text has nothing to tick. With `onTasksChange`, each box
 // is a real checkbox, named for its item's words, that ticks or unticks the
 // item and hands the whole new text over to save (src/lib/markdown-tasks.ts):
-// only that item's `[ ]` or `[x]` changes.
+// only that item's `[ ]` or `[x]` changes. Inside a long-text value edited
+// in place, the boxes tick without it, saving through the editor's own
+// save (markdown-tasks-save.ts).
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { Link, useInRouterContext } from 'react-router'
@@ -90,6 +93,7 @@ import { cn } from 'cn'
 import { ChevronDownIcon, ExternalLinkIcon, SquareCheckIcon, SquareIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { foldStore, useFolds } from '@/hooks/fold-store'
+import { MarkdownTasksSaveContext } from './markdown-tasks-save'
 import { CALLOUT_KINDS, remarkCallouts, type CalloutKind } from '@/lib/markdown-callout'
 import { appAddress } from '@/lib/app-link'
 import { rehypeFold, toggleFold } from '@/lib/markdown-fold'
@@ -509,10 +513,11 @@ export type MarkdownProps = {
    */
   headingLevel?: HeadingLevel
   /**
-   * Which heading takes `headingLevel`: `'hash'` (the default), `#`;
-   * `'text'`, the text's own highest, for notes that start at `##` (an
-   * import, a paste). The rest keep their distance from it. The text
-   * itself is never rewritten.
+   * Which heading takes `headingLevel`: `'text'` (the default), the
+   * text's own highest, so notes that start at `##` (an import, a paste)
+   * never skip a level; `'hash'`, always `#`, for text whose `#` has a
+   * fixed place in an outline. The rest keep their distance from it. The
+   * text itself is never rewritten.
    */
   headingFrom?: HeadingFrom
   /**
@@ -541,8 +546,10 @@ export type MarkdownProps = {
    * and nothing else changed, for the app to save. The tick shows at
    * once and a second one builds on it, until `children` changes (pass
    * the saved text back in). Return the save's promise: if it rejects,
-   * the boxes go back to `children`. Without it (the default) the boxes
-   * are pictures and the text stays read-only.
+   * the boxes go back to `children`. Without it, inside a long-text value
+   * edited in place (EntityView's section with a long-text `edit`, an
+   * EditableValue) the boxes tick and save through that editor's save;
+   * anywhere else they are pictures and the text stays read-only.
    */
   onTasksChange?: (markdown: string) => void | Promise<unknown>
   /**
@@ -611,7 +618,7 @@ export function Markdown({ inline = false, appLinks = false, ...props }: Markdow
 function BlockMarkdown({
   children,
   headingLevel = DEFAULT_HEADING_LEVEL,
-  headingFrom = 'hash',
+  headingFrom = 'text',
   foldKey: foldKeyProp,
   foldable = true,
   onTasksChange: onTasksChangeProp,
@@ -623,7 +630,9 @@ function BlockMarkdown({
   // On paper (EntityView's Print notes): every heading plain and open,
   // every task box a picture.
   const printing = usePrinting()
-  const onTasksChange = printing ? undefined : onTasksChangeProp
+  // Inside a long-text value edited in place, its editor's save ticks the boxes.
+  const editorSave = useContext(MarkdownTasksSaveContext)
+  const onTasksChange = printing ? undefined : (onTasksChangeProp ?? editorSave ?? undefined)
   const foldKey = foldable && !printing ? foldKeyProp : undefined
   const textTop = useMemo(() => (headingFrom === 'text' ? textTopHeading(children) : 1), [headingFrom, children])
   const components = useMemo(() => componentsFor(headingLevel, textTop), [headingLevel, textTop])

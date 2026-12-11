@@ -138,6 +138,11 @@ This is the only place a question for the developer goes, never a PR
     is in another lane tonight. The additive alternative would be an
     opt-in (an `edit.markdown` option, or a section flag) that hands the
     editor's save to the section's `<Markdown>` as `onTasksChange`.
+- **FactList: what the review's items went ahead with, and the one
+  skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
+  - Blocked: needs a look: #567 (a state on an item's mark, the mark
+    tinted or replaced by a StatusMark). The review asks for an options
+    page in both themes and every palette first; not built.
 - **Release guards only the developer can set** (the December 2026
   review, `REVIEW-2026-12.md`, now in git history, "Fix first" 1).
   Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.

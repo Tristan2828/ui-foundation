@@ -26,26 +26,26 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1816
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1343–1416
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1418–1454
-  - [A link and its label](#a-link-and-its-label) · lines 1456–1480
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1482–1615
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1617–1726
-  - [In a table's rows](#in-a-tables-rows) · lines 1728–1808
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1810–1816
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1818–1884
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1886–1949
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1951–2037
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2039–2070
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2072–2105
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2107–2158
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2160–2234
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2180–2234
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2236–2510
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2454–2510
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2512–2546
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2548–2595
+- [18. Editable value](#18-editable-value) · lines 839–1817
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1344–1417
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1419–1455
+  - [A link and its label](#a-link-and-its-label) · lines 1457–1481
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1483–1616
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1618–1727
+  - [In a table's rows](#in-a-tables-rows) · lines 1729–1809
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1811–1817
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1819–1885
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1887–1950
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1952–2038
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2040–2071
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2073–2106
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2108–2159
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2161–2235
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2181–2235
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2237–2511
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2455–2511
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2513–2547
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2549–2596
 
 <!-- /index -->
 
@@ -890,14 +890,15 @@ notes), which still navigates. The tint reaches 0.375rem past the value
 on each side without moving it, and never wraps it: a short title or
 badge edited in place (`layout="inline"`) stays on one line, and a long
 one wraps between words within its column.
-Inline, the pencil takes no room at rest: a value in a summary
-line ("Harbor Office · Tuesdays") is followed by its separator a space
-after it, not a pencil's width. The pencil keeps its 24px box out of the
-flow, hidden just past the value over the separator, so it's still a
-target to hover, click and Tab to. Hover or focus makes its room under
-it, eased (at once with reduced motion): what follows moves over by the
-pencil, smoothly, only while it shows, and the pencil stays put. A touch
-screen keeps the room open. `DataTable`'s cells keep the room at rest
+Inline, the pencil takes no room: a value in a summary line
+("Harbor Office · Tuesdays") is followed by its separator a space after
+it, not a pencil's width, and nothing on the line moves on hover or
+focus. The pencil keeps its 24px box out of the flow, hidden just past
+the value over the separator, so it's still a target to hover, click and
+Tab to. On hover or focus it shows there, on the value's own tint,
+covering the separator and the start of what follows only while it
+shows. A touch screen, where the pencil always shows, keeps its room
+open instead, so it never covers the text. `DataTable`'s cells keep the room at rest
 (a column never widens on hover), and so does `EntityView`'s title,
 which ends its line and can fill it. An app needs no override for this.
 

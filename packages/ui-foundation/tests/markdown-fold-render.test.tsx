@@ -47,7 +47,7 @@ Under it.
     expect(html.match(/data-slot="fold-button"/g)).toHaveLength(1)
     expect(html).toContain('aria-label="Toggle"')
     expect(html).not.toContain('aria-label="Plain"')
-    expect(html).toMatch(/<h4 data-fold-id="2:Plain"[^>]*>Plain<\/h4>/)
+    expect(html).toMatch(/<h3 data-fold-id="2:Plain"[^>]*>Plain<\/h3>/)
   })
 })
 

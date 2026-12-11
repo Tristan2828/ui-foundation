@@ -17,45 +17,45 @@
 - [Depth ramps](#depth-ramps) · lines 596–663
 - [A stored colour](#a-stored-colour) · lines 665–712
 - [Shapes and sizes](#shapes-and-sizes) · lines 714–735
-- [Typography](#typography) · lines 737–940
+- [Typography](#typography) · lines 737–943
   - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 771–803
-  - [Written text (notes)](#written-text-notes) · lines 805–940
-- [Density](#density) · lines 942–1071
-  - [Rows on this device](#rows-on-this-device) · lines 1015–1043
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1045–1071
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1073–1202
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1204–1276
-- [Error states](#error-states) · lines 1278–1311
-- [Notices](#notices) · lines 1313–1353
-- [Which chart](#which-chart) · lines 1355–1367
-- [A value over time](#a-value-over-time) · lines 1369–1504
-  - [Several values over time](#several-values-over-time) · lines 1423–1461
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1463–1504
-- [A list as a board](#a-list-as-a-board) · lines 1506–1628
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1571–1628
-- [A list as cards](#a-list-as-cards) · lines 1630–1677
-- [Images full screen](#images-full-screen) · lines 1679–1727
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1729–1779
-- [A value against named marks](#a-value-against-named-marks) · lines 1781–1830
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1832–1879
-- [A record's dated history](#a-records-dated-history) · lines 1881–1933
-- [A few equal things](#a-few-equal-things) · lines 1935–2050
-- [An overview page](#an-overview-page) · lines 2052–2119
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2121–2185
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2187–2283
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2285–2350
-- [Picking at random](#picking-at-random) · lines 2352–2383
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2385–2452
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2454–2473
-- [A quick add line](#a-quick-add-line) · lines 2475–2503
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2505–2530
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2532–2558
-- [A month calendar](#a-month-calendar) · lines 2560–2593
-- [A settings page](#a-settings-page) · lines 2595–2653
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2655–2746
-- [A bare shell](#a-bare-shell) · lines 2748–2782
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2784–2850
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2816–2850
+  - [Written text (notes)](#written-text-notes) · lines 805–943
+- [Density](#density) · lines 945–1074
+  - [Rows on this device](#rows-on-this-device) · lines 1018–1046
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1048–1074
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1076–1205
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1207–1279
+- [Error states](#error-states) · lines 1281–1314
+- [Notices](#notices) · lines 1316–1356
+- [Which chart](#which-chart) · lines 1358–1370
+- [A value over time](#a-value-over-time) · lines 1372–1507
+  - [Several values over time](#several-values-over-time) · lines 1426–1464
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1466–1507
+- [A list as a board](#a-list-as-a-board) · lines 1509–1631
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1574–1631
+- [A list as cards](#a-list-as-cards) · lines 1633–1680
+- [Images full screen](#images-full-screen) · lines 1682–1730
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1732–1782
+- [A value against named marks](#a-value-against-named-marks) · lines 1784–1833
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1835–1882
+- [A record's dated history](#a-records-dated-history) · lines 1884–1943
+- [A few equal things](#a-few-equal-things) · lines 1945–2060
+- [An overview page](#an-overview-page) · lines 2062–2129
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2131–2195
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2197–2293
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2295–2360
+- [Picking at random](#picking-at-random) · lines 2362–2393
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2395–2462
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2464–2483
+- [A quick add line](#a-quick-add-line) · lines 2485–2513
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2515–2540
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2542–2568
+- [A month calendar](#a-month-calendar) · lines 2570–2603
+- [A settings page](#a-settings-page) · lines 2605–2663
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2665–2756
+- [A bare shell](#a-bare-shell) · lines 2758–2792
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2794–2860
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2826–2860
 
 <!-- /index -->
 
@@ -831,11 +831,14 @@ renders as: 2 straight under the page's `<h1>` (a form, or a page that is
 the note), 3 under a section's `<h2>` (the default). `##` is one below it
 and `###` two below, never past `<h6>`, so the outline never skips a
 level (axe's heading-order). Only the element moves: each level keeps its
-look, and the editor saves `#` as `#`. Text pasted or imported from
-another tool often has no `#` and starts at `##`; `headingFrom="text"`
-puts the text's own highest heading at `headingLevel` instead, the rest
-keeping their distance from it (the editor reads it from the text it
-opens with). The text isn't rewritten.
+look, and the editor saves `#` as `#`. It's the text's own highest
+heading that takes `headingLevel` (`headingFrom="text"`, the default),
+the rest keeping their distance from it, so text pasted or imported
+from another tool that starts at `##` never skips a level (the editor
+reads it from the text it opens with). Text that starts at `#` is the
+same either way. `headingFrom="hash"` pins `#` to `headingLevel`, for
+text whose `#` has a fixed place in an outline. The text isn't
+rewritten.
 
 Two rules about the words themselves, in `<Markdown>` (block and
 `inline`) and the editor alike, with nothing for an app to do. A range
@@ -1894,12 +1897,9 @@ the left, a dot and a thin line between, each entry on the right.
     dateTime: update.on,
     kind: KIND_LABEL[update.kind],
     body: <Markdown inline>{update.text}</Markdown>,
-    edit: (
-      <Button variant="ghost" size="icon-sm" aria-label={`Edit the ${update.on} update`} onClick={() => open(update)}>
-        <PencilIcon aria-hidden="true" />
-      </Button>
-    ),
+    editor: (done) => <UpdateForm update={update} onDone={done} />,
   }))}
+  add={{ label: 'Add an Update', editor: (done) => <UpdateForm onDone={done} /> }}
   isLoading={isLoading}
   error={error}
   onRetry={refetch}
@@ -1912,8 +1912,18 @@ the left, a dot and a thin line between, each entry on the right.
   2:03 PM") where the time of day matters; `body`, the words (a one-line
   Markdown value is `<Markdown inline>`); `kind`, a muted line under it
   ("Visit", "Call") when entries are of a few sorts; `edit`, the entry's
-  own control at its end (an edit button, a ⋯ menu). Named for the
-  entry, never just "Edit".
+  own control at its end (a ⋯ menu). Named for the entry, never just
+  "Edit".
+- **Edited and added in place:** an entry's `editor` is its form, and
+  Timeline draws its Edit button ("Edit the Nov 2 entry"): a click turns
+  the entry into the form where it stands, the date kept. `add` (its
+  label and its form) puts an Add button above the entries, opening the
+  new entry's form at the top, where it will land, with today in the
+  date column (`date` and `dateTime` for another). One is open at a time;
+  the caret goes into the form and back to Edit or Add after. Each form
+  gets `done` to call after Save or Cancel. The app keeps no `editing`
+  or `adding` state of its own, and never swaps an entry's `body` for its
+  form.
 - **Newest first**, in the order given: ask the API for it
   (`sort=-date`), and never reverse a list that already is.
 - **Short until asked:** the newest `initial` (5) show, then "Show All
@@ -2792,7 +2802,7 @@ the same printed copy, the same handling of a phone's print.
 <PrintNotes
   label="Print"
   title={noteName}
-  sections={[{ content: <Markdown headingLevel={2} headingFrom="text" foldKey={foldKey}>{markdown}</Markdown> }]}
+  sections={[{ content: <Markdown headingLevel={2} foldKey={foldKey}>{markdown}</Markdown> }]}
 />
 ```
 
@@ -2827,7 +2837,7 @@ const { print, copy } = usePrintNotes()
 const printNote = (note: Note) =>
   print(() => ({
     title: noteTitle(note),
-    sections: [{ content: <Markdown headingLevel={2} headingFrom="text">{latestText(note.id)}</Markdown> }],
+    sections: [{ content: <Markdown headingLevel={2}>{latestText(note.id)}</Markdown> }],
   }))
 
 <ContextMenuItem onClick={() => printNote(note)}>Print</ContextMenuItem>

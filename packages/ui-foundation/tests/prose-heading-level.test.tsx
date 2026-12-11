@@ -107,8 +107,22 @@ describe("headingTag with the text's top level", () => {
 describe('<Markdown headingFrom>', () => {
   const FROM_TWO = '## Two\n\n### Three\n\n#### Four\n'
 
-  it("'hash' (the default) maps `#` to headingLevel, as before", () => {
-    expect(headings(renderToString(<Markdown headingLevel={2}>{FROM_TWO}</Markdown>))).toEqual(['h3 Two', 'h4 Three', 'h5 Four'])
+  it("'hash' maps `#` to headingLevel", () => {
+    expect(headings(renderToString(<Markdown headingLevel={2} headingFrom="hash">{FROM_TWO}</Markdown>))).toEqual([
+      'h3 Two',
+      'h4 Three',
+      'h5 Four',
+    ])
+  })
+
+  it("'text' is the default: notes that start at `##` never skip a level", () => {
+    expect(headings(renderToString(<Markdown headingLevel={2}>{FROM_TWO}</Markdown>))).toEqual(['h2 Two', 'h3 Three', 'h4 Four'])
+    expect(headings(renderToString(<Markdown>{FROM_TWO}</Markdown>))).toEqual(['h3 Two', 'h4 Three', 'h5 Four'])
+  })
+
+  it('text that starts at `#` renders the same either way', () => {
+    const FROM_ONE = '# One\n\n## Two\n'
+    expect(renderToString(<Markdown>{FROM_ONE}</Markdown>)).toBe(renderToString(<Markdown headingFrom="hash">{FROM_ONE}</Markdown>))
   })
 
   it("'text' maps the text's own highest to headingLevel", () => {
@@ -139,12 +153,12 @@ describe('<Markdown headingFrom>', () => {
         {FROM_TWO}
       </Markdown>,
     )
-    expect(attributes(fromText)).toEqual(attributes(renderToString(<Markdown headingLevel={2}>{FROM_TWO}</Markdown>)))
+    expect(attributes(fromText)).toEqual(attributes(renderToString(<Markdown headingLevel={2} headingFrom="hash">{FROM_TWO}</Markdown>)))
   })
 
   it("'text' with no headings renders the text as it is", () => {
     expect(renderToString(<Markdown headingFrom="text">{'Just words.'}</Markdown>)).toBe(
-      renderToString(<Markdown>{'Just words.'}</Markdown>),
+      renderToString(<Markdown headingFrom="hash">{'Just words.'}</Markdown>),
     )
   })
 })
