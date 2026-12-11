@@ -36,16 +36,16 @@
   - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1811–1817
 - [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1819–1885
 - [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1887–1950
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1952–2038
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2040–2071
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2073–2106
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2108–2159
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2161–2235
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2181–2235
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2237–2511
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2455–2511
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2513–2547
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2549–2596
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1952–2042
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2044–2075
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2077–2110
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2112–2163
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2165–2239
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2185–2239
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2241–2520
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2460–2520
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2522–2556
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2558–2605
 
 <!-- /index -->
 
@@ -1995,6 +1995,10 @@ const { page, filters, setFilter, setPage } = useTableUrlState(['kind'])
   in the group's own `<tbody>`), so a screen reader names a cell's group
   as it names its column. It stays in view while a wide table scrolls
   sideways.
+- **`groupHeadingLook="eyebrow"`** for a feed whose headings are a day
+  or a source rather than a category (news, videos): the label small,
+  uppercase, spaced and muted, so the rows lead. Never restyle the
+  headings by class from outside the table.
 - **`stickyGroupHeadings`** pins the headings while their groups scroll,
   for a list long enough that "which day is this?" gets lost. An
   ancestor of your own with `overflow` set (a card with
@@ -2275,7 +2279,7 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
         <MultiChoice label="Rooms" placeholder="Any room" aria-label="Filter by rooms" options={ROOMS}
           value={multiFilters.rooms} onValueChange={(rooms) => setMultiFilter('rooms', rooms)} />
       </>}
-      primaryActive={/* the chips of the two, for a phone */}
+      primaryActive={/* the chips of the two */}
       secondary={<>{/* the rest, each a FilterSelect */}</>}
       active={/* the chips of the rest */}
       onClear={() => setFilters({ light: '', kind: '' })}
@@ -2377,8 +2381,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
   pinned and stuck ones too, in the plain and framed looks, so the names
   read apart from the rows; its words stay `--foreground`.
 - **The filters**: `FilterBar` holds search, the two filters used
-  most (`primary`), and the rest behind Filters (`secondary`, with their
-  chips, as `SecondaryFilters` draws them). No captions over controls:
+  most (`primary`), and the rest behind Filters (`secondary`). Under the
+  bar, a line holds a chip for every filter that's on, primary ones too,
+  then Clear All when two or more are. No captions over controls:
   each names itself. `FilterSelect` says "Any status" while off and
   "Status: Active" on, and is named by its label first: "Status"
   while it shows "Any status", "Status: Active", "Status: All reminders"
@@ -2393,9 +2398,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
   list, on each chip, and before the summary's first pick ("Status: ●
   Active +1"), so a status filter that takes several keeps its icons.
   Below 48rem search and Filters share a line and every filter, primary
-  ones too, is in Filters' bottom sheet, so pass
-  `primaryActive` (their chips) and an `onClearAll` that clears them all
-  in one `setFilters` call.
+  ones too, is in Filters' bottom sheet, the chips under them. Pass
+  `primaryActive` (the primary filters' chips) and an `onClearAll` that
+  clears them all in one `setFilters` call.
 - **A date filter** is `FilterDate`: "Any Due Date" while off
   (the label in its own case, with "Date" added unless it ends in one:
   "Release Date" reads "Any Release Date"),
@@ -2505,6 +2510,10 @@ where the card does:
   One at most: a third action goes in ⋯ (`more`). On a phone it's ⋯'s
   first item, so the row keeps the title, ⋯ and New; ⋯ shows on a phone
   for it alone when nothing else is in the menu.
+- **On a phone the title, ⋯ and New keep one row.** New is its + icon
+  alone, square like ⋯, its label still its accessible name; a title too
+  long even then wraps under itself, the buttons staying at the top
+  right. Nothing to pass.
 - **Siblings** are the page's peers, a switch of links beside the title,
   the current one marked (`aria-current="page"`); they don't go in ⋯,
   which keeps what's left. Two or more; on a phone the switch has its own

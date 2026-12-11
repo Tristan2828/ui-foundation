@@ -56,6 +56,25 @@ test.describe('on a laptop', () => {
     await expect(page.locator('[data-slot="table-group-heading"]').first()).toBeVisible()
   })
 
+  test('a search that narrows the rows leaves the columns and the frame where they were', async ({ page }) => {
+    await page.goto(FRAMED)
+    const widths = () =>
+      page.locator('thead th[data-column-id]').evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().width)))
+    // A font loading re-fits the columns, so measure once they're in.
+    await page.evaluate(() => document.fonts.ready)
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    const before = await widths()
+    const frame = await box(page, '[data-slot="data-table-frame"]')
+    const rowCount = await page.locator('tbody tr').count()
+    await page.getByPlaceholder('Search by name').fill('ba')
+    await expect.poll(() => page.locator('tbody tr').count()).toBeLessThan(rowCount)
+    const after = await widths()
+    expect(after).toHaveLength(before.length)
+    after.forEach((width, index) => expect(Math.abs(width - before[index])).toBeLessThanOrEqual(1))
+    const frameAfter = await box(page, '[data-slot="data-table-frame"]')
+    expect(Math.abs(frameAfter.width - frame.width)).toBeLessThanOrEqual(1)
+  })
+
   test('it works from the keyboard', async ({ page }) => {
     await page.goto(FRAMED)
     const settings = page.getByRole('button', { name: 'Table Settings' })

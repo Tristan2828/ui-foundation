@@ -25,37 +25,37 @@
   - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1048–1074
 - [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1076–1205
 - [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1207–1279
-- [Error states](#error-states) · lines 1281–1314
-- [Notices](#notices) · lines 1316–1356
-- [Which chart](#which-chart) · lines 1358–1370
-- [A value over time](#a-value-over-time) · lines 1372–1507
-  - [Several values over time](#several-values-over-time) · lines 1426–1464
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1466–1507
-- [A list as a board](#a-list-as-a-board) · lines 1509–1631
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1574–1631
-- [A list as cards](#a-list-as-cards) · lines 1633–1680
-- [Images full screen](#images-full-screen) · lines 1682–1730
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1732–1782
-- [A value against named marks](#a-value-against-named-marks) · lines 1784–1833
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1835–1882
-- [A record's dated history](#a-records-dated-history) · lines 1884–1943
-- [A few equal things](#a-few-equal-things) · lines 1945–2060
-- [An overview page](#an-overview-page) · lines 2062–2129
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2131–2195
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2197–2293
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2295–2360
-- [Picking at random](#picking-at-random) · lines 2362–2393
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2395–2462
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2464–2483
-- [A quick add line](#a-quick-add-line) · lines 2485–2513
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2515–2540
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2542–2568
-- [A month calendar](#a-month-calendar) · lines 2570–2603
-- [A settings page](#a-settings-page) · lines 2605–2663
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2665–2756
-- [A bare shell](#a-bare-shell) · lines 2758–2792
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2794–2860
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2826–2860
+- [Error states](#error-states) · lines 1281–1318
+- [Notices](#notices) · lines 1320–1360
+- [Which chart](#which-chart) · lines 1362–1374
+- [A value over time](#a-value-over-time) · lines 1376–1511
+  - [Several values over time](#several-values-over-time) · lines 1430–1468
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1470–1511
+- [A list as a board](#a-list-as-a-board) · lines 1513–1636
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1579–1636
+- [A list as cards](#a-list-as-cards) · lines 1638–1685
+- [Images full screen](#images-full-screen) · lines 1687–1735
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1737–1787
+- [A value against named marks](#a-value-against-named-marks) · lines 1789–1838
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1840–1890
+- [A record's dated history](#a-records-dated-history) · lines 1892–1951
+- [A few equal things](#a-few-equal-things) · lines 1953–2068
+- [An overview page](#an-overview-page) · lines 2070–2137
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2139–2203
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2205–2301
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2303–2368
+- [Picking at random](#picking-at-random) · lines 2370–2401
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2403–2470
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2472–2491
+- [A quick add line](#a-quick-add-line) · lines 2493–2521
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2523–2548
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2550–2576
+- [A month calendar](#a-month-calendar) · lines 2578–2611
+- [A settings page](#a-settings-page) · lines 2613–2671
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2673–2764
+- [A bare shell](#a-bare-shell) · lines 2766–2800
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2802–2868
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2834–2868
 
 <!-- /index -->
 
@@ -1307,6 +1307,10 @@ Try Again is offered; the message under the title is the error's own.
   card of the app's own: `EntityView` draws its not-found this way.
 - **`size="compact"`** inside a small container (a `WidgetCard`, a
   settings row): the icon beside the title, less padding.
+- **`size="line"`** for a record's section that failed to load: one
+  line, no box, the icon and title in the error colour, then Try Again
+  (or Sign In Again) as an extra-small outline button. The message is
+  read to a screen reader. It's the same line as `PartEmpty`'s.
 - **One wording.** Every retry says Try Again, and a failure with no room
   for a title (a dash in a tile or a chip) is read as "Couldn't load".
   `ModuleCard` shows the kind's title and Try Again in its body.
@@ -1548,11 +1552,12 @@ the table's.
   refusal puts the card back with the toast. Without `onMove` the board
   is read-only, for a computed field.
 - **Return the save's promise from `onMove`** (`mutateAsync`): the card
-  is `aria-busy` until it settles, `renderCard(item, { saving })` hands
-  the card its state for a mark, and a refusal is said in the status line
-  ("Couldn't move <name>: it's back in <column>"), the focus following the
-  card back when it had lost it. Don't keep a saving state per card
-  yourself.
+  is `aria-busy` until it settles, with a muted spinner and "Saving…"
+  under its content that Board draws, and a refusal is said in the status
+  line ("Couldn't move <name>: it's back in <column>"), the focus
+  following the card back when it had lost it. Don't keep a saving state
+  per card yourself, and don't draw a mark of your own from
+  `renderCard`'s `saving`: the card would show two.
 - **A column is its own query** when a list can outgrow one page: give
   it `count` (the total) and a `footer` linking the table filtered to it
   when it holds more than it shows. Give it its query's states too:
@@ -1880,6 +1885,9 @@ overview. Their props are in the type declarations.
 - **`PartEmpty` and `WidgetCard`'s `empty`: a part with nothing yet.**
   `empty={{ text?, action? }}` draws "Nothing here yet" (or `text`) and,
   with an `action`, one outline button in place of the card's plain `emptyMessage` line.
+  `PartEmpty size="line"` is a record section's empty: the muted words
+  and, with an `action`, an extra-small outline button beside them, on
+  one line with no box.
 
 ## A record's dated history
 

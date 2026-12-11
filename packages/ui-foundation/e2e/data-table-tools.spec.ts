@@ -13,6 +13,23 @@ const columnHeader = (page: import('@playwright/test').Page, name: string) => pa
 test.describe('on a laptop', () => {
   test.use({ viewport: { width: 1280, height: 900 } })
 
+  test('every filter that is on has a chip on a line under the bar, then Clear All', async ({ page }) => {
+    await page.goto(story('app-datatable-tools--list-tools-filtered'))
+    const line = page.locator('[data-slot="filter-bar-chips"]')
+    const chips = line.locator('[data-slot="secondary-filter-chip"]')
+    await expect(chips).toHaveText(['Status: Thriving', 'Rooms: Hall', 'Light: Medium'])
+    // Nothing beside the Filters button: the chips are on their own line.
+    const filters = (await page.getByRole('button', { name: 'Filters, 1 active' }).boundingBox())!
+    const first = (await chips.first().boundingBox())!
+    expect(first.y).toBeGreaterThan(filters.y + filters.height - 1)
+    await line.getByRole('button', { name: 'Remove filter: Status: Thriving' }).click()
+    await expect(chips).toHaveText(['Rooms: Hall', 'Light: Medium'])
+    await expect(page.getByRole('combobox', { name: 'Status', exact: true })).toBeVisible()
+    await line.getByRole('button', { name: 'Clear All' }).click()
+    await expect(line).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible()
+  })
+
   test('a view pill sets its filters, and the filter names itself', async ({ page }) => {
     await page.goto(story('app-datatable-tools--list-tools'))
     const views = page.getByRole('group', { name: 'Views' })

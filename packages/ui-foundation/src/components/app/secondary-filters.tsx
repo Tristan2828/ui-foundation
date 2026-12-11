@@ -40,9 +40,30 @@ export type SecondaryFiltersProps = {
   label?: string
   /** On the wrapper of the button and the chips (`contents`, to put them in a row of the parent's). */
   className?: string
+  /**
+   * The chips and Clear Filters beside the button. FilterBar turns them
+   * off at the page's width, where it shows every filter's chip on a line
+   * of its own.
+   */
+  chips?: boolean
 }
 
-export function SecondaryFilters({ children, active, onClear, label = 'Filters', className }: SecondaryFiltersProps) {
+/** A filter that's on, as a chip: its text and a button that takes it off. */
+export function FilterChip({ filter }: { filter: ActiveFilter }) {
+  return (
+    <span
+      data-slot="secondary-filter-chip"
+      className="inline-flex h-7 items-center gap-0.5 rounded-md bg-muted pr-0.5 pl-2 type-caption text-foreground"
+    >
+      {filter.label}
+      <Button variant="ghost" size="icon-xs" aria-label={`Remove filter: ${filter.label}`} onClick={filter.onRemove}>
+        <XIcon aria-hidden="true" />
+      </Button>
+    </span>
+  )
+}
+
+export function SecondaryFilters({ children, active, onClear, label = 'Filters', className, chips = true }: SecondaryFiltersProps) {
   const isMobile = useIsPhone()
   const [open, setOpen] = useState(false)
   const count = active.length
@@ -105,19 +126,8 @@ export function SecondaryFilters({ children, active, onClear, label = 'Filters',
           </PopoverContent>
         </Popover>
       )}
-      {active.map((filter) => (
-        <span
-          key={filter.id}
-          data-slot="secondary-filter-chip"
-          className="inline-flex h-7 items-center gap-0.5 rounded-md bg-muted pr-0.5 pl-2 type-caption text-foreground"
-        >
-          {filter.label}
-          <Button variant="ghost" size="icon-xs" aria-label={`Remove filter: ${filter.label}`} onClick={filter.onRemove}>
-            <XIcon aria-hidden="true" />
-          </Button>
-        </span>
-      ))}
-      {count > 1 && (
+      {chips && active.map((filter) => <FilterChip key={filter.id} filter={filter} />)}
+      {chips && count > 1 && (
         <Button variant="ghost" size="sm" onClick={onClear}>
           Clear Filters
         </Button>
