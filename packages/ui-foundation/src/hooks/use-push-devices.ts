@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AppError } from '@/api/contracts'
+import { retryTransient } from '@/api/query-client'
 import { deletePushSubscription, listPushDevices, renamePushDevice, sendTestPush, type PushDevice } from '@/api/gateway/push'
 import {
   PUSH_DEVICES_QUERY_KEY,
@@ -58,16 +59,21 @@ export async function removePushDevice(
   else await how.remove(device.id)
 }
 
+/**
+ * The list's query. Only a network error is tried again, as every query
+ * is: a 401, a 404 (push off on the server) or a 422 won't change.
+ */
+export const pushDevicesQuery = {
+  queryKey: PUSH_DEVICES_QUERY_KEY,
+  queryFn: listPushDevices,
+  staleTime: 30_000,
+  retry: retryTransient,
+}
+
 /** The devices behind `push` (usePushPermission's result). */
 export function usePushDevices(push: PushPermission): PushDevices {
   const queryClient = useQueryClient()
-  const list = useQuery<PushDevice[], AppError>({
-    queryKey: PUSH_DEVICES_QUERY_KEY,
-    queryFn: listPushDevices,
-    staleTime: 30_000,
-    // A 404 is push off on the server, an answer and not a failure.
-    retry: (count, error) => error.kind !== 'notfound' && count < 2,
-  })
+  const list = useQuery<PushDevice[], AppError>(pushDevicesQuery)
   const unavailable = push.status === 'unavailable' || list.error?.kind === 'notfound'
   const devices = list.data && pushDeviceRows(list.data, push.thisDeviceHash)
 

@@ -1,7 +1,7 @@
 """Widget in_stock — the yes/no field.
 
 A plain NOT NULL boolean with a server default of true, so existing rows
-(the 0001 seed, anything a dev database holds) are in stock without a
+(anything a dev database holds) are in stock without a
 backfill, matching what a create that leaves inStock out gets.
 
 Commented in the same migration (0005's rule; scripts/check_db_comments.py).

@@ -2,8 +2,8 @@
 
 Phase 11's self-service registration meant any new account could read and
 edit every widget. widgets.owner_id scopes them to the user who created
-them; existing rows (the 0001 seed data plus anything created since) go to
-the seeded dev user from 0002, id 1. Categories stay shared reference data.
+them; existing rows (anything created before it) go to the seeded dev
+user from 0002, id 1. Categories stay shared reference data.
 
 Emails are lowercased so `Dev@Example.com` and `dev@example.com` can no
 longer register as two accounts — app/schemas.py normalizes new input the

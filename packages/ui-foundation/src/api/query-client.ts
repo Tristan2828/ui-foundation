@@ -11,11 +11,16 @@ function isTransient(error: unknown): boolean {
   return (error as AppError).kind === "network";
 }
 
+/** The package's retry rule for a query: twice, and only a network error. */
+export function retryTransient(failureCount: number, error: unknown): boolean {
+  return isTransient(error) && failureCount < 2;
+}
+
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        retry: (failureCount, error) => isTransient(error) && failureCount < 2,
+        retry: retryTransient,
       },
     },
   });
