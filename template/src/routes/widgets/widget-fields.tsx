@@ -7,23 +7,19 @@
 // `readOnly` is editing in place's "saving" state: the value stays on
 // screen, unchangeable, until the server answers.
 import { useState, type ComponentProps, type ReactNode } from 'react'
-import { MultiReference, RichTextEditor } from '@tristan2828/ui-foundation'
+import { ChoiceButtons, MultiChoice, MultiReference, ReferenceCombobox, RichTextEditor } from '@tristan2828/ui-foundation'
 import { Checkbox } from '@tristan2828/ui-foundation/ui/checkbox'
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from '@tristan2828/ui-foundation/ui/combobox'
 import { Field } from '@tristan2828/ui-foundation/ui/field'
 import { Input } from '@tristan2828/ui-foundation/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@tristan2828/ui-foundation/ui/select'
 import type { components } from '@/api/schema'
 import { useUploadImage } from './use-upload-image'
-import { useWidgetCategoriesByIdsQuery, useWidgetCategoriesQuery, widgetCategoryNames } from './use-widget-categories'
-import { DESCRIPTION_MAX_LENGTH } from './widget-schema'
+import {
+  useSearchWidgetCategories,
+  useWidgetCategoriesByIdsQuery,
+  useWidgetCategoriesQuery,
+  widgetCategoryNames,
+} from './use-widget-categories'
+import { DESCRIPTION_MAX_LENGTH, WIDGET_TAGS, WIDGET_TAG_LABELS, type WidgetTag } from './widget-schema'
 import { WIDGET_STATUS } from './widget-format'
 
 type WidgetStatus = components['schemas']['WidgetStatus']
@@ -43,6 +39,12 @@ export function WidgetNameInput({ value, onChange, invalid, ...props }: WidgetFi
   return <Input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={invalid} />
 }
 
+export function WidgetAssigneeInput({ value, onChange, invalid, ...props }: WidgetFieldProps<string>) {
+  return (
+    <Input {...props} type="email" value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={invalid} />
+  )
+}
+
 export function WidgetPriceInput({ value, onChange, invalid, ...props }: WidgetFieldProps<string>) {
   return (
     <Input
@@ -56,45 +58,32 @@ export function WidgetPriceInput({ value, onChange, invalid, ...props }: WidgetF
   )
 }
 
-// Single choice. In place, its list opens with the field (`defaultOpen`),
-// a pick saves, closing it with no pick gives up (`onOpenChange`), and it
-// isn't modal: the rest of the page stays usable, and a click elsewhere
-// just closes it.
-export function WidgetStatusSelect({
+// A status of three: a row of buttons (ChoiceButtons), each with its
+// kind's icon in its colour, as the record's StatusMark draws it. A press
+// picks; in place it saves at once. Required, so pressing the picked one
+// again keeps it.
+export function WidgetStatusChoice({
   id,
   value,
   onChange,
   invalid,
   readOnly,
-  defaultOpen,
-  onOpenChange,
-  modal,
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedBy,
-}: WidgetFieldProps<WidgetStatus> & { defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; modal?: boolean }) {
+  'aria-labelledby': ariaLabelledBy,
+}: WidgetFieldProps<WidgetStatus> & { 'aria-labelledby'?: string }) {
   return (
-    <Select
+    <ChoiceButtons
+      id={id}
+      options={WIDGET_STATUS.options}
       value={value}
       onValueChange={(status) => status && onChange(status)}
+      invalid={invalid}
       disabled={readOnly}
-      defaultOpen={defaultOpen}
-      onOpenChange={onOpenChange}
-      modal={modal}
-    >
-      <SelectTrigger id={id} aria-invalid={invalid} aria-label={ariaLabel} aria-describedby={ariaDescribedBy}>
-        {/* Base UI's trigger shows the raw value unless told otherwise. */}
-        <SelectValue placeholder="Select a status">
-          {(status: WidgetStatus | null) => (status ? WIDGET_STATUS.labelOf(status) : 'Select a status')}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {WIDGET_STATUS.options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
+    />
   )
 }
 
@@ -186,6 +175,28 @@ export function WidgetChecklistItemFields({
   )
 }
 
+// Multi choice: the tags, each shown by its label (never its wire value).
+export function WidgetTagsPicker({
+  id,
+  value,
+  onChange,
+  invalid,
+  'aria-label': ariaLabel,
+}: WidgetFieldProps<WidgetTag[]>) {
+  return (
+    <MultiChoice
+      id={id}
+      options={WIDGET_TAGS}
+      getLabel={(tag) => WIDGET_TAG_LABELS[tag]}
+      value={value}
+      onValueChange={onChange}
+      placeholder="Add tags"
+      aria-label={ariaLabel}
+      aria-invalid={invalid}
+    />
+  )
+}
+
 // Multi reference: its own search for the dropdown, and a lookup by id for
 // the picked chips' names (a picked category may not be in the search).
 export function WidgetExtraCategoriesPicker({
@@ -221,10 +232,10 @@ export function WidgetExtraCategoriesPicker({
   )
 }
 
-// A single reference, picked from a searchable list: the form's Category
-// combobox (widget-form.tsx explains each prop), with a lookup by id for the
+// A single reference, picked from a searchable list: the package's
+// ReferenceCombobox over the categories' search, with a lookup by id for the
 // picked category's name, so a pick the current search doesn't return
-// still shows its name. Each instance has its own search, so a list of
+// still shows its name. Each instance keeps its own search, so a list of
 // items can hold one per row.
 export function WidgetCategoryCombobox({
   id,
@@ -234,41 +245,31 @@ export function WidgetCategoryCombobox({
   readOnly,
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedBy,
-}: Omit<WidgetFieldProps<number | null>, 'onChange'> & { onChange: (categoryId: number) => void }) {
-  const [search, setSearch] = useState('')
-  const optionsQuery = useWidgetCategoriesQuery(search)
+  defaultOpen,
+}: Omit<WidgetFieldProps<number | null>, 'onChange'> & {
+  onChange: (categoryId: number) => void
+  /** Its list open on mount: in place, where it opens with the field. */
+  defaultOpen?: boolean
+}) {
+  const search = useSearchWidgetCategories()
   const pickedQuery = useWidgetCategoriesByIdsQuery(value == null ? [] : [value])
-  const names = widgetCategoryNames(optionsQuery.data, pickedQuery.data)
+  const label = value == null ? undefined : widgetCategoryNames(pickedQuery.data).get(value)
   return (
-    <Combobox
-      items={(optionsQuery.data ?? []).map((category) => category.id)}
-      value={value ?? null}
+    <ReferenceCombobox
+      id={id}
+      value={value}
       onValueChange={(picked) => picked != null && onChange(picked)}
-      // The box showing the pick's own name is no search: opening the list
-      // then offers every category, not only the one already picked.
-      onInputValueChange={(text) => setSearch(value != null && text === names.get(value) ? '' : text)}
-      itemToStringLabel={(categoryId: number) => names.get(categoryId) ?? ''}
-      filter={null}
+      search={search}
+      label={label}
+      required
+      placeholder="Search categories"
+      emptyText="No categories found."
+      invalid={invalid}
       readOnly={readOnly}
-    >
-      <ComboboxInput
-        id={id}
-        aria-label={ariaLabel}
-        aria-invalid={invalid}
-        aria-describedby={ariaDescribedBy}
-        placeholder="Search categories"
-      />
-      <ComboboxContent>
-        <ComboboxEmpty>No categories found.</ComboboxEmpty>
-        <ComboboxList>
-          {(optionsQuery.data ?? []).map((category) => (
-            <ComboboxItem key={category.id} value={category.id}>
-              {category.name}
-            </ComboboxItem>
-          ))}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
+      defaultOpen={defaultOpen}
+      aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
+    />
   )
 }
 

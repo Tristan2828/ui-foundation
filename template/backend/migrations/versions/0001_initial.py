@@ -1,15 +1,13 @@
 """Initial schema: categories, widgets — matches openapi.yaml's Widget
 schema exactly (six Phase 4 field types) and seeds the same three
-categories / three widgets as src/mocks/data.ts, so the real backend and
-MSW show identical demo data.
+categories as src/mocks/data.ts. The demo's widgets are not part of the
+chain: backend/scripts/seed_demo.py writes them to a development database.
 
 Revision ID: 0001
 Revises:
 Create Date: 2026-09-16
 
 """
-from datetime import datetime, timezone
-from decimal import Decimal
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -39,7 +37,7 @@ def upgrade() -> None:
         sa.Column("name", sa.String(length=100), nullable=False),
     )
 
-    widgets = op.create_table(
+    op.create_table(
         "widgets",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("name", sa.String(length=200), nullable=False),
@@ -61,44 +59,8 @@ def upgrade() -> None:
             {"id": 3, "name": "Stationery"},
         ],
     )
-    op.bulk_insert(
-        widgets,
-        [
-            {
-                "id": 1,
-                "name": "Wireless Mouse",
-                "category_id": 1,
-                "status": "active",
-                "available_from": datetime(2026, 1, 15, tzinfo=timezone.utc),
-                "assignee_email": "alice@example.com",
-                "price": Decimal("24.99"),
-                "description": "A basic wireless mouse with a 2.4GHz USB receiver.",
-            },
-            {
-                "id": 2,
-                "name": "Standing Desk",
-                "category_id": 2,
-                "status": "draft",
-                "available_from": datetime(2026, 3, 1, tzinfo=timezone.utc),
-                "assignee_email": None,
-                "price": Decimal("349.00"),
-                "description": "Electric height-adjustable desk, 120x60cm top.",
-            },
-            {
-                "id": 3,
-                "name": "Fountain Pen",
-                "category_id": 3,
-                "status": "archived",
-                "available_from": datetime(2025, 6, 1, tzinfo=timezone.utc),
-                "assignee_email": "bob@example.com",
-                "price": Decimal("12.50"),
-                "description": "Fine-nib fountain pen, discontinued.",
-            },
-        ],
-    )
-    # Seeded rows use explicit ids — keep the sequences in step with them.
+    # Seeded rows use explicit ids — keep the sequence in step with them.
     op.execute("SELECT setval('categories_id_seq', 3)")
-    op.execute("SELECT setval('widgets_id_seq', 3)")
 
 
 def downgrade() -> None:

@@ -3,49 +3,50 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The rules that apply to every cell](#the-rules-that-apply-to-every-cell) · lines 64–87
-- [1. Plain text](#1-plain-text) · lines 89–138
-- [2. Icon + label](#2-icon--label) · lines 140–163
-- [3. Icon in a badge](#3-icon-in-a-badge) · lines 165–178
-- [4. Icon only, label in a tooltip](#4-icon-only-label-in-a-tooltip) · lines 180–256
-  - [Several values: the icons side by side, every name in one tooltip](#several-values-the-icons-side-by-side-every-name-in-one-tooltip) · lines 205–256
-- [5. Enum → tone-mapped badge](#5-enum--tone-mapped-badge) · lines 258–278
-- [6. Multi-value enum, clustered](#6-multi-value-enum-clustered) · lines 280–292
-- [7. Link as an outline button](#7-link-as-an-outline-button) · lines 294–315
-- [8. Date, relative](#8-date-relative) · lines 317–354
-- [9. Ordinal scale (bounded integer)](#9-ordinal-scale-bounded-integer) · lines 356–432
-  - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 374–432
-- [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 434–483
-  - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 452–483
-- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 485–525
-- [12. Boolean](#12-boolean) · lines 527–555
-- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 557–591
-  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 576–591
-- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 593–611
-- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 613–715
-  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 636–715
-- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 717–763
-- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 765–837
-- [18. Editable value](#18-editable-value) · lines 839–1817
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1344–1417
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1419–1455
-  - [A link and its label](#a-link-and-its-label) · lines 1457–1481
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1483–1616
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1618–1727
-  - [In a table's rows](#in-a-tables-rows) · lines 1729–1809
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1811–1817
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1819–1885
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1887–1950
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1952–2042
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2044–2075
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2077–2110
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2112–2163
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2165–2239
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2185–2239
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2241–2520
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2460–2520
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2522–2556
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2558–2605
+- [The rules that apply to every cell](#the-rules-that-apply-to-every-cell) · lines 65–88
+- [1. Plain text](#1-plain-text) · lines 90–139
+- [2. Icon + label](#2-icon--label) · lines 141–164
+- [3. Icon in a badge](#3-icon-in-a-badge) · lines 166–179
+- [4. Icon only, label in a tooltip](#4-icon-only-label-in-a-tooltip) · lines 181–257
+  - [Several values: the icons side by side, every name in one tooltip](#several-values-the-icons-side-by-side-every-name-in-one-tooltip) · lines 206–257
+- [5. Enum → tone-mapped badge](#5-enum--tone-mapped-badge) · lines 259–279
+- [6. Multi-value enum, clustered](#6-multi-value-enum-clustered) · lines 281–293
+- [7. Link as an outline button](#7-link-as-an-outline-button) · lines 295–316
+- [8. Date, relative](#8-date-relative) · lines 318–355
+- [9. Ordinal scale (bounded integer)](#9-ordinal-scale-bounded-integer) · lines 357–433
+  - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 375–433
+- [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 435–484
+  - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 453–484
+- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 486–526
+- [12. Boolean](#12-boolean) · lines 528–556
+- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 558–592
+  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 577–592
+- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 594–612
+- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 614–716
+  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 637–716
+- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 718–767
+- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 769–841
+- [18. Editable value](#18-editable-value) · lines 843–1821
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1348–1421
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1423–1459
+  - [A link and its label](#a-link-and-its-label) · lines 1461–1485
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1487–1620
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1622–1731
+  - [In a table's rows](#in-a-tables-rows) · lines 1733–1813
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1815–1821
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1823–1894
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1896–1959
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1961–2051
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2053–2084
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2086–2119
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2121–2172
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2174–2248
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2194–2248
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2250–2532
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2471–2532
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2534–2635
+  - [A record's own rows](#a-records-own-rows) · lines 2571–2635
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2637–2684
 
 <!-- /index -->
 
@@ -741,15 +742,18 @@ cell: ({ row }) => (
   and keyboard focus. Foreground, not `text-primary`: it's the row's
   heading, and a column of coloured text pulls the eye from every other
   column.
-- **The view replaces the row actions.** Edit and Delete live in the
-  view's header, so a table whose title links to a view has no actions
-  column. A `yes/no` marked `toggle` (pattern 15) stays in its row.
+- **The view replaces the row actions.** Delete lives in the view's
+  header and every field is edited there, so a table whose title links
+  to a view has no row actions unless the entity's plan names some in its
+  List screen (a Delete from the list, a command used row after row):
+  then they're `rowActions` (pattern 25). A `yes/no` marked `toggle`
+  (pattern 15) stays in its row.
 - **A reference to another record** (a cell showing a linked record's
   name) uses the same link when *that* entity has a view, pointing at
   `/<other>/${id}`, on the table and on the view alike.
 - **Cost:** none to speak of. Specs that match the title as a cell still
   work (`getByRole('cell', { name })` reads the link's text); ones that
-  opened the form from a row button go through the view's Edit instead.
+  opened the form from a row button open the view and edit in place instead.
 - **DataTable caps the title column.** The first column is the title
   column, cut to one line at 24rem with an ellipsis, its whole text in a
   tooltip. Put the title column first and write no clip of your own
@@ -1823,6 +1827,11 @@ stages, in the same order, toward one that means *done*), with one or
 more exit states off the side. A small circle beside the word fills as
 the record moves on. The package ships it: `StageCircle`.
 
+**Only where the entity's plan names it**: a pipeline of four or more
+stages, where how far along a record is matters at a glance. Every other
+status, ordered or not (a draft, active, archived), is its `StatusMark`
+(design-language.md "Status marks"), declared with `defineStatuses`.
+
 | Stage (`stage`) | Drawn as | Say it for |
 |---|---|---|
 | `0` | a dashed outline | the first stage: not started |
@@ -2436,7 +2445,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
   its ticks remembered on this device under `storageKey`; a column added
   later shows. A column whose `header` isn't a string names itself in the
   menu with `meta.label`. It isn't shown with the phone's row list.
-- **Row actions** take a column of their own, pinned to the right
+- **Row actions**, only those the entity's plan names in its List
+  screen (none by default when the record opens: its view has them),
+  take a column of their own, pinned to the right
   edge with its header for screen readers only. One action is its icon,
   its label the tooltip; two or more are a ⋯ menu, its tooltip "Actions".
   Each is named with its row, so a screen reader's list of buttons tells
@@ -2459,8 +2470,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
 
 ### The framed look, and sibling lists beside the title
 
-`look="framed"` on `DataTable`, and `siblings` on `ListHeader`. Both are
-opt-in.
+`look="framed"` on `DataTable`, and `siblings` on `ListHeader`. The
+framed look is every list's (the Widgets table has it); `siblings` is
+for a list with sibling lists beside it.
 
 ```tsx
 <ListHeader
@@ -2551,9 +2563,76 @@ const visits = useVisits({ provider: provider.id, sort: 'date:desc', page: 1, pa
 - **View All** shows only when `total` is over the rows shown, its text
   "View All 19" unless `viewAll.label` says otherwise. It's a link, so a
   modified click opens a tab.
-- **`opens` is required**, as on any list. Everything else a DataTable
-  takes for its rows (`rowActions`, `phoneRow`, `highlightRow`) works.
+- **`opens`**: how a row opens its record, as on any list. Everything
+  else a DataTable takes for its rows (`rowActions`, `phoneRow`,
+  `highlightRow`) works.
 - On a DataTable of your own, `limit` and `viewAll` do the same.
+
+### A record's own rows
+
+The record's own rows, not other records: an account's balances, an
+item's prices, a purchase's listings. Each row is saved alone by the
+server, and they change where they are. Never a hand-built `Table`.
+
+- **Every row:** `limit={null}`, with no View all. Ask the server for all
+  of them, in their order (newest first, cheapest first).
+- **No `opens`:** the rows open nothing.
+- **Each value is edited in its cell**, as in [a table's
+  rows](#in-a-tables-rows): a row-edit cell or an `EditableValue`, each
+  cell its own component calling the save. A row that can't change (a
+  balance from the account's funds) draws its values as text.
+- **Delete** is a row action (`rowActions`, with `delete`); a row that
+  can't change gets none.
+- **Add is `add`**: the app's fields keyed by the column each sits under
+  (each with its own accessible name, its value in the app's state), the
+  button's `label`, and `onAdd`, the create's `mutateAsync`. Enter in a
+  field adds. Return a message from `onAdd` to refuse before sending (a
+  blank amount); a rejection shows its message under the row. Empty the
+  fields when it resolves. With no rows, `emptyTitle` is a row above the
+  add row.
+- **More of a row** (an item's brand, link and comments) is
+  `detailPanel`; a grouped table (a paycheck's lines by kind) is
+  `groupBy`, with `totals` under it.
+- **On a phone** the table scrolls sideways. `phoneRow` is for rows that
+  open a record, so leave it out: with it, the add row isn't drawn.
+- **Not this:** a list the record saves as one (a form's items, lines
+  saved with one Save) or ordered by hand is `ListEditor`.
+
+```tsx
+import { DateCell, RelatedTable } from '@tristan2828/ui-foundation'
+
+function BalanceAmountCell({ balance }: { balance: Balance }) {
+  const edit = useEditBalanceField(balance.id)
+  return (
+    <EditableValue layout="inline" keepPencilRoom label={`Amount of the ${formatDay(balance.asOf)} balance`}
+      edit={inPlace.money({ value: balance.amount, required: true, save: (amount) => edit.mutateAsync({ amount }) })} />
+  )
+}
+
+const [asOf, setAsOf] = useState(today)
+const [amount, setAmount] = useState('')
+<RelatedTable
+  columns={BALANCE_COLUMNS}
+  data={balances.data?.items ?? []}
+  total={balances.data?.total ?? 0}
+  limit={null}
+  isLoading={balances.isLoading}
+  error={balances.error}
+  onRetry={() => balances.refetch()}
+  emptyTitle="No balances yet: add the first below."
+  rowName={(b) => `the ${formatDay(b.asOf)} balance`}
+  rowActions={(b) => (b.fromFunds ? [] : [{ label: 'Delete', icon: Trash2Icon, tone: 'destructive',
+    delete: { kind: 'hard', onDelete: () => remove.mutateAsync(b.id) } }])}
+  add={{
+    label: 'Add Balance',
+    cells: {
+      asOf: <DateField id="new-balance-as-of" value={asOf} onChange={setAsOf} />,  // with an sr-only <label>
+      amount: <Input aria-label="New balance: amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />,
+    },
+    onAdd: () => (amount.trim() ? add.mutateAsync({ asOf, amount }).then(() => setAmount('')) : 'Enter the balance.'),
+  }}
+/>
+```
 
 ## 27. A repeat and its next time
 

@@ -50,6 +50,7 @@ export function useAction<TArgs extends unknown[], TResult>(
   const [error, setError] = useState<string | null>(null)
   const latest = useRef({ action, failed, doneAway })
   const lastArgs = useRef<TArgs | null>(null)
+  const latestRun = useRef(0)
   const mounted = useRef(true)
   useEffect(() => {
     latest.current = { action, failed, doneAway }
@@ -65,12 +66,15 @@ export function useAction<TArgs extends unknown[], TResult>(
     const { action: current } = latest.current
     const call = typeof current === 'function' ? current : current.mutateAsync
     lastArgs.current = args
+    const thisRun = ++latestRun.current
+    const isLatest = () => thisRun === latestRun.current
     setPending(true)
     setError(null)
     try {
       const result = await call(...args)
-      if (mounted.current) setPending(false)
-      else {
+      if (mounted.current) {
+        if (isLatest()) setPending(false)
+      } else {
         const words = latest.current.doneAway?.(result)
         if (words) toast.success(words)
       }
@@ -78,8 +82,10 @@ export function useAction<TArgs extends unknown[], TResult>(
     } catch (thrown) {
       const reason = messageOf(thrown)
       if (mounted.current) {
-        setPending(false)
-        setError(reason)
+        if (isLatest()) {
+          setPending(false)
+          setError(reason)
+        }
       } else {
         notify.failed(`${latest.current.failed ?? "Couldn't finish"}: ${reason}`)
       }

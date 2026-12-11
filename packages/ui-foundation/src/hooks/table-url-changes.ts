@@ -54,6 +54,31 @@ export function serializeSort(next: Sort) {
   return next[0] ? `${next[0].id}:${next[0].desc ? 'desc' : 'asc'}` : null
 }
 
+/**
+ * The sort a list shows: the URL's (`?sort=name:asc`), then the default
+ * view's `sort` (`viewSort`, given only at the list's plain address), then
+ * `defaultSort`. `?sort=none` (the reader unsorting where the view's sort
+ * would come back) skips the view's.
+ */
+export function sortingOf(urlSort: string | null, viewSort: Sort | undefined, defaultSort: Sort | undefined): Sort {
+  const [field, dir] = (urlSort ?? '').split(':')
+  if (field && urlSort !== 'none') return [{ id: field, desc: dir === 'desc' }]
+  if (urlSort === null && viewSort) return [...viewSort]
+  return defaultSort ? [...defaultSort] : []
+}
+
+/**
+ * The `sort` param for the sort the reader picked: none for the sort the
+ * list shows with no param (`defaultSort`, while no view's sort is in
+ * play), `none` for no sort where the view's would come back, else the
+ * sort.
+ */
+export function sortParam(next: Sort, viewSort: Sort | undefined, defaultSort: Sort | undefined): string | null {
+  if (next.length === 0) return viewSort ? 'none' : null
+  if (!viewSort && defaultSort && serializeSort(next) === serializeSort(defaultSort)) return null
+  return serializeSort(next)
+}
+
 // The next query string: each changed key is replaced outright. An array
 // repeats the key, and null or '' removes it. Keys not in `changes` are
 // kept, so unrelated params (and other tables' state) survive.

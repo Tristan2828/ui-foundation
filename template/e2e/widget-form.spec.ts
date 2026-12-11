@@ -1,22 +1,5 @@
 import type { Page } from '@playwright/test'
-import {
-  expect,
-  forceMswOverride,
-  test,
-  type MswOverride,
-  type MswOverrideOptions,
-} from '@tristan2828/ui-foundation/testing'
-
-// Forces widget id 2's (Standing Desk) *first* GET, before the page's own
-// scripts run — see e2e/widgets-table.spec.ts for why this can't be a
-// post-navigation worker.use() call for a first-load state.
-function forceWidgetGetOverride(
-  page: Page,
-  override: Pick<MswOverride, 'status' | 'body'>,
-  options?: MswOverrideOptions,
-) {
-  return forceMswOverride(page, { method: 'get', path: '*/api/widgets/2', ...override }, options)
-}
+import { expect, test } from '@tristan2828/ui-foundation/testing'
 
 // For an override registered *after* the page has already loaded: see
 // e2e/widgets-table.spec.ts's waitForMswReady for why this wait is needed.
@@ -73,102 +56,41 @@ async function pickTag(page: Page, name: string) {
   await page.keyboard.press('Escape')
 }
 
+// Every required field, so Add sends the widget.
+async function fillRequired(page: Page, name: string) {
+  await page.locator('#widget-name').fill(name)
+  await pickCategory(page, 'Electronics')
+  await pickAvailableFromDate(page)
+  await page.locator('#widget-price').fill('9.99')
+  await page.locator('#widget-description').fill(`${name}, made by a test.`)
+}
+
+// The create answers with this status and body, once the page has loaded.
+async function answerCreate(page: Page, status: number, body: Record<string, unknown>) {
+  await waitForMswReady(page)
+  await page.evaluate(
+    ([status, body]) => {
+      const { worker, http, HttpResponse } = window.__msw
+      worker.use(http.post('*/api/widgets', () => HttpResponse.json(body, { status: status as number })))
+    },
+    [status, body] as const,
+  )
+}
+
 test.describe('widget form', () => {
-  test('loading: editing shows a skeleton before the widget loads', async ({ page }) => {
-    // Held until released, not delayed: see e2e/widgets-table.spec.ts.
-    const widget = await forceWidgetGetOverride(page, {
-      body: {
-        id: 2,
-        name: 'Standing Desk',
-        categoryId: 2,
-        status: 'draft',
-        availableFrom: '2026-03-01T00:00:00Z',
-        assigneeEmail: null,
-        price: '349.00',
-        description: 'Electric height-adjustable desk, 120x60cm top.',
-      },
-    }, { hold: true })
-    await page.goto('/widgets/2/edit')
-    await expect(page.locator('[data-state="loading"]')).toBeVisible()
-    await widget.release()
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
-    await expect(page.locator('#widget-name')).toHaveValue('Standing Desk')
-  })
-
-  test('empty: a null assignee renders as an empty field, not a placeholder value', async ({
-    page,
-  }) => {
-    // Standing Desk (id 2) has assigneeEmail: null in the default mock data
-    // — openapi.yaml's own comment names this the nullable field's
-    // "empty-state display" forcing case (see src/routes/widgets/widget-schema.ts).
-    await page.goto('/widgets/2/edit')
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
-    await expect(page.locator('#widget-assignee')).toHaveValue('')
-  })
-
-  test('error: a 404 shows the error state instead of a broken form', async ({ page }) => {
-    await forceWidgetGetOverride(page, { status: 404, body: { detail: 'Widget 2 not found' } })
-    await page.goto('/widgets/2/edit')
-    await expect(page.getByText('Not found', { exact: true })).toBeVisible()
-    await expect(page.getByText('Widget 2 not found')).toBeVisible()
-  })
-
-  // A description the editor's merge refuses an edit in (a `1)` list right
-  // before a `10.` one): the edit can't be saved as it stands, so the form
-  // says so on the field and Save sends nothing, rather than the old text
-  // with "Widget updated".
-  test('refused: an edit the description editor cannot save is the field’s error, and Save sends nothing', async ({ page }) => {
-    await forceWidgetGetOverride(page, {
-      body: {
-        id: 2,
-        name: 'Standing Desk',
-        categoryId: 2,
-        status: 'draft',
-        availableFrom: '2026-03-01T00:00:00Z',
-        assigneeEmail: null,
-        price: '349.00',
-        description: '1) a\n2) b\n10. ten\n11. eleven\n\nTail paragraph.\n',
-        tags: ['bulky', 'featured'],
-        inStock: true,
-        extraCategoryIds: [1, 3],
-        checklist: [],
-        pairings: [],
-        checklistState: 'none',
-      },
-    })
-    const patches: string[] = []
-    page.on('request', (request) => {
-      if (request.method() === 'PATCH' && /\/api\/widgets\/2$/.test(request.url())) patches.push(request.postData() ?? '')
-    })
-    await page.goto('/widgets/2/edit')
-    const box = page.getByRole('textbox', { name: 'Description' })
-    await expect(box.locator('li')).toHaveCount(4)
-    await box.locator('li').first().click()
-    await page.waitForTimeout(100)
-    await page.keyboard.press('End')
-    await page.keyboard.type(' EDIT ONE')
-    const field = page.locator('[data-slot=field]').filter({ has: page.locator('#widget-description-label') })
-    await expect(field.getByText(/can't be saved/)).toBeVisible()
-    await expect(box).toHaveAttribute('aria-invalid', 'true')
-
-    await page.getByRole('button', { name: 'Save Changes' }).click()
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
-    await expect(field.getByText(/can't be saved/)).toBeVisible()
-    await page.waitForTimeout(500)
-    expect(patches).toEqual([])
-
-    // Negative control: undo the refused edit and Save goes through, with
-    // the edit the merge takes.
-    for (let i = 0; i < ' EDIT ONE'.length; i++) await page.keyboard.press('Backspace')
-    await expect(field.getByText(/can't be saved/)).toHaveCount(0)
-    await box.getByText('Tail paragraph.').click()
-    await page.waitForTimeout(100)
-    await page.keyboard.press('End')
-    await page.keyboard.type(' EDIT TWO')
-    await page.getByRole('button', { name: 'Save Changes' }).click()
-    await expect(page).toHaveURL('/widgets/2')
-    expect(patches).toHaveLength(1)
-    expect(patches[0]).toContain('Tail paragraph. EDIT TWO')
+  // No loading or not-found state: the form is only for a new widget. A
+  // failed save is the bar's Notice, with Try Again, and nothing is lost.
+  test('error: a failed save says so in the bar, keeps what was typed, and Try Again sends it', async ({ page }) => {
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Retried Widget')
+    await answerCreate(page, 500, { detail: 'Database is down' })
+    await page.getByRole('button', { name: 'Add Widget' }).click()
+    const notice = page.locator('[data-slot=entity-form-bar] [data-slot=notice]')
+    await expect(notice).toBeVisible()
+    await expect(page.locator('#widget-name')).toHaveValue('Retried Widget')
+    await page.evaluate(() => window.__msw.worker.resetHandlers())
+    await notice.getByRole('button', { name: 'Try Again' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Retried Widget' })).toBeVisible()
   })
 
   test('validation: a 422 on submit binds the message to the right field', async ({ page }) => {
@@ -194,7 +116,7 @@ test.describe('widget form', () => {
     await pickAvailableFromDate(page)
     await page.locator('#widget-price').fill('19.99')
     await page.locator('#widget-description').fill('Exercises the 422 -> fieldErrors path.')
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page.getByText('must be greater than zero')).toBeVisible()
     // Still on the form — a validation error must not navigate away.
@@ -213,11 +135,13 @@ test.describe('widget form', () => {
     await page.locator('#widget-description').fill('Created by the success e2e test.')
     await pickTag(page, 'Bulky')
     await pickTag(page, 'Seasonal')
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     // The new widget's own view (the four seeded widgets are ids 1–4).
     await expect(page).toHaveURL('/widgets/5')
     await expect(page.getByRole('heading', { level: 1, name: 'Playwright Success Widget' })).toBeVisible()
+    // The toast's words come from notify.done: the verb, then the name.
+    await expect(page.getByText('Added Playwright Success Widget', { exact: true })).toBeVisible()
     await expect(fieldValue(page, 'Tags')).toHaveText('BulkySeasonal')
 
     // And it's in the table.
@@ -273,34 +197,35 @@ test.describe('widget form', () => {
   test('the form standard: required marked, short fields sharing a row, a refused submit counted', async ({ page }) => {
     await page.goto('/widgets/new')
     // Available From is DateField's box, which takes no aria-required (its asterisk still shows).
-    for (const id of ['widget-name', 'widget-category', 'widget-status', 'widget-price']) {
+    // Status is ChoiceButtons, a group: a role that takes no aria-required.
+    for (const id of ['widget-name', 'widget-category', 'widget-price']) {
       await expect(page.locator(`#${id}`)).toHaveAttribute('aria-required', 'true')
     }
     await expect(page.locator('#widget-assignee')).not.toHaveAttribute('aria-required')
     await expect(page.getByText('(optional)')).toHaveCount(0)
     const top = async (id: string) => Math.round((await page.locator(`[data-slot=field]:has(#${id})`).boundingBox())!.y)
     const viewport = page.viewportSize()!
+    // A choice shares a row only with another choice: Status alone, then
+    // Available From and Price side by side.
     if (viewport.width >= 768) {
-      expect(await top('widget-available-from')).toBe(await top('widget-status'))
-      expect(await top('widget-price')).toBe(await top('widget-status'))
+      expect(await top('widget-price')).toBe(await top('widget-available-from'))
+      expect(await top('widget-available-from')).toBeGreaterThan(await top('widget-status'))
     }
 
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
     await expect(page.locator('#widget-name')).toBeFocused()
     await expect(page.locator('[data-slot=entity-form-to-fix]')).toHaveText(/^\d+ to fix$/)
   })
 
-  test('multi choice: existing tags are removable chips, and the edited set is what saves', async ({
-    page,
-  }) => {
-    await page.goto('/widgets/1/edit')
-    await expect(page.getByRole('button', { name: 'Remove Fragile' })).toBeVisible()
-
-    await page.getByRole('button', { name: 'Remove Fragile' }).click()
+  test('multi choice: picked tags are removable chips, and the picked set is what saves', async ({ page }) => {
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Tagged Widget')
+    await pickTag(page, 'Fragile')
     await pickTag(page, 'Featured')
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Remove Fragile' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
-    await expect(page).toHaveURL('/widgets/1')
+    await expect(page).toHaveURL(/\/widgets\/\d+$/)
     await expect(fieldValue(page, 'Tags')).toHaveText('Featured')
   })
 
@@ -315,20 +240,21 @@ test.describe('widget form', () => {
     await pickExtraCategory(page, 'stat', 'Stationery')
     await expect(page.getByRole('button', { name: 'Remove Furniture' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Remove Stationery' })).toBeVisible()
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page).toHaveURL(/\/widgets\/\d+$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Linked Widget' })).toBeVisible()
     await expect(fieldValue(page, 'Extra Categories')).toHaveText('FurnitureStationery')
   })
 
-  test('multi reference: saved picks keep their names while a search shows other records', async ({ page }) => {
-    // Standing Desk (id 2) links Electronics and Stationery. Searching
-    // "furn" returns only Furniture, so the two chips' names must come from
-    // the lookup by id, not from the search results.
-    await page.goto('/widgets/2/edit')
-    await expect(page.getByRole('button', { name: 'Remove Electronics' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Remove Stationery' })).toBeVisible()
+  test('multi reference: picks keep their names while a search shows other records', async ({ page }) => {
+    // Electronics and Stationery picked. Searching "furn" returns only
+    // Furniture, so the two chips' names must come from the lookup by id,
+    // not from the search results.
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Searched Widget')
+    await pickExtraCategory(page, 'elec', 'Electronics')
+    await pickExtraCategory(page, 'stat', 'Stationery')
 
     await page.locator('#widget-extra-categories').fill('furn')
     await expect(page.getByRole('option', { name: 'Furniture', exact: true })).toBeVisible()
@@ -341,18 +267,19 @@ test.describe('widget form', () => {
     await page.keyboard.press('Escape')
 
     await page.getByRole('button', { name: 'Remove Electronics' }).click()
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
-    await expect(page).toHaveURL('/widgets/2')
+    await expect(page).toHaveURL(/\/widgets\/\d+$/)
     await expect(fieldValue(page, 'Extra Categories')).toHaveText('Stationery')
   })
 
   // Base UI empties a multiple combobox on Escape with its list
   // closed, so a second Escape after a pick would wipe every chip.
   test('multi choice: Escape never clears the picks; Backspace removes one', async ({ page }) => {
-    await page.goto('/widgets/1/edit')
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Escaped Widget')
     const tags = page.locator('#widget-tags')
-    await expect(page.getByRole('button', { name: 'Remove Fragile' })).toBeVisible()
+    await pickTag(page, 'Fragile')
     await tags.click()
     await page.getByRole('option', { name: 'Featured', exact: true }).click()
     await page.keyboard.press('Escape')
@@ -367,17 +294,18 @@ test.describe('widget form', () => {
     await tags.press('Backspace')
     await expect(page.getByRole('button', { name: 'Remove Featured' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Remove Fragile' })).toBeVisible()
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
-    await expect(page).toHaveURL('/widgets/1')
+    await expect(page).toHaveURL(/\/widgets\/\d+$/)
     await expect(fieldValue(page, 'Tags')).toHaveText('Fragile')
   })
 
   test('multi reference: Escape never clears the picks; a chip removes one', async ({ page }) => {
-    // Standing Desk (id 2) links Electronics and Stationery.
-    await page.goto('/widgets/2/edit')
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Chipped Widget')
     const picker = page.locator('#widget-extra-categories')
-    await expect(page.getByRole('button', { name: 'Remove Electronics' })).toBeVisible()
+    await pickExtraCategory(page, 'elec', 'Electronics')
+    await pickExtraCategory(page, 'stat', 'Stationery')
     // Picks Furniture and presses Escape once, closing the list.
     await pickExtraCategory(page, 'furn', 'Furniture')
     await expect(picker).toHaveAttribute('aria-expanded', 'false')
@@ -390,18 +318,19 @@ test.describe('widget form', () => {
 
     await page.getByRole('button', { name: 'Remove Electronics' }).click()
     await expect(page.getByRole('button', { name: 'Remove Electronics' })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
-    await expect(page).toHaveURL('/widgets/2')
+    await expect(page).toHaveURL(/\/widgets\/\d+$/)
     await expect(fieldValue(page, 'Extra Categories')).toHaveText('FurnitureStationery')
   })
 
   test('multi reference: Enter before the search answers waits, and never removes a pick', async ({ page }) => {
-    // Standing Desk (id 2) has Electronics and Stationery. The list opens
-    // on every category, Electronics (already picked) highlighted. Typing
-    // "furn" starts a slow search: until it answers, the list still shows
-    // that old list, and Enter there would unpick Electronics.
-    await page.goto('/widgets/2/edit')
+    // Electronics picked. The list opens on every category, Electronics
+    // (already picked) highlighted. Typing "furn" starts a slow search:
+    // until it answers, the list still shows that old list, and Enter
+    // there would unpick Electronics.
+    await page.goto('/widgets/new')
+    await pickExtraCategory(page, 'elec', 'Electronics')
     await expect(page.getByRole('button', { name: 'Remove Electronics' })).toBeVisible()
     await waitForMswReady(page)
     await page.evaluate(() => {
@@ -432,170 +361,141 @@ test.describe('widget form', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('button', { name: 'Remove Furniture' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Remove Electronics' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Remove Stationery' })).toBeVisible()
   })
 
   test('multi reference: a 422 on the field binds to it', async ({ page }) => {
-    await page.goto('/widgets/1/edit')
-    await expect(page.getByRole('button', { name: 'Remove Stationery' })).toBeVisible()
-    await waitForMswReady(page)
-    await page.evaluate(() => {
-      const { worker, http, HttpResponse } = window.__msw
-      worker.use(
-        http.patch('*/api/widgets/1', () =>
-          HttpResponse.json(
-            { detail: [{ loc: ['body', 'extraCategoryIds'], msg: 'unknown category ids: [99]', type: 'value_error.foreign_key' }] },
-            { status: 422 },
-          ),
-        ),
-      )
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Refused Widget')
+    await pickExtraCategory(page, 'stat', 'Stationery')
+    await answerCreate(page, 422, {
+      detail: [{ loc: ['body', 'extraCategoryIds'], msg: 'unknown category ids: [99]', type: 'value_error.foreign_key' }],
     })
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
     await expect(page.getByText('unknown category ids: [99]')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
+    await expect(page.locator('#widget-extra-categories')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByRole('heading', { name: 'New Widget' })).toBeVisible()
   })
 
-  test('sub-records: a saved checklist loads in order, and add, tick, reorder and remove all save', async ({
-    page,
-  }) => {
-    // Wireless Mouse (id 1): "Charge the battery" (done), "Pair the receiver".
-    await page.goto('/widgets/1/edit')
-    await expect(page.getByLabel('Item 1 text')).toHaveValue('Charge the battery')
-    await expect(page.getByLabel('Item 1 done')).toBeChecked()
-    await expect(page.getByLabel('Item 2 text')).toHaveValue('Pair the receiver')
-    await expect(page.getByLabel('Item 2 done')).not.toBeChecked()
+  test('sub-records: add, tick, reorder and remove, and the list saves in order', async ({ page }) => {
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Listed Widget')
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    // The new row's text box takes focus, ready to type.
+    await expect(page.getByLabel('Item 1 text')).toBeFocused()
+    await page.keyboard.type('Charge the battery')
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    await page.keyboard.type('Pair the receiver')
     // The first row can't move up, the last can't move down.
     await expect(page.getByRole('button', { name: 'Move item 1 up' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Move item 2 down' })).toBeDisabled()
 
     await page.getByRole('button', { name: 'Add item', exact: true }).click()
-    // The new row's text box takes focus, ready to type.
-    await expect(page.getByLabel('Item 3 text')).toBeFocused()
     await page.keyboard.type('Test the scroll wheel')
     await page.getByLabel('Item 3 done').click()
     await page.getByRole('button', { name: 'Move item 3 up' }).click()
     await expect(page.getByLabel('Item 2 text')).toHaveValue('Test the scroll wheel')
     await page.getByRole('button', { name: 'Remove item 1' }).click()
     await expect(page.getByLabel('Item 1 text')).toHaveValue('Test the scroll wheel')
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
-    // The view shows the saved list in its new order.
-    await expect(page).toHaveURL('/widgets/1')
+    // The view shows the saved list in its order.
+    await expect(page).toHaveURL(/\/widgets\/\d+$/)
     const checklist = page.getByRole('region', { name: 'Checklist' })
     await expect(checklist.getByText('1/2 done', { exact: true })).toBeVisible()
     await expect(checklist.getByRole('listitem')).toHaveText(['Test the scroll wheel', 'Pair the receiver'])
     await expect(checklist.getByRole('checkbox', { name: 'Done: Test the scroll wheel' })).toBeChecked()
-
-    // Reopening shows the saved order. Through the view's Edit button, not
-    // page.goto: a full load restarts the mocks with their seed data.
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
-    await expect(page.getByLabel('Item 1 text')).toHaveValue('Test the scroll wheel')
-    await expect(page.getByLabel('Item 1 done')).toBeChecked()
-    await expect(page.getByLabel('Item 2 text')).toHaveValue('Pair the receiver')
-    await expect(page.getByLabel('Item 3 text')).toHaveCount(0)
   })
 
-  test('computed field: never on the form, and recomputed by the server after a save', async ({ page }) => {
-    await page.goto('/widgets/1/edit')
-    await expect(page.getByText('In progress')).toHaveCount(0)
-    // Ticking the last open item makes the whole checklist complete.
-    await page.getByLabel('Item 2 done').click()
-    await page.getByRole('button', { name: 'Save changes' }).click()
+  test('computed field: never on the form, and worked out by the server on save', async ({ page }) => {
+    await page.goto('/widgets/new')
+    await expect(page.getByText('Progress')).toHaveCount(0)
+    await fillRequired(page, 'Finished Widget')
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    await page.keyboard.type('The only step')
+    await page.getByLabel('Item 1 done').click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
-    await expect(page).toHaveURL('/widgets/1')
+    await expect(page).toHaveURL(/\/widgets\/\d+$/)
     const header = page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) })
     await expect(header.getByText('Complete', { exact: true })).toBeVisible()
   })
 
   test('sub-records: an empty list says so, and a blank item is caught on its own row', async ({ page }) => {
-    await page.goto('/widgets/2/edit')
+    await page.goto('/widgets/new')
     await expect(page.getByText('No items yet.')).toBeVisible()
     await page.getByRole('button', { name: 'Add Item' }).click()
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page.getByText('Write something or remove the item')).toBeVisible()
     await expect(page.getByLabel('Item 1 text')).toHaveAttribute('aria-invalid', 'true')
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'New Widget' })).toBeVisible()
   })
 
   test('sub-records: a server 422 inside one item binds to that row', async ({ page }) => {
-    await page.goto('/widgets/1/edit')
-    await expect(page.getByLabel('Item 2 text')).toHaveValue('Pair the receiver')
-    await waitForMswReady(page)
-    await page.evaluate(() => {
-      const { worker, http, HttpResponse } = window.__msw
-      worker.use(
-        http.patch('*/api/widgets/1', () =>
-          HttpResponse.json(
-            { detail: [{ loc: ['body', 'checklist', 1, 'text'], msg: 'That step is not allowed', type: 'value_error' }] },
-            { status: 422 },
-          ),
-        ),
-      )
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Stepped Widget')
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    await page.keyboard.type('Charge the battery')
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    await page.keyboard.type('Pair the receiver')
+    await answerCreate(page, 422, {
+      detail: [{ loc: ['body', 'checklist', 1, 'text'], msg: 'That step is not allowed', type: 'value_error' }],
     })
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page.getByText('That step is not allowed')).toBeVisible()
     await expect(page.getByLabel('Item 2 text')).toHaveAttribute('aria-invalid', 'true')
     await expect(page.getByLabel('Item 1 text')).not.toHaveAttribute('aria-invalid', 'true')
   })
 
-  test('sub-records with a reference: saved picks load by name, and a pick found by searching saves', async ({
-    page,
-  }) => {
-    // Wireless Mouse (id 1): Stationery (Desk sets), then Furniture.
-    await page.goto('/widgets/1/edit')
-    await expect(page.getByRole('combobox', { name: 'Pairing 1 category' })).toHaveValue('Stationery')
-    await expect(page.getByLabel('Pairing 1 note')).toHaveValue('Desk sets')
-    await expect(page.getByRole('combobox', { name: 'Pairing 2 category' })).toHaveValue('Furniture')
-    await expect(page.getByLabel('Pairing 2 note')).toHaveValue('')
-
+  test('sub-records with a reference: each row searches on its own, and picks save by id', async ({ page }) => {
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Paired Widget')
+    await page.getByRole('button', { name: 'Add pairing', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Pairing 1 category' }).fill('stat')
+    await page.getByRole('option', { name: 'Stationery' }).click()
+    await page.getByLabel('Pairing 1 note').fill('Desk sets')
     await page.getByRole('button', { name: 'Add pairing', exact: true }).click()
     // Each row has its own search: this one finds Electronics alone.
-    const picker = page.getByRole('combobox', { name: 'Pairing 3 category' })
+    const picker = page.getByRole('combobox', { name: 'Pairing 2 category' })
     await picker.fill('elec')
     await page.getByRole('option', { name: 'Electronics' }).click()
     await expect(picker).toHaveValue('Electronics')
     await expect(page.getByRole('combobox', { name: 'Pairing 1 category' })).toHaveValue('Stationery')
-    await page.getByLabel('Pairing 3 note').fill('  Gift sets  ')
-    await page.getByRole('button', { name: 'Remove pairing 2' }).click()
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByLabel('Pairing 2 note').fill('  Gift sets  ')
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     // The view shows each item's name and its trimmed note.
-    await expect(page).toHaveURL('/widgets/1')
+    await expect(page).toHaveURL(/\/widgets\/\d+$/)
     const pairings = page.getByRole('region', { name: 'Pairings' })
     await expect(pairings.getByRole('listitem')).toHaveText(['Stationery · Desk sets', 'Electronics · Gift sets'])
   })
 
   test('sub-records with a reference: a row with no pick is caught on its own row', async ({ page }) => {
-    await page.goto('/widgets/2/edit')
+    await page.goto('/widgets/new')
     await expect(page.getByText('No pairings yet.')).toBeVisible()
     await page.getByRole('button', { name: 'Add pairing', exact: true }).click()
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page.getByText('Pick a category or remove the pairing')).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Pairing 1 category' })).toHaveAttribute('aria-invalid', 'true')
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'New Widget' })).toBeVisible()
   })
 
   test("sub-records with a reference: a server 422 on one item's reference binds to that row's picker", async ({
     page,
   }) => {
-    await page.goto('/widgets/1/edit')
-    await expect(page.getByRole('combobox', { name: 'Pairing 2 category' })).toHaveValue('Furniture')
-    await waitForMswReady(page)
-    await page.evaluate(() => {
-      const { worker, http, HttpResponse } = window.__msw
-      worker.use(
-        http.patch('*/api/widgets/1', () =>
-          HttpResponse.json(
-            { detail: [{ loc: ['body', 'pairings', 1, 'categoryId'], msg: 'Category not found', type: 'value_error.foreign_key' }] },
-            { status: 422 },
-          ),
-        ),
-      )
+    await page.goto('/widgets/new')
+    await fillRequired(page, 'Misplaced Widget')
+    for (const [row, search, name] of [[1, 'stat', 'Stationery'], [2, 'furn', 'Furniture']] as const) {
+      await page.getByRole('button', { name: 'Add pairing', exact: true }).click()
+      await page.getByRole('combobox', { name: `Pairing ${row} category` }).fill(search)
+      await page.getByRole('option', { name }).click()
+    }
+    await answerCreate(page, 422, {
+      detail: [{ loc: ['body', 'pairings', 1, 'categoryId'], msg: 'Category not found', type: 'value_error.foreign_key' }],
     })
-    await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page.getByText('Category not found')).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Pairing 2 category' })).toHaveAttribute('aria-invalid', 'true')
@@ -617,7 +517,7 @@ test.describe('widget form', () => {
     await pickAvailableFromDate(page)
     await page.locator('#widget-price').fill('5.00')
     await page.locator('#widget-description').fill('Saved with the switch off.')
-    await page.getByRole('button', { name: 'Create Widget' }).click()
+    await page.getByRole('button', { name: 'Add Widget' }).click()
 
     await expect(page).toHaveURL(/\/widgets\/\d+$/)
     await expect(page.getByRole('switch', { name: 'In Stock' })).not.toBeChecked()
@@ -625,122 +525,4 @@ test.describe('widget form', () => {
     await expect(page.getByRole('switch', { name: 'In Stock: Out Of Stock Widget' })).not.toBeChecked()
   })
 
-  test('yes/no: editing shows the stored value, and turning it on saves', async ({ page }) => {
-    // Fountain Pen (id 3) is out of stock in the mocks.
-    await page.goto('/widgets/3/edit')
-    const inStock = page.getByRole('switch', { name: 'In Stock' })
-    await expect(inStock).not.toBeChecked()
-
-    await inStock.click()
-    await expect(inStock).toBeChecked()
-    await page.getByRole('button', { name: 'Save changes' }).click()
-
-    await expect(page).toHaveURL('/widgets/3')
-    await expect(page.getByRole('switch', { name: 'In Stock' })).toBeChecked()
-  })
-})
-
-// The edit form sends the version of the widget it opened with
-// (useFormVersion; docs/foundation/add-an-entity.md "Saves that don't
-// overwrite"): another writer's save in between makes the form's a 409,
-// nothing is written, and what was typed stays until Keep Mine or Show
-// Saved. The package's own spec (e2e/form-conflict.spec.ts) covers the
-// Notice at both widths and axe.
-test.describe('widget form: two writers', () => {
-  // Another writer saves, straight to the API: this tab's cache doesn't hear of it.
-  async function saveElsewhere(page: Page) {
-    await waitForMswReady(page)
-    await page.evaluate(async () => {
-      const widget = await (await fetch('/api/widgets/2')).json()
-      await fetch('/api/widgets/2', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: 'Standing Desk Pro', baseUpdatedAt: widget.updatedAt }),
-      })
-    })
-  }
-  const storedName = (page: Page) =>
-    page.evaluate(async () => ((await (await fetch('/api/widgets/2')).json()) as { name: string }).name)
-
-  async function staleSave(page: Page) {
-    const sent: Record<string, unknown>[] = []
-    page.on('request', (request) => {
-      if (request.method() === 'PATCH' && request.headers()['x-requested-with']) sent.push(request.postDataJSON())
-    })
-    await page.goto('/widgets/2/edit')
-    await expect(page.locator('#widget-name')).toHaveValue('Standing Desk')
-    await page.locator('#widget-name').fill('Sit-Stand Desk')
-    await saveElsewhere(page)
-    await page.getByRole('button', { name: 'Save Changes' }).click()
-    const notice = page.locator('[data-slot=entity-form-bar] [data-slot=notice]')
-    await expect(notice).toContainText('Changed elsewhere')
-    return { sent, notice }
-  }
-
-  test("a stale save is refused, nothing is written, and what's typed stays", async ({ page }) => {
-    const { sent } = await staleSave(page)
-    expect(sent[0]).toHaveProperty('baseUpdatedAt')
-    expect(await storedName(page)).toBe('Standing Desk Pro')
-    await expect(page).toHaveURL('/widgets/2/edit')
-    await expect(page.locator('#widget-name')).toHaveValue('Sit-Stand Desk')
-  })
-
-  test('Keep Mine saves the form over theirs, built on their version', async ({ page }) => {
-    const { sent, notice } = await staleSave(page)
-    await notice.getByRole('button', { name: 'Keep Mine' }).click()
-    await expect(page).toHaveURL('/widgets/2')
-    expect(await storedName(page)).toBe('Sit-Stand Desk')
-    expect(sent).toHaveLength(2)
-    expect(sent[1].baseUpdatedAt).not.toBe(sent[0].baseUpdatedAt)
-  })
-
-  test('Show Saved shows theirs in the form, and saving it then works', async ({ page }) => {
-    const { notice } = await staleSave(page)
-    await notice.getByRole('button', { name: 'Show Saved' }).click()
-    await expect(page.locator('#widget-name')).toHaveValue('Standing Desk Pro')
-    await expect(notice).toHaveCount(0)
-    await page.locator('#widget-price').fill('399.00')
-    await page.getByRole('button', { name: 'Save Changes' }).click()
-    await expect(page).toHaveURL('/widgets/2')
-    expect(await storedName(page)).toBe('Standing Desk Pro')
-  })
-})
-
-// The search shows only its first page (20 by default): a widget whose
-// category isn't on it still shows the category's name, looked up by id.
-test('the Category box names a category outside the first page of results', async ({ page }) => {
-  await page.goto('/widgets/2')
-  await expect(page.getByRole('heading', { name: 'Standing Desk' })).toBeVisible()
-  await waitForMswReady(page)
-  await page.evaluate(() => {
-    const { worker, http, HttpResponse } = window.__msw
-    const all = [
-      ...Array.from({ length: 30 }, (_, i) => ({ id: 100 + i, name: `Aisle ${String(i).padStart(2, '0')}` })),
-      { id: 2, name: 'Furniture' },
-    ]
-    worker.use(
-      http.get('*/api/widget-categories', ({ request }) => {
-        const ids = new URL(request.url).searchParams.getAll('ids').map(Number)
-        if (ids.length > 0) return HttpResponse.json(all.filter((c) => ids.includes(c.id)))
-        return HttpResponse.json(all.slice(0, 20))
-      }),
-    )
-  })
-  // A client-side move, so the handler above stays.
-  await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
-  await expect(page.locator('#widget-category')).toHaveValue('Furniture')
-})
-
-// East of UTC, local midnight is the day before in UTC: the date field shows
-// the widget's own day wherever it runs.
-test.describe('east of UTC', () => {
-  test.use({ timezoneId: 'Pacific/Auckland', locale: 'en-US' })
-
-  test('the date field shows the saved day, not the one before', async ({ page }) => {
-    await page.goto('/widgets/2/edit')
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
-    // Standing Desk's availableFrom is 2026-03-01T00:00:00Z.
-    await expect(page.locator('#widget-available-from')).toHaveValue('Mar 1, 2026')
-  })
 })

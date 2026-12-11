@@ -7,8 +7,8 @@ exists before saving: a missing one is a 422 at the item's path, never a
 foreign-key error. Deleting a widget deletes its pairings; so does
 deleting the category an item points at.
 
-Widget 1 gets the same two items the MSW mocks give it (src/mocks/data.ts).
-Commented in the same migration (0005's rule); COMMENT ON is Postgres-only.
+The demo widget's items are written by backend/scripts/seed_demo.py, not
+here. Commented in the same migration (0005's rule); COMMENT ON is Postgres-only.
 
 Revision ID: 0016
 Revises: 0015
@@ -45,7 +45,7 @@ def _quote(value: str) -> str:
 
 
 def upgrade() -> None:
-    items = op.create_table(
+    op.create_table(
         "widget_pairings",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("widget_id", sa.Integer(), sa.ForeignKey("widgets.id", ondelete="CASCADE"), nullable=False),
@@ -62,14 +62,6 @@ def upgrade() -> None:
     op.create_index("ix_widget_pairings_category_id", "widget_pairings", ["category_id"])
 
     bind = op.get_bind()
-    if bind.execute(sa.text("SELECT 1 FROM widgets WHERE id = 1")).first():
-        op.bulk_insert(
-            items,
-            [
-                {"widget_id": 1, "position": 0, "category_id": 3, "note": "Desk sets"},
-                {"widget_id": 1, "position": 1, "category_id": 2, "note": ""},
-            ],
-        )
 
     if bind.dialect.name == "postgresql":
         op.execute(f"COMMENT ON TABLE widget_pairings IS {_quote(TABLE_COMMENT)}")

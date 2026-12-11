@@ -68,6 +68,21 @@ psql_value "INSERT INTO audit_log (user_id, action, entity, record_id, at, after
 (cd backend && "$PY" -m alembic upgrade head) || fail "alembic upgrade head (again) failed"
 psql_value "DELETE FROM audit_log" >/dev/null || fail "could not empty audit_log after the migration check"
 
+# The demo's widgets aren't in the chain (it runs in production too): a
+# fresh database has the seeded user and the categories, and no widgets
+# until backend/scripts/seed_demo.py writes them, once.
+echo "check-backend-live: a fresh chain writes no demo widgets; seed_demo.py writes them, once"
+[ "$(psql_value "SELECT count(*) FROM widgets")" = "0" ] ||
+  fail "the migrations wrote widgets; the demo's rows belong in backend/scripts/seed_demo.py"
+[ "$(psql_value "SELECT count(*) FROM users")" = "1" ] || fail "the migrations didn't seed the one dev user (0002)"
+[ "$(psql_value "SELECT count(*) FROM widget_categories")" = "3" ] || fail "the migrations didn't seed the three categories (0001)"
+(cd backend && "$PY" scripts/seed_demo.py) || fail "backend/scripts/seed_demo.py failed"
+(cd backend && "$PY" scripts/seed_demo.py) || fail "backend/scripts/seed_demo.py failed on a second run"
+[ "$(psql_value "SELECT count(*) FROM widgets")" = "3" ] || fail "seed_demo.py didn't write exactly the three demo widgets"
+[ "$(psql_value "SELECT count(*) FROM widget_tags") $(psql_value "SELECT count(*) FROM widget_extra_categories") $(psql_value "SELECT count(*) FROM widget_checklist_items") $(psql_value "SELECT count(*) FROM widget_pairings")" = "3 3 2 2" ] ||
+  fail "seed_demo.py didn't write the demo's tags, extra categories, checklist and pairings"
+SEED_WIDGET_ID=$(psql_value "SELECT min(id) FROM widgets")
+
 echo "check-backend-live: every table and column has a COMMENT ON (AGENTS.md Hard Rules)"
 (cd backend && "$PY" scripts/check_db_comments.py) || fail "a table or column has no comment"
 
@@ -126,8 +141,8 @@ widgets_status=$(curl -s -b "$COOKIE_JAR" -o "$WIDGETS_BODY" -w '%{http_code}' $
 
 echo "check-backend-live: a fresh registration sees none of the seeded user's widgets (per-user ownership, migration 0003)"
 grep -q '"total":0' "$WIDGETS_BODY" || fail "freshly-registered user can see other users' widgets: $(cat "$WIDGETS_BODY")"
-seed_widget_status=$(curl -s -b "$COOKIE_JAR" -o /dev/null -w '%{http_code}' $BASE/api/widgets/1)
-[ "$seed_widget_status" = "404" ] || fail "GET /api/widgets/1 (the seeded user's widget) as a fresh user returned $seed_widget_status, expected 404"
+seed_widget_status=$(curl -s -b "$COOKIE_JAR" -o /dev/null -w '%{http_code}' "$BASE/api/widgets/$SEED_WIDGET_ID")
+[ "$seed_widget_status" = "404" ] || fail "GET /api/widgets/$SEED_WIDGET_ID (the seeded user's widget) as a fresh user returned $seed_widget_status, expected 404"
 
 # Every check above only *reads* widgets, and pytest runs on SQLite, which
 # ignores column timezone-awareness — so nothing had ever written a

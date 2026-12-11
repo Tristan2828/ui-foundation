@@ -41,15 +41,16 @@ async function underPolicy(page: Page): Promise<string[]> {
   return violations
 }
 
-test('the widgets table, a widget and its edit form', async ({ page }) => {
+test('the widgets table, a widget and the new-widget form', async ({ page }) => {
   const violations = await underPolicy(page)
   const response = await page.goto('/widgets')
   expect(response?.headers()['content-security-policy']).toBe(POLICY)
   await expect(page.getByRole('table')).toBeVisible()
   await page.getByRole('table').getByRole('link').first().click()
   await expect(page).toHaveURL(/\/widgets\/\d+$/)
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
-  await expect(page).toHaveURL(/\/edit$/)
+  // The description is the rich-text editor at rest, on the view and the form.
+  await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible()
+  await page.goto('/widgets/new')
   await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible()
   expect(violations).toEqual([])
 })

@@ -8,54 +8,54 @@
 - [Semantic tones](#semantic-tones) · lines 200–228
 - [The three badge styles](#the-three-badge-styles) · lines 230–247
 - [Status marks](#status-marks) · lines 249–345
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 347–376
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 378–389
-- [Logos and brand marks](#logos-and-brand-marks) · lines 391–431
-- [Emoji](#emoji) · lines 433–473
-- [Categorical colour](#categorical-colour) · lines 475–540
-- [Heat scale](#heat-scale) · lines 542–594
-- [Depth ramps](#depth-ramps) · lines 596–663
-- [A stored colour](#a-stored-colour) · lines 665–712
-- [Shapes and sizes](#shapes-and-sizes) · lines 714–735
-- [Typography](#typography) · lines 737–943
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 771–803
-  - [Written text (notes)](#written-text-notes) · lines 805–943
-- [Density](#density) · lines 945–1074
-  - [Rows on this device](#rows-on-this-device) · lines 1018–1046
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1048–1074
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1076–1205
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1207–1279
-- [Error states](#error-states) · lines 1281–1318
-- [Notices](#notices) · lines 1320–1360
-- [Which chart](#which-chart) · lines 1362–1374
-- [A value over time](#a-value-over-time) · lines 1376–1529
-  - [Several values over time](#several-values-over-time) · lines 1442–1483
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1485–1529
-- [A list as a board](#a-list-as-a-board) · lines 1531–1654
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1597–1654
-- [A list as cards](#a-list-as-cards) · lines 1656–1703
-- [Images full screen](#images-full-screen) · lines 1705–1753
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1755–1805
-- [A value against named marks](#a-value-against-named-marks) · lines 1807–1856
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1858–1908
-- [A record's dated history](#a-records-dated-history) · lines 1910–1969
-- [A few equal things](#a-few-equal-things) · lines 1971–2086
-- [An overview page](#an-overview-page) · lines 2088–2161
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2163–2227
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2229–2325
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2327–2392
-- [Picking at random](#picking-at-random) · lines 2394–2425
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2427–2494
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2496–2515
-- [A quick add line](#a-quick-add-line) · lines 2517–2545
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2547–2572
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2574–2600
-- [A month calendar](#a-month-calendar) · lines 2602–2635
-- [A settings page](#a-settings-page) · lines 2637–2695
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2697–2788
-- [A bare shell](#a-bare-shell) · lines 2790–2824
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2826–2892
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2858–2892
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 347–377
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 379–390
+- [Logos and brand marks](#logos-and-brand-marks) · lines 392–432
+- [Emoji](#emoji) · lines 434–474
+- [Categorical colour](#categorical-colour) · lines 476–541
+- [Heat scale](#heat-scale) · lines 543–595
+- [Depth ramps](#depth-ramps) · lines 597–664
+- [A stored colour](#a-stored-colour) · lines 666–713
+- [Shapes and sizes](#shapes-and-sizes) · lines 715–736
+- [Typography](#typography) · lines 738–944
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 772–804
+  - [Written text (notes)](#written-text-notes) · lines 806–944
+- [Density](#density) · lines 946–1075
+  - [Rows on this device](#rows-on-this-device) · lines 1019–1047
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1049–1075
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1077–1206
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1208–1280
+- [Error states](#error-states) · lines 1282–1319
+- [Notices](#notices) · lines 1321–1361
+- [Which chart](#which-chart) · lines 1363–1375
+- [A value over time](#a-value-over-time) · lines 1377–1530
+  - [Several values over time](#several-values-over-time) · lines 1443–1484
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1486–1530
+- [A list as a board](#a-list-as-a-board) · lines 1532–1655
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1598–1655
+- [A list as cards](#a-list-as-cards) · lines 1657–1704
+- [Images full screen](#images-full-screen) · lines 1706–1754
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1756–1806
+- [A value against named marks](#a-value-against-named-marks) · lines 1808–1857
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1859–1909
+- [A record's dated history](#a-records-dated-history) · lines 1911–1970
+- [A few equal things](#a-few-equal-things) · lines 1972–2087
+- [An overview page](#an-overview-page) · lines 2089–2162
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2164–2228
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2230–2326
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2328–2393
+- [Picking at random](#picking-at-random) · lines 2395–2426
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2428–2495
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2497–2516
+- [A quick add line](#a-quick-add-line) · lines 2518–2546
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2548–2573
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2575–2601
+- [A month calendar](#a-month-calendar) · lines 2603–2636
+- [A settings page](#a-settings-page) · lines 2638–2696
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2698–2789
+- [A bare shell](#a-bare-shell) · lines 2791–2825
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2827–2893
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2859–2893
 
 <!-- /index -->
 
@@ -371,8 +371,9 @@ Two rules that keep this honest:
   greyscale screenshot and a printed page all lose it. The label text
   usually carries the meaning already; where a cell is a glyph rather than
   a word, vary the *shape* (filled / half / slashed) too, not just the hue.
-  The package's `StageCircle` does this for an ordered status: dashed,
-  filling, solid with a tick, struck through
+  The package's `StageCircle` does this for a status the plan names as a
+  pipeline of four or more stages: dashed, filling, solid with a tick,
+  struck through
   ([`cell-patterns.md`](cell-patterns.md) pattern 19).
 
 ## Glyphs and icons: 3:1
