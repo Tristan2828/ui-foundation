@@ -10,6 +10,21 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Blocked: needs a pick: what draws a record's own rows** (the DataTable
+  review's Q2; [`reviews/2026-12-11-record-sub-tables.md`](reviews/2026-12-11-record-sub-tables.md),
+  pictures in [`options/record-sub-tables.md`](options/record-sub-tables.md)).
+  About ten homebase record pages hand-build a `Table` for a record's
+  balances, listings, prices and funds. The options, each shown on an
+  account's balances: (1) **RelatedTable grown**: DataTable's rows, each
+  value edited in its cell, Delete a row action, an add row at the foot,
+  `opens` optional and no cap; (2) **ListEditor grown**: every row's
+  fields open, saved together with one Save; (3) **a part of its own**
+  (`RecordRows`): a row's pencil opens the whole row to fields, Save and
+  Cancel in it. **Recommended: 1**: it covers 9 of the 10 pages (2 covers
+  3, 3 covers 4), it's pattern 18's editing that every list already has,
+  and it's all optional props. Its open part is the phone, where an
+  editable row needs its own shape (options at build time).
+
 - **The template on the 6.26 to 6.28 APIs: what a person sees changed**
   (the template's Widgets). Went ahead with each:
   - The Widgets list's header is a `ListHeader` in DataTable's
