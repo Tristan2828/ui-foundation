@@ -12,7 +12,13 @@
 // a table with a column per series, all visually hidden. The four states:
 // a skeleton at `height` while loading, one quiet line when no series has
 // a point, a dot for a series of one point, and the chart.
+//
+// It reads point by point as LineChart does (ChartReader): at each x, a
+// dot on every series that has a point there and each one's value on the
+// plate, in the legend's order. `readable={false}` leaves it out.
+import { useState } from 'react'
 import { cn } from 'cn'
+import { ChartReader, type ChartReaderStop } from '@/components/app/chart-reader'
 import { Skeleton } from '@/components/ui/skeleton'
 import { labelPlaces, seriesLayout, type LineChartPoint } from '@/lib/line-chart-layout'
 
@@ -45,6 +51,8 @@ export type MultiLineChartProps = {
   isLoading?: boolean
   /** What shows when no series has a point. */
   emptyMessage?: string
+  /** Read point by point with a pointer, a finger or the arrow keys. Defaults to true; false for a chart that is decoration. */
+  readable?: boolean
   className?: string
 }
 
@@ -77,8 +85,10 @@ export function MultiLineChart({
   height = 160,
   isLoading = false,
   emptyMessage = 'No points yet',
+  readable = true,
   className,
 }: MultiLineChartProps) {
+  const [reading, setReading] = useState<number | null>(null)
   if (isLoading) {
     return (
       <div data-slot="multi-line-chart" data-state="loading" aria-busy="true" className={cn('min-w-0', className)}>
@@ -115,6 +125,22 @@ export function MultiLineChart({
   const right = ends.reduce((a, b) => (b.at > a.at ? b : a))
   // Every x once, in order along the plot, for the table's rows.
   const rows = [...new Map(ends.sort((a, b) => a.at - b.at).map((end) => [String(end.x), end.x])).values()]
+  // Each x once, in order along the plot: every series' value there.
+  const stops: ChartReaderStop[] = rows.map((x) => {
+    const key = String(x)
+    const found = drawn.map((one, s) => ({ one, s, p: one.points.findIndex((point) => String(point.x) === key) }))
+    const here = found.filter(({ p }) => p >= 0)
+    return {
+      at: layout.places[here[0].s][here[0].p].x,
+      label: formatX(x),
+      rows: here.map(({ one, s, p }) => ({
+        label: one.label,
+        value: formatY(one.points[p].y),
+        y: layout.places[s][p].y,
+        dot: DOT[one.tone ?? 'info'],
+      })),
+    }
+  })
   const summary = [
     ...drawn.map((one) => {
       const first = one.points[0]
@@ -135,79 +161,100 @@ export function MultiLineChart({
       aria-label={label}
       className={cn('flex min-w-0 flex-col gap-1.5', className)}
     >
-      <div aria-hidden="true" className="relative border-b border-border" style={{ height }}>
-        {target && layout.targetY !== undefined && (
-          <>
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible text-success-text">
-              <line
-                x1="0"
-                x2="100"
-                y1={layout.targetY * 100}
-                y2={layout.targetY * 100}
-                strokeWidth={1.5}
-                strokeDasharray={DASH}
-                vectorEffect="non-scaling-stroke"
-                className="stroke-current"
-              />
-            </svg>
-            <span
-              data-slot="multi-line-chart-target-label"
-              data-below={targetBelow || undefined}
-              // Over its line, or under it where the plot's top leaves no room (labelPlaces).
-              className={cn(
-                'absolute right-0 rounded-sm bg-card px-1 type-caption text-success-text tabular-nums',
-                !targetBelow && '-translate-y-full',
-              )}
-              style={{ top: percent(layout.targetY) }}
-            >
-              {target.label} {formatY(target.y)}
-            </span>
-          </>
-        )}
-        {drawn.map((one, s) => {
-          const tone = one.tone ?? 'info'
-          const places = layout.places[s]
-          if (places.length === 1) {
-            return (
+      <div className="relative">
+        <div aria-hidden="true" className="relative border-b border-border" style={{ height }}>
+          {target && layout.targetY !== undefined && (
+            <>
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="absolute inset-0 size-full overflow-visible text-success-text"
+              >
+                <line
+                  x1="0"
+                  x2="100"
+                  y1={layout.targetY * 100}
+                  y2={layout.targetY * 100}
+                  strokeWidth={1.5}
+                  strokeDasharray={DASH}
+                  vectorEffect="non-scaling-stroke"
+                  className="stroke-current"
+                />
+              </svg>
               <span
+                data-slot="multi-line-chart-target-label"
+                data-below={targetBelow || undefined}
+                // Over its line, or under it where the plot's top leaves no room (labelPlaces).
+                className={cn(
+                  'absolute right-0 rounded-sm bg-card px-1 type-caption text-success-text tabular-nums',
+                  !targetBelow && '-translate-y-full',
+                )}
+                style={{ top: percent(layout.targetY) }}
+              >
+                {target.label} {formatY(target.y)}
+              </span>
+            </>
+          )}
+          {drawn.map((one, s) => {
+            const tone = one.tone ?? 'info'
+            const places = layout.places[s]
+            if (places.length === 1) {
+              return (
+                <span
+                  key={s}
+                  data-slot="multi-line-chart-dot"
+                  className={cn('absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card', DOT[tone])}
+                  style={{ left: percent(places[0].x), top: percent(places[0].y) }}
+                />
+              )
+            }
+            return (
+              <svg
                 key={s}
-                data-slot="multi-line-chart-dot"
-                className={cn('absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card', DOT[tone])}
-                style={{ left: percent(places[0].x), top: percent(places[0].y) }}
-              />
+                data-slot="multi-line-chart-series"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className={cn('absolute inset-0 size-full overflow-visible', TONE[tone])}
+              >
+                <polyline
+                  points={places.map((place) => `${place.x * 100},${place.y * 100}`).join(' ')}
+                  fill="none"
+                  strokeWidth={2}
+                  strokeDasharray={one.dashed ? DASH : undefined}
+                  strokeLinejoin="round"
+                  strokeLinecap={one.dashed ? undefined : 'round'}
+                  vectorEffect="non-scaling-stroke"
+                  className="stroke-current"
+                />
+              </svg>
             )
-          }
-          return (
-            <svg
-              key={s}
-              data-slot="multi-line-chart-series"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              className={cn('absolute inset-0 size-full overflow-visible', TONE[tone])}
-            >
-              <polyline
-                points={places.map((place) => `${place.x * 100},${place.y * 100}`).join(' ')}
-                fill="none"
-                strokeWidth={2}
-                strokeDasharray={one.dashed ? DASH : undefined}
-                strokeLinejoin="round"
-                strokeLinecap={one.dashed ? undefined : 'round'}
-                vectorEffect="non-scaling-stroke"
-                className="stroke-current"
-              />
-            </svg>
-          )
-        })}
+          })}
+        </div>
+        {readable && stops.length > 1 && (
+          <ChartReader label={label} stops={stops} height={height} index={reading} onIndex={setReading} />
+        )}
       </div>
       <div aria-hidden="true" className="flex justify-between gap-3 type-caption text-muted-foreground tabular-nums">
         <span>{formatX(left.x)}</span>
         {right.at > left.at && <span>{formatX(right.x)}</span>}
       </div>
-      <ul aria-hidden="true" data-slot="multi-line-chart-legend" className="flex flex-wrap gap-x-4 gap-y-1 type-caption text-foreground">
+      <ul
+        aria-hidden="true"
+        data-slot="multi-line-chart-legend"
+        className="flex flex-wrap gap-x-4 gap-y-1 type-caption text-foreground"
+      >
         {drawn.map((one, s) => (
           <li key={s} className="flex items-center gap-1.5">
             <svg viewBox="0 0 16 4" className={cn('h-1 w-4 shrink-0', TONE[one.tone ?? 'info'])}>
-              <line x1="0" x2="16" y1="2" y2="2" strokeWidth={2} strokeDasharray={one.dashed ? '4 2' : undefined} className="stroke-current" />
+              <line
+                x1="0"
+                x2="16"
+                y1="2"
+                y2="2"
+                strokeWidth={2}
+                strokeDasharray={one.dashed ? '4 2' : undefined}
+                className="stroke-current"
+              />
             </svg>
             <span>{one.label}</span>
             <span className="font-medium tabular-nums">{formatY(one.points[one.points.length - 1].y)}</span>

@@ -5,12 +5,11 @@
 figure, or show a compact one (`$1.24M`) with the full value in a tooltip
 and to a screen reader?
 
-Harness: `Options/overview-long-value` (`npm run harness`, then
-`options-overview-long-value--option-<n>-…`). The finance overview's six
-parts, as `app-overviewpage--money-values` has them. Screenshots at 1280px
-(`<n>-light.png`, `<n>-dark.png`) and 1456px (`<n>-1456-light.png`,
-`<n>-1456-dark.png`). Options 2 and 3 show the Retirement tile's tooltip
-open.
+The options were shown on the finance overview's six parts, as
+`app-overviewpage--money-values` had them, at 1280px and 1456px. The
+picked option's screenshots, from its stand-in story, are kept
+(`2-light.png`, `2-dark.png`, and `2-1456-*.png`), the Retirement tile's
+tooltip open.
 
 Measured in these states: at both widths a tile is about 172px, and the
 shipped step-down draws `$1,240,330.12` at 21.6px (1280) and 21.3px (1456)
@@ -25,9 +24,6 @@ instead of 22px, `3 of 6 collected` at 20px. Nothing is cut.
   in size by a pixel or two, more as figures grow: a value of eight
   figures (`$12,400,330.12`) would sit near the 70% floor. No tooltip,
   since nothing is hidden.
-
-![Option 1, light](overview-long-value/1-light.png)
-![Option 1, dark](overview-long-value/1-dark.png)
 
 ## 2. A Compact Figure, Always
 
@@ -56,12 +52,6 @@ instead of 22px, `3 of 6 collected` at 20px. Nothing is cut.
   and two tiles of the same kind can read differently (`$408,512.37`
   beside `$1.24M`).
 
-![Option 3, light](overview-long-value/3-light.png)
-![Option 3, dark](overview-long-value/3-dark.png)
+## Picked
 
-## Recommendation
-
-**Option 1, as shipped.** At the widths that prompted this, the step-down
-is under 3% (22px to 21.3px), which no one sees, and the tile keeps the
-exact figure a finance overview is for. Revisit with option 3 if an app's
-values reach eight figures, where the step-down nears its floor.
+**Option 2, a compact figure always.** Built: `OverviewPart.fullValue` (the tile shows `value`, the tooltip and a screen reader the full figure, the detail shows it in full) and `compactMoney()`, which gives both for $100,000 or more. The harness's `app-overviewpage--money-values` uses it. The stand-in stories for the options are gone.

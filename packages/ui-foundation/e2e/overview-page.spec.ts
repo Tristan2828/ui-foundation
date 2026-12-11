@@ -89,6 +89,57 @@ test.describe('OverviewPage: money in the tiles', () => {
       const full = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--type-numeric-size')) * 16)
       expect(sizes[2]).toBe(full)
       for (const size of sizes) expect(size).toBeGreaterThanOrEqual(full * 0.7)
+      // $100,000 or more is compact, at the full size.
+      await expect(values.nth(0)).toHaveText('$409K$408,512.37')
+      await expect(values.nth(1)).toHaveText('$1.24M$1,240,330.12')
+      expect(sizes[0]).toBe(full)
+      expect(sizes[1]).toBe(full)
     })
   }
+
+  test('a compact value: the full one in the tooltip on hover and focus, read in full, and in full in the detail', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(story('app-overviewpage--money-values'))
+    const tile = page.locator('[data-slot="overview-tile"]').nth(1)
+    await expect(tile).toHaveAccessibleName(/Retirement\s*\$1,240,330\.12/)
+    await tile.hover()
+    await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText('$1,240,330.12')
+    await page.mouse.move(0, 0)
+    await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0)
+    await tile.focus()
+    await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText('$1,240,330.12')
+    await tile.click()
+    await expect(tile).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('[data-slot="overview-detail"] [data-slot="widget-card-value"]')).toHaveText('$1,240,330.12')
+    // A value shown in full has no tooltip.
+    await page.locator('[data-slot="overview-tile"]').nth(4).hover()
+    await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0)
+  })
+})
+
+test.describe('OverviewPage: parts with no value', () => {
+  test("each tile shows its line in the value's place, whole on two lines, and a row keeps one height", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(story('app-overviewpage--no-values'))
+    const lines = page.locator('[data-slot="overview-tile-line"]')
+    await expect(lines).toHaveCount(5)
+    await expect(lines.first()).toHaveText('12 films and 4 series to start')
+    const clipped = await lines.evaluateAll((els) => els.filter((el) => el.scrollHeight > el.clientHeight + 0.5).map((el) => el.textContent))
+    expect(clipped).toEqual([])
+    const color = await lines.first().evaluate((el) => getComputedStyle(el).color)
+    const muted = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.className = 'text-muted-foreground'
+      document.body.append(probe)
+      const value = getComputedStyle(probe).color
+      probe.remove()
+      return value
+    })
+    expect(color).toBe(muted)
+    const tiles = page.locator('[data-slot="overview-tile"]')
+    const boxes = await tiles.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map(({ top, height }) => ({ top, height })))
+    const firstRow = boxes.filter((box) => box.top === boxes[0].top)
+    expect(firstRow.length).toBeGreaterThan(1)
+    expect(new Set(firstRow.map((box) => box.height)).size).toBe(1)
+  })
 })

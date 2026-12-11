@@ -193,3 +193,78 @@ test('on a phone with nothing around the chart clipping, the hidden table adds n
     expect(spill, url).toBe(0)
   }
 })
+
+// Reading point by point (ChartReader): the keys, a pointer and leaving.
+test('read by keys: one Tab stop, Left and Right by point, Home and End, Escape puts the mark back', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(story('default'))
+  const figure = page.getByRole('figure', { name: 'Price over time' })
+  const reader = figure.getByRole('group', { name: 'Price over time, point by point' })
+  const plate = figure.locator('[data-slot="chart-reader-plate"]')
+  await page.keyboard.press('Tab')
+  await expect(reader).toBeFocused()
+  await expect(plate).toHaveCount(0)
+  await page.keyboard.press('ArrowRight')
+  await expect(plate).toHaveText('Oct 1$129.99')
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
+  // The mid-month dip, which nothing else on the plot says.
+  await expect(plate).toHaveText('Oct 9$104.25')
+  await expect(reader.locator('[aria-live="polite"]')).toHaveText('Oct 9: $104.25')
+  // The chart's own mark is put away while a point is read.
+  await expect(figure.locator('[data-slot="line-chart-mark"]')).toHaveCount(0)
+  await expect(figure.locator('[data-slot="chart-reader-dot"]')).toHaveCount(1)
+  await page.keyboard.press('End')
+  await expect(plate).toHaveText('Oct 20$105.00')
+  await page.keyboard.press('Home')
+  await expect(plate).toHaveText('Oct 1$129.99')
+  await page.keyboard.press('ArrowLeft')
+  await expect(plate).toHaveText('Oct 1$129.99')
+  await page.keyboard.press('Escape')
+  await expect(plate).toHaveCount(0)
+  await expect(figure.locator('[data-slot="line-chart-mark"]')).toHaveCount(1)
+  await expect(reader.locator('[aria-live="polite"]')).toHaveText('')
+})
+
+test('read by pointer: the rule at the nearest point, the plate beside it inside the card; leaving puts it away', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(story('default'))
+  const figure = page.getByRole('figure', { name: 'Price over time' })
+  const reader = figure.locator('[data-slot="chart-reader"]')
+  const box = (await reader.boundingBox())!
+  // Oct 9 is day 8 of 19, a little left of where the pointer is.
+  await page.mouse.move(box.x + box.width * 0.43, box.y + box.height / 2)
+  const plate = figure.locator('[data-slot="chart-reader-plate"]')
+  await expect(plate).toHaveText('Oct 9$104.25')
+  const rule = (await figure.locator('[data-slot="chart-reader-rule"]').boundingBox())!
+  expect(Math.abs(rule.x + rule.width / 2 - (box.x + (box.width * 8) / 19))).toBeLessThanOrEqual(2)
+  expect(Math.round(rule.height)).toBe(Math.round(box.height))
+  const plateBox = (await plate.boundingBox())!
+  expect(plateBox.x).toBeGreaterThan(rule.x)
+  // Past 60% of the plot the plate goes to the point's left.
+  await page.mouse.move(box.x + box.width * 0.98, box.y + box.height / 2)
+  await expect(plate).toHaveText('Oct 20$105.00')
+  const card = (await page.locator('[data-slot="card"]').first().boundingBox())!
+  const right = (await plate.boundingBox())!
+  expect(right.x + right.width).toBeLessThan(box.x + box.width)
+  expect(right.x).toBeGreaterThan(card.x)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height + 120)
+  await expect(plate).toHaveCount(0)
+  await expect(figure.locator('[data-slot="line-chart-mark"]')).toHaveCount(1)
+})
+
+test('several series read together: a dot on each line and every value on the plate, in the legend order', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(multi('default'))
+  const figure = page.getByRole('figure', { name: 'Net worth over time' })
+  const reader = figure.getByRole('group', { name: 'Net worth over time, point by point' })
+  await reader.focus()
+  await page.keyboard.press('End')
+  await expect(figure.locator('[data-slot="chart-reader-dot"]')).toHaveCount(3)
+  await expect(figure.locator('[data-slot="chart-reader-plate"]')).toHaveText(
+    'Sep 2026Assets$197,500Owed$59,500Net worth$138,000',
+  )
+  await expect(reader.locator('[aria-live="polite"]')).toHaveText('Sep 2026: Assets $197,500, Owed $59,500, Net worth $138,000')
+  // Leaving focus puts it away.
+  await page.keyboard.press('Tab')
+  await expect(figure.locator('[data-slot="chart-reader-plate"]')).toHaveCount(0)
+})

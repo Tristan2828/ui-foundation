@@ -83,19 +83,6 @@ This is the only place a question for the developer goes, never a PR
     months shorter than its longest positive month day: exactly the days
     the change adds. Rules with such a day stay in the comparison.
 
-- **OverviewPage: a tile with no value** (#558, the improvement review
-  `docs/reviews/2026-12-09-widget-card-overview-improvements.md` I4).
-  Blocked: needs a look, picked on an options page: the part's `line` in
-  the tile's value slot, or a quieter line under the title.
-- **OverviewPage's long tile values: went ahead with shrink-to-fit**
-  (Homebase's "OverviewPage tile values truncate at laptop width",
-  roadmap 675). Reproduced in the harness (`app-overviewpage--money-values`
-  beside a 16rem sidebar): "$1,240,330.12" and "3 of 6 collected" were cut
-  at 1280 and 1456px in 170px tiles. Went ahead with a value that doesn't
-  fit stepping its size down, to 70% of the numeric type at most (cut only
-  past that); a value that fits keeps its size. A compact format
-  ("$1.24M") instead would mean the app formats its own numbers short,
-  or a new prop, and the full figure only in the detail.
 - **MultiPick's picked chip edge** (#552, shipped in 6.28.0): the
   picked chip's edge is the foreground colour, the unpicked one's the
   soft line. Blocked: the developer picks on the phase 2 options page
@@ -213,15 +200,6 @@ This is the only place a question for the developer goes, never a PR
   - Blocked: #603's I8 (a quieter small-caps look for group headings)
     needs a look: it's a named variant to pick by eye in both themes. Its
     I7 half, `stickyToolbar`, is built.
-- **Reading a value off a chart by pointer, touch or keys** (the
-  2026-12-09 charts review, #576). Blocked: needs a look. The issue says
-  so itself: the rule drawn at the point, and where the readout sits on
-  the plot's plate (over the line, at the plot's top, beside the
-  legend), on LineChart, MultiLineChart and StackedAreaChart. The
-  behaviour (one Tab stop, Left/Right/Home/End, touch that follows the
-  finger, a polite announcement, Escape back to the mark) is additive
-  once the look is picked; an options page of two or three readout
-  places in both themes would settle it.
 - **FilterBar improvements: what the group left** (the FilterBar
   review, [`reviews/2026-12-09-filter-bar-improvements.md`](reviews/2026-12-09-filter-bar-improvements.md)).
   - Blocked: #619 (filters make their own chips, Clear and Clear All)
