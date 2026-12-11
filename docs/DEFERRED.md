@@ -46,14 +46,9 @@ in the row's file, never here.
 
 ## Next
 
-The list screen's wiring: the build plan in
-[`reviews/2026-12-11-list-screen-wiring.md`](reviews/2026-12-11-list-screen-wiring.md),
-steps 1 to 5 in this repo, one after another (they share the hook). Its
-two questions are decided. Step 1 (`defaultSort` and `table`) is built;
-steps 2 to 5 are left, and the release goes out with step 5.
-
-What step 1 of the December 2026 review still waits on (the `release`
-environment, protection for admins, a tag ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
+Nothing queued from a review. What step 1 of the December 2026 review
+still waits on (the `release` environment, protection for admins, a tag
+ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 
 ## Deferred
 
@@ -131,7 +126,6 @@ environment, protection for admins, a tag ruleset) is the developer's, in [`BLOC
 | [Reordering columns](deferred/reordering-columns.md) |
 | [The framed list is opt-in](deferred/the-framed-list-is-opt-in.md) |
 | [The template's Widgets list still draws its own toolbar](deferred/the-templates-widgets-list-still-draws-its-own-toolbar.md) |
-| [A list screen is about 200 lines of the same wiring](deferred/a-list-screen-is-about-200-lines-of-the-same-wiring.md) |
 | [A record's own rows scroll sideways on a phone](deferred/a-records-own-rows-scroll-sideways-on-a-phone.md) |
 | [DataTable's groupings group one page's rows](deferred/datatables-groupings-group-one-pages-rows.md) |
 | [EntityView's tabs hold a name and a count only](deferred/entityviews-tabs-hold-a-name-and-a-count-only.md) |
@@ -192,7 +186,6 @@ environment, protection for admins, a tag ruleset) is the developer's, in [`BLOC
 | [`large` and `extra-large` don't grow containers or container-query thresholds](deferred/large-and-extra-large-dont-grow-containers-or-container.md) |
 | [Hub page composites](deferred/hub-page-composites.md) |
 | [A hub's card order follows the device, not the person](deferred/a-hubs-card-order-follows-the-device-not-the-person.md) |
-| [Only WidgetCard takes a query](deferred/only-widgetcard-takes-a-query.md) |
 | [WidgetCard's `to` and `link` can both be passed](deferred/widgetcards-to-and-link-can-both-be-passed.md) |
 | [Customize can't make a card wider](deferred/customize-cant-make-a-card-wider.md) |
 | [Signing in from the MCP approval page returns to it](deferred/signing-in-from-the-mcp-approval-page-returns-to-it.md) |

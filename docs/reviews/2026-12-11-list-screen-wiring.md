@@ -240,6 +240,9 @@ big is columns and filter controls, which are each screen's.
 
 ## Build Plan
 
+**Built:** steps 1 to 5 (#730, then the PR after it), under the
+CHANGELOG's Unreleased entry. Step 6 is Homebase's.
+
 Each step is its own PR, additive, with no version bump until the last.
 Every step ends with `npm run verify` passing; each new e2e spec is added
 to `testMatch` in `packages/ui-foundation/playwright.harness.config.ts`

@@ -46,6 +46,8 @@ import {
 } from 'lucide-react'
 import type { AppError } from '@/api/contracts'
 import { ErrorState, RefreshErrorNotice } from '@/components/app/error-state'
+import type { RetryHandler } from '@/components/app/error-kinds'
+import { queryFlags, rowsOf, totalOf, type QueryState } from '@/components/app/query-state'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -165,10 +167,25 @@ declare module '@tanstack/table-core' {
   /* eslint-enable @typescript-eslint/no-unused-vars */
 }
 
+/** What DataTable's `query` holds: a page (`{ items, total }`), or a plain list of rows. */
+export type DataTableQueryData<TData> = { items: readonly TData[]; total?: number } | readonly TData[]
+
 export type DataTableProps<TData extends Record<string, unknown>, TView extends DataTableView = DataTableView> = {
   columns: LegacyColumnDef<TData, unknown>[]
-  data: TData[]
-  total: number
+  /**
+   * The query the table shows (a gateway list query's result passes
+   * straight in): its rows are `data.items` (or `data`, a plain list), the
+   * pager's total `data.total` (or the list's length), and loading, the
+   * error and Try Again (its `refetch`) come from it. Each of `data`,
+   * `total`, `isLoading`, `error` and `onRetry` given beside it wins over
+   * what it says, so a screen can still show other rows or keep its own
+   * Retry. Empty is worked out from the rows as it is without it.
+   */
+  query?: QueryState<DataTableQueryData<TData>>
+  /** The rows. Required without `query`; with it, its `data.items`. */
+  data?: TData[]
+  /** Every row for the filters, for the pager. Required without `query`; with it, its `data.total`. */
+  total?: number
   /** 1-based, matching QuerySpec.page. */
   page: number
   pageSize: number
@@ -183,7 +200,8 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   onPageSizeChange?: (pageSize: number) => void
   sorting: SortingState
   onSortingChange: (sorting: SortingState) => void
-  isLoading: boolean
+  /** True while the rows load. Required without `query`. */
+  isLoading?: boolean
   /**
    * The query's error. With no rows to show it's the error state, with
    * `onRetry`; under rows already shown (a background refetch that failed)
@@ -191,7 +209,8 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * shows above them.
    */
   error?: AppError | null
-  onRetry?: () => void
+  /** Try Again. A promise (a query's `refetch()`) shows it busy until it settles. */
+  onRetry?: RetryHandler
   /** The empty state's title. Required unless `empty` is given; it wins over `empty`'s words. */
   emptyTitle?: string
   /** A line under it; wins over `empty`'s. */
@@ -656,6 +675,11 @@ export type DataTableEmpty = {
   onClearFilters?: () => void
   /** Under "No <noun> yet": the New button ("Add Plant"), an element. */
   newAction?: ReactNode
+  /**
+   * A line under "No <noun> yet", in that state only ("Add the plants in
+   * the house."). `emptyDescription` still wins in every state.
+   */
+  description?: string
 }
 
 /** DataTable's `deleted`: the list showing its soft-deleted records. */
@@ -1384,7 +1408,7 @@ function emptyStateWords(
       ) : undefined,
     }
   }
-  return { title: `No ${empty.noun} yet`, action: empty.newAction }
+  return { title: `No ${empty.noun} yet`, description: empty.description, action: empty.newAction }
 }
 
 // `deleted`'s Restore: the app's restore, then "Restored <name>" (its
@@ -1454,10 +1478,14 @@ const ROW_ACTIONS_COLUMN = {
 // The cell under the actions' column: as narrow as its button.
 const ROW_ACTIONS_CELL_CLASS = 'w-px py-0'
 
+// No rows yet: one array, so a query still loading doesn't make new rows every render.
+const NO_ROWS: never[] = []
+
 export function DataTable<TData extends Record<string, unknown>, TView extends DataTableView = DataTableView>({
   columns,
-  data,
-  total,
+  query,
+  data: ownData,
+  total: ownTotal,
   page,
   pageSize,
   onPageChange,
@@ -1465,9 +1493,9 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   onPageSizeChange,
   sorting,
   onSortingChange,
-  isLoading,
-  error,
-  onRetry,
+  isLoading: ownIsLoading,
+  error: ownError,
+  onRetry: ownOnRetry,
   emptyTitle,
   emptyDescription,
   emptyAction,
@@ -1521,6 +1549,10 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   viewAll,
   look = 'plain',
 }: DataTableProps<TData, TView>) {
+  // The rows, the total and the states from `query`, each prop given beside it winning.
+  const { isLoading, error, onRetry } = queryFlags(query, { isLoading: ownIsLoading, error: ownError, onRetry: ownOnRetry })
+  const data = (ownData ?? rowsOf<TData>(query?.data) ?? NO_ROWS) as TData[]
+  const total = ownTotal ?? totalOf(query?.data) ?? data.length
   // `deleted`: while the deleted records show, nothing opens, the views
   // step aside and each row's action is Restore.
   const deletedShown = Boolean(deleted?.shown)

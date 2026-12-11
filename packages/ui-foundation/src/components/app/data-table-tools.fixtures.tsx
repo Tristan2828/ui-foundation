@@ -41,9 +41,13 @@ import { RelatedTable } from './related-table'
 //   in one line, the query's term once typing pauses, and a status and a
 //   room the list doesn't know dropped from the URL it opens on
 //   (e2e/table-url-search.spec.ts).
-// - OneHook: every paging, sort, view and grouping prop from one spread of
-//   useTableUrlState's `table`, sorted by name until a header says
-//   otherwise, two plants a page (e2e/table-url-wiring.spec.ts).
+// - OneHook: a list wired through useTableUrlState's returns: `table`
+//   (paging, sort, views, grouping), `filterBar` (search, chips, clears),
+//   `empty` and `query` (shown, with a count of its changes), sorted by
+//   name until a header says otherwise, two plants a page.
+//   OneHookFiltered opens on Status, Rooms and Light (Basil and Jade).
+//   OneHookDefaultView opens on Growing with no plants, so its plain
+//   address says "No plants yet" (e2e/table-url-wiring.spec.ts).
 // - ListStates: a list's own states from `empty` and `deleted` (No plants
 //   yet, nothing matching with Clear Filters, Show Deleted with Restore,
 //   No deleted plants), and a plant's page whose back link returns to the
@@ -566,26 +570,58 @@ function BoundSearchList() {
   )
 }
 
-// --- a list wired through the hook's `table` -----------------------------------
+// --- a list wired through the hook's returns ---------------------------------
 
 // Every paging, sort, view and grouping prop comes from one spread of
-// useTableUrlState's `table`; `defaultSort` is name A to Z, and two plants
-// a page (of 2, 5 and 10) so there's a second page. The rows are sorted,
-// filtered and paged here, as a server would.
+// useTableUrlState's `table`, the FilterBar's search, chips and clears from
+// `filterBar`, the empty state's from `empty`, and the query from `query`
+// (shown, with how many times it changed). `defaultSort` is name A to Z,
+// and two plants a page (of 2, 5 and 10) so there's a second page. The
+// rows are filtered, sorted and paged here, as a server would.
+// `defaultView` opens on Growing at the plain address; `none` has no plants.
 const ONE_HOOK_VIEWS = { growing: { label: 'Growing', filters: { status: 'thriving' } }, all: { label: 'All' } }
 const ONE_HOOK_GROUPINGS: readonly DataTableGrouping<Plant>[] = [
   { id: 'kind', label: 'Kind', options: ['Foliage', 'Herb', 'Succulent', 'Flowering'].map((value) => ({ value, label: value })), value: (plant) => plant.kind },
 ]
+const STATUS_OPTIONS = STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] }))
+const LIGHT_OPTIONS = LIGHTS.map((light) => ({ value: light, label: light }))
 
-function OneHookList() {
-  const list = useTableUrlState(['status'], [], ONE_HOOK_VIEWS, {
+function OneHookList({ defaultView, none = false }: { defaultView?: 'growing'; none?: boolean }) {
+  const list = useTableUrlState(['search', 'status', 'light'], ['rooms'], ONE_HOOK_VIEWS, {
+    defaultView,
     defaultSort: [{ id: 'name', desc: false }],
     pageSizes: [2, 5, 10],
     defaultPageSize: 2,
+    search: { filter: 'search', placeholder: 'Search by name', label: 'Search plants' },
+    choices: { status: STATUSES, rooms: ROOMS, light: LIGHTS },
+    query: ({ filters, multiFilters, searchTerm }) => ({
+      search: searchTerm || undefined,
+      status: filters.status || undefined,
+      rooms: multiFilters.rooms,
+      light: filters.light || undefined,
+    }),
+    chips: {
+      status: { label: 'Status', of: STATUS_OPTIONS },
+      rooms: { label: 'Rooms' },
+      light: { label: 'Light', secondary: true },
+    },
   })
   const location = useLocation()
+  // How many times the query changed identity, and a way to re-render
+  // without changing anything.
+  const [queryChanges, setQueryChanges] = useState({ query: list.query, count: 0 })
+  if (queryChanges.query !== list.query) setQueryChanges({ query: list.query, count: queryChanges.count + 1 })
+  const [renders, setRenders] = useState(0)
+  const { filters, multiFilters } = list
   const [sort] = list.sorting
-  const matching = PLANTS.filter((plant) => !list.filters.status || plant.status === list.filters.status)
+  const term = (list.query.filters?.search as string | undefined) ?? ''
+  const matching = (none ? [] : PLANTS).filter(
+    (plant) =>
+      plant.name.toLowerCase().includes(term.toLowerCase()) &&
+      (!filters.status || plant.status === filters.status) &&
+      (!filters.light || plant.light === filters.light) &&
+      (multiFilters.rooms.length === 0 || plant.rooms.some((room) => (multiFilters.rooms as string[]).includes(room))),
+  )
   const sorted = sort
     ? [...matching].sort((a, b) => String(a[sort.id as keyof Plant]).localeCompare(String(b[sort.id as keyof Plant])) * (sort.desc ? -1 : 1))
     : matching
@@ -596,7 +632,16 @@ function OneHookList() {
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 type-body">
         <dt>Address</dt>
         <dd data-testid="address">{location.search || 'plain'}</dd>
+        <dt>Query</dt>
+        <dd data-testid="query">{JSON.stringify(list.query)}</dd>
+        <dt>Query changes</dt>
+        <dd data-testid="query-changes">{queryChanges.count}</dd>
       </dl>
+      <div>
+        <Button size="sm" variant="outline" onClick={() => setRenders(renders + 1)}>
+          Render Again
+        </Button>
+      </div>
       <DataTable<Plant>
         {...list.table}
         columns={plantColumns}
@@ -605,7 +650,27 @@ function OneHookList() {
         data={rows}
         total={matching.length}
         isLoading={false}
-        emptyTitle="No plants match"
+        empty={{ ...list.empty, noun: 'plants', description: 'Add the plants in the house.', newAction: <Button size="sm">Add Plant</Button> }}
+        toolbar={
+          <FilterBar
+            {...list.filterBar}
+            primary={
+              <>
+                <FilterSelect label="Status" options={STATUS_OPTIONS} value={filters.status} onValueChange={(value) => list.setFilter('status', value)} />
+                <MultiChoice
+                  label="Rooms"
+                  options={ROOMS}
+                  value={multiFilters.rooms}
+                  onValueChange={(rooms) => list.setMultiFilter('rooms', rooms)}
+                  placeholder="Any room"
+                  aria-label="Filter by rooms"
+                  className="w-52 max-md:w-full"
+                />
+              </>
+            }
+            secondary={<FilterSelect label="Light" options={LIGHT_OPTIONS} value={filters.light} onValueChange={(value) => list.setFilter('light', value)} />}
+          />
+        }
       />
     </div>
   )
@@ -665,7 +730,7 @@ function ListStatesList({ none }: { none: boolean }) {
         sorting={[]}
         onSortingChange={noop}
         isLoading={false}
-        empty={{ noun: 'plants', filtered, onClearFilters: clearFilters, newAction: <Button>Add Plant</Button> }}
+        empty={{ noun: 'plants', filtered, onClearFilters: clearFilters, newAction: <Button>Add Plant</Button>, description: 'Add the plants in the house.' }}
         deleted={
           deleted && {
             ...deleted,
@@ -971,6 +1036,12 @@ export const BoundSearch: StoryObj = {
 }
 
 export const OneHook: StoryObj = { render: () => <InRouter element={<OneHookList />} path="/" /> }
+
+export const OneHookFiltered: StoryObj = {
+  render: () => <InRouter element={<OneHookList />} path="/?status=watch&rooms=Office&rooms=Kitchen&light=Bright" />,
+}
+
+export const OneHookDefaultView: StoryObj = { render: () => <InRouter element={<OneHookList defaultView="growing" none />} path="/" /> }
 
 export const ViewCounts: StoryObj = { render: () => <InRouter element={<ViewCountsList />} path="/" /> }
 

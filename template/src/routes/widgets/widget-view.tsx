@@ -436,9 +436,7 @@ export function WidgetViewRoute() {
   return (
     <CategoryNamesContext.Provider value={names}>
       <EntityView
-        isLoading={widgetQuery.isLoading}
-        error={widgetQuery.error}
-        onRetry={() => widgetQuery.refetch()}
+        query={widgetQuery}
         back={{ to: listPath, label: 'Widgets' }}
         title={widget?.name}
         titleEdit={edits && { label: 'Name', ...edits.name }}

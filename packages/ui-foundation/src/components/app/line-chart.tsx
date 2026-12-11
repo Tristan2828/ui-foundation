@@ -38,13 +38,15 @@
 // for one point, and the chart.
 import { useState } from 'react'
 import { cn } from 'cn'
+import { ChartError, type ChartQueryProps } from '@/components/app/chart-states'
+import { queryFlags } from '@/components/app/query-state'
 import { ChartReader, type ChartReaderStop } from '@/components/app/chart-reader'
 import { Skeleton } from '@/components/ui/skeleton'
 import { chartLayout, labelPlaces, steppedPlaces, type LineChartMark, type LineChartPoint } from '@/lib/line-chart-layout'
 
 export type { LineChartMark, LineChartPoint } from '@/lib/line-chart-layout'
 
-export type LineChartProps = {
+export type LineChartProps = ChartQueryProps & {
   /** The figure's name: "Price over time". */
   label: string
   /** The values, oldest first. */
@@ -71,7 +73,6 @@ export type LineChartProps = {
   formatX?: (x: LineChartPoint['x']) => string
   /** The plot's height in px; the chart fills its container's width. */
   height?: number
-  isLoading?: boolean
   /** What shows with no points. */
   emptyMessage?: string
   /** Read point by point with a pointer, a finger or the arrow keys. Defaults to true; false for a chart that is decoration. */
@@ -104,12 +105,17 @@ export function LineChart({
   formatY: formatYGiven,
   formatX = defaultX,
   height = 160,
-  isLoading = false,
+  query,
+  isLoading: ownIsLoading,
+  error: ownError,
+  onRetry: ownOnRetry,
   emptyMessage = 'No points yet',
   readable = true,
   className,
 }: LineChartProps) {
   const [reading, setReading] = useState<number | null>(null)
+  const { isLoading, error, onRetry } = queryFlags(query, { isLoading: ownIsLoading, error: ownError, onRetry: ownOnRetry })
+  if (error) return <ChartError slot='line-chart' error={error} onRetry={onRetry} height={height} className={className} />
   const points = finite(givenPoints)
   const formatY = formatYGiven ?? (levels ? (y: number) => levels[Math.round(y)] ?? String(y) : defaultY)
   if (isLoading) {

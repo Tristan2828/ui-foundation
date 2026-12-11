@@ -26,7 +26,7 @@ export { BottomBarSetting, type BottomBarSettingProps } from '@/components/app/b
 export { useLogOut } from '@/components/app/app-shell-log-out'
 export { AppVersion } from '@/components/app/app-version'
 export type { IconComponent } from '@/components/app/icon-component'
-export { Board, type BoardColumn, type BoardGroup, type BoardMoveTarget, type BoardPlace, type BoardProps } from '@/components/app/board'
+export { Board, type BoardColumn, type BoardGroup, type BoardMoveTarget, type BoardPlace, type BoardProps, type BoardQueryData } from '@/components/app/board'
 export { SpinWheel, type SpinWheelProps } from '@/components/app/spin-wheel'
 export { pickSpinWheelIndex, type SpinWheelItem } from '@/components/app/spin-wheel-pick'
 export {
@@ -74,6 +74,7 @@ export {
   type DataTableGrouping,
   type DataTableLook,
   type DataTableProps,
+  type DataTableQueryData,
   type DataTableTotals,
   type DataTableWidth,
   type SortingState,
@@ -369,6 +370,7 @@ export {
   type StackedSeries,
 } from '@/components/app/stacked-area-chart'
 export type { StackedLayout } from '@/lib/line-chart-layout'
+export type { ChartQueryProps } from '@/components/app/chart-states'
 export {
   MonthCalendar,
   type MonthCalendarItem,

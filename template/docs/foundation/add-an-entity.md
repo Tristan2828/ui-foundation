@@ -5,54 +5,54 @@
 
 - [The reference files](#the-reference-files) · lines 73–99
 - [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 101–144
-- [The steps](#the-steps) · lines 146–411
+- [The steps](#the-steps) · lines 146–459
   - Step 1: Add `<Entity>` to `openapi.yaml` · lines 148–154
   - Step 2: `npm run gen:api` · lines 155–158
   - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 159–167
   - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 168–173
   - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 174–180
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 181–278
-  - Step 7: Register routes · lines 279–295
-  - Step 8: Add Playwright specs for all three screens · lines 296–377
-  - Step 9: Register the nav entry and route names · lines 378–391
-  - Step 10: Build the backend side · lines 392–406
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 407–411
-- [Step 6 in detail](#step-6-in-detail) · lines 413–1118
-  - [A `reference`](#a-reference) · lines 418–423
-  - [A `single choice`](#a-single-choice) · lines 425–434
-  - [A `date-time`](#a-date-time) · lines 436–442
-  - [A `yes/no`](#a-yesno) · lines 444–451
-  - [A `multi choice`](#a-multi-choice) · lines 453–460
-  - [A `multi reference`](#a-multi-reference) · lines 462–474
-  - [Sub-records](#sub-records) · lines 476–525
-  - [A `computed` field](#a-computed-field) · lines 527–536
-  - [A `date`](#a-date) · lines 538–567
-  - [A `month-day`](#a-month-day) · lines 569–589
-  - [A `recurrence`](#a-recurrence) · lines 591–612
-  - [An image on a record](#an-image-on-a-record) · lines 614–701
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 703–762
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 764–779
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 781–793
-  - [The view](#the-view) · lines 795–933
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 935–1001
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1003–1070
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1072–1083
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1085–1102
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1104–1118
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1120–1708
-  - [The record view](#the-record-view) · lines 1278–1480
-  - [Forms](#forms) · lines 1482–1592
-  - [Dialogs](#dialogs) · lines 1594–1633
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1635–1708
-- [What not to copy](#what-not-to-copy) · lines 1710–1737
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1739–1756
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1758–1825
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1827–1868
-- [Deleting](#deleting) · lines 1870–1907
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1909–1928
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1930–1939
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1942–2002
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2004–2037
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 181–326
+  - Step 7: Register routes · lines 327–343
+  - Step 8: Add Playwright specs for all three screens · lines 344–425
+  - Step 9: Register the nav entry and route names · lines 426–439
+  - Step 10: Build the backend side · lines 440–454
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 455–459
+- [Step 6 in detail](#step-6-in-detail) · lines 461–1167
+  - [A `reference`](#a-reference) · lines 466–471
+  - [A `single choice`](#a-single-choice) · lines 473–482
+  - [A `date-time`](#a-date-time) · lines 484–490
+  - [A `yes/no`](#a-yesno) · lines 492–499
+  - [A `multi choice`](#a-multi-choice) · lines 501–508
+  - [A `multi reference`](#a-multi-reference) · lines 510–522
+  - [Sub-records](#sub-records) · lines 524–573
+  - [A `computed` field](#a-computed-field) · lines 575–584
+  - [A `date`](#a-date) · lines 586–615
+  - [A `month-day`](#a-month-day) · lines 617–637
+  - [A `recurrence`](#a-recurrence) · lines 639–660
+  - [An image on a record](#an-image-on-a-record) · lines 662–749
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 751–810
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 812–827
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 829–841
+  - [The view](#the-view) · lines 843–982
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 984–1050
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1052–1119
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1121–1132
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1134–1151
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1153–1167
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1169–1759
+  - [The record view](#the-record-view) · lines 1329–1531
+  - [Forms](#forms) · lines 1533–1643
+  - [Dialogs](#dialogs) · lines 1645–1684
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1686–1759
+- [What not to copy](#what-not-to-copy) · lines 1761–1788
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1790–1807
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1809–1876
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1878–1919
+- [Deleting](#deleting) · lines 1921–1958
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1960–1979
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1981–1990
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1993–2053
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2055–2088
 
 <!-- /index -->
 
@@ -209,7 +209,47 @@ is a filled-in example while the Widgets demo is still here).
    - `src/routes/widgets/widgets-table.tsx` →
      `src/routes/<entities>/<entities>-table.tsx` — thin consumer of the
      foundation's `<DataTable>`. Swap the type, columns, and toolbar
-     filters. More than three filters (search, saved views aside): keep
+     filters. **Wire the list through `useTableUrlState`'s returns, never
+     by hand**: give it the sort the list opens in (`defaultSort`), its
+     `search`, each fixed filter's `choices`, a `query` that turns the
+     URL's filters into the API's, and each filter's `chips` entry, then
+     spread what it returns. `query` needs no `useMemo`: it keeps its
+     identity while its value is the same.
+
+     ```tsx
+     const list = useTableUrlState(FILTERS, MULTI_FILTERS, VIEWS, {
+       defaultSort: [{ id: 'name', desc: false }],
+       search: { filter: 'search', placeholder: 'Search names and notes', label: 'Search <entities>' },
+       choices: { status: STATUSES, tags: TAGS },
+       deletedFilter: 'deleted',
+       query: ({ filters, multiFilters, searchTerm, deletedShown }) => ({
+         search: searchTerm || undefined,
+         status: filters.status || undefined,
+         tags: multiFilters.tags,
+         categoryId: /^\d+$/.test(filters.category) ? Number(filters.category) : undefined,
+         deleted: deletedShown || undefined,
+       }),
+       chips: {
+         status: { label: 'Status', of: STATUS_OPTIONS },
+         tags: { label: 'Tags', of: TAG_OPTIONS },
+         category: { label: 'Category', of: categoryName, secondary: true },
+       },
+     })
+     const <entities> = use<Entities>Query(list.query)
+
+     <DataTable
+       {...list.table}
+       empty={{ ...list.empty, noun: '<entities>', description: 'Add …', newAction: <AddButton /> }}
+       toolbar={<FilterBar {...list.filterBar} primary={<StatusAndTags />} secondary={<CategorySelect />} />}
+       …
+     />
+     ```
+
+     `table` is the paging, sort, views and grouping props; `filterBar`
+     is the search, each filter's chip and the clears; `empty` is
+     `filtered` and Clear Filters. A filter whose "any" is a value of its
+     own (`'any'`, beside a default view that sets it) takes `clearTo`.
+     More than three filters (search, saved views aside): keep
      the most used in the toolbar and put the rest inside
      `<SecondaryFilters>`, as the template does with Extra Categories,
      Progress and In Stock. Pass it each filter that's on as an
@@ -218,6 +258,14 @@ is a filled-in example while the Widgets demo is still here).
      the list page standard uses `FilterBar` for all of it, with
      `views`, `columnsMenu`, `rowActions` and `phoneRow` on the
      DataTable (cell-patterns.md 25).
+
+     **The table takes its query** (`query={widgetsQuery}`), never
+     `data`, `total`, `isLoading`, `error` and `onRetry` wired from it by
+     hand: its rows are the page's `items`, the pager's count its
+     `total`, and loading, the error with Try Again and empty come from
+     it. `EntityView`, `Board` (the board's query, or one per column)
+     and the charts take theirs the same way. A prop given beside
+     `query` wins, for the rare screen that shows other rows.
 
      **The list's header is a `ListHeader`**, passed to the framed
      table as `pageHeader`, never a heading and a New button of your
@@ -799,7 +847,8 @@ constant or a `useMemo` result passes.
 lists any).
 `<EntityView>` owns its loading skeleton, its not-found state (another
 user's record is the same plain 404, with a way back to the list and
-no retry) and its error state with retry. The screen supplies what the
+no retry) and its error state with retry, all from the record's query
+(`query={widgetQuery}`). The screen supplies what the
 plan's "View screen" section lists:
 
 - **Title and badges.** The plan's title field is the page's `<h1>`.
@@ -1138,13 +1187,15 @@ A list's title, column headers, menus, view pills and buttons are Title
 Case ("Rows per Page", "Show Deleted", "View All"); its empty state and
 messages are sentences ("No books yet") ([design-language.md "Words on screen"](design-language.md#words-on-screen-title-case-and-sentence-case)).
 
-**The empty states are the table's, from a noun**: `empty={{ noun:
-'books', filtered, onClearFilters: clearFilters, newAction: <Button>Add
-Book</Button> }}`, with `filtered` and `clearFilters` from
-useTableUrlState. It says "No books yet" with New, "No books match your
-filters" with Clear Filters, or, while the deleted records show, "No
-deleted books". Never a ternary of `emptyTitle`s; those props stay for
-words these can't say.
+**The empty states are the table's, from a noun**: `empty={{
+...list.empty, noun: 'books', description: 'Add the books on the
+shelves.', newAction: <Button>Add Book</Button> }}`, with `list.empty`
+from useTableUrlState. It says "No books yet" with the description and
+New, "No books match your filters" with Clear Filters, or, while the
+deleted records show, "No deleted books". At a list's plain address its
+default view's filters aren't the reader's, so it says "No books yet"
+there. Never a ternary of `emptyTitle`s; those props stay for words
+these can't say.
 
 **Show Deleted, for an entity with soft delete**: useTableUrlState's
 `deletedFilter: 'deleted'` returns `deleted`, given to ListHeader

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.32.0 | None | Nothing; a list with a `defaultView` says "No <noun> yet" at its plain address; optional: `useTableUrlState`'s `query`/`filterBar`/`empty`, `query={…}` on the composites |
 | 6.31.0 | None | Nothing; optional: a record's own rows on `RelatedTable`, a list's `defaultSort` and `{...list.table}`, the dev Postgres on `127.0.0.1` |
 | 6.30.0 | None | Notes headings follow the text: drop `headingFrom="text"`, pass `headingFrom="hash"` to keep the old rule; a Board drawing its own saving mark drops it; tests meet a Tab stop per chart |
 | 6.29.1 | None | Nothing |
@@ -63,6 +64,70 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.32.0 — A list wired through useTableUrlState's returns; DataTable, EntityView, Board and the charts take their query
+
+npm package and `ui-foundation-backend` 6.32.0. Additive, with one
+behaviour change: a list's `filtered` at its plain address.
+
+### A list wired through useTableUrlState's returns
+
+Additive: no app must change anything. A list can drop its hand-built
+`QuerySpec`, chips and pass-through props for what `useTableUrlState`
+now returns (`docs/consuming.md` "A list through useTableUrlState's
+returns"; the review is `docs/reviews/2026-12-11-list-screen-wiring.md`).
+
+- `useTableUrlState` options, beside 6.31.0's `defaultSort`: `query`
+  (the API's filters from the URL's) and `chips` (each filter's chip:
+  label, `of` for its words, `secondary`, `clearTo`).
+- Its returns, beside 6.31.0's `table`: `query` (a `QuerySpec` that
+  keeps its identity while its value is the same: no `useMemo`, no
+  joined keys), `filterBar` (FilterBar's search, chips and clears, to
+  spread) and `empty` (`filtered` and Clear Filters, for DataTable's
+  `empty`).
+- `DataTableEmpty.description`: the line under "No <noun> yet", in that
+  state only.
+- **Changed:** `filtered` is false at the plain address of a list with a
+  `defaultView`: its default view's filters fill the bar, but nothing has
+  been filtered, so an empty list there says "No <noun> yet" rather than
+  "No <noun> match your filters".
+- The playbook's list step teaches the returns, and the template's
+  Widgets list uses `search`, `choices`, `query` and the plain-address
+  rule (its own toolbar still waits for FilterBar, so it doesn't spread
+  `table` or `filterBar` yet).
+
+### The composites take their query
+
+- **DataTable (and RelatedTable), EntityView, Board and the charts take their query**, as
+  WidgetCard does: `query={list}` in place of the flags wired from it by
+  hand. DataTable's rows are the page's `items` and the pager's count its
+  `total` (`data` and `total` are optional with it); EntityView's
+  loading, error and not found come from it; Board's cards are the
+  page's `items`, and a column's own `query` gives it its loading, error
+  with Try Again and `count`, the board's cards then being every column
+  query's rows, each card once (no merging five queries by hand). Each
+  flag given beside `query` wins. The charts (`LineChart`,
+  `MultiLineChart`, `StackedAreaChart`) gain an error state with Try
+  Again (`error`, `onRetry`, or from `query`), so a chart needs no
+  `ErrorState` of the screen's own around it. Additive: nothing an app
+  passes today changes. `onRetry` on DataTable and Board takes a promise
+  (a `refetch()`) and shows Try Again busy until it settles. The
+  template's Widgets table and view use it, and the playbook teaches it.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. A list with a `defaultView` whose filters fill the bar: an empty list
+   at its plain address now says "No <noun> yet", not "No <noun> match
+   your filters". A test that expected the filtered words there expects
+   the other.
+3. Optional: a list drops its hand-built `QuerySpec`, chips and
+   pass-through props for `query`, `filterBar` and `empty`
+   (`docs/consuming.md` "A list through useTableUrlState's returns").
+4. Optional: pass `query={…}` to DataTable, RelatedTable, EntityView,
+   Board (or a column) and the charts in place of the flags wired by
+   hand; a chart's own `ErrorState` wrapper can go.
+5. `npm run verify`.
 
 ## 6.31.0 — A record's own rows in RelatedTable; the playbook and the demo agree; a list's sort and table props from one hook; six fixes
 

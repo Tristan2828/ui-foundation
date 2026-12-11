@@ -12,22 +12,20 @@
 //   <RelatedTable
 //     columns={VISIT_COLUMNS}
 //     opens={{ kind: 'dialog', to: (visit) => `/health/visits/${visit.id}` }}
-//     data={visits.data?.items ?? []}
-//     total={visits.data?.total ?? 0}
-//     isLoading={visits.isLoading}
-//     error={visits.error}
-//     onRetry={() => visits.refetch()}
+//     query={visits}
 //     emptyTitle="No visits yet"
 //     viewAll={{ to: `/health/visits?provider=${provider.id}` }}
 //   />
 import { useMemo } from 'react'
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy'
 import { DataTable, type DataTableOpens, type DataTableProps } from './data-table'
+import { rowsOf } from './query-state'
 import type { DataTableViewAll } from './data-table-tools'
 
 export type RelatedTableProps<TData extends Record<string, unknown>> = Pick<
   DataTableProps<TData>,
   | 'columns'
+  | 'query'
   | 'data'
   | 'total'
   | 'isLoading'
@@ -78,7 +76,7 @@ export function RelatedTable<TData extends Record<string, unknown>>({
       columns={unsorted}
       limit={limit ?? Infinity}
       page={1}
-      pageSize={limit ?? Math.max(1, props.data.length)}
+      pageSize={limit ?? Math.max(1, (props.data ?? rowsOf(props.query?.data) ?? []).length)}
       onPageChange={noop}
       sorting={NO_SORT}
       onSortingChange={noop}

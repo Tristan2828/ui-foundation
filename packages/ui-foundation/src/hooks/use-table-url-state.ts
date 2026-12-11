@@ -1,20 +1,28 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { useHref, useLocation, useSearchParams } from 'react-router'
 import type { SortingState } from '@/components/app/data-table'
+import type { QuerySpec } from '@/api/contracts'
 import type { FilterBarSearch } from '@/components/app/filter-bar'
+import type { ActiveFilter } from '@/components/app/secondary-filters'
 import { useDebouncedValue } from './use-debounced-value'
 import {
   activeViewOf,
   applyUrlChanges,
+  chipsClear,
+  chipsOf,
   filterChanges,
+  filteredOf,
   pageFromUrl,
   paramsToUpdate,
+  queryKey,
+  querySpecOf,
   readFilterState,
   ruleFilterNames,
   serializeSort,
   sortingOf,
   sortParam,
   viewToUrlChanges,
+  type FilterChipDef,
   type FilterChoices,
   type TableView,
   type UrlChanges,
@@ -66,6 +74,17 @@ type ChosenMultiFilters<M extends string, C> = {
   [K in M]: K extends keyof C ? (C[K] extends readonly (infer T)[] ? T[] : string[]) : string[]
 }
 
+/** What useTableUrlState's `query` option turns into the API's filters. */
+export type TableUrlQueryState<F extends string, M extends string, C> = {
+  filters: ChosenFilters<F, C>
+  multiFilters: ChosenMultiFilters<M, C>
+  /** The search filter's value once typing has paused ('' without the `search` option). */
+  searchTerm: string
+  /** Whether the deleted records are what the list shows (`deletedFilter`). */
+  deletedShown: boolean
+  activeView: string | null
+}
+
 /** useTableUrlState's options, with the view the list opens on. */
 export type TableUrlStateViewOptions<
   V extends string,
@@ -109,6 +128,21 @@ export type TableUrlStateViewOptions<
    * comes back to ascending rather than to no order.
    */
   defaultSort?: SortingState
+  /**
+   * The API's filters from the URL's, for the `query` the hook returns:
+   * `({ filters, multiFilters, searchTerm }) => ({ search: searchTerm || undefined, status: filters.status || undefined })`.
+   * Called on every render; the returned `query` keeps its identity while
+   * its value is the same, so it needs no dependency array and no joined
+   * key to keep an array stable.
+   */
+  query?: (state: TableUrlQueryState<F, M, C>) => Record<string, unknown>
+  /**
+   * Each filter's chip on FilterBar's chip line, by filter name
+   * (`{ status: { label: 'Status', of: STATUS_OPTIONS }, room: { label: 'Room', of: roomName, secondary: true } }`).
+   * The hook returns them in `filterBar`, with the clears. A filter left
+   * out has no chip: the search and the deleted switch never do.
+   */
+  chips?: Partial<Record<F | M, FilterChipDef>>
 }
 
 const DEFAULT_PAGE_SIZES = [25, 50, 100] as const
@@ -171,6 +205,8 @@ export function useTableUrlState<
     choices,
     search: searchOption,
     defaultSort,
+    query: queryOption,
+    chips: chipDefs,
   }: TableUrlStateViewOptions<NoInfer<V>, NoInfer<F>, NoInfer<M>, C> = {},
 ) {
   const [params, setParams] = useSearchParams()
@@ -224,8 +260,7 @@ export function useTableUrlState<
   // `filtered` and `clearFilters`: every filter but the deleted switch.
   const deletedName = deletedFilter as F | undefined
   const shownFilters = filterNames.filter((name) => name !== deletedName)
-  const filtered =
-    shownFilters.some((name) => filters[name] !== '') || multiFilterNames.some((name) => multiFilters[name].length > 0)
+  const filtered = filteredOf(state, shownFilters, multiFilterNames)
   const deletedShown = deletedName !== undefined && filters[deletedName] === 'true'
   const applyViewNow = (view: TableView<F, M>, id?: string) => {
     if (view.group !== undefined) rememberGrouping(view.group)
@@ -251,22 +286,66 @@ export function useTableUrlState<
     update({ group: next || null })
   }
   const hasViews = Object.keys(views).length > 0
+  const clearFilters = () =>
+    changeFilters(
+      Object.fromEntries([
+        ...shownFilters.map((name) => [name, ''] as const),
+        ...multiFilterNames.map((name) => [name, []] as const),
+      ]),
+    )
+
+  const query = useKept(
+    querySpecOf(
+      page,
+      pageSize,
+      sorting,
+      queryOption?.({ filters, multiFilters, searchTerm, deletedShown, activeView }),
+    ) as QuerySpec,
+    queryKey,
+  )
+
+  const chips = chipDefs ? chipsOf(chipDefs, state.filters, state.multiFilters) : []
+  const asActive = (chip: (typeof chips)[number]): ActiveFilter => ({ id: chip.id, label: chip.label, onRemove: () => changeFilters(chip.change) })
+  const hasSecondaryChips = chipDefs !== undefined && Object.values<FilterChipDef | undefined>(chipDefs).some((def) => def?.secondary)
 
   return {
     page,
     sorting,
     filters,
     multiFilters,
-    /** Whether any filter is on, the deleted switch aside: DataTable's `empty.filtered`. */
+    /**
+     * Whether any filter is on, the deleted switch aside: DataTable's
+     * `empty.filtered`. False at the list's plain address, where the
+     * default view's filters fill the bar but nothing has been filtered.
+     */
     filtered,
     /** Takes every filter off in one update, the deleted switch aside: DataTable's `empty.onClearFilters`. */
-    clearFilters: () =>
-      changeFilters(
-        Object.fromEntries([
-          ...shownFilters.map((name) => [name, ''] as const),
-          ...multiFilterNames.map((name) => [name, []] as const),
-        ]),
-      ),
+    clearFilters,
+    /**
+     * DataTable's `empty` without its words: `filtered` and the clear, to
+     * spread beside the noun (`empty={{ ...list.empty, noun: 'plants', newAction }}`).
+     */
+    empty: { filtered, onClearFilters: clearFilters },
+    /**
+     * The list's query for its gateway: the page, its size, the sort as
+     * `{ field, dir }`, and the `query` option's filters (none without it).
+     * The same object while its value is the same.
+     */
+    query,
+    /**
+     * FilterBar's `search`, its chips (`primaryActive`, `active`, from the
+     * `chips` option) and its clears, to spread:
+     * `<FilterBar {...list.filterBar} primary={...} secondary={...} />`.
+     * `onClear` takes every secondary chip's filter off, `onClearAll`
+     * every chip's, each in one update.
+     */
+    filterBar: {
+      search,
+      primaryActive: chips.filter((chip) => !chip.secondary).map(asActive),
+      active: chips.filter((chip) => chip.secondary).map(asActive),
+      onClear: chipDefs && hasSecondaryChips ? () => changeFilters(chipsClear(chipDefs, multiFilterNames, true)) : undefined,
+      onClearAll: chipDefs ? () => changeFilters(chipsClear(chipDefs, multiFilterNames, false)) : undefined,
+    },
     /**
      * With `deletedFilter`: whether the deleted records show, and the
      * switch (on: the deleted records alone; off: back to the list's plain
@@ -331,6 +410,17 @@ export function useTableUrlState<
     // that has one.
     applyView: applyViewNow,
   }
+}
+
+// `value`, or the one before it while `keyOf` says they're equal: a value
+// rebuilt on every render that keeps its identity until it changes.
+// Set during render, React's pattern for state derived from props.
+function useKept<T>(value: T, keyOf: (value: T) => string): T {
+  const key = keyOf(value)
+  const [kept, setKept] = useState({ key, value })
+  if (kept.key === key) return kept.value
+  setKept({ key, value })
+  return value
 }
 
 // A value remembered on this device under `key`, or null (none, or no key).
