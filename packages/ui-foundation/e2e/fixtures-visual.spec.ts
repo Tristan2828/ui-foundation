@@ -411,6 +411,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable-tools--date-views-overdue', mustShow: 'Due: Before today' },
   { id: 'app-datatable-tools--more-views', mustShow: 'More Views' },
   { id: 'app-datatable-tools--view-groups', mustShow: 'Save View' },
+  { id: 'app-datatable-tools--one-hook', mustShow: 'Query changes' },
+  { id: 'app-datatable-tools--one-hook-filtered', mustShow: 'Status: Watch' },
+  { id: 'app-datatable-tools--one-hook-default-view', mustShow: 'No plants yet' },
   // A list's header as wide as its framed table.
   { id: 'app-datatable-tools--header-at-table-edge', mustShow: 'New Plant' },
   { id: 'app-datatable-grouping--chores', mustShow: 'Descale the kettle' },

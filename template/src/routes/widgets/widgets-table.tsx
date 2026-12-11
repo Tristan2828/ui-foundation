@@ -1,18 +1,16 @@
 // The widgets table. A thin consumer of the foundation's DataTable
-// composite: this file owns widget-specific state (the QuerySpec, the
-// column defs) and none of the table's rendering logic.
+// composite: this file owns widget-specific state (the filters' meaning
+// for the API, the column defs) and none of the table's rendering logic.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
   type ActiveFilter,
-  type QuerySpec,
   type TableView,
   DataTable,
   ListHeader,
   MultiChoice,
   MultiReference,
   SecondaryFilters,
-  useDebouncedValue,
   useTableUrlState,
 } from '@tristan2828/ui-foundation'
 import { Button } from '@tristan2828/ui-foundation/ui/button'
@@ -85,7 +83,9 @@ const PROGRESS_FILTER_ALL_LABEL = 'Any Progress'
 // anything else, the live ones.
 const FILTERS = ['search', 'status', 'inStock', 'checklistState', 'deleted'] as const
 const MULTI_FILTERS = ['tags', 'extraCategoryIds'] as const
-const SEARCH_DEBOUNCE_MS = 300
+// Multi-reference filter: ids live in the URL as strings; anything that
+// isn't a positive integer (a hand-edited URL) is dropped.
+const positiveIds = (ids: readonly string[]) => ids.filter((id) => /^[1-9]\d*$/.test(id)).map(Number)
 // Saved views: one press sets every filter and the sort at once, clearing
 // the filters a view doesn't name (applyView). A view can also name the
 // columns it shows; they last while it's active, i.e. until any filter
@@ -120,54 +120,41 @@ export function WidgetsTableRoute() {
     filtered,
     clearFilters,
     deleted,
-  } = useTableUrlState(FILTERS, MULTI_FILTERS, VIEWS, { deletedFilter: 'deleted' })
+    query,
+  } = useTableUrlState(FILTERS, MULTI_FILTERS, VIEWS, {
+    deletedFilter: 'deleted',
+    pageSizes: [PAGE_SIZE],
+    defaultPageSize: PAGE_SIZE,
+    // A value a filter doesn't list (a hand-edited URL) is dropped, never
+    // sent to the API.
+    choices: { tags: WIDGET_TAGS, inStock: ['true', 'false'], checklistState: CHECKLIST_STATES },
+    // The query's term is the search box's once typing pauses (`searchTerm`).
+    search: { filter: 'search' },
+    // The API's filters from the URL's. The returned `query` keeps its
+    // identity while its value is the same, so no useMemo is needed.
+    query: ({ filters, multiFilters, searchTerm, deletedShown }) => ({
+      search: searchTerm || undefined,
+      status: filters.status || undefined,
+      tags: multiFilters.tags,
+      extraCategoryIds: positiveIds(multiFilters.extraCategoryIds),
+      inStock: filters.inStock === '' ? undefined : filters.inStock === 'true',
+      checklistState: filters.checklistState || undefined,
+      deleted: deletedShown || undefined,
+    }),
+  })
   const search = filters.search
   // Whether the deleted widgets are what the list shows, and the switch
   // (ListHeader's Show Deleted, DataTable's Restore and empty state).
   const showDeleted = deleted?.shown ?? false
   const statusFilter = filters.status || STATUS_FILTER_ALL
-  const progressFilter = (CHECKLIST_STATES as readonly string[]).includes(filters.checklistState)
-    ? filters.checklistState
-    : PROGRESS_FILTER_ALL
-  // Anything but 'true'/'false' (a hand-edited URL) means no filter.
-  const inStockFilter =
-    filters.inStock === 'true' || filters.inStock === 'false' ? filters.inStock : IN_STOCK_FILTER_ALL
-  // Joined so useMemo sees a stable value (getAll returns a new array every
-  // render); anything that isn't a real tag (a hand-edited URL) is dropped
-  // rather than sent to the API.
-  const tagsParam = multiFilters.tags.filter((tag) => (WIDGET_TAGS as readonly string[]).includes(tag)).join(',')
-  const tagsFilter = useMemo(
-    () => (tagsParam ? tagsParam.split(',') : []) as (typeof WIDGET_TAGS)[number][],
-    [tagsParam],
-  )
-  // Multi-reference filter: ids live in the URL as strings; anything that
-  // isn't a positive integer (a hand-edited URL) is dropped.
-  const extraCategoryParam = multiFilters.extraCategoryIds.filter((id) => /^[1-9]\d*$/.test(id)).join(',')
-  const extraCategoryFilter = useMemo(
-    () => (extraCategoryParam ? extraCategoryParam.split(',').map(Number) : []),
-    [extraCategoryParam],
-  )
+  const progressFilter = filters.checklistState || PROGRESS_FILTER_ALL
+  const inStockFilter = filters.inStock || IN_STOCK_FILTER_ALL
+  const tagsFilter = multiFilters.tags
+  // Multi-reference filter: the query's ids (the same array while they
+  // don't change).
+  const extraCategoryFilter = query.filters?.extraCategoryIds as number[]
   const [extraCategorySearch, setExtraCategorySearch] = useState('')
   const extraCategoryOptionsQuery = useWidgetCategoriesQuery(extraCategorySearch)
-  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS)
-
-  const query: QuerySpec = useMemo(
-    () => ({
-      page,
-      pageSize: PAGE_SIZE,
-      sort: sorting[0] ? { field: sorting[0].id, dir: sorting[0].desc ? 'desc' : 'asc' } : undefined,
-      filters: {
-        search: debouncedSearch || undefined,
-        status: statusFilter === STATUS_FILTER_ALL ? undefined : statusFilter,
-        tags: tagsFilter,
-        extraCategoryIds: extraCategoryFilter,
-        inStock: inStockFilter === IN_STOCK_FILTER_ALL ? undefined : inStockFilter === 'true',
-        checklistState: progressFilter === PROGRESS_FILTER_ALL ? undefined : progressFilter,
-        deleted: showDeleted || undefined,
-      },
-    }),
-    [page, sorting, debouncedSearch, statusFilter, tagsFilter, inStockFilter, extraCategoryFilter, progressFilter, showDeleted],
-  )
 
   const widgetsQuery = useWidgetsQuery(query)
   // Every category id on this page (each row's category and extra ones)

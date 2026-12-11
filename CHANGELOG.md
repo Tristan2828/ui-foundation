@@ -63,6 +63,33 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased — A list wired through useTableUrlState's returns
+
+Additive: no app must change anything. A list can drop its hand-built
+`QuerySpec`, chips and pass-through props for what `useTableUrlState`
+now returns (`docs/consuming.md` "A list through useTableUrlState's
+returns"; the review is `docs/reviews/2026-12-11-list-screen-wiring.md`).
+
+- `useTableUrlState` options: `defaultSort` (the sort while none is
+  picked; picking it again writes no `?sort=`, and sort removal is off),
+  `query` (the API's filters from the URL's) and `chips` (each filter's
+  chip: label, `of` for its words, `secondary`, `clearTo`).
+- Its returns: `query` (a `QuerySpec` that keeps its identity while its
+  value is the same: no `useMemo`, no joined keys), `table` (DataTable's
+  paging, sort, views and grouping props, to spread), `filterBar`
+  (FilterBar's search, chips and clears, to spread) and `empty`
+  (`filtered` and Clear Filters, for DataTable's `empty`).
+- `DataTableEmpty.description`: the line under "No <noun> yet", in that
+  state only.
+- **Changed:** `filtered` is false at the plain address of a list with a
+  `defaultView`: its default view's filters fill the bar, but nothing has
+  been filtered, so an empty list there says "No <noun> yet" rather than
+  "No <noun> match your filters".
+- The playbook's list step teaches the returns, and the template's
+  Widgets list uses `search`, `choices`, `query` and the plain-address
+  rule (its own toolbar still waits for FilterBar, so it doesn't spread
+  `table` or `filterBar` yet).
+
 ## 6.30.0 — The phase 2 picks: links without colour, notes headings, editing in place, quiet sections, compact money, charts you read, a record's photo
 
 npm package and `ui-foundation-backend` 6.30.0. The design picks from the

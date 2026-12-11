@@ -54,6 +54,27 @@ one has a changelog entry and its upgrade steps in this file.
 run, `check-contract` fails if the foundation's part of the contract
 changed, and the lint rules and types flag whatever the release changed.
 
+## A list through useTableUrlState's returns (Unreleased)
+
+Optional, one list at a time. In place of the hand wiring:
+
+1. Pass `defaultSort` (drop the `urlSorting.length > 0 ? … : DEFAULT_SORTING`
+   fallback and `enableSortingRemoval={false}`), `search` (drop
+   `useDebouncedValue`), `choices` for each fixed filter (drop `pick()`
+   and stable-array helpers), `deletedFilter`, a `query` function (move
+   the `filters` body of the `QuerySpec` memo into it; drop the memo and
+   its dependency array) and `chips` (drop the `primaryActive`/`active`
+   arrays and the clears; a filter whose "any" is its own value takes
+   `clearTo`).
+2. Call the gateway with `list.query`, and spread `{...list.table}` into
+   DataTable and `{...list.filterBar}` into FilterBar. A prop after the
+   spread still wins.
+3. `empty={{ ...list.empty, noun, description, newAction }}` in place of
+   an `emptyTitle` ternary; `description` is the line under "No <noun>
+   yet".
+4. A list with a `defaultView` that wrote its own `filtered` to leave the
+   default view out can drop it: `filtered` now does that.
+
 ## Notes headings from the text (6.30)
 
 `<Markdown>` and `RichTextEditor` now take `headingLevel` from the text's
