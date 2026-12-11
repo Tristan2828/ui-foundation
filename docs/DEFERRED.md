@@ -64,9 +64,7 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [Two URL-state tables on one route share `page` and `sort`](deferred/two-url-state-tables-on-one-route-share-page-and-sort.md) |
 | [`data-table.tsx`, `entity-view.tsx` and `milkdown-editor.tsx` are too big to change safely](deferred/data-table-tsx-entity-view-tsx-and-milkdown-editor-tsx-are.md) |
 | [The `'auth'` and `'environment'` query keys aren't namespaced](deferred/the-auth-and-environment-query-keys-arent-namespaced.md) |
-| [Mock login can't sign in an account mock register made](deferred/mock-login-cant-sign-in-an-account-mock-register-made.md) |
 | [The widget-layout store has no `storage` listener](deferred/the-widget-layout-store-has-no-storage-listener.md) |
-| [A missing mock handler shows "Sign-in expired"](deferred/a-missing-mock-handler-shows-sign-in-expired.md) |
 | [The emoji field has about 1,900 tab stops](deferred/the-emoji-field-has-about-1-900-tab-stops.md) |
 | [A timer on a locked phone can undercount](deferred/a-timer-on-a-locked-phone-can-undercount.md) |
 | [localStorage keys aren't per app or per user](deferred/localstorage-keys-arent-per-app-or-per-user.md) |

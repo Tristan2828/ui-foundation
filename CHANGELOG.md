@@ -65,6 +65,41 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+### A missing mock handler names itself
+
+In mock mode a request to the app's own `/api` that no handler matches
+used to pass to the dev server, whose SPA fallback answered it with
+`index.html`, which the app read as a lost session: the screen said
+"Sign-in expired" and the agent building the app looked at auth instead
+of the missing handler. `startMockWorker` now answers it 501 with a
+`detail` naming the method and path (`No mock handler for GET
+/api/gadgets`), so the screen shows an ordinary error, and logs the same
+line with `console.error`, so the foundation's Playwright `test` fails
+on it. Any other unhandled request (assets, other origins) still goes to
+the network. The answer is `onUnhandledMockRequest` in the package's
+`mocks/start-worker.ts`, the new default of `startMockWorker`'s
+`onUnhandledRequest`; an app passing its own keeps it.
+
+### Mock login signs in an account mock register made
+
+The mocks' `POST /auth/login` checked only the seeded `MOCK_USER`, so a
+mock-mode demo of sign-up ended at "wrong password" on the next sign-in.
+It now signs in any account the mocks know (the seeded ones, or one a
+mock registration made since the last `resetMockAuth()`) with its current
+password, as the reference backend does.
+
+### How an app adopts it
+
+Nothing, unless an app in mock mode relied on an unhandled `/api`
+request reaching a real server: it passes
+`startMockWorker(worker, { onUnhandledRequest: 'bypass' })` to keep that,
+or adds the missing handler. An e2e test that made an unhandled `/api`
+request without noticing now fails naming it; add the handler (or allow
+the line by its text, `test.use({ pageErrors: { allow: [/No mock handler for /] } })`,
+for a test about it).
+
 ## 6.32.0 — A list wired through useTableUrlState's returns; DataTable, EntityView, Board and the charts take their query
 
 npm package and `ui-foundation-backend` 6.32.0. Additive, with one
