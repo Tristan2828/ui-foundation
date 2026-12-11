@@ -56,7 +56,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 |---|
 | [The template's mock validates far less than the backend](deferred/the-template-mock-validates-far-less-than-the-backend.md) |
 | [The template's edit form resets a time of day set through the API](deferred/the-template-edit-form-resets-a-time-of-day-set-through-the-api.md) |
-| [The template's Compose file publishes Postgres on all interfaces with a default password](deferred/the-templates-compose-file-publishes-postgres-on-all-interfaces.md) |
 | [The template's migrations seed demo widgets and a default-password user into every app](deferred/the-templates-migrations-seed-demo-widgets-and-a-default-user.md) |
 | [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
 | [A crash inside a query function is never reported](deferred/a-crash-inside-a-query-function-is-never-reported.md) |
@@ -65,13 +64,9 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [The table's search box round-trips through the router, so the caret can jump](deferred/the-tables-search-box-round-trips-through-the-router-so-the.md) |
 | [Two URL-state tables on one route share `page` and `sort`](deferred/two-url-state-tables-on-one-route-share-page-and-sort.md) |
 | [`data-table.tsx`, `entity-view.tsx` and `milkdown-editor.tsx` are too big to change safely](deferred/data-table-tsx-entity-view-tsx-and-milkdown-editor-tsx-are.md) |
-| [`returnPath` accepts `/\evil.com`](deferred/returnpath-accepts-evil-com.md) |
-| [`use-push-devices` retries a 401 and a 422](deferred/use-push-devices-retries-a-401-and-a-422.md) |
 | [The `'auth'` and `'environment'` query keys aren't namespaced](deferred/the-auth-and-environment-query-keys-arent-namespaced.md) |
 | [Mock login can't sign in an account mock register made](deferred/mock-login-cant-sign-in-an-account-mock-register-made.md) |
 | [The widget-layout store has no `storage` listener](deferred/the-widget-layout-store-has-no-storage-listener.md) |
-| [`useAction`: the first of two overlapping runs to settle clears `pending`](deferred/useaction-the-first-of-two-overlapping-runs-to-settle.md) |
-| [The transport has no timeout](deferred/the-transport-has-no-timeout.md) |
 | [A missing mock handler shows "Sign-in expired"](deferred/a-missing-mock-handler-shows-sign-in-expired.md) |
 | [The emoji field has about 1,900 tab stops](deferred/the-emoji-field-has-about-1-900-tab-stops.md) |
 | [A timer on a locked phone can undercount](deferred/a-timer-on-a-locked-phone-can-undercount.md) |

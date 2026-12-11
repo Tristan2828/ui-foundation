@@ -10,6 +10,35 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The template's demo seed out of every app's migrations** (the
+  deferred row of that name, [`deferred/the-templates-migrations-seed-demo-widgets-and-a-default-user.md`](deferred/the-templates-migrations-seed-demo-widgets-and-a-default-user.md)).
+  Blocked: needs how a new app's production gets its first account. The
+  seeded user in migration `0002` isn't only demo data: `deploy.md` step 2
+  makes it the deployment's first account (`SEED_USER_EMAIL`/`_PASSWORD`
+  set before the first migrate), and step 6 tells an app that closes
+  sign-up to make accounts "with the seed or a script". The same seed is
+  in `ui-foundation-backend`'s reference `0002_auth.py`, which
+  `create-app.sh` copies. The demo rows are spread over six migrations
+  (`0001` widgets and categories, `0002` the user, `0004` tags, `0007`
+  extra categories, `0008` checklist items, `0016` pairings), and
+  `check-backend-live.sh` reads the seeded user and widget 1 for its
+  ownership check. Two ways:
+  - A: move only the Widgets demo's rows into a dev-only
+    `backend/scripts/seed_demo.py` that `dev.sh`, `check-backend-live.sh`
+    and CI run after `alembic upgrade head`; the user seed stays in
+    `0002` as the deploy's first account, still refused in production
+    while it takes the published password.
+  - B: A, and the user too: `0002` seeds nothing, a new
+    `python -m foundation_backend.scripts.create_user <email>` (in the
+    pip package) makes the first account, and `deploy.md` step 2 says to
+    run it. A new app's deploy then has one more step; an existing app
+    has nothing to change (its chain has already run).
+- **The push device list retries only a network error, not a 5xx.**
+  Went ahead with the package's default retry rule
+  (`retryTransient`, `api/query-client.ts`: a network error, twice), as
+  the deferred row said "as the package's other queries do". Retrying a
+  5xx too would mean changing that default for every query in every app,
+  not just this one.
 - **The template on the 6.26 to 6.28 APIs: what a person sees changed**
   (the template's Widgets). Went ahead with each:
   - The Widgets list's header is a `ListHeader` in DataTable's

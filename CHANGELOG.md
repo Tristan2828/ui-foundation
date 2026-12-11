@@ -63,6 +63,34 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased — Five fixes from the December review: a timeout, retries, a pending flag, a return path, the dev database
+
+Not released yet: no version bump, it goes out with the next release.
+Nothing an app must do; one optional step for the dev database.
+
+- **Every request has a 30-second timeout** (`src/api/transport/`). A
+  server that accepts the connection and never answers used to leave the
+  spinner up for the browser's own limit (minutes); now the request ends
+  as the `network` kind, so a query retries it and ErrorState offers Try
+  again. A caller's own `signal` still cancels it as before. The limit is
+  `REQUEST_TIMEOUT_MS` in the transport; a request that rightly takes
+  longer (a large upload) would need it raised.
+- **The push device list retries only a network error**, twice, as every
+  other query does. A 401, a 404 (push off on the server), a 422 or a
+  500 shows at once instead of after two retries.
+- **`useAction` with two runs at once**: `pending` stays true until the
+  latest run settles, and `error` is the latest run's. The first of two
+  overlapping runs to finish used to clear `pending` while the second
+  was still running. Each `run` still resolves with its own outcome.
+- **`returnPath` refuses `/\host`**, which a browser reads as `//host`,
+  another site. A backslash further along a path is still accepted.
+- **The template's dev Postgres listens on `127.0.0.1` only**
+  (`docker-compose.yml`), not every interface, since its password is in
+  the file. Optional for an app: change its `docker-compose.yml`'s port
+  to `"127.0.0.1:${POSTGRES_PORT:-5432}:5432"`. Nothing else connects
+  differently: `localhost` reaches it, and CI's Postgres is its own
+  service.
+
 ## 6.30.0 — The phase 2 picks: links without colour, notes headings, editing in place, quiet sections, compact money, charts you read, a record's photo
 
 npm package and `ui-foundation-backend` 6.30.0. The design picks from the

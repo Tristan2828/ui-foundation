@@ -24,6 +24,9 @@ VITE_API=real npm run dev               # in another shell: proxies /api to the 
 ```
 
 Log in with the seeded dev user, `dev@example.com` / `dev-password-123`.
+The local Postgres (`docker-compose.yml`) listens on `127.0.0.1:5432`
+only, so other machines on the network can't reach it with the password
+in that file.
 Deploying: [`docs/deploy.md`](docs/deploy.md) (with `APP_ENV=production`
 the backend refuses to start while that password still works). A real
 database: hosted ([`docs/cloud-postgres.md`](docs/cloud-postgres.md)) or on
