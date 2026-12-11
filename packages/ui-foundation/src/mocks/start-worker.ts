@@ -40,13 +40,37 @@ const PROBE_TRIES = 20
 const PROBE_PAUSE_MS = 100
 
 /**
+ * Mock mode's answer to a request no handler matched. One to the app's own
+ * `/api` is a handler the mocks are missing: passed on, the dev server's
+ * SPA fallback would answer it with index.html, which the transport reads
+ * as a lost session ("Sign-in expired"), and the agent building the app
+ * looks at auth. Instead it's logged as an error naming the method and
+ * path (the foundation's Playwright `test` fails on it) and answered 501
+ * with that text as its `detail`, so the screen shows an ordinary error.
+ * Everything else (assets, other origins) goes to the network as before.
+ * `startMockWorker`'s default; exported for its unit test.
+ */
+export function onUnhandledMockRequest(request: Request, origin: string = location.origin): void {
+  const url = new URL(request.url)
+  if (url.origin !== origin || !(url.pathname === '/api' || url.pathname.startsWith('/api/'))) return
+  const message =
+    `[ui-foundation] No mock handler for ${request.method} ${url.pathname}. ` +
+    'Add one to the app\'s mock handlers (src/mocks/handlers.ts); without it the mocks answer 501.'
+  console.error(message)
+  // MSW answers a request with a Response its unhandled-request callback throws.
+  throw HttpResponse.json({ detail: message }, { status: 501 })
+}
+
+/**
  * Starts MSW for an app's mock mode. Resolves once requests are answered by
  * the mocks, with the worker exposed for Playwright (`exposeMswForE2E`).
  * Render the app only after it resolves. `options` go to `worker.start()`;
- * unhandled requests are bypassed unless they say otherwise.
+ * an unhandled `/api` request is an error answered 501
+ * (`onUnhandledMockRequest`) and any other unhandled request is bypassed,
+ * unless they say otherwise.
  */
 export async function startMockWorker(worker: SetupWorker, options: StartOptions = {}): Promise<void> {
-  await worker.start({ onUnhandledRequest: 'bypass', ...options })
+  await worker.start({ onUnhandledRequest: (request) => onUnhandledMockRequest(request), ...options })
   await untilControlled()
   await untilMocked(worker)
   // After the probe's resetHandlers(), so a spec's pre-navigation override

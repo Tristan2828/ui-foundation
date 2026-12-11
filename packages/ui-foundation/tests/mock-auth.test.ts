@@ -74,3 +74,24 @@ describe('the two-step mock account', () => {
     expect((await totp(MOCK_TOTP_CODE)).status).toBe(410)
   })
 })
+
+describe('signing in an account a mock registration made', () => {
+  const account = { name: 'New Person', email: 'new@example.com', password: 'a-strong-password' }
+
+  it('logs in with the password it registered with, and refuses another', async () => {
+    await post('register', account)
+    await post('logout')
+    expect((await post('login', { email: account.email, password: 'not-its-password' })).status).toBe(401)
+    expect(getMockCurrentUser()).toBeNull()
+    const signedIn = await post('login', { email: account.email, password: account.password })
+    expect(signedIn.status).toBe(200)
+    expect(await signedIn.json()).toEqual({ id: 2, name: account.name, email: account.email })
+    expect(getMockCurrentUser()).toEqual({ id: 2, name: account.name, email: account.email })
+  })
+
+  it('is gone after resetMockAuth', async () => {
+    await post('register', account)
+    resetMockAuth()
+    expect((await post('login', { email: account.email, password: account.password })).status).toBe(401)
+  })
+})

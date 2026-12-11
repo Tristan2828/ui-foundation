@@ -114,12 +114,15 @@ export const authHandlers = [
       pendingTries = 0
       return HttpResponse.json({ next: 'totp' }, { status: 202 })
     }
-    if (body.email !== MOCK_USER.email || body.password !== passwords.get(MOCK_USER.email)) {
+    // Any account the mocks know: the seeded one, or one a mock
+    // registration made, with its current password.
+    const user = registeredUsers.get(body.email)
+    if (!user || body.password !== passwords.get(user.email)) {
       return HttpResponse.json({ detail: 'Invalid email or password' }, { status: 401 })
     }
-    currentUser = MOCK_USER
+    currentUser = user
     authenticated = true
-    return HttpResponse.json(MOCK_USER)
+    return HttpResponse.json(user)
   }),
 
   http.post('*/api/auth/login/totp', async ({ request }) => {
