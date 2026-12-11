@@ -186,7 +186,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [`large` and `extra-large` don't grow containers or container-query thresholds](deferred/large-and-extra-large-dont-grow-containers-or-container.md) |
 | [Hub page composites](deferred/hub-page-composites.md) |
 | [A hub's card order follows the device, not the person](deferred/a-hubs-card-order-follows-the-device-not-the-person.md) |
-| [Only WidgetCard takes a query](deferred/only-widgetcard-takes-a-query.md) |
 | [WidgetCard's `to` and `link` can both be passed](deferred/widgetcards-to-and-link-can-both-be-passed.md) |
 | [Customize can't make a card wider](deferred/customize-cant-make-a-card-wider.md) |
 | [Signing in from the MCP approval page returns to it](deferred/signing-in-from-the-mcp-approval-page-returns-to-it.md) |

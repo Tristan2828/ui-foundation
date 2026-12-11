@@ -44,9 +44,9 @@
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2194–2248
 - [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2250–2532
   - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2471–2532
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2534–2635
-  - [A record's own rows](#a-records-own-rows) · lines 2571–2635
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2637–2684
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2534–2627
+  - [A record's own rows](#a-records-own-rows) · lines 2567–2627
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2629–2676
 
 <!-- /index -->
 
@@ -2546,11 +2546,7 @@ const visits = useVisits({ provider: provider.id, sort: 'date:desc', page: 1, pa
 <RelatedTable
   columns={VISIT_COLUMNS}
   opens={{ kind: 'dialog', to: (visit) => `/health/visits/${visit.id}` }}
-  data={visits.data?.items ?? []}
-  total={visits.data?.total ?? 0}
-  isLoading={visits.isLoading}
-  error={visits.error}
-  onRetry={() => visits.refetch()}
+  query={visits}
   emptyTitle="No visits yet"
   viewAll={{ to: `/health/visits?provider=${provider.id}` }}
   phoneRow={{ title: (visit) => visit.what, facts: (visit) => [visit.date, visit.kind] }}
@@ -2613,12 +2609,8 @@ const [asOf, setAsOf] = useState(today)
 const [amount, setAmount] = useState('')
 <RelatedTable
   columns={BALANCE_COLUMNS}
-  data={balances.data?.items ?? []}
-  total={balances.data?.total ?? 0}
+  query={balances}
   limit={null}
-  isLoading={balances.isLoading}
-  error={balances.error}
-  onRetry={() => balances.refetch()}
   emptyTitle="No balances yet: add the first below."
   rowName={(b) => `the ${formatDay(b.asOf)} balance`}
   rowActions={(b) => (b.fromFunds ? [] : [{ label: 'Delete', icon: Trash2Icon, tone: 'destructive',

@@ -18,6 +18,8 @@
 // plate, in the legend's order. `readable={false}` leaves it out.
 import { useState } from 'react'
 import { cn } from 'cn'
+import { ChartError, type ChartQueryProps } from '@/components/app/chart-states'
+import { queryFlags } from '@/components/app/query-state'
 import { ChartReader, type ChartReaderStop } from '@/components/app/chart-reader'
 import { Skeleton } from '@/components/ui/skeleton'
 import { labelPlaces, seriesLayout, type LineChartPoint } from '@/lib/line-chart-layout'
@@ -35,7 +37,7 @@ export type ChartSeries = {
   dashed?: boolean
 }
 
-export type MultiLineChartProps = {
+export type MultiLineChartProps = ChartQueryProps & {
   /** The figure's name: "Net worth over time". */
   label: string
   /** The series, drawn in this order (the last on top) and listed in the legend. */
@@ -48,7 +50,6 @@ export type MultiLineChartProps = {
   formatX?: (x: LineChartPoint['x']) => string
   /** The plot's height in px; the chart fills its container's width. */
   height?: number
-  isLoading?: boolean
   /** What shows when no series has a point. */
   emptyMessage?: string
   /** Read point by point with a pointer, a finger or the arrow keys. Defaults to true; false for a chart that is decoration. */
@@ -83,12 +84,17 @@ export function MultiLineChart({
   formatY = defaultY,
   formatX = defaultX,
   height = 160,
-  isLoading = false,
+  query,
+  isLoading: ownIsLoading,
+  error: ownError,
+  onRetry: ownOnRetry,
   emptyMessage = 'No points yet',
   readable = true,
   className,
 }: MultiLineChartProps) {
   const [reading, setReading] = useState<number | null>(null)
+  const { isLoading, error, onRetry } = queryFlags(query, { isLoading: ownIsLoading, error: ownError, onRetry: ownOnRetry })
+  if (error) return <ChartError slot='multi-line-chart' error={error} onRetry={onRetry} height={height} className={className} />
   if (isLoading) {
     return (
       <div data-slot="multi-line-chart" data-state="loading" aria-busy="true" className={cn('min-w-0', className)}>

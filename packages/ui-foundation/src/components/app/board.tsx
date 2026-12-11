@@ -50,6 +50,10 @@
 //   own has its own `isLoading` (skeleton cards under its heading, its
 //   count waiting, still taking a drop) and `error` (a compact ErrorState
 //   with its `onRetry`), while the other columns show their cards.
+// - `query`: the board's query (its rows are `items`), or a column's own,
+//   in place of those flags; a flag given beside it wins. With column
+//   queries and no `items`, the cards are every column query's rows, each
+//   card once.
 //
 // Columns share the width, at least 16rem each, and scroll sideways with
 // snap points when they don't fit. A phone shows one column at a time,
@@ -59,7 +63,9 @@ import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } fr
 import { ArrowRightLeftIcon, ChevronDownIcon, ChevronRightIcon, EllipsisIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { AppError } from '@/api/contracts'
+import type { RetryHandler } from '@/components/app/error-kinds'
 import { ErrorState } from '@/components/app/error-state'
+import { queryFlags, rowsOf, totalOf, type QueryState } from '@/components/app/query-state'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -146,6 +152,14 @@ export type BoardColumn<V extends string, G extends string = string> = {
   /** Its name in the phone's row of counts. Default: its name. */
   shortName?: string
   /**
+   * The column's own query (a gateway list query's result passes straight
+   * in): its `isLoading`, `error` and Try Again (its `refetch`) come from
+   * it, and `count` from its `data.total`. Each flag given beside it wins.
+   * With no `items` on the board, its rows (`data.items`) are this column's
+   * cards.
+   */
+  query?: QueryState
+  /**
    * This column's cards are loading (a column with a query of its own):
    * skeleton cards under its heading, its count waiting, while the other
    * columns show theirs. It still takes a drop. The board's `isLoading`
@@ -154,9 +168,12 @@ export type BoardColumn<V extends string, G extends string = string> = {
   isLoading?: boolean
   /** This column's cards failed to load: a compact ErrorState in the column, the others as they are. */
   error?: AppError | null
-  /** The column's Retry, with its `error`. */
-  onRetry?: () => void
+  /** The column's Retry, with its `error`. A promise (a query's `refetch()`) shows it busy until it settles. */
+  onRetry?: RetryHandler
 }
+
+/** What Board's `query` holds: a page (`{ items }`), or a plain list. */
+export type BoardQueryData<T> = { items: readonly T[] } | readonly T[]
 
 /** What a card is drawn with, beside its record. */
 export type BoardCardState = {
@@ -171,7 +188,19 @@ export type BoardProps<T, V extends string, G extends string = string> = {
   /** Names the board as a whole ("Tasks by status"). */
   'aria-label': string
   columns: readonly BoardColumn<V, G>[]
-  items: readonly T[]
+  /**
+   * The cards. Required without `query` or column queries. Left out, the
+   * board's `query` rows; else every column query's rows, each card once
+   * (a card in two, moved between their refetches, is the copy from the
+   * column `getColumn` says it's in, else the later column's).
+   */
+  items?: readonly T[]
+  /**
+   * The board's query, for a board loaded by one: its rows are the cards,
+   * and loading, the error and Try Again (its `refetch`) come from it.
+   * `items`, `isLoading`, `error` and `onRetry` given beside it win.
+   */
+  query?: QueryState<BoardQueryData<T>>
   getId: (item: T) => string | number
   /** The record's value of the field: which column its card is in. */
   getColumn: (item: T) => V
@@ -203,7 +232,8 @@ export type BoardProps<T, V extends string, G extends string = string> = {
   phone?: 'swipe' | 'counts'
   isLoading?: boolean
   error?: AppError | null
-  onRetry?: () => void
+  /** Try Again. A promise (a query's `refetch()`) shows it busy until it settles. */
+  onRetry?: RetryHandler
   emptyTitle?: ReactNode
   emptyDescription?: ReactNode
   emptyAction?: ReactNode
@@ -242,12 +272,34 @@ function pointerIndex(event: DragEvent<HTMLElement>, shownIds: readonly BoardId[
   return at + (event.clientY > box.top + box.height / 2 ? 1 : 0)
 }
 
+// Every column query's rows, each card once, where it first shows: the
+// copy from the column it says it's in (a card moved between two columns'
+// refetches is in both), the later column's when both copies are, or
+// neither.
+function columnRows<T, V extends string, G extends string>(
+  columns: readonly BoardColumn<V, G>[],
+  getId: (item: T) => string | number,
+  getColumn: (item: T) => V,
+): readonly T[] {
+  const kept = new Map<string, { item: T; own: boolean }>()
+  for (const column of columns) {
+    for (const item of rowsOf<T>(column.query?.data) ?? []) {
+      const id = String(getId(item))
+      const own = getColumn(item) === column.value
+      const was = kept.get(id)
+      if (was === undefined || own || !was.own) kept.set(id, { item, own })
+    }
+  }
+  return Array.from(kept.values(), (entry) => entry.item)
+}
+
 type Pending = { id: string; value: string; group?: string; neighbours?: BoardNeighbours }
 
 export function Board<T, V extends string, G extends string = string>({
   'aria-label': ariaLabel,
-  columns,
-  items,
+  columns: givenColumns,
+  items: givenItems,
+  query,
   getId,
   getColumn,
   getName,
@@ -261,13 +313,21 @@ export function Board<T, V extends string, G extends string = string>({
   pageKey,
   menu,
   phone = 'swipe',
-  isLoading = false,
-  error = null,
-  onRetry,
+  isLoading: ownIsLoading,
+  error: ownError,
+  onRetry: ownOnRetry,
   emptyTitle = 'Nothing here yet',
   emptyDescription,
   emptyAction,
 }: BoardProps<T, V, G>) {
+  // The states from the board's query and each column's, a flag given beside one winning.
+  const { isLoading, error, onRetry } = queryFlags(query, { isLoading: ownIsLoading, error: ownError, onRetry: ownOnRetry })
+  const columns = givenColumns.map((column) =>
+    column.query === undefined
+      ? column
+      : { ...column, ...queryFlags(column.query, column), count: column.count ?? totalOf(column.query.data) },
+  )
+  const items = givenItems ?? rowsOf<T>(query?.data) ?? columnRows(givenColumns, getId, getColumn)
   const boardRef = useRef<HTMLDivElement>(null)
   const boardId = useId()
   const [announcement, setAnnouncement] = useState('')

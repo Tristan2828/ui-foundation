@@ -89,6 +89,23 @@ returns"; the review is `docs/reviews/2026-12-11-list-screen-wiring.md`).
   Widgets list uses `search`, `choices`, `query` and the plain-address
   rule (its own toolbar still waits for FilterBar, so it doesn't spread
   `table` or `filterBar` yet).
+## Unreleased
+
+- **DataTable (and RelatedTable), EntityView, Board and the charts take their query**, as
+  WidgetCard does: `query={list}` in place of the flags wired from it by
+  hand. DataTable's rows are the page's `items` and the pager's count its
+  `total` (`data` and `total` are optional with it); EntityView's
+  loading, error and not found come from it; Board's cards are the
+  page's `items`, and a column's own `query` gives it its loading, error
+  with Try Again and `count`, the board's cards then being every column
+  query's rows, each card once (no merging five queries by hand). Each
+  flag given beside `query` wins. The charts (`LineChart`,
+  `MultiLineChart`, `StackedAreaChart`) gain an error state with Try
+  Again (`error`, `onRetry`, or from `query`), so a chart needs no
+  `ErrorState` of the screen's own around it. Additive: nothing an app
+  passes today changes. `onRetry` on DataTable and Board takes a promise
+  (a `refetch()`) and shows Try Again busy until it settles. The
+  template's Widgets table and view use it, and the playbook teaches it.
 
 ## 6.31.0 — A record's own rows in RelatedTable; the playbook and the demo agree; a list's sort and table props from one hook; six fixes
 
