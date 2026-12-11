@@ -25,9 +25,9 @@ const validWidget = {
 describe('widgetFormSchema', () => {
   it('shows the custom required messages for an untouched form', () => {
     const messages = fieldMessages(widgetFormSchema.safeParse(WIDGET_FORM_DEFAULTS))
-    expect(messages.categoryId).toBe('Category is required')
-    expect(messages.availableFrom).toBe('Available-from date is required')
-    expect(messages.name).toBe('Name is required')
+    expect(messages.categoryId).toBe('Pick a category')
+    expect(messages.availableFrom).toBe("Pick the day it's available from")
+    expect(messages.name).toBe('Give it a name')
   })
 
   it('takes a price up to 8 digits before the point, the column\'s limit', () => {

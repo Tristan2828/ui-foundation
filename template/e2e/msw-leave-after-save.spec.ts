@@ -5,7 +5,8 @@ import { expect, test } from '@tristan2828/ui-foundation/testing'
 // (withBootWait, whose JSDoc explains why) wait for in-flight /api/ requests
 // first, so the save's follow-up refresh lands on the page that sent it.
 //
-// Forced here: the save's PATCH is held 300 ms, and the next page's
+// Forced here (the table's In Stock switch, whose save refetches the
+// list): the save's PATCH is held 300 ms, and the next page's
 // document is held 1 s over CDP, so the old page is still alive (and has
 // said goodbye to the worker) when the refresh goes out. The first test is
 // the control: the same leave, made without goto(), leaks the refresh.
@@ -23,9 +24,12 @@ async function holdDocuments(page: Page, ms: number): Promise<CDPSession> {
   return cdp
 }
 
+// The table's In Stock switch: its save, then the lists' refetch.
+const inStock = (page: Page) => page.getByRole('switch', { name: 'In Stock: Wireless Mouse' })
+
 async function startSlowSave(page: Page) {
-  await page.goto('/widgets/1/edit')
-  await expect(page.locator('#widget-name')).toBeVisible()
+  await page.goto('/widgets')
+  await expect(inStock(page)).toBeVisible()
   await page.waitForFunction(() => window.__msw !== undefined)
   await page.evaluate(() => {
     const { worker, http, delay } = window.__msw
@@ -36,8 +40,7 @@ async function startSlowSave(page: Page) {
     )
   })
   await holdDocuments(page, 1000)
-  await page.locator('#widget-name').fill('Saved Then Left')
-  await page.getByRole('button', { name: 'Save changes' }).click()
+  await inStock(page).click()
 }
 
 // Every /api/ answer that didn't come from the worker, healed or not: in
@@ -61,8 +64,8 @@ test.describe('leaving a page right after a save', () => {
       await startSlowSave(page)
       await page.evaluate(() => window.location.assign('/'))
       await expect(page.getByRole('main').first()).toBeVisible()
-      await expect(page.locator('#widget-name')).toHaveCount(0)
-      expect(leaked).toContain('502 /api/widgets/1')
+      await expect(inStock(page)).toHaveCount(0)
+      expect(leaked.some((answer) => answer.startsWith('502 /api/widgets?'))).toBe(true)
     })
   })
 
@@ -71,7 +74,7 @@ test.describe('leaving a page right after a save', () => {
     await startSlowSave(page)
     await page.goto('/')
     await expect(page.getByRole('main').first()).toBeVisible()
-    await expect(page.locator('#widget-name')).toHaveCount(0)
+    await expect(inStock(page)).toHaveCount(0)
     expect(leaked).toEqual([])
   })
 })

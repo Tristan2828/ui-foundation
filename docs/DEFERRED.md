@@ -128,7 +128,6 @@ environment, protection for admins, a tag ruleset) is the developer's, in [`BLOC
 | [Major versions not taken](deferred/major-versions-not-taken.md) |
 | [TypeScript 7 (native compiler)](deferred/typescript-7-native-compiler.md) |
 | [No Widget example of a small set (`MultiPick`, 4.19)](deferred/no-widget-example-of-a-small-set-multipick-4-19.md) |
-| [The entity playbook and the Widgets demo give different answers in 11 places](deferred/the-entity-playbook-and-the-widgets-demo-give-different.md) |
 | [`EditableValue` is `layout="block"` by default, though nearly every use is inline](deferred/editablevalue-is-layout-block-by-default-though-nearly.md) |
 | [The `inPlace` presets cover the plain kinds only](deferred/the-inplace-presets-cover-the-plain-kinds-only.md) |
 | [A month and day has no Widget example, no backend check and no `FillInField` kind](deferred/a-month-and-day-has-no-widget-example-no-backend-check-and.md) |

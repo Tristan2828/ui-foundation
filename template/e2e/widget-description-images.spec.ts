@@ -4,7 +4,8 @@ import { expect, test } from '@tristan2828/ui-foundation/testing'
 // A picture in a widget's description: the editor's Image tool picks it,
 // the gateway shrinks it (shrinkImage) and sends it as the request body
 // (POST /files, src/api/gateway/files.ts), and the text holds its content
-// address. The mocks (src/mocks/files.ts) read its type from its bytes, as
+// address, saved where it's read: the view's description is the editor at
+// rest, and saves a pause after the last change. The mocks (src/mocks/files.ts) read its type from its bytes, as
 // the backend does, and serve it back for the <img>.
 
 // A picture drawn in the page: a PNG, `width` × `height`.
@@ -50,8 +51,8 @@ test.describe('a picture in a widget description', () => {
     page.on('request', (request) => {
       if (request.method() === 'POST' && /\/api\/files$/.test(request.url())) sentType = request.headers()['content-type']
     })
-    await page.goto('/widgets/2/edit')
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
+    await page.goto('/widgets/2')
+    await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible()
     const png = await drawnPng(page, 3200, 2000)
 
     const description = await pickImage(page, { name: 'desk.png', mimeType: 'image/png', buffer: png })
@@ -61,17 +62,13 @@ test.describe('a picture in a widget description', () => {
     expect(sentType).toBe('image/webp')
     await expect.poll(() => inText.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2560)
 
-    await page.getByRole('button', { name: 'Save Changes' }).click()
-    await expect(page.getByRole('heading', { name: 'Standing Desk' })).toBeVisible()
-    expect(JSON.parse(patches.at(-1)!).description).toContain('![](/api/files/1/content)')
-    const onView = page.locator('img[src="/api/files/1/content"]')
-    await expect(onView).toBeVisible()
-    await expect.poll(() => onView.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(1600)
+    await expect.poll(() => patches.at(-1) ?? '', { timeout: 10_000 }).toContain('![](/api/files/1/content)')
+    await expect.poll(() => inText.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(1600)
   })
 
   test('refused: a file that only claims to be a picture is the server’s refusal, and nothing goes in the text', async ({ page }) => {
-    await page.goto('/widgets/2/edit')
-    await expect(page.getByRole('heading', { name: 'Edit Widget' })).toBeVisible()
+    await page.goto('/widgets/2')
+    await expect(page.getByRole('textbox', { name: 'Description' })).toBeVisible()
     const description = await pickImage(page, {
       name: 'cat.png',
       mimeType: 'image/png',

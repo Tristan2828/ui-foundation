@@ -226,6 +226,9 @@ export function WidgetsTableRoute() {
     <div className="flex flex-col gap-6">
       <CategoryNamesContext.Provider value={names}>
         <DataTable
+          // The list standard's look: the table, its toolbar and its rows in
+          // one card (cell pattern 25, "The framed look").
+          look="framed"
           // The list's header: its title, its count (the table's total),
           // New, and "Show Deleted" in ⋯ with a notice while it's on.
           pageHeader={
@@ -251,7 +254,7 @@ export function WidgetsTableRoute() {
           isLoading={widgetsQuery.isLoading}
           error={widgetsQuery.error}
           onRetry={() => widgetsQuery.refetch()}
-          // "No widgets yet" with Create Widget, "No widgets match your
+          // "No widgets yet" with Add Widget, "No widgets match your
           // filters" with Clear Filters, or "No deleted widgets".
           empty={{
             noun: 'widgets',
@@ -259,7 +262,7 @@ export function WidgetsTableRoute() {
             onClearFilters: clearFilters,
             newAction: (
               <Button size="sm" nativeButton={false} render={<Link to="/widgets/new" />}>
-                Create Widget
+                Add Widget
               </Button>
             ),
           }}
