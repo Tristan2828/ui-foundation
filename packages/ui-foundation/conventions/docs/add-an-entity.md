@@ -17,7 +17,7 @@
   - Step 9: Register the nav entry and route names · lines 372–385
   - Step 10: Build the backend side · lines 386–400
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 401–405
-- [Step 6 in detail](#step-6-in-detail) · lines 407–1096
+- [Step 6 in detail](#step-6-in-detail) · lines 407–1125
   - [A `reference`](#a-reference) · lines 412–414
   - [A `single choice`](#a-single-choice) · lines 416–424
   - [A `date-time`](#a-date-time) · lines 426–432
@@ -29,30 +29,30 @@
   - [A `date`](#a-date) · lines 520–549
   - [A `month-day`](#a-month-day) · lines 551–571
   - [A `recurrence`](#a-recurrence) · lines 573–594
-  - [An image on a record](#an-image-on-a-record) · lines 596–654
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 656–715
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 717–732
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 734–746
-  - [The view](#the-view) · lines 748–887
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 889–950
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 952–1019
-  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1021–1032
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1034–1080
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1082–1096
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1098–1679
-  - [The record view](#the-record-view) · lines 1256–1452
-  - [Forms](#forms) · lines 1454–1563
-  - [Dialogs](#dialogs) · lines 1565–1604
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1606–1679
-- [What not to copy](#what-not-to-copy) · lines 1681–1708
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1710–1727
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1729–1795
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1797–1838
-- [Deleting](#deleting) · lines 1840–1877
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1879–1898
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1900–1909
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1912–1972
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 1974–2007
+  - [An image on a record](#an-image-on-a-record) · lines 596–683
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 685–744
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 746–761
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 763–775
+  - [The view](#the-view) · lines 777–916
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 918–979
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 981–1048
+  - [The table opens the view, and the form returns to it](#the-table-opens-the-view-and-the-form-returns-to-it) · lines 1050–1061
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1063–1109
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1111–1125
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1127–1708
+  - [The record view](#the-record-view) · lines 1285–1481
+  - [Forms](#forms) · lines 1483–1592
+  - [Dialogs](#dialogs) · lines 1594–1633
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1635–1708
+- [What not to copy](#what-not-to-copy) · lines 1710–1737
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1739–1756
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1758–1824
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1826–1867
+- [Deleting](#deleting) · lines 1869–1906
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1908–1927
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1929–1938
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1941–2001
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2003–2036
 
 <!-- /index -->
 
@@ -644,6 +644,35 @@ uploads ("Waiting for Photo…"), with nothing to wire; `onBusyChange` is
 for a form of the app's own. The backend column is a foreign key to
 `files.id`, checked as the record's other references are (another
 user's file is a 422 on the field).
+
+**On the record's view, the photo is a `PhotoTile`**, the view's side
+of an image as `ImageField` is the form's, never a button around an
+`<img>` of the app's own. It opens the photo large in ImageViewer, with
+Replace Photo beside it there; empty, it's a dashed tile that adds one.
+Both open a small dialog holding `ImageField`, and the new photo (or
+none, on Remove) saves the moment it's stored, through the record's
+single-field save:
+
+```tsx
+<PhotoTile
+  value={item.photoFileId}
+  thumbFor={(id) => fileContentUrl(id, 'thumb')}
+  viewFor={(id) => fileContentUrl(id)}
+  alt={`Photo of ${item.name}`}
+  caption={item.name}
+  save={(photoFileId) => update.mutateAsync({ photoFileId })}
+  upload={uploadImage}
+/>
+```
+
+`size="thumb"` (the default, a 96px square) is the header's `leading`
+beside the title; `size="large"` (the photo whole, up to 320px tall) is
+a Photo section's `content`, whose pencil is `edit: photoInPlace({
+value, save, upload, thumbFor })` (ImageField in place, saving at once).
+A view whose viewer shows more than the photo (its image attachments
+after it) passes `onOpen` to open that instead, and opens the tile's
+dialog from its own Change Photo action with `picking` and
+`onPickingChange`.
 
 The types it takes default to JPEG, PNG and WebP; never add SVG or
 HTML, which run script when served from the app's own domain. An app's
