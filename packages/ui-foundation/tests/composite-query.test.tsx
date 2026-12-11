@@ -192,6 +192,17 @@ describe('Board query', () => {
     expect(html).toContain('No A')
   })
 
+  it("a card both columns' copies place in their own column is the later column's", () => {
+    const html = board({
+      columns: [
+        { ...COLUMNS[0], query: { isLoading: false, data: { items: [{ ...ITEMS[0], name: 'Lamp before' }] } } },
+        { ...COLUMNS[1], query: { isLoading: false, data: { items: [{ ...ITEMS[0], stage: 'b', name: 'Lamp after' }] } } },
+      ],
+    })
+    expect(html).toContain('Lamp after')
+    expect(html).not.toContain('Lamp before')
+  })
+
   it('column flags given beside their query win', () => {
     const html = board({ columns: [{ ...COLUMNS[0], query: { isLoading: true }, isLoading: false }, COLUMNS[1]], items: ITEMS })
     expect(html).not.toContain('data-state="loading"')

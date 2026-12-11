@@ -192,7 +192,7 @@ export type BoardProps<T, V extends string, G extends string = string> = {
    * The cards. Required without `query` or column queries. Left out, the
    * board's `query` rows; else every column query's rows, each card once
    * (a card in two, moved between their refetches, is the copy from the
-   * column `getColumn` says it's in).
+   * column `getColumn` says it's in, else the later column's).
    */
   items?: readonly T[]
   /**
@@ -272,9 +272,10 @@ function pointerIndex(event: DragEvent<HTMLElement>, shownIds: readonly BoardId[
   return at + (event.clientY > box.top + box.height / 2 ? 1 : 0)
 }
 
-// Every column query's rows, each card once: the copy from the column it
-// says it's in (a card moved between two columns' refetches is in both),
-// else the first.
+// Every column query's rows, each card once, where it first shows: the
+// copy from the column it says it's in (a card moved between two columns'
+// refetches is in both), the later column's when both copies are, or
+// neither.
 function columnRows<T, V extends string, G extends string>(
   columns: readonly BoardColumn<V, G>[],
   getId: (item: T) => string | number,
@@ -286,7 +287,7 @@ function columnRows<T, V extends string, G extends string>(
       const id = String(getId(item))
       const own = getColumn(item) === column.value
       const was = kept.get(id)
-      if (was === undefined || (own && !was.own)) kept.set(id, { item, own })
+      if (was === undefined || own || !was.own) kept.set(id, { item, own })
     }
   }
   return Array.from(kept.values(), (entry) => entry.item)
