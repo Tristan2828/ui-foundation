@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   activeViewOf,
   applyUrlChanges,
+  chipsClear,
+  chipsOf,
   filterChanges,
+  filteredOf,
   pageFromUrl,
   paramsToUpdate,
+  queryKey,
+  querySpecOf,
   readFilterState,
   sortingOf,
   sortParam,
@@ -328,5 +333,100 @@ describe("sortParam", () => {
     expect(sortParam([], WATERED, NAME)).toBe("none");
     expect(sortParam([], undefined, NAME)).toBeNull();
     expect(sortParam([], undefined, undefined)).toBeNull();
+  });
+});
+
+describe("filteredOf", () => {
+  const GROWING = { filters: { status: "thriving" } };
+  const state = (query: string, defaultView?: typeof GROWING) =>
+    readFilterState(new URLSearchParams(query), ["search", "status", "deleted"] as const, ["rooms"] as const, defaultView);
+  const SHOWN = ["search", "status"] as const;
+
+  it("is true while a filter or a multi filter holds a value", () => {
+    expect(filteredOf(state("status=watch"), SHOWN, ["rooms"])).toBe(true);
+    expect(filteredOf(state("rooms=Hall"), SHOWN, ["rooms"])).toBe(true);
+  });
+
+  it("is false with nothing on, and leaves out filters not shown (the deleted switch)", () => {
+    expect(filteredOf(state(""), SHOWN, ["rooms"])).toBe(false);
+    expect(filteredOf(state("deleted=true"), SHOWN, ["rooms"])).toBe(false);
+  });
+
+  it("is false at the plain address of a list with a default view, though its filters fill the bar", () => {
+    const plain = state("", GROWING);
+    expect(plain.filters.status).toBe("thriving");
+    expect(filteredOf(plain, SHOWN, ["rooms"])).toBe(false);
+  });
+
+  it("is true once the reader filters a list with a default view, and after ?view=none with a filter", () => {
+    expect(filteredOf(state("search=ba", GROWING), SHOWN, ["rooms"])).toBe(true);
+    expect(filteredOf(state("view=none&status=watch", GROWING), SHOWN, ["rooms"])).toBe(true);
+    expect(filteredOf(state("view=none", GROWING), SHOWN, ["rooms"])).toBe(false);
+  });
+});
+
+describe("querySpecOf and queryKey", () => {
+  it("maps the first sort to { field, dir }", () => {
+    expect(querySpecOf(2, 50, [{ id: "name", desc: true }], { search: "ba" })).toEqual({
+      page: 2,
+      pageSize: 50,
+      sort: { field: "name", dir: "desc" },
+      filters: { search: "ba" },
+    });
+  });
+
+  it("has no sort with none, and no filters without the option", () => {
+    expect(querySpecOf(1, 25, [])).toEqual({ page: 1, pageSize: 25 });
+  });
+
+  it("gives the same key for the same value in new arrays and objects", () => {
+    const a = querySpecOf(1, 50, [{ id: "name", desc: false }], { rooms: ["Hall", "Porch"], status: undefined });
+    const b = querySpecOf(1, 50, [{ id: "name", desc: false }], { rooms: ["Hall", "Porch"] });
+    expect(queryKey(a)).toBe(queryKey(b));
+  });
+
+  it("gives a new key when any part changes", () => {
+    const base = queryKey(querySpecOf(1, 50, [], { rooms: ["Hall"] }));
+    expect(queryKey(querySpecOf(2, 50, [], { rooms: ["Hall"] }))).not.toBe(base);
+    expect(queryKey(querySpecOf(1, 25, [], { rooms: ["Hall"] }))).not.toBe(base);
+    expect(queryKey(querySpecOf(1, 50, [{ id: "name", desc: false }], { rooms: ["Hall"] }))).not.toBe(base);
+    expect(queryKey(querySpecOf(1, 50, [], { rooms: ["Hall", "Porch"] }))).not.toBe(base);
+  });
+});
+
+describe("chipsOf and chipsClear", () => {
+  const STATUS = [
+    { value: "thriving", label: "Thriving" },
+    { value: "watch", label: "Needs a look" },
+  ];
+  const DEFS = {
+    status: { label: "Status", of: STATUS, clearTo: "any" },
+    rooms: { label: "Rooms" },
+    light: { label: "Light", of: (value: string) => value.toUpperCase(), secondary: true },
+    kind: { label: "Kind", secondary: true },
+  };
+
+  it("words a single filter from its options and a multi one joined, in the defs' order", () => {
+    const chips = chipsOf(DEFS, { status: "watch", light: "", kind: "" }, { rooms: ["Hall", "Porch"] });
+    expect(chips.map((chip) => chip.label)).toEqual(["Status: Needs a look", "Rooms: Hall, Porch"]);
+    expect(chips.map((chip) => chip.change)).toEqual([{ status: "any" }, { rooms: [] }]);
+  });
+
+  it("words a value with a function, shows a value the options don't know as it is, and marks secondary ones", () => {
+    const chips = chipsOf(DEFS, { status: "resting", light: "bright", kind: "Herb" }, { rooms: [] });
+    expect(chips).toEqual([
+      { id: "status", label: "Status: resting", secondary: false, change: { status: "any" } },
+      { id: "light", label: "Light: BRIGHT", secondary: true, change: { light: "" } },
+      { id: "kind", label: "Kind: Herb", secondary: true, change: { kind: "" } },
+    ]);
+  });
+
+  it("has no chip for a filter that's off, at '' or at its clearTo, or with no def", () => {
+    expect(chipsOf(DEFS, { status: "any", light: "", kind: "", search: "ba" }, { rooms: [] })).toEqual([]);
+  });
+
+  it("clears the secondary filters alone, or every chip's filter, each as one change", () => {
+    expect(chipsClear(DEFS, ["rooms"], true)).toEqual({ light: "", kind: "" });
+    expect(chipsClear(DEFS, ["rooms"], false)).toEqual({ status: "any", rooms: [], light: "", kind: "" });
   });
 });

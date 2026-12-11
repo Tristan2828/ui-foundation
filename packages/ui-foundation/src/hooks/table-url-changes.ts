@@ -279,3 +279,115 @@ export function tableHref(path: string, filters: TableHrefFilters): string {
   const query = params.toString()
   return query ? `${path}?${query}` : path
 }
+
+/**
+ * Whether any filter is on (useTableUrlState's `filtered`): any of
+ * `shownFilters` holds a value or any multi filter holds one. False at a
+ * list's plain address, where the default view's filters fill the bar:
+ * nothing has been filtered there.
+ */
+export function filteredOf<F extends string, M extends string>(
+  state: FilterState<F, M>,
+  shownFilters: readonly F[],
+  multiFilterNames: readonly M[],
+): boolean {
+  if (state.atDefault) return false
+  return shownFilters.some((name) => state.filters[name] !== '') || multiFilterNames.some((name) => state.multiFilters[name].length > 0)
+}
+
+/**
+ * A list's query, as its gateway takes it: structurally the API's
+ * QuerySpec (the page, its size, the first sort as `{ field, dir }`, and
+ * the filters).
+ */
+export type ListQuery = {
+  page: number
+  pageSize: number
+  sort?: { field: string; dir: 'asc' | 'desc' }
+  filters?: Record<string, unknown>
+}
+
+export function querySpecOf(page: number, pageSize: number, sorting: Sort, filters?: Record<string, unknown>): ListQuery {
+  const [first] = sorting
+  return {
+    page,
+    pageSize,
+    ...(first ? { sort: { field: first.id, dir: first.desc ? 'desc' : 'asc' } } : {}),
+    ...(filters ? { filters } : {}),
+  }
+}
+
+/**
+ * A query's value as a string, equal for equal queries: what keeps a
+ * query's identity while its value is the same. An `undefined` filter
+ * counts as left out, as it is on the wire.
+ */
+export function queryKey(query: ListQuery): string {
+  return JSON.stringify(query)
+}
+
+/** One filter's chip on FilterBar's chip line (useTableUrlState's `chips`). */
+export type FilterChipDef = {
+  /** The filter's name on the chip: "Status" in "Status: Active". */
+  label: string
+  /** The value's words: the filter's options, or a function. The raw value unless set. */
+  of?: readonly { value: string; label: string }[] | ((value: string) => string)
+  /** Behind the Filters button (FilterBar's `secondary`), not in the toolbar. */
+  secondary?: boolean
+  /**
+   * The value removing the chip writes, '' unless set: a filter whose "any"
+   * is a value of its own (`'any'`, beside a default view that sets it)
+   * shows no chip for it either.
+   */
+  clearTo?: string
+}
+
+/** A chip that's on: its words, where it sits, and the change its ✕ makes. */
+export type FilterChipOn = {
+  id: string
+  label: string
+  secondary: boolean
+  change: Record<string, string | string[]>
+}
+
+/**
+ * The chips of the filters that are on, in `defs`' order: "Label: Value"
+ * for a single filter, "Label: A, B" for a multi one. A filter with no
+ * entry in `defs` has none.
+ */
+export function chipsOf(
+  defs: Readonly<Record<string, FilterChipDef | undefined>>,
+  filters: Readonly<Record<string, string>>,
+  multiFilters: Readonly<Record<string, readonly string[]>>,
+): FilterChipOn[] {
+  const chips: FilterChipOn[] = []
+  for (const [name, def] of Object.entries(defs)) {
+    if (!def) continue
+    const words = (value: string) =>
+      typeof def.of === 'function' ? def.of(value) : (def.of?.find((option) => option.value === value)?.label ?? value)
+    const secondary = def.secondary ?? false
+    if (name in multiFilters) {
+      const values = multiFilters[name]
+      if (values.length > 0) chips.push({ id: name, label: `${def.label}: ${values.map(words).join(', ')}`, secondary, change: { [name]: [] } })
+    } else {
+      const value = filters[name] ?? ''
+      const off = def.clearTo ?? ''
+      if (value !== '' && value !== off) chips.push({ id: name, label: `${def.label}: ${words(value)}`, secondary, change: { [name]: off } })
+    }
+  }
+  return chips
+}
+
+/** Every chip filter of `defs` off (`secondaryOnly`: the secondary ones), as one change. */
+export function chipsClear(
+  defs: Readonly<Record<string, FilterChipDef | undefined>>,
+  multiFilterNames: readonly string[],
+  secondaryOnly: boolean,
+): Record<string, string | string[]> {
+  const change: Record<string, string | string[]> = {}
+  for (const [name, def] of Object.entries(defs)) {
+    if (!def || (secondaryOnly && !def.secondary)) continue
+    change[name] = multiFilterNames.includes(name) ? [] : (def.clearTo ?? '')
+  }
+  return change
+}
