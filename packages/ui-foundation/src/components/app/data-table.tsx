@@ -163,6 +163,18 @@ declare module '@tanstack/table-core' {
      * column whose `header` isn't a string.
      */
     label?: string
+    /**
+     * On a phone (under 48rem), the id of the column this one folds
+     * under: its header isn't drawn, and its value is a muted second line
+     * under that column's value, in the same row (its `add` field and
+     * `totals` value too). Above 48rem it's its own column, as without
+     * it. A record's own rows (cell pattern 26) fit a phone this way
+     * instead of scrolling sideways. It folds only under a column that's
+     * showing and doesn't fold itself; else it stays its own column. Its
+     * place in the Columns menu is unchanged, and with `phoneRow` (whose
+     * list replaces the table) or a card layout it does nothing.
+     */
+    phoneUnder?: string
   }
   /* eslint-enable @typescript-eslint/no-unused-vars */
 }
@@ -716,16 +728,58 @@ function defaultRowId(row: Record<string, unknown>, index: number): string {
 // A column def's id as TanStack resolves it (constructColumn): `id`, then
 // `accessorKey` with dots as underscores, then a string header. Group
 // columns are looked through to their leaves, which visibility is keyed by.
-function leafColumnIds<TData extends Record<string, unknown>>(columns: readonly LegacyColumnDef<TData, unknown>[]): string[] {
+function leafColumns<TData extends Record<string, unknown>>(
+  columns: readonly LegacyColumnDef<TData, unknown>[],
+): { id: string; phoneUnder?: string }[] {
   return columns.flatMap((column) => {
-    if ('columns' in column && column.columns) return leafColumnIds(column.columns)
+    if ('columns' in column && column.columns) return leafColumns(column.columns)
     const accessorKey = 'accessorKey' in column ? column.accessorKey : undefined
     const id =
       column.id ??
       (accessorKey === undefined ? undefined : String(accessorKey).replaceAll('.', '_')) ??
       (typeof column.header === 'string' ? column.header : undefined)
-    return id === undefined ? [] : [id]
+    return id === undefined ? [] : [{ id, phoneUnder: column.meta?.phoneUnder }]
   })
+}
+
+function leafColumnIds<TData extends Record<string, unknown>>(columns: readonly LegacyColumnDef<TData, unknown>[]): string[] {
+  return leafColumns(columns).map((column) => column.id)
+}
+
+/** Each column's folded columns (`meta.phoneUnder`), in their order. */
+type PhoneFolds = Readonly<Record<string, readonly string[]>>
+
+const NO_FOLDS: PhoneFolds = {}
+
+// `meta.phoneUnder` on a phone: the columns folding under each column, in
+// their order. A column folds only when it shows and the column it names
+// shows and doesn't fold itself, so nothing folds out of sight. The first
+// column, the row's name, never folds.
+function phoneFolds<TData extends Record<string, unknown>>(
+  columns: readonly LegacyColumnDef<TData, unknown>[],
+  shows: (id: string) => boolean,
+): PhoneFolds {
+  const leaves = leafColumns(columns)
+  const ids = new Set(leaves.map((leaf) => leaf.id))
+  const folds: Record<string, string[]> = {}
+  for (const { id, phoneUnder } of leaves.slice(1)) {
+    if (phoneUnder === undefined || phoneUnder === id || !ids.has(phoneUnder) || !shows(id) || !shows(phoneUnder)) continue
+    if (leaves.find((leaf) => leaf.id === phoneUnder)?.phoneUnder !== undefined) continue
+    ;(folds[phoneUnder] ??= []).push(id)
+  }
+  return Object.keys(folds).length > 0 ? folds : NO_FOLDS
+}
+
+// A folded column's value under its column's: a muted second line, which
+// wraps rather than widen the column it sits in.
+const FOLDED_LINE_CLASS = 'type-caption whitespace-normal break-words text-muted-foreground'
+
+function FoldedLine({ children }: { children: ReactNode }) {
+  return (
+    <div data-slot="data-table-folded" className={FOLDED_LINE_CLASS}>
+      {children}
+    </div>
+  )
 }
 
 // A card grid's columns: as many of the size as the table's width holds,
@@ -1665,15 +1719,26 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
 
   // `phoneRow`: a row list in place of the table under 48rem.
   const isPhone = useIsPhone()
+  const showPhoneRows = Boolean(phoneRow) && isPhone && !cardLayout
 
   // TanStack treats a column missing from this map as visible, so every
   // column gets an entry once a list is given.
   // While grouped, the grouped column is hidden: its value is the heading.
-  const columnVisibility = {
+  const pickedVisibility: Record<string, boolean> = {
     ...(shownColumns
       ? Object.fromEntries(leafIds.map((id) => [id, fixedColumns.includes(id) || shownColumns.includes(id)]))
       : {}),
     ...(activeGrouping ? { [activeGrouping.id]: false } : {}),
+  }
+  // `meta.phoneUnder`: on a phone, a folded column is hidden as a column
+  // and drawn under the one it names.
+  const phoneFolded =
+    isPhone && !cardLayout && !showPhoneRows
+      ? phoneFolds(columns, (id) => pickedVisibility[id] !== false)
+      : NO_FOLDS
+  const columnVisibility = {
+    ...pickedVisibility,
+    ...Object.fromEntries(Object.values(phoneFolded).flatMap((ids) => ids.map((id) => [id, false]))),
   }
 
   const table = useLegacyTable({
@@ -1728,7 +1793,6 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   // `width="content"`: the width the table last had loaded, kept while it
   // shows another state.
   // A card layout's grid takes the whole width whatever `width` says.
-  const showPhoneRows = Boolean(phoneRow) && isPhone && !cardLayout
   const fitsColumns = width === 'content' && !cardLayout && !showPhoneRows
   const root = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
@@ -1954,6 +2018,18 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
         ) : (
           value
         )
+        const folded = phoneFolded[cell.column.id]
+        const content = folded ? (
+          <>
+            {shown}
+            {folded.map((id) => {
+              const under = row.getAllCellsByColumnId()[id]
+              return under ? <FoldedLine key={id}>{flexRender(under.column.columnDef.cell, under.getContext())}</FoldedLine> : null
+            })}
+          </>
+        ) : (
+          shown
+        )
         const isPinnedFirst = pinFirstColumn && index === 0
         const isPinnedLast = pinLast && index === row.getVisibleCells().length - 1
         return (
@@ -1968,13 +2044,19 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
               fills && FILL_COLUMN_CLASS,
             )}
           >
-            {isPinnedFirst ? <div className={PINNED_FIRST_CONTENT_CLASS}>{shown}</div> : shown}
+            {isPinnedFirst ? <div className={PINNED_FIRST_CONTENT_CLASS}>{content}</div> : content}
           </TableCell>
         )
       })}
     </TableRow>
     )
   }
+
+  // `totals`: a folded column's value under its column's.
+  const foldedTotals = (columnId: string) =>
+    phoneFolded[columnId]?.map((id) =>
+      totals?.cells?.[id] === undefined ? null : <FoldedLine key={id}>{totals.cells[id]}</FoldedLine>,
+    )
 
   // `columnsMenu`: every column but the first and the actions, by name.
   const menuColumns = columnsMenu
@@ -2408,14 +2490,21 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                       return index === 0 ? (
                         <TableHead key={column.id} scope="row" className={cn(TOTALS_LABEL_CLASS, className)}>
                           {pinFirstColumn ? (
-                            <div className={PINNED_FIRST_CONTENT_CLASS}>{totals.label}</div>
+                            <div className={PINNED_FIRST_CONTENT_CLASS}>
+                              {totals.label}
+                              {foldedTotals(column.id)}
+                            </div>
                           ) : (
-                            totals.label
+                            <>
+                              {totals.label}
+                              {foldedTotals(column.id)}
+                            </>
                           )}
                         </TableHead>
                       ) : (
                         <TableCell key={column.id} className={className}>
                           {totals.cells?.[column.id]}
+                          {foldedTotals(column.id)}
                         </TableCell>
                       )
                     })}
@@ -2425,7 +2514,12 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
               {add && (
                 <DataTableAddRow
                   add={add}
-                  columns={visibleLeafColumns.map((column) => ({ id: column.id, align: column.columnDef.meta?.align }))}
+                  columns={visibleLeafColumns.map((column) => ({
+                    id: column.id,
+                    align: column.columnDef.meta?.align,
+                    under: phoneFolded[column.id],
+                  }))}
+                  buttonBelow={phoneFolded !== NO_FOLDS}
                   cellClassName={(index) =>
                     cn(
                       pinFirstColumn && index === 0 && PINNED_COLUMN_CLASS,

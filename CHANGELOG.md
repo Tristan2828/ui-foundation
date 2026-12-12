@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.35.0 | None | Nothing; optional: a column's `meta.phoneUnder` folds it under another on a phone (a record's own rows fit instead of scrolling sideways) |
 | 6.34.0 | None | Check stored recurrences for a zone in another case or a time ending in a newline (now refused); optional: `plainThemes` in the a11y suite |
 | 6.33.0 | None | Lint: a palette class outside `className` or `window.fetch` now fails; mock mode: an unhandled `/api` request fails naming itself; optional: `check-lint-disables` |
 | 6.32.0 | None | Nothing; a list with a `defaultView` says "No <noun> yet" at its plain address; optional: `useTableUrlState`'s `query`/`filterBar`/`empty`, `query={…}` on the composites |
@@ -66,6 +67,36 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.35.0 — A table column folds under another on a phone
+
+npm package and `ui-foundation-backend` 6.35.0. No migration.
+
+### A table column folds under another on a phone
+
+- **New: a column's `meta.phoneUnder`**, the id of another column. Below
+  the phone breakpoint (48rem) the column's header isn't drawn and its
+  value is a muted second line under the named column's value, in the
+  same row; its `add` field sits under that column's field, and its
+  `totals` value under that column's value. At a laptop's width nothing
+  changes. It works on `DataTable` and so on `RelatedTable`: a record's
+  own rows (cell pattern 26) fit a phone instead of scrolling sideways,
+  e.g. a balance's Source under its As Of day.
+- It folds only under a column that's showing and doesn't fold itself
+  (else it stays its own column), and never the first column. Its place
+  in the Columns menu is unchanged. With `phoneRow` or a card layout it
+  does nothing.
+- On a phone, a table that folds a column draws its add row's button on
+  a line of its own under the fields, so the fields alone set the
+  columns' widths. Without a fold, the add row is as before.
+
+### How an app adopts it
+
+1. Bump both packages to 6.35.0, then `npx ui-foundation sync`.
+2. Optional: `meta: { phoneUnder: '<column id>' }` on a column of a
+   record's own rows, with its add row's fields narrow enough on a phone
+   (an amount input `w-24 md:w-32`) for the table to fit.
+3. `npm run verify`.
 
 ## 6.34.0 — A crash in a query is reported; the recurrence engines agree; the emoji grid is one tab stop and the package 15 MB smaller; plain themes checked on whole screens
 
