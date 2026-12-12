@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.40.0 | None | Nothing; optional: `entityGateway` (and `listQueryParams`) from `/gateway` for an entity's gateway module |
 | 6.39.0 | None | Nothing; optional: `scoped`, `live_or_deleted`, `page` and `sort_pattern` from `foundation_backend.crud` for an entity's list |
 | 6.38.0 | None | Nothing; optional: `defineStateSuite` for a screen's state tests, `foundation_backend.crud` for an entity's router |
 | 6.37.0 | None | Nothing; a table that scrolls sideways has one more Tab stop; optional: `groupTotals`, `RowGroup.category`, several `totals` rows, `detailWidth="wide"` |
@@ -72,12 +73,12 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased — Entity scaffolding, part 3: the gateway every entity repeated
+## 6.40.0 — Entity scaffolding, part 3: the gateway every entity repeated
 
-Not released yet: no version bump, it goes out with the next release.
-An app must do nothing: PR 4 of
+npm package and `ui-foundation-backend` 6.40.0; the change is in the npm
+package only. No migration, and an app must do nothing: PR 4 of
 [`docs/plans/entity-scaffolding.md`](docs/plans/entity-scaffolding.md),
-all additive, in the npm package only.
+all additive.
 
 - **`entityGateway` in `@tristan2828/ui-foundation/gateway`**: the five
   requests of a standard entity (`list`, `get`, `create`, `update`,

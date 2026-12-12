@@ -53,8 +53,8 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 **Entity scaffolding**, planned in
 [`plans/entity-scaffolding.md`](plans/entity-scaffolding.md): five PRs,
 smallest first, option A for both API shapes. PRs 1 and 2 shipped in
-6.38.0, PR 3 (the list helpers) in 6.39.0; PR 4 (`entityGateway`) is
-built and goes out with the next release; PR 5 is next.
+6.38.0, PR 3 (the list helpers) in 6.39.0, PR 4 (`entityGateway`) in
+6.40.0; PR 5 is next.
 
 ## Deferred
 
