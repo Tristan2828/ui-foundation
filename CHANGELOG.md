@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.37.0 | None | Nothing; a table that scrolls sideways has one more Tab stop; optional: `groupTotals`, `RowGroup.category`, several `totals` rows, `detailWidth="wide"` |
 | 6.36.0 | None | Nothing; optional: `useGridFocus` for a pad across a grid of cards, `McpEntity.aliases` when an entity's pages move |
 | 6.35.0 | None | Nothing; optional: a column's `meta.phoneUnder` folds it under another on a phone (a record's own rows fit instead of scrolling sideways) |
 | 6.34.0 | None | Check stored recurrences for a zone in another case or a time ending in a newline (now refused); optional: `plainThemes` in the a11y suite |
@@ -69,7 +70,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.37.0 — RelatedTable: a group's sums and colour, several totals rows, a wider panel, a sideways table reachable by keyboard
+
+npm package and `ui-foundation-backend` 6.37.0. No migration.
 
 ### RelatedTable: what a record's hand-built tables still needed
 
@@ -105,6 +108,16 @@ the details.
 - **Conventions:** add-an-entity.md's "never a side panel" is about
   forms; the panel beside a table is for reading a row (patterns 23 and
   26).
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. A test that counts Tab presses across a table that scrolls sideways
+   meets one more stop (the scroll box).
+3. Optional: `groupTotals`, `RowGroup.category`, a list for `totals`,
+   `detailWidth="wide"` and `aria-label` on a record's own tables (cell
+   pattern 26).
+4. `npm run verify`.
 
 ## 6.36.0 — A pad's focus across a grid of cards; an entity's old page paths keep working
 
