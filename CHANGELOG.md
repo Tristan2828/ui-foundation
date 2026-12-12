@@ -67,6 +67,32 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+### A table column folds under another on a phone
+
+- **New: a column's `meta.phoneUnder`**, the id of another column. Below
+  the phone breakpoint (48rem) the column's header isn't drawn and its
+  value is a muted second line under the named column's value, in the
+  same row; its `add` field sits under that column's field, and its
+  `totals` value under that column's value. At a laptop's width nothing
+  changes. It works on `DataTable` and so on `RelatedTable`: a record's
+  own rows (cell pattern 26) fit a phone instead of scrolling sideways,
+  e.g. a balance's Source under its As Of day.
+- It folds only under a column that's showing and doesn't fold itself
+  (else it stays its own column), and never the first column. Its place
+  in the Columns menu is unchanged. With `phoneRow` or a card layout it
+  does nothing.
+- On a phone, a table that folds a column draws its add row's button on
+  a line of its own under the fields, so the fields alone set the
+  columns' widths. Without a fold, the add row is as before.
+
+### How an app adopts it
+
+Nothing; optional: `meta: { phoneUnder: '<column id>' }` on a column of a
+record's own rows, with its add row's fields narrow enough on a phone
+(an amount input `w-24 md:w-32`) for the table to fit.
+
 ## 6.34.0 — A crash in a query is reported; the recurrence engines agree; the emoji grid is one tab stop and the package 15 MB smaller; plain themes checked on whole screens
 
 npm package and `ui-foundation-backend` 6.34.0. No migration. Stricter

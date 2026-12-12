@@ -15,7 +15,8 @@ export type DataTableAdd = {
    * The new row's fields, keyed by the id of the column each sits under:
    * the app's own controls (an Input, a DateField, a ChoiceButtons), each
    * with its own accessible name ("New balance: amount") and its value in
-   * the app's state.
+   * the app's state. On a phone, a column folded under another
+   * (`meta.phoneUnder`) has its field under that column's.
    */
   cells: Partial<Record<string, ReactNode>>
   /** The button's words, e.g. "Add Balance". */
@@ -30,7 +31,9 @@ export type DataTableAdd = {
   onAdd: () => Promise<unknown> | string | null | undefined | void
 }
 
-type Column = { id: string; align?: 'center' | 'right' }
+// `under`: the columns folded under this one on a phone (`meta.phoneUnder`),
+// whose fields sit under this column's.
+type Column = { id: string; align?: 'center' | 'right'; under?: readonly string[] }
 
 const ALIGN_CLASS = { center: 'text-center', right: 'text-right' } as const
 
@@ -39,6 +42,7 @@ const ALIGN_CLASS = { center: 'text-center', right: 'text-right' } as const
 const ADD_FOOTER_CLASS = 'border-t border-border bg-transparent font-normal'
 const ADD_ROW_CLASS = 'bg-muted/40 hover:bg-muted/40'
 const ADD_CELL_CLASS = 'py-1.5 align-top'
+const FOLDED_FIELDS_CLASS = 'flex flex-col gap-1.5'
 
 // Enter adds from a text field. A control that takes Enter for itself
 // (a date box committing its day, a combobox picking) marks it handled.
@@ -56,25 +60,47 @@ function errorText(error: unknown) {
 function addButtonColumn(columns: readonly Column[], cells: DataTableAdd['cells']) {
   let last = -1
   columns.forEach((column, index) => {
-    if (cells[column.id] !== undefined) last = index
+    if ([column.id, ...(column.under ?? [])].some((id) => cells[id] !== undefined)) last = index
   })
   return Math.min(last + 1, columns.length - 1)
+}
+
+// A column's field, and under it the fields of the columns folded under
+// it, in their order.
+function fieldsOf(cells: DataTableAdd['cells'], column: Column): ReactNode {
+  const folded = (column.under ?? []).filter((id) => cells[id] !== undefined)
+  if (folded.length === 0) return cells[column.id]
+  return (
+    <div data-slot="table-add-folded" className={FOLDED_FIELDS_CLASS}>
+      {cells[column.id] !== undefined && <div>{cells[column.id]}</div>}
+      {folded.map((id) => (
+        <div key={id}>{cells[id]}</div>
+      ))}
+    </div>
+  )
 }
 
 export function DataTableAddRow({
   add,
   columns,
+  buttonBelow = false,
   cellClassName,
 }: {
   add: DataTableAdd
   columns: readonly Column[]
+  /**
+   * The button on a line of its own under the fields, so the fields alone
+   * set the columns' widths: on a phone, in a table that folds a column
+   * to fit it.
+   */
+  buttonBelow?: boolean
   /** A pinned edge's opaque cell, by column index. */
   cellClassName?: (index: number) => string | undefined
 }) {
   const row = useRef<HTMLTableRowElement>(null)
   const [pending, setPending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const buttonAt = addButtonColumn(columns, add.cells)
+  const buttonAt = buttonBelow ? -1 : addButtonColumn(columns, add.cells)
 
   const submit = async () => {
     if (pending) return
@@ -113,25 +139,39 @@ export function DataTableAddRow({
     void submit()
   }
 
+  const button = (
+    <Button size="sm" disabled={pending} onClick={() => void submit()}>
+      <PlusIcon aria-hidden="true" />
+      {pending ? 'Adding…' : add.label}
+    </Button>
+  )
+
   return (
     <TableFooter data-slot="table-add" className={ADD_FOOTER_CLASS}>
       <TableRow ref={row} data-slot="table-add-row" aria-busy={pending || undefined} className={ADD_ROW_CLASS} onKeyDown={onKeyDown}>
-        {columns.map((column, index) => (
-          <TableCell key={column.id} className={cn(ADD_CELL_CLASS, column.align && ALIGN_CLASS[column.align], cellClassName?.(index))}>
-            {index === buttonAt ? (
-              <span className={cn('flex items-center gap-2', column.align === 'right' && 'justify-end')}>
-                {add.cells[column.id]}
-                <Button size="sm" disabled={pending} onClick={() => void submit()}>
-                  <PlusIcon aria-hidden="true" />
-                  {pending ? 'Adding…' : add.label}
-                </Button>
-              </span>
-            ) : (
-              add.cells[column.id]
-            )}
-          </TableCell>
-        ))}
+        {columns.map((column, index) => {
+          const fields = fieldsOf(add.cells, column)
+          return (
+            <TableCell key={column.id} className={cn(ADD_CELL_CLASS, column.align && ALIGN_CLASS[column.align], cellClassName?.(index))}>
+              {index === buttonAt ? (
+                <span className={cn('flex items-center gap-2', column.align === 'right' && 'justify-end')}>
+                  {fields}
+                  {button}
+                </span>
+              ) : (
+                fields
+              )}
+            </TableCell>
+          )
+        })}
       </TableRow>
+      {buttonBelow && (
+        <TableRow data-slot="table-add-button-row" className={ADD_ROW_CLASS}>
+          <TableCell colSpan={columns.length} className="pt-0 pb-1.5">
+            {button}
+          </TableCell>
+        </TableRow>
+      )}
       {problem && (
         <TableRow data-slot="table-add-error" className="hover:bg-transparent">
           <TableCell colSpan={columns.length} className="py-1 whitespace-normal">

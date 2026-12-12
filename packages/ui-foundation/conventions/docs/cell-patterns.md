@@ -44,9 +44,9 @@
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2194–2248
 - [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2250–2532
   - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2471–2532
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2534–2627
-  - [A record's own rows](#a-records-own-rows) · lines 2567–2627
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2629–2676
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2534–2643
+  - [A record's own rows](#a-records-own-rows) · lines 2567–2643
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2645–2692
 
 <!-- /index -->
 
@@ -2589,8 +2589,17 @@ server, and they change where they are. Never a hand-built `Table`.
 - **More of a row** (an item's brand, link and comments) is
   `detailPanel`; a grouped table (a paycheck's lines by kind) is
   `groupBy`, with `totals` under it.
-- **On a phone** the table scrolls sideways. `phoneRow` is for rows that
-  open a record, so leave it out: with it, the add row isn't drawn.
+- **On a phone** the table scrolls sideways unless it fits. Make a short
+  one fit with **`meta.phoneUnder`**: a column naming another column's
+  id folds under it below 48rem, its header not drawn and its value a
+  muted second line under that column's value, in the same row (a
+  balance's Source under its As Of day). Its `add` field goes under that
+  column's field, and the add button on a line of its own under the
+  fields; keep the fields narrow on a phone (`w-24 md:w-32` on an
+  amount). At a laptop's width nothing changes. It folds only under a
+  column that's showing and doesn't fold itself, never the first column,
+  and it keeps its place in the Columns menu. `phoneRow` is for rows
+  that open a record, so leave it out: with it, the add row isn't drawn.
 - **Not this:** a list the record saves as one (a form's items, lines
   saved with one Save) or ordered by hand is `ListEditor`.
 
@@ -2604,6 +2613,13 @@ function BalanceAmountCell({ balance }: { balance: Balance }) {
       edit={inPlace.money({ value: balance.amount, required: true, save: (amount) => edit.mutateAsync({ amount }) })} />
   )
 }
+
+const BALANCE_COLUMNS: LegacyColumnDef<Balance, unknown>[] = [
+  { id: 'asOf', header: 'As Of', cell: ({ row }) => <BalanceDayCell balance={row.original} /> },
+  { id: 'amount', header: 'Balance', meta: { align: 'right' }, cell: ({ row }) => <BalanceAmountCell balance={row.original} /> },
+  // Under the day on a phone, so the table fits.
+  { id: 'source', header: 'Source', meta: { phoneUnder: 'asOf' }, cell: ({ row }) => SOURCE_LABELS[row.original.source] },
+]
 
 const [asOf, setAsOf] = useState(today)
 const [amount, setAmount] = useState('')
@@ -2619,7 +2635,7 @@ const [amount, setAmount] = useState('')
     label: 'Add Balance',
     cells: {
       asOf: <DateField id="new-balance-as-of" value={asOf} onChange={setAsOf} />,  // with an sr-only <label>
-      amount: <Input aria-label="New balance: amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />,
+      amount: <Input aria-label="New balance: amount" inputMode="decimal" className="w-24 md:w-32" value={amount} onChange={(e) => setAmount(e.target.value)} />,
     },
     onAdd: () => (amount.trim() ? add.mutateAsync({ asOf, amount }).then(() => setAmount('')) : 'Enter the balance.'),
   }}

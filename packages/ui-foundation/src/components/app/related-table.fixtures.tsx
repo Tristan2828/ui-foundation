@@ -17,6 +17,7 @@ import { DateCell } from './row-edit-cells'
 // the row's action, and the add row at the foot adds one (Enter or Add
 // Balance). The row from the account's funds is read-only. A blank amount
 // is refused before sending; an amount of 0 is refused as a server would.
+// On a phone, Source folds under As Of (`meta.phoneUnder`).
 // - OwnRows: five balances.
 // - OwnRowsEmpty: none yet: the empty title in a row, then the add row.
 // A record's related lists (capped, View all) are app/DataTable tools'
@@ -76,7 +77,8 @@ function balanceColumns(update: Update): LegacyColumnDef<Balance, unknown>[] {
   return [
     { id: 'asOf', header: 'As Of', cell: ({ row }) => <AsOfCell row={row.original} update={update} /> },
     { id: 'amount', header: 'Balance', meta: { align: 'right' }, cell: ({ row }) => <AmountCell row={row.original} update={update} /> },
-    { id: 'source', header: 'Source', cell: ({ row }) => <span className="text-muted-foreground">{SOURCE_LABELS[row.original.source]}</span> },
+    // On a phone, under the day: the table fits instead of scrolling sideways.
+    { id: 'source', header: 'Source', meta: { phoneUnder: 'asOf' }, cell: ({ row }) => <span className="text-muted-foreground">{SOURCE_LABELS[row.original.source]}</span> },
   ]
 }
 
@@ -137,7 +139,7 @@ function Balances({ initial }: { initial: Balance[] }) {
                 inputMode="decimal"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                className="ms-auto w-32 text-right"
+                className="ms-auto w-24 text-right md:w-32"
               />
             ),
           },
