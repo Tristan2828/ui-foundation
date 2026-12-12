@@ -288,6 +288,10 @@ export type MswOverrideControl = {
  *
  * Release before the test navigates again: `goto()` and `reload()` first
  * wait for the page's `/api/` requests to settle, and a held one doesn't.
+ *
+ * A screen's loading, empty, error and not-found states are
+ * `defineStateSuite`'s: use this for everything else (a flow, a
+ * validation, a state the suite doesn't cover).
  */
 export async function forceMswOverride(
   page: Page,
@@ -791,5 +795,162 @@ export function defineDataEnvironmentBannerSuite({
         await test.step(route, () => expectNoAxeViolations(page))
       }
     })
+  }
+}
+
+/**
+ * One data screen, as `defineStateSuite` and the `expect*State` functions
+ * read it: where it is, the one request its first render waits on, and what
+ * each state shows. Leave a state out and its test isn't written.
+ */
+export type StateScreen = {
+  /** The test names' prefix: "widgets table", "widget view". */
+  name: string
+  /** The page to open: '/widgets', '/widgets/1'. */
+  path: string
+  /** The one request the screen's first render waits on: '*\/api/widgets', '*\/api/widgets/1'. */
+  api: { method?: 'get'; path: string }
+  /** Loading: this body is held, the skeleton is asserted, then released. */
+  loaded: {
+    body: unknown
+    /** The level-1 heading once loaded. */
+    heading: string | RegExp
+    /**
+     * Text the loaded body puts on the screen (a row's name). Worth giving
+     * when the heading shows while loading too, as a list's does: it proves
+     * the skeleton gave way to this body.
+     */
+    text?: string | RegExp
+    /** The tab's title before and after, when the screen names it. */
+    title?: { loading: string; loaded: string }
+  }
+  /** Empty: answered with this body, then this text and (optionally) this button. */
+  empty?: { body: unknown; text: string | RegExp; action?: string }
+  /** Error: a 500 once. The error (and the detail, when given) and Try Again show, and Try Again loads the screen. */
+  error?: true | { detail: string }
+  /**
+   * Not found: a 404 answering `{ detail }` (`detail` defaults to `text`
+   * when that's a string). "Not found" and `text` show, with no Try Again,
+   * and the `back` button goes to `backTo`.
+   */
+  notFound?: { text: string | RegExp; detail?: string; back: string; backTo: string }
+}
+
+function stateOverride(screen: StateScreen, response: Pick<MswOverride, 'status' | 'body' | 'once'>): MswOverride {
+  return { method: screen.api.method ?? 'get', path: screen.api.path, ...response }
+}
+
+const loadingState = (page: Page) => page.locator('[data-state="loading"]')
+const errorState = (page: Page) => page.getByText('Something went wrong')
+
+async function expectLoaded(page: Page, screen: StateScreen): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1, name: screen.loaded.heading })).toBeVisible()
+  if (screen.loaded.text !== undefined) await expect(page.getByText(screen.loaded.text).first()).toBeVisible()
+  await expect(loadingState(page)).toHaveCount(0)
+}
+
+/**
+ * Loading: the screen's request is held with `loaded.body`, and the
+ * skeleton (`[data-state="loading"]`) shows, with `title.loading` when
+ * given. Once released, the level-1 heading `loaded.heading` (and
+ * `loaded.text`, and `title.loaded`) shows and the skeleton is gone.
+ */
+export async function expectLoadingState(page: Page, screen: StateScreen): Promise<void> {
+  const held = await forceMswOverride(page, stateOverride(screen, { body: screen.loaded.body }), { hold: true })
+  await page.goto(screen.path)
+  await expect(loadingState(page).first()).toBeVisible()
+  if (screen.loaded.title) await expect(page).toHaveTitle(screen.loaded.title.loading)
+  await held.release()
+  await expectLoaded(page, screen)
+  if (screen.loaded.title) await expect(page).toHaveTitle(screen.loaded.title.loaded)
+}
+
+/** Empty: the request answers `empty.body`; `empty.text` shows, and `empty.action`'s button when given. */
+export async function expectEmptyState(page: Page, screen: StateScreen): Promise<void> {
+  if (!screen.empty) throw new Error(`expectEmptyState: the "${screen.name}" screen has no empty state`)
+  await forceMswOverride(page, stateOverride(screen, { body: screen.empty.body }))
+  await page.goto(screen.path)
+  await expect(page.getByText(screen.empty.text).first()).toBeVisible()
+  // Base UI's Button keeps role="button" when it renders a link.
+  if (screen.empty.action) await expect(page.getByRole('button', { name: screen.empty.action })).toBeVisible()
+  await expect(loadingState(page)).toHaveCount(0)
+}
+
+/**
+ * Error: the request answers a 500 once, then the normal mocks answer.
+ * "Something went wrong", the detail when given, and Try Again show. Try
+ * Again loads the screen: its heading (and `loaded.text`) show, and the
+ * error and the skeleton are gone.
+ */
+export async function expectErrorState(page: Page, screen: StateScreen): Promise<void> {
+  if (!screen.error) throw new Error(`expectErrorState: the "${screen.name}" screen has no error state`)
+  const detail = screen.error === true ? 'Internal error' : screen.error.detail
+  await forceMswOverride(page, stateOverride(screen, { status: 500, body: { detail }, once: true }))
+  await page.goto(screen.path)
+  await expect(errorState(page)).toBeVisible()
+  if (screen.error !== true) await expect(page.getByText(detail)).toBeVisible()
+  await page.getByRole('button', { name: 'Try Again' }).click()
+  await expectLoaded(page, screen)
+  await expect(errorState(page)).toHaveCount(0)
+}
+
+/**
+ * Not found: the request answers a 404. "Not found" and `notFound.text`
+ * show, with no Try Again (`title.loading` stays the tab's title, when
+ * given). The `back` button goes to `backTo`, and that page's level-1
+ * heading shows.
+ */
+export async function expectNotFoundState(page: Page, screen: StateScreen): Promise<void> {
+  const notFound = screen.notFound
+  if (!notFound) throw new Error(`expectNotFoundState: the "${screen.name}" screen has no not-found state`)
+  const detail = notFound.detail ?? (typeof notFound.text === 'string' ? notFound.text : 'Not found')
+  await forceMswOverride(page, stateOverride(screen, { status: 404, body: { detail } }))
+  await page.goto(screen.path)
+  await expect(page.getByText('Not found', { exact: true })).toBeVisible()
+  await expect(page.getByText(notFound.text).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0)
+  if (screen.loaded.title) await expect(page).toHaveTitle(screen.loaded.title.loading)
+  await page.getByRole('button', { name: notFound.back }).click()
+  await expect(page).toHaveURL(notFound.backTo)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+}
+
+export type StateSuiteOptions = {
+  /** Each screen gets a test per state it declares: `<name>: loading`, `<name>: empty`, and so on. */
+  screens: readonly StateScreen[]
+}
+
+/**
+ * The required states of each data screen, one test per state, named
+ * `<screen name>: <state>`: loading (always), and empty, error and not
+ * found for the screens that declare them. Each forces the screen's one
+ * request with `forceMswOverride` before the page loads; see the
+ * `expect*State` functions for what each asserts. Tests that click, type
+ * or check a flow stay in the spec, with the override helpers.
+ *
+ * Call it inside the spec file's own `test.describe(...)` (this module's
+ * header says why). A screen that needs a step first (signing in, opening
+ * a tab) calls the `expect*State` functions from its own tests instead.
+ */
+export function defineStateSuite({ screens }: StateSuiteOptions): void {
+  for (const screen of screens) {
+    test(`${screen.name}: loading`, async ({ page }) => {
+      await expectLoadingState(page, screen)
+    })
+    if (screen.empty) {
+      test(`${screen.name}: empty`, async ({ page }) => {
+        await expectEmptyState(page, screen)
+      })
+    }
+    if (screen.error) {
+      test(`${screen.name}: error, and Try Again recovers`, async ({ page }) => {
+        await expectErrorState(page, screen)
+      })
+    }
+    if (screen.notFound) {
+      test(`${screen.name}: not found`, async ({ page }) => {
+        await expectNotFoundState(page, screen)
+      })
+    }
   }
 }

@@ -52,8 +52,8 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 
 **Entity scaffolding**, planned in
 [`plans/entity-scaffolding.md`](plans/entity-scaffolding.md): five PRs,
-smallest first. The developer chose option A for both API shapes, so
-each PR is ready to build in order.
+smallest first, option A for both API shapes. PRs 1 and 2 shipped in
+6.38.0; PR 3 (the list helpers) is next, then PRs 4 and 5.
 
 ## Deferred
 

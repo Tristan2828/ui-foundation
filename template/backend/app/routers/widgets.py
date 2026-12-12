@@ -6,14 +6,16 @@ purpose: stop and write docs/BLOCKERS.md rather than growing a router past
 Every write is logged (`audit: Audit = Depends(get_audit)`,
 foundation_backend.audit): the row is added before the route's commit, so
 it is saved with the write or not at all.
+
+The record helpers (foundation_backend.crud) do the 404, the reference
+checks, the soft delete and the restore; the routes, their signatures and
+everything particular to a widget stay here.
 """
 
-from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
-from fastapi.exceptions import RequestValidationError
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy import ColumnElement, case, exists, func
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -38,6 +40,7 @@ from app.openapi_responses import (
     VERSIONED_UPDATE_RESPONSES,
 )
 from foundation_backend.audit import Audit, get_audit, snapshot
+from foundation_backend.crud import Owned, Shared, check_item_refs, check_refs, get_or_404, restore, soft_delete
 from foundation_backend.routers.auth import get_current_user
 from foundation_backend.versions import check_version, touch
 from app.schemas import DB_ID_MAX, NUL_FREE, DbId, Page, WidgetCreate, WidgetOut, WidgetUpdate
@@ -93,43 +96,28 @@ SORT_COLUMNS: dict[str, Any] = {
 async def _check_categories_exist(ids: list[int], field: str, session: AsyncSession) -> None:
     # A reference to a missing record is a field error, the same 422 shape
     # as any other (openapi.yaml), never a foreign-key 500 at commit.
-    if not ids:
-        return
-    found = set((await session.exec(select(WidgetCategory.id).where(col(WidgetCategory.id).in_(ids)))).all())
-    if missing := [i for i in ids if i not in found]:
-        raise RequestValidationError(
-            [{"loc": ("body", field), "msg": f"unknown category ids: {missing}", "type": "value_error.foreign_key"}]
-        )
+    # Categories are shared and never soft-deleted. A referenced entity
+    # that is per-user passes scope=Owned(user): another user's record is
+    # as unknown as a missing one.
+    await check_refs(
+        session, WidgetCategory, ids, field=field, scope=Shared(), live=False, msg="unknown category ids: {missing}"
+    )
 
 
 async def _check_item_categories_exist(category_ids: list[int], field: str, session: AsyncSession) -> None:
     # A sub-record item's reference: the same check, refused at the item's
     # own path (["body", "pairings", 2, "categoryId"]) so the form binds it
-    # to that row. A referenced entity that is per-user also checks the
-    # owner here (another user's record is as unknown as a missing one).
-    if not category_ids:
-        return
-    found = set(
-        (await session.exec(select(WidgetCategory.id).where(col(WidgetCategory.id).in_(category_ids)))).all()
+    # to that row.
+    await check_item_refs(
+        session,
+        WidgetCategory,
+        category_ids,
+        field=field,
+        item_field="categoryId",
+        scope=Shared(),
+        live=False,
+        msg="Category not found",
     )
-    if issues := [
-        {"loc": ("body", field, index, "categoryId"), "msg": "Category not found", "type": "value_error.foreign_key"}
-        for index, category_id in enumerate(category_ids)
-        if category_id not in found
-    ]:
-        raise RequestValidationError(issues)
-
-
-async def _get_or_404(
-    widget_id: int, user: User, session: AsyncSession, *, deleted: bool = False, lock: bool = False
-) -> Widget:
-    widget = await session.get(Widget, widget_id, with_for_update=lock)
-    # Someone else's widget is indistinguishable from a missing one — a 403
-    # would confirm the id exists. So is a deleted one (soft delete: it is
-    # still in the table, but only restore, with deleted=True, can reach it).
-    if widget is None or widget.owner_id != user.id or (widget.deleted_at is not None) != deleted:
-        raise HTTPException(status_code=404, detail="Widget not found")
-    return widget
 
 
 @router.get("/widgets", response_model=Page[WidgetOut], responses=LIST_RESPONSES)
@@ -225,7 +213,7 @@ async def get_widget(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> Widget:
-    return await _get_or_404(widget_id, user, session)
+    return await get_or_404(session, Widget, widget_id, scope=Owned(user), detail="Widget not found")
 
 
 @router.patch("/widgets/{widget_id}", response_model=WidgetOut, responses=VERSIONED_UPDATE_RESPONSES)
@@ -239,7 +227,14 @@ async def update_widget(
     # Held until the commit when a version is sent, so two updates built on
     # the same version can't both pass the check (Postgres; SQLite writes
     # one at a time anyway).
-    widget = await _get_or_404(widget_id, user, session, lock=payload.base_updated_at is not None)
+    widget = await get_or_404(
+        session,
+        Widget,
+        widget_id,
+        scope=Owned(user),
+        detail="Widget not found",
+        lock=payload.base_updated_at is not None,
+    )
     before = snapshot(WidgetOut, widget)
     # Only what was sent. WidgetUpdate has already refused a null it can't store.
     updates = payload.model_dump(exclude_unset=True)
@@ -286,11 +281,10 @@ async def delete_widget(
     session: AsyncSession = Depends(get_session),
     audit: Audit = Depends(get_audit),
 ) -> Response:
-    # Soft: the row stays, marked, and comes back with restore.
-    widget = await _get_or_404(widget_id, user, session)
-    audit.deleted("widgets", widget_id, snapshot(WidgetOut, widget))
-    widget.deleted_at = datetime.now(timezone.utc)
-    session.add(widget)
+    # Soft: the row stays, marked, and comes back with restore. Someone
+    # else's widget is the same 404 as a missing one.
+    widget = await get_or_404(session, Widget, widget_id, scope=Owned(user), detail="Widget not found")
+    soft_delete(widget, audit=audit, table="widgets", out=WidgetOut)
     await session.commit()
     return Response(status_code=204)
 
@@ -302,10 +296,11 @@ async def restore_widget(
     session: AsyncSession = Depends(get_session),
     audit: Audit = Depends(get_audit),
 ) -> Widget:
-    widget = await _get_or_404(widget_id, user, session, deleted=True)
-    widget.deleted_at = None
-    session.add(widget)
-    audit.restored("widgets", widget_id, snapshot(WidgetOut, widget))
+    # Only a deleted widget can be restored: a live one is the 404.
+    widget = await get_or_404(
+        session, Widget, widget_id, scope=Owned(user), detail="Widget not found", deleted=True
+    )
+    await restore(session, widget, audit=audit, table="widgets", out=WidgetOut)
     await session.commit()
     await session.refresh(widget)
     return widget

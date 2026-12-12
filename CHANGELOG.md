@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.38.0 | None | Nothing; optional: `defineStateSuite` for a screen's state tests, `foundation_backend.crud` for an entity's router |
 | 6.37.0 | None | Nothing; a table that scrolls sideways has one more Tab stop; optional: `groupTotals`, `RowGroup.category`, several `totals` rows, `detailWidth="wide"` |
 | 6.36.0 | None | Nothing; optional: `useGridFocus` for a pad across a grid of cards, `McpEntity.aliases` when an entity's pages move |
 | 6.35.0 | None | Nothing; optional: a column's `meta.phoneUnder` folds it under another on a phone (a record's own rows fit instead of scrolling sideways) |
@@ -69,6 +70,79 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.38.0 — Entity scaffolding, part 1: a screen's states from one call; the record helpers every router repeated
+
+npm package and `ui-foundation-backend` 6.38.0. No migration. PRs 1 and
+2 of [`docs/plans/entity-scaffolding.md`](docs/plans/entity-scaffolding.md);
+all additive, so an app must do nothing and adopts each piece one entity
+at a time.
+
+### A screen's states from one call: `defineStateSuite`
+
+- **`defineStateSuite({ screens })`** in `@tristan2828/ui-foundation/testing`
+  writes a data screen's loading, empty, error and not-found tests from a
+  `StateScreen`: its path, the one request its first render waits on, the
+  body it loads with and its heading, and each state's text. Loading holds
+  the real body until the skeleton has shown; error answers a 500 once, so
+  Try Again reaches the normal mocks and loads the screen; not found
+  checks there is no retry and the way back works. Each test is named
+  `<screen>: <state>`. Call it inside the spec's own `test.describe`.
+- **`expectLoadingState`, `expectEmptyState`, `expectErrorState`,
+  `expectNotFoundState`**: the same checks one at a time, for a screen
+  that needs a step first (signing in, opening a tab).
+- **`MswOverride.once`** (`/mocks`, and `forceMswOverride`): the override
+  answers the first matching request of each page load, then the normal
+  mocks answer.
+- The template's widgets table and widget view specs use it, and the
+  playbook's step 8 (`add-an-entity.md`) says to. Optional for an app:
+  move an entity's state tests onto one call per screen, delete the
+  spec's local override wrapper, and check the test count.
+
+### Record helpers a router calls
+
+All additive: an app must do nothing. An entity moves onto them when it
+likes, one at a time, and its tests should pass unedited
+(`docs/plans/entity-scaffolding.md` "Adopting one entity").
+
+- **`get_or_404(session, Model, id, scope=..., detail=...)`**: one record
+  or the entity's 404. Another user's record, a missing one and one on
+  the wrong side of the soft delete are the same 404; `deleted=True`
+  reaches only the deleted (restore), `deleted=None` a model without
+  soft delete; `lock=True` holds the row for a versioned update.
+- **Scopes, never a default:** `Owned(user)` (the row's `owner_id`, or
+  `column=`) or `Shared()` (a table every signed-in user reads).
+- **`field_error` and `item_field_error`**: one 422 on one field, or on
+  one item of a list field (`["body", "pairings", 2, "categoryId"]`).
+- **`check_refs` and `check_item_refs`**: the ids a write refers to
+  exist, are in scope and aren't soft-deleted (`live=False` for a model
+  without soft delete); else a `value_error.foreign_key` field error.
+- **`check_unique`**: a value no other live record in scope has,
+  compared trimmed and ignoring case; else a `value_error.unique` field
+  error. add-an-entity.md's new "Names that must be unique" adds the
+  partial unique index that stops two creates racing past it.
+- **`soft_delete` and `restore`**: each logs the whole record through the
+  route's `Audit` (required). `restore` takes `unique=[UniqueRule(...)]`
+  and refuses with a 409 when a live record has taken one of its values
+  since.
+- None commits: the route does. A column name the model doesn't have
+  fails on the call (`ValueError`).
+- The template's `routers/widgets.py` uses them for its 404s, category
+  checks, delete and restore; its routes, signatures and tests are
+  unchanged. add-an-entity.md step 10 and "Deleting" name them.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Optional, per screen: move its state tests onto one `defineStateSuite`
+   call, delete the spec's local override wrapper, and check the test
+   count is unchanged.
+3. Optional, per entity: replace the router's own get-or-404, reference
+   checks, field-error helper, name check, delete and restore with
+   `foundation_backend.crud`, keeping every route signature and the
+   entity's wording. Its tests must pass unedited; one that has to change
+   means a behaviour changed.
+4. `npm run verify` and `npm run verify:backend`.
 
 ## 6.37.0 — RelatedTable: a group's sums and colour, several totals rows, a wider panel, a sideways table reachable by keyboard
 

@@ -34,7 +34,7 @@ export function exposeMswForE2E(worker: SetupWorker): void {
           })
         }
         return HttpResponse.json(override.body ?? {}, { status: override.status ?? 200, headers: override.headers })
-      }),
+      }, { once: override.once ?? false }),
     )
   }
 }
