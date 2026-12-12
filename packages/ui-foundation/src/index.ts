@@ -77,6 +77,7 @@ export {
   type DataTableQueryData,
   type DataTableTotals,
   type DataTableWidth,
+  type DataTableDetailWidth,
   type SortingState,
 } from '@/components/app/data-table'
 export type { DataTableAdd } from '@/components/app/data-table-add-row'
