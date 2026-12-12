@@ -1,10 +1,9 @@
 # Entity Scaffolding: Plan
 
 **Status:** a plan, not a build. Package 6.36.0. Five PRs, smallest
-first. PR 1 can start now. PRs 2 to 5 wait on the two API-shape questions
-in [`BLOCKERS.md`](../BLOCKERS.md) ("Entity scaffolding: two API shapes").
-Each section below gives the recommended option as the design; if the
-developer picks another, that PR's section is rewritten before it is built.
+first. The developer chose option A for both API shapes: functions a
+router calls for the backend, and two factories with the app's gateway
+and hooks files kept for the frontend. Every PR can be built in order.
 
 ## Why
 
@@ -52,10 +51,10 @@ them (see PR 5).
 | PR | Piece | Where | Blocked on |
 |---|---|---|---|
 | 1 | `defineStateSuite` and MSW's `once` | package `/testing`, `/mocks` | nothing |
-| 2 | Record helpers: get-or-404, field errors, reference checks, uniqueness, soft delete and restore | `foundation_backend.crud` | BLOCKERS Q2 |
-| 3 | List helpers: scope, deleted filter, sort, page | `foundation_backend.crud` | BLOCKERS Q2 |
-| 4 | `entityGateway` | package `/gateway` | BLOCKERS Q1 |
-| 5 | `entityQueries`, and the playbook on all three | package main entry | BLOCKERS Q1 |
+| 2 | Record helpers: get-or-404, field errors, reference checks, uniqueness, soft delete and restore | `foundation_backend.crud` | nothing |
+| 3 | List helpers: scope, deleted filter, sort, page | `foundation_backend.crud` | nothing |
+| 4 | `entityGateway` | package `/gateway` | nothing |
+| 5 | `entityQueries`, and the playbook on all three | package main entry | nothing |
 
 PR 1 comes first because it is the smallest and touches no runtime code,
 and because it removes the most copies (about 135 tests).
@@ -190,7 +189,7 @@ suite's error test never reloads, so that is enough.
 
 ## Piece 1: the backend CRUD helpers (PRs 2 and 3)
 
-The recommended shape (BLOCKERS Q2, option A) is **functions a router
+The chosen shape (option A) is **functions a router
 calls**. The router keeps every route, its signature, its docstring and
 its `responses`, so three things stay unchanged: the MCP registry
 (`mcp_entities.py` calls router functions), the spec conformance check,
@@ -428,7 +427,7 @@ children on soft delete. The MCP registry entry.
 
 ## Piece 2: the gateway and query-hook factories (PRs 4 and 5)
 
-The recommended shape (BLOCKERS Q1, option A) is **two factories, the
+The chosen shape (option A) is **two factories, the
 two files kept**. The app's gateway module calls the gateway factory and
 re-exports the same function names it has today. The hooks file calls the
 hook factory and re-exports the same hook names. Nothing above the hooks
@@ -738,9 +737,9 @@ this repo's docs.
 | PR | Contents | Version | Depends on |
 |---|---|---|---|
 | 1 | `defineStateSuite`, `MswOverride.once`, the template's state tests, playbook step 8 | minor | — |
-| 2 | `crud.py` record helpers, the template's `widgets.py` record routes, playbook step 10, "Deleting" and unique names | minor | Q2 answered |
+| 2 | `crud.py` record helpers, the template's `widgets.py` record routes, playbook step 10, "Deleting" and unique names | minor | — |
 | 3 | `crud.py` list helpers, the template's `list_widgets` | minor | PR 2 |
-| 4 | `entityGateway`, `listQueryParams`, the template's `widgets.ts`, playbook step 5 | minor | Q1 answered |
+| 4 | `entityGateway`, `listQueryParams`, the template's `widgets.ts`, playbook step 5 | minor | — |
 | 5 | `entityQueries`, the template's `use-widgets.ts`, playbook step 6, `consuming.md`, a Fresh UI Build | minor, finishes the feature | PR 4 |
 
 Every PR is additive, so none needs a major. Each is release-sized: an

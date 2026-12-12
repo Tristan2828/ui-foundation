@@ -10,34 +10,6 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
-- **Entity scaffolding: two API shapes. Blocked: needs your pick before
-  PRs 2 to 5** of [`plans/entity-scaffolding.md`](plans/entity-scaffolding.md).
-  Its PR 1 (the state-test suite) waits on neither and can start now.
-  Each choice changes how every app writes an entity.
-  - **Q1, the frontend.** (A, recommended) Two factories, with the app's
-    two files kept: `entityGateway` in the gateway module and
-    `entityQueries` in the hooks file, each about 10 lines that re-export
-    today's names. The layer map and lint stay as they are, and no route
-    file changes. (B) One `defineEntity` call in one file giving the
-    gateway and the hooks. One file fewer, but React hooks would live in
-    the gateway layer, so the layer map and the `/gateway` lint rule
-    change, and so does every app's step 5. (C) No factories, only
-    shared helpers (`listQueryParams`, `toPage`, `entityKeys`). This is
-    the least magic, but each entity still writes every function, at
-    about half today's length.
-  - **Q2, the backend.** (A, recommended) Function helpers
-    (`foundation_backend.crud`) that the router calls. Every route,
-    signature and docstring stays, so the MCP registry and the spec
-    conformance check are untouched, and an entity's own code sits
-    between the calls. (B) A route generator (`crud_router(Model, ...)`)
-    that makes the six routes, with the entity's own handling (tags,
-    checklists) in hooks. This is the biggest cut, but the router
-    becomes configuration, MCP points at generated functions, and an
-    entity that doesn't fit has to leave the generator entirely. (C) A
-    base class per entity (`class WidgetCrud(OwnedCrud[Widget])`) with
-    methods to override. A middle ground, and the first class hierarchy
-    in a backend that has none.
-
 - **EmojiField's grid: went ahead with a roving tab stop over buttons,
   not `role="grid"`.** The emoji stay `<button aria-pressed>` inside the
   group `tabpanel`s, with one of them in the tab order and the arrow keys
