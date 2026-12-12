@@ -82,6 +82,11 @@ class McpEntity:
     # for an app that groups screens under a section. Empty means /<name>.
     # The address a chat pastes and the one the tools hand back.
     path: str = ""
+    # Page paths the entity was at before `path` (same form, e.g. "/shelves"
+    # for an entity moved to "/library/shelves"): an address pasted under
+    # one still reaches the record, so links kept in notes keep working.
+    # Read only; every answer gives the address under `path`.
+    aliases: tuple[str, ...] = ()
     # Where the record is in the API, before /<id>: "/api/media/channels" for
     # an API grouped by module. Empty means /api/<name>. Read only from a
     # pasted address, so a copied request URL works too.
@@ -211,7 +216,9 @@ def check_entities(entities: Mapping[str, McpEntity], *, long_text_min_length: i
     """Refuses, at startup, a registry whose addresses can't be told apart:
     a malformed path, two entities with the same page path or API path, a
     page path under /api, which is where the API's form of an address
-    starts, or an API path outside it. And a `script_only` name that isn't
+    starts, or an API path outside it. An alias held to the same rules as
+    a page path: one that is any entity's page path (its own included) or
+    another alias is refused. And a `script_only` name that isn't
     a field a chat could otherwise write, or that create requires, and a
     `group` that isn't lowercase words joined by -.
 
@@ -249,6 +256,31 @@ def check_entities(entities: Mapping[str, McpEntity], *, long_text_min_length: i
             raise ValueError(
                 f"MCP entity {entity.name!r}: group {entity.group!r} must be lowercase words joined by - (e.g. health)."
             )
+    _check_aliases(entities, pages)
+
+
+def _check_aliases(entities: Mapping[str, McpEntity], pages: Mapping[str, str]) -> None:
+    """Each alias against every page path (all of them known by now, so the
+    order entities are registered in doesn't matter) and every other alias."""
+    aliases: dict[str, str] = {}
+    for entity in entities.values():
+        for alias in entity.aliases:
+            _check_path(entity, "alias", alias, "/shelves")
+            if alias == "/api" or alias.startswith("/api/"):
+                raise ValueError(f"MCP entity {entity.name!r}: alias {alias!r} is under /api, the API's own addresses.")
+            if alias == entity.page_path:
+                raise ValueError(f"MCP entity {entity.name!r}: alias {alias!r} is its own path; leave it out.")
+            if alias in pages:
+                raise ValueError(
+                    f"MCP entity {entity.name!r}: alias {alias!r} is the path of {pages[alias]!r}, "
+                    f"so {alias}/<id> would be two records."
+                )
+            if alias in aliases:
+                owner = aliases[alias]
+                if owner == entity.name:
+                    raise ValueError(f"MCP entity {entity.name!r} lists alias {alias!r} twice.")
+                raise ValueError(f"MCP entities {owner!r} and {entity.name!r} both list alias {alias!r}.")
+            aliases[alias] = entity.name
 
 
 # The registered entities, by name: what the tools offer. One dict for the

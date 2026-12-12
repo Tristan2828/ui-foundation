@@ -68,6 +68,21 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+### MCP
+
+- **An entity's old page paths keep working: `McpEntity.aliases`.** A
+  tuple of page paths the entity was at before its `path` (default
+  empty). An address pasted under one (`/shelves/3`, or the full link)
+  reaches the record in `fetch`, `update`, `edit_text`, `delete` and
+  `restore`; no answer or tool description ever gives it, since every
+  address handed back is under `path`. `check_entities` refuses an alias
+  that is any entity's path (its own included), another alias, or under
+  `/api`. Additive: no migration, and an app does nothing unless it moves
+  an entity's pages, when it sets the new `path` and lists the old one in
+  `aliases` (add-an-entity.md "Moving an entity's pages").
+
 ## 6.35.0 — A table column folds under another on a phone
 
 npm package and `ui-foundation-backend` 6.35.0. No migration.
