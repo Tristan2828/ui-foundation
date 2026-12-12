@@ -54,7 +54,7 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 [`plans/entity-scaffolding.md`](plans/entity-scaffolding.md): five PRs,
 smallest first, option A for both API shapes. PRs 1 and 2 shipped in
 6.38.0, PR 3 (the list helpers) in 6.39.0; PR 4 (`entityGateway`) is
-next, then PR 5.
+built and goes out with the next release; PR 5 is next.
 
 ## Deferred
 
@@ -87,6 +87,7 @@ next, then PR 5.
 | [A start page per device](deferred/a-start-page-per-device.md) |
 | [A session shown on another screen](deferred/a-session-shown-on-another-screen.md) |
 | [Recurrence labels and phrases in English only](deferred/recurrence-labels-and-phrases-in-english-only.md) |
+| [`entityGateway`'s types derived from `paths`](deferred/entity-gateway-types-derived-from-paths.md) |
 | [BYSETPOS, BYHOUR and the rest of RFC 5545](deferred/bysetpos-byhour-and-the-rest-of-rfc-5545.md) |
 | [A Windows dev venv has no IANA zones](deferred/a-windows-dev-venv-has-no-iana-zones.md) |
 | [`remove_user --keep-rows`](deferred/remove-user-keep-rows.md) |
