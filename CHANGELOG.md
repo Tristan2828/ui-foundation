@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.39.0 | None | Nothing; optional: `scoped`, `live_or_deleted`, `page` and `sort_pattern` from `foundation_backend.crud` for an entity's list |
 | 6.38.0 | None | Nothing; optional: `defineStateSuite` for a screen's state tests, `foundation_backend.crud` for an entity's router |
 | 6.37.0 | None | Nothing; a table that scrolls sideways has one more Tab stop; optional: `groupTotals`, `RowGroup.category`, several `totals` rows, `detailWidth="wide"` |
 | 6.36.0 | None | Nothing; optional: `useGridFocus` for a pad across a grid of cards, `McpEntity.aliases` when an entity's pages move |
@@ -71,9 +72,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased — Entity scaffolding, part 2: the list helpers every router repeated
+## 6.39.0 — Entity scaffolding, part 2: the list helpers every router repeated
 
-Not released yet: no version bump, it goes out with the next release.
+npm package and `ui-foundation-backend` 6.39.0; the change is in
 `ui-foundation-backend` only. No migration, and an app must do nothing:
 PR 3 of [`docs/plans/entity-scaffolding.md`](docs/plans/entity-scaffolding.md),
 all additive.
@@ -94,6 +95,14 @@ all additive.
   tests unchanged; `add-an-entity.md` step 10 names them. Optional for an
   app: move an entity's list block onto them; its tests must pass
   unedited.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Optional, per entity: move the router's list block onto `scoped`,
+   `live_or_deleted` and `page`, with `sort_pattern` for the query's
+   pattern. Its tests must pass unedited.
+3. `npm run verify:backend`.
 
 ## 6.38.0 — Entity scaffolding, part 1: a screen's states from one call; the record helpers every router repeated
 
