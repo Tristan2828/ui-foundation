@@ -10,6 +10,8 @@ import { EditableValue } from './editable-value'
 import { inPlace } from './edit-in-place-presets'
 import { RelatedTable } from './related-table'
 import { DateCell } from './row-edit-cells'
+import type { CategorySlot } from './module-card'
+import { Button } from '@/components/ui/button'
 
 // RelatedTable drawing a record's own rows (cell pattern 26, "A record's
 // own rows"; e2e/related-table.spec.ts): an account's balances, all of
@@ -20,6 +22,14 @@ import { DateCell } from './row-edit-cells'
 // On a phone, Source folds under As Of (`meta.phoneUnder`).
 // - OwnRows: five balances.
 // - OwnRowsEmpty: none yet: the empty title in a row, then the add row.
+// - GroupedLines: an invoice's lines by kind, each heading a colour dot,
+//   its line count and its sums under Amount and Tax (`groupTotals`; on a
+//   phone Rate folds under Qty and Tax under Amount, so it fits), then two totals rows: the total, then
+//   what's due after the deposit. Named "Invoice Lines" (`aria-label`).
+// - LinesWithPanel: the same lines, ungrouped and wider (they scroll
+//   sideways on a phone, the scroll box a tab stop while they do); a
+//   line's More opens it in the wide panel (`detailWidth="wide"`,
+//   controlled by `detailRow`), its payments a table of their own.
 // A record's related lists (capped, View all) are app/DataTable tools'
 // Related story.
 const meta: Meta = {
@@ -170,4 +180,148 @@ export const OwnRowsEmpty: StoryObj = {
       <Balances initial={[]} />
     </InRouter>
   ),
+}
+
+type LineKind = 'labour' | 'parts' | 'travel'
+
+type Line = { id: number; what: string; kind: LineKind; quantity: number; rate: number; tax: number }
+
+const KINDS: Record<LineKind, { label: string; category: CategorySlot }> = {
+  labour: { label: 'Labour', category: 1 },
+  parts: { label: 'Parts', category: 3 },
+  travel: { label: 'Travel', category: 2 },
+}
+
+const LINES: Line[] = [
+  { id: 1, what: 'Survey and plan', kind: 'labour', quantity: 3, rate: 85, tax: 51 },
+  { id: 2, what: 'Fitting', kind: 'labour', quantity: 6.5, rate: 85, tax: 110.5 },
+  { id: 3, what: 'Copper pipe, 15 mm', kind: 'parts', quantity: 12, rate: 7.4, tax: 17.76 },
+  { id: 4, what: 'Valves', kind: 'parts', quantity: 4, rate: 18.25, tax: 14.6 },
+  { id: 5, what: 'Brackets', kind: 'parts', quantity: 20, rate: 1.1, tax: 4.4 },
+  { id: 6, what: 'Call-out', kind: 'travel', quantity: 1, rate: 45, tax: 9 },
+  { id: 7, what: 'Mileage', kind: 'travel', quantity: 38, rate: 0.45, tax: 3.42 },
+]
+
+const DEPOSIT = 250
+
+const amountOf = (line: Line) => line.quantity * line.rate
+const sum = (lines: readonly Line[], value: (line: Line) => number) => lines.reduce((all, line) => all + value(line), 0)
+const countOf = (lines: readonly Line[]) => `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`
+
+const LINE_COLUMNS: LegacyColumnDef<Line, unknown>[] = [
+  { id: 'what', header: 'Line', cell: ({ row }) => row.original.what },
+  { id: 'quantity', header: 'Qty', meta: { align: 'right' }, cell: ({ row }) => <span className="tabular-nums">{row.original.quantity}</span> },
+  { id: 'rate', header: 'Rate', meta: { align: 'right', phoneUnder: 'quantity' }, cell: ({ row }) => <span className="tabular-nums">{money.format(row.original.rate)}</span> },
+  { id: 'amount', header: 'Amount', meta: { align: 'right' }, cell: ({ row }) => <span className="tabular-nums">{money.format(amountOf(row.original))}</span> },
+  // On a phone, under the amount (and Rate under Qty): the lines fit instead of scrolling.
+  { id: 'tax', header: 'Tax', meta: { align: 'right', phoneUnder: 'amount' }, cell: ({ row }) => <span className="tabular-nums">{money.format(row.original.tax)}</span> },
+]
+
+function InvoiceLines() {
+  const total = sum(LINES, amountOf)
+  return (
+    <section className="flex max-w-3xl flex-col gap-3">
+      <h2 className="type-section-title">Lines</h2>
+      <RelatedTable
+        aria-label="Invoice Lines"
+        columns={LINE_COLUMNS}
+        data={LINES}
+        total={LINES.length}
+        limit={null}
+        isLoading={false}
+        emptyTitle="No lines yet"
+        groupBy={(line) => ({ key: line.kind, ...KINDS[line.kind] })}
+        groupSummary={countOf}
+        groupTotals={(lines) => ({ amount: money.format(sum(lines, amountOf)), tax: money.format(sum(lines, (line) => line.tax)) })}
+        totals={[
+          { label: `Total · ${countOf(LINES)}`, cells: { amount: money.format(total), tax: money.format(sum(LINES, (line) => line.tax)) } },
+          { label: 'Due after deposit', cells: { amount: money.format(total - DEPOSIT) } },
+        ]}
+      />
+    </section>
+  )
+}
+
+export const GroupedLines: StoryObj = {
+  render: () => <InvoiceLines />,
+}
+
+type Payment = { id: number; on: string; amount: number }
+
+const PAYMENTS: Record<number, Payment[]> = {
+  2: [
+    { id: 1, on: '2026-11-20', amount: 250 },
+    { id: 2, on: '2026-12-04', amount: 302.5 },
+  ],
+}
+
+const PAYMENT_COLUMNS: LegacyColumnDef<Payment, unknown>[] = [
+  { id: 'on', header: 'Paid On', cell: ({ row }) => formatDay(row.original.on) },
+  { id: 'amount', header: 'Amount', meta: { align: 'right' }, cell: ({ row }) => <span className="tabular-nums">{money.format(row.original.amount)}</span> },
+]
+
+function LineMore({ line }: { line: Line }) {
+  const payments = PAYMENTS[line.id] ?? []
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="type-body">
+        {line.what}: {line.quantity} at {money.format(line.rate)}, {money.format(amountOf(line))} before tax.
+      </p>
+      <RelatedTable
+        aria-label={`Payments for ${line.what}`}
+        columns={PAYMENT_COLUMNS}
+        data={payments}
+        total={payments.length}
+        limit={null}
+        isLoading={false}
+        emptyTitle="No payments against this line yet"
+        width="full"
+      />
+    </div>
+  )
+}
+
+function LinesWithMore() {
+  const [open, setOpen] = useState<string | null>(null)
+  const [columns] = useState<LegacyColumnDef<Line, unknown>[]>(() => [
+    ...LINE_COLUMNS.map((column) => ({ ...column, meta: { ...column.meta, phoneUnder: undefined } })),
+    { id: 'kind', header: 'Kind', cell: ({ row }) => KINDS[row.original.kind].label },
+    {
+      id: 'more',
+      header: () => <span className="sr-only">More</span>,
+      cell: ({ row }) => (
+        <Button variant="ghost" size="sm" aria-label={`More about ${row.original.what}`} onClick={() => setOpen(String(row.original.id))}>
+          More
+        </Button>
+      ),
+    },
+  ])
+  const line = LINES.find((candidate) => String(candidate.id) === open)
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="type-section-title">Lines</h2>
+      <p className="type-caption text-muted-foreground" data-testid="open-line">
+        {line ? `Open: ${line.what}` : 'None open'}
+      </p>
+      <RelatedTable
+        aria-label="Invoice Lines"
+        columns={columns}
+        data={LINES}
+        total={LINES.length}
+        limit={null}
+        isLoading={false}
+        emptyTitle="No lines yet"
+        getRowId={(row) => String(row.id)}
+        detailPanel={(row) => <LineMore line={row} />}
+        detailLabel="Line"
+        detailWidth="wide"
+        detailRow={open}
+        onDetailRowChange={setOpen}
+      />
+    </section>
+  )
+}
+
+export const LinesWithPanel: StoryObj = {
+  render: () => <LinesWithMore />,
 }
