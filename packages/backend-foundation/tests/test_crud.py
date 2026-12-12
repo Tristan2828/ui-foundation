@@ -1,18 +1,21 @@
-"""foundation_backend.crud's record helpers, on two test-only tables: one
+"""foundation_backend.crud's record and list helpers, on two test-only tables: one
 owned and soft-deleted (CrudNote), one shared without soft delete
 (CrudLabel). Another user's row is never reachable: a 404 from get_or_404,
-unknown to check_refs, free to check_unique."""
+unknown to check_refs, free to check_unique, never in a list."""
 
 import json
+import re
 from collections.abc import AsyncGenerator
 from datetime import datetime, timezone
+from typing import Any
 
 import pytest
 import pytest_asyncio
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import Column, DateTime
+from sqlalchemy import Column, DateTime, event
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel import Field, SQLModel, col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -27,8 +30,12 @@ from foundation_backend.crud import (
     field_error,
     get_or_404,
     item_field_error,
+    live_or_deleted,
+    page,
     restore,
+    scoped,
     soft_delete,
+    sort_pattern,
 )
 from foundation_backend.errors import register_error_handlers
 from foundation_backend.models import AuditEntry, User
@@ -40,6 +47,7 @@ class CrudNote(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     owner_id: int = Field(foreign_key="users.id", index=True)
     name: str
+    rank: int = 0
     deleted_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
 
 
@@ -341,3 +349,120 @@ async def test_restore_another_users_name_doesnt_block_it(db: AsyncSession) -> N
     await db.commit()
     await db.refresh(note)
     assert note.deleted_at is None
+
+
+# scoped, live_or_deleted, page, sort_pattern
+
+NOTE_SORTS: dict[str, Any] = {"name": CrudNote.name, "rank": CrudNote.rank}
+
+
+async def note_list(
+    db: AsyncSession,
+    scope: Owned | Shared,
+    *,
+    deleted: bool = False,
+    sort: str | None = None,
+    offset: int = 0,
+    limit: int = 20,
+    name_has: str | None = None,
+) -> tuple[list[int], int]:
+    """A list route's body: scope, deleted, the entity's own filter, page."""
+    stmt = live_or_deleted(scoped(select(CrudNote), CrudNote, scope), CrudNote, deleted)
+    if name_has is not None:
+        stmt = stmt.where(col(CrudNote.name).contains(name_has))
+    items, total = await page(
+        db, stmt, offset=offset, limit=limit, sort=sort, sort_columns=NOTE_SORTS, tiebreak=col(CrudNote.id)
+    )
+    return [note.id or 0 for note in items], total
+
+
+async def test_a_list_is_the_users_own_live_rows(db: AsyncSession) -> None:
+    assert await note_list(db, Owned(await user(db))) == ([1, 2], 2)
+    assert await note_list(db, Owned(await user(db, 2))) == ([4], 1)
+
+
+async def test_a_list_with_deleted_is_only_the_users_deleted_rows(db: AsyncSession) -> None:
+    db.add(CrudNote(id=5, owner_id=2, name="Gone", deleted_at=DELETED))
+    await db.commit()
+    assert await note_list(db, Owned(await user(db)), deleted=True) == ([3], 1)
+
+
+async def test_a_shared_list_is_every_row(db: AsyncSession) -> None:
+    labels, total = await page(
+        db, scoped(select(CrudLabel), CrudLabel, Shared()), offset=0, limit=20, sort=None, sort_columns={},
+        tiebreak=col(CrudLabel.id),
+    )
+    assert ([label.name for label in labels], total) == (["Home", "Work"], 2)
+
+
+async def test_the_total_counts_the_filters_not_the_page(db: AsyncSession) -> None:
+    for index in range(10, 16):
+        db.add(CrudNote(id=index, owner_id=1, name=f"Batch {index}"))
+    db.add(CrudNote(id=20, owner_id=2, name="Batch of theirs"))
+    db.add(CrudNote(id=21, owner_id=1, name="Batch deleted", deleted_at=DELETED))
+    await db.commit()
+    assert await note_list(db, Owned(await user(db)), name_has="Batch", limit=2, offset=2) == ([12, 13], 6)
+    assert await note_list(db, Owned(await user(db)), name_has="Batch", offset=10) == ([], 6)
+
+
+async def test_a_sort_orders_by_the_named_column_in_either_direction(db: AsyncSession) -> None:
+    me = Owned(await user(db))
+    assert await note_list(db, me, sort="name:asc") == ([1, 2], 2)
+    assert await note_list(db, me, sort="name:desc") == ([2, 1], 2)
+
+
+@pytest.mark.parametrize("sort", [None, "rank:asc", "rank:desc", "name:desc"])
+async def test_paging_through_ties_never_repeats_or_skips_a_row(db: AsyncSession, sort: str | None) -> None:
+    # Every row ties on rank and on name, so only the tiebreak orders them.
+    ids = [37, 31, 35, 33, 39, 32, 38, 34, 36, 30]
+    for record_id in ids:
+        db.add(CrudNote(id=record_id, owner_id=1, name="Same", rank=1))
+    await db.commit()
+    me = Owned(await user(db))
+    # SQLite returns ties in rowid order even with no tiebreak, so the ids
+    # alone can't catch a missing one (Postgres can return them in any
+    # order). The SQL can.
+    statements: list[str] = []
+    assert db.bind is not None
+    engine = db.bind.sync_engine if isinstance(db.bind, AsyncEngine) else db.bind
+    event.listen(engine, "before_cursor_execute", lambda _c, _cur, statement, *_: statements.append(statement))
+    seen: list[int] = []
+    for offset in range(0, 12, 3):
+        found, total = await note_list(db, me, sort=sort, offset=offset, limit=3, name_has="Same")
+        assert total == len(ids)
+        seen += found
+    assert seen == sorted(ids)
+    paged = [statement for statement in statements if "LIMIT" in statement]
+    assert paged and all(re.search(r"ORDER BY .*crud_notes\.id ASC\s+LIMIT", s, re.S) for s in paged)
+
+
+async def test_the_tiebreak_follows_the_sort(db: AsyncSession) -> None:
+    for record_id, rank in [(10, 2), (11, 1), (12, 2), (13, 1)]:
+        db.add(CrudNote(id=record_id, owner_id=1, name="Ranked", rank=rank))
+    await db.commit()
+    me = Owned(await user(db))
+    assert (await note_list(db, me, sort="rank:asc", name_has="Ranked"))[0] == [11, 13, 10, 12]
+    assert (await note_list(db, me, sort="rank:desc", name_has="Ranked"))[0] == [10, 12, 11, 13]
+
+
+@pytest.mark.parametrize("sort", ["title:asc", "name:up", "name"])
+async def test_page_refuses_a_sort_it_has_no_column_for(db: AsyncSession, sort: str) -> None:
+    with pytest.raises(ValueError, match="unknown sort"):
+        await note_list(db, Owned(await user(db)), sort=sort)
+
+
+def test_sort_pattern_is_the_names_in_order() -> None:
+    pattern = sort_pattern({"name": 1, "status": 2, "availableFrom": 3, "price": 4, "checklistState": 5})
+    assert pattern == r"^(name|status|availableFrom|price|checklistState):(asc|desc)$"
+    assert re.fullmatch(pattern, "price:desc")
+    assert not re.fullmatch(pattern, "price:down")
+    assert not re.fullmatch(pattern, "owner:asc")
+    with pytest.raises(ValueError):
+        sort_pattern({})
+
+
+async def test_a_list_helper_with_a_misspelt_column_fails_on_the_call(db: AsyncSession) -> None:
+    with pytest.raises(ValueError, match="CrudNote has no column 'owner'"):
+        scoped(select(CrudNote), CrudNote, Owned(await user(db), column="owner"))
+    with pytest.raises(ValueError, match="CrudLabel has no column 'deleted_at'"):
+        live_or_deleted(select(CrudLabel), CrudLabel, False)

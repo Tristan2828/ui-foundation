@@ -19,6 +19,10 @@ between them that every entity copied:
 - `soft_delete`, `restore`: mark or unmark `deleted_at`, each logged.
   `restore` refuses with a 409 when a live record has taken one of its
   unique values since.
+- `scoped`, `live_or_deleted`, `page`, `sort_pattern`: a list's owner
+  scope, its live or deleted rows, and its count, sort, unique tiebreak
+  and page. The entity's own filters go between `live_or_deleted` and
+  `page`; `sort_pattern` is the `sort` query's `pattern`.
 
 Who may see a row is always named: `Owned(user)` (the row's owner column is
 the user's id) or `Shared()` (every signed-in user reads the table). There
@@ -28,10 +32,11 @@ Nothing here commits: the route does, so a write stays one transaction and
 an AI chat's tool calling the route gets the same boundaries. A write
 helper takes the route's `Audit`, so it can't skip the log.
 
-What stays in the router: the payload handling, the filters, the response
-model, the audit's `created` and `updated` calls with their snapshots, the
-version check (foundation_backend.versions), the wording of every 404 and
-field error, a hard delete (`session.delete`), and a cascade to children.
+What stays in the router: the payload handling, the list's filters and its
+`Page`, the response model, the audit's `created` and `updated` calls with
+their snapshots, the version check (foundation_backend.versions), the
+wording of every 404 and field error, a hard delete (`session.delete`), and
+a cascade to children.
 An entity that doesn't fit (a scope that is neither one owner nor shared,
 records not keyed by `id`) keeps its own code.
 
@@ -44,7 +49,8 @@ be unique" show them in a router; the template's routers/widgets.py uses
 them.
 """
 
-from collections.abc import Iterable, Sequence
+import re
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, TypeVar
@@ -357,6 +363,64 @@ async def restore(
     return record
 
 
+def scoped(stmt: S, model: type[SQLModel], scope: Scope) -> S:
+    """`stmt` narrowed to the rows `scope` may see: with `Owned(user)`, the
+    rows whose owner column is the user's id; with `Shared()`, unchanged.
+    A list starts here, so another user's rows are never counted or paged."""
+    return _scope_where(stmt, model, scope)
+
+
+def live_or_deleted(
+    stmt: S, model: type[SQLModel], deleted: bool, *, deleted_column: str = DELETED_AT
+) -> S:
+    """The live rows, or with `deleted` only the soft-deleted ones (the
+    trash): the list's `deleted` query. Never both."""
+    column = _column(model, deleted_column)
+    return stmt.where(column.is_not(None) if deleted else column.is_(None))
+
+
+def sort_pattern(sort_columns: Mapping[str, Any]) -> str:
+    """The `sort` query's `pattern`, `^(a|b):(asc|desc)$`, the names in
+    `sort_columns`' order: `Query(default=None, pattern=sort_pattern(SORT_COLUMNS))`.
+    openapi.yaml's pattern is the same string, which the spec conformance
+    check compares."""
+    if not sort_columns:
+        raise ValueError("sort_pattern needs at least one sort column")
+    names = "|".join(re.escape(name) for name in sort_columns)
+    return f"^({names}):(asc|desc)$"
+
+
+async def page(
+    session: AsyncSession,
+    stmt: SelectOfScalar[M],
+    *,
+    offset: int,
+    limit: int,
+    sort: str | None,
+    sort_columns: Mapping[str, Any],
+    tiebreak: Any,
+) -> tuple[list[M], int]:
+    """One page of `stmt` and the count of all its rows: `(items, total)`,
+    which the router puts in its own `Page`.
+
+    `total` counts the statement as given, so the scope, the deleted filter
+    and every filter count. `sort` is `"name:direction"`, a key of
+    `sort_columns` (a column or SQL expression; `sort_pattern` refuses any
+    other at the query). `tiebreak` (`col(Widget.id)`) is a unique column,
+    always the last order and always ascending: without it, rows that tie
+    (or every row, with no sort) come back in whatever order the database
+    likes, and paging could show a row twice or skip it."""
+    total = (await session.exec(select(func.count()).select_from(stmt.subquery()))).one()
+    if sort is not None:
+        name, _, direction = sort.rpartition(":")
+        if name not in sort_columns or direction not in ("asc", "desc"):
+            raise ValueError(f"unknown sort {sort!r}: give the sort query pattern=sort_pattern(...)")
+        column = sort_columns[name]
+        stmt = stmt.order_by(column.desc() if direction == "desc" else column.asc())
+    stmt = stmt.order_by(tiebreak.asc()).offset(offset).limit(limit)
+    return list((await session.exec(stmt)).all()), total
+
+
 __all__ = [
     "Owned",
     "Scope",
@@ -368,6 +432,10 @@ __all__ = [
     "field_error",
     "get_or_404",
     "item_field_error",
+    "live_or_deleted",
+    "page",
     "restore",
+    "scoped",
     "soft_delete",
+    "sort_pattern",
 ]

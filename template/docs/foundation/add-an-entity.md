@@ -5,7 +5,7 @@
 
 - [The reference files](#the-reference-files) · lines 75–101
 - [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 103–146
-- [The steps](#the-steps) · lines 148–492
+- [The steps](#the-steps) · lines 148–499
   - Step 1: Add `<Entity>` to `openapi.yaml` · lines 150–156
   - Step 2: `npm run gen:api` · lines 157–160
   - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 161–169
@@ -15,46 +15,46 @@
   - Step 7: Register routes · lines 329–345
   - Step 8: Add Playwright specs for all three screens · lines 346–443
   - Step 9: Register the nav entry and route names · lines 444–457
-  - Step 10: Build the backend side · lines 458–487
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 488–492
-- [Step 6 in detail](#step-6-in-detail) · lines 494–1200
-  - [A `reference`](#a-reference) · lines 499–504
-  - [A `single choice`](#a-single-choice) · lines 506–515
-  - [A `date-time`](#a-date-time) · lines 517–523
-  - [A `yes/no`](#a-yesno) · lines 525–532
-  - [A `multi choice`](#a-multi-choice) · lines 534–541
-  - [A `multi reference`](#a-multi-reference) · lines 543–555
-  - [Sub-records](#sub-records) · lines 557–606
-  - [A `computed` field](#a-computed-field) · lines 608–617
-  - [A `date`](#a-date) · lines 619–648
-  - [A `month-day`](#a-month-day) · lines 650–670
-  - [A `recurrence`](#a-recurrence) · lines 672–693
-  - [An image on a record](#an-image-on-a-record) · lines 695–782
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 784–843
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 845–860
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 862–874
-  - [The view](#the-view) · lines 876–1015
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1017–1083
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1085–1152
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1154–1165
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1167–1184
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1186–1200
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1202–1796
-  - [The record view](#the-record-view) · lines 1362–1564
-  - [Forms](#forms) · lines 1566–1676
-  - [Dialogs](#dialogs) · lines 1678–1721
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1723–1796
-- [What not to copy](#what-not-to-copy) · lines 1798–1825
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1827–1844
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1846–1913
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1915–1956
-- [Deleting](#deleting) · lines 1958–2005
-- [Names that must be unique](#names-that-must-be-unique) · lines 2007–2034
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2036–2055
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2057–2066
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2069–2088
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2091–2151
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2153–2186
+  - Step 10: Build the backend side · lines 458–494
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 495–499
+- [Step 6 in detail](#step-6-in-detail) · lines 501–1207
+  - [A `reference`](#a-reference) · lines 506–511
+  - [A `single choice`](#a-single-choice) · lines 513–522
+  - [A `date-time`](#a-date-time) · lines 524–530
+  - [A `yes/no`](#a-yesno) · lines 532–539
+  - [A `multi choice`](#a-multi-choice) · lines 541–548
+  - [A `multi reference`](#a-multi-reference) · lines 550–562
+  - [Sub-records](#sub-records) · lines 564–613
+  - [A `computed` field](#a-computed-field) · lines 615–624
+  - [A `date`](#a-date) · lines 626–655
+  - [A `month-day`](#a-month-day) · lines 657–677
+  - [A `recurrence`](#a-recurrence) · lines 679–700
+  - [An image on a record](#an-image-on-a-record) · lines 702–789
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 791–850
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 852–867
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 869–881
+  - [The view](#the-view) · lines 883–1022
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1024–1090
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1092–1159
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1161–1172
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1174–1191
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1193–1207
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1209–1803
+  - [The record view](#the-record-view) · lines 1369–1571
+  - [Forms](#forms) · lines 1573–1683
+  - [Dialogs](#dialogs) · lines 1685–1728
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1730–1803
+- [What not to copy](#what-not-to-copy) · lines 1805–1832
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1834–1851
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1853–1920
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1922–1963
+- [Deleting](#deleting) · lines 1965–2012
+- [Names that must be unique](#names-that-must-be-unique) · lines 2014–2041
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2043–2062
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2064–2073
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2076–2095
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2098–2158
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2160–2193
 
 <!-- /index -->
 
@@ -464,7 +464,7 @@ is a filled-in example while the Widgets demo is still here).
     with a comment on the table and every column (AGENTS.md "Hard
     Rules"), the router (`backend/app/routers/widgets.py`) included in
     `backend/app/main.py`, and its tests (`backend/tests/test_widgets.py`),
-    signed in for real. The router calls the record helpers in
+    signed in for real. The router calls the helpers in
     `foundation_backend.crud` rather than copying the blocks every
     entity repeats: `get_or_404(session, Widget, id, scope=Owned(user),
     detail="Widget not found")` for one record (another user's, a
@@ -472,13 +472,20 @@ is a filled-in example while the Widgets demo is still here).
     `check_item_refs` for the ids a write refers to, `field_error` (or
     `item_field_error`) for any other 422 on one field, `check_unique`
     for a name ([Names that must be unique](#names-that-must-be-unique)),
-    and `soft_delete` and `restore` ([Deleting](#deleting)). Each names
+    `soft_delete` and `restore` ([Deleting](#deleting)), and for the
+    list `scoped` and `live_or_deleted`, then the entity's own filters,
+    then `await page(session, stmt, offset=..., limit=..., sort=...,
+    sort_columns=SORT_COLUMNS, tiebreak=col(Widget.id))`, which counts,
+    sorts, adds the unique tiebreak (paging never repeats or skips a row
+    that ties) and returns `(items, total)` for the router's `Page`; the
+    `sort` query's `pattern` is `sort_pattern(SORT_COLUMNS)`. Each names
     its scope: `Owned(user)` (the row's `owner_id`, or `column=`) or
     `Shared()` (a table every signed-in user reads, as `WidgetCategory`).
     None commits, and `Owned(user)` reads `user.id`, so call them before
     the route's commit. Every route, its signature, its docstring, the
     payload handling and the filters stay the entity's own, and an
-    entity whose scope is neither one owner nor shared keeps its own
+    entity whose scope is neither one owner nor shared, or a list that
+    isn't paged (`widget_categories.py`'s typeahead), keeps its own
     code. Every write keeps to the sections after
     [What not to copy](#what-not-to-copy): read by the saved `user_id`
     after a commit, check the version on update, log the write, delete
