@@ -6,6 +6,8 @@ a real entity's create, update, delete and audit rows, are the template's
 tests/test_mcp.py, through its own entities.
 """
 
+import json
+import re
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -713,3 +715,69 @@ async def test_history_is_refused_as_get_is_when_the_entitys_check_raises(sessio
 async def test_a_record_with_no_logged_changes_says_so(session: AsyncSession, caller: Caller) -> None:
     register_entities({"notes": HISTORIED})
     assert await call_tool(session, caller, "history", {"entity": "notes", "id": 2}) == "No changes to /notes/2 are logged."
+
+
+# ------------------------------------------------------------------- aliases
+
+# Memos moved from /memos (and, before that, /jottings) to /notebook/memos.
+MOVED = replace(MEMO, path="/notebook/memos", aliases=("/memos", "/jottings"))
+
+
+def _old_addresses(text: str) -> list[str]:
+    """Any old address in an answer: /memos or /jottings as a path of its
+    own, not the tail of /notebook/memos."""
+    return re.findall(r"(?<![a-z0-9-])/(?:memos|jottings)\b", text)
+
+
+async def test_an_address_under_an_alias_reaches_the_record_and_answers_give_the_path(
+    session: AsyncSession, writer: Caller
+) -> None:
+    register_entities({"memos": MOVED})
+    for url in ("/memos/1", "/jottings/1", "https://app.example.com/memos/1/", "/notebook/memos/1", "/api/memos/1"):
+        fetched = await call_tool(session, writer, "fetch", {"url": url})
+        assert fetched is not None and fetched.startswith("# Plan\nAddress: /notebook/memos/1\n"), (url, fetched)
+        assert _old_addresses(fetched) == [], fetched
+
+    answer = await call_tool(session, writer, "update", {"url": "/memos/1", "fields": {"title": "Plan B"}})
+    assert answer is not None and answer.startswith("Updated memo /notebook/memos/1. Changed title.")
+    assert MEMOS[1].title == "Plan B" and _old_addresses(answer) == []
+
+    edit = {"url": "https://app.example.com/jottings/1", "field": "body", "append": "Seal it."}
+    answer = await call_tool(session, writer, "edit_text", edit)
+    assert answer is not None and answer.startswith("Updated memo /notebook/memos/1.") and _old_addresses(answer) == []
+    assert MEMOS[1].body is not None and MEMOS[1].body.endswith("\nSeal it.")
+
+    # A record that isn't there is named by the path too.
+    with pytest.raises(ToolError, match=r"^No memo at /notebook/memos/9\.$"):
+        await call_tool(session, writer, "fetch", {"url": "/memos/9"})
+    # The tools' descriptions offer the path only.
+    assert _old_addresses(json.dumps(tool_definitions())) == []
+    assert "/notebook/memos/<id>" in json.dumps(tool_definitions())
+
+
+async def test_an_alias_is_matched_whole(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"memos": MOVED})
+    for url in ("/memos", "/memos/one", "/jottings/old/1", "/old/memos/1"):
+        with pytest.raises(ToolError, match="isn't a record address.*one of: /notebook/memos/<id>"):
+            await call_tool(session, caller, "fetch", {"url": url})
+
+
+def test_check_entities_refuses_an_alias_that_collides() -> None:
+    check_entities({"memos": MOVED, "notes": NOTE})
+    with pytest.raises(ValueError, match=r"'memos': alias '/notebook/memos' is its own path"):
+        check_entities({"memos": replace(MOVED, aliases=("/notebook/memos",))})
+    # Another entity's path, whichever is registered first.
+    with pytest.raises(ValueError, match=r"'memos': alias '/notes' is the path of 'notes'"):
+        check_entities({"memos": replace(MOVED, aliases=("/notes",)), "notes": NOTE})
+    with pytest.raises(ValueError, match=r"'memos': alias '/notes' is the path of 'notes'"):
+        check_entities({"notes": NOTE, "memos": replace(MOVED, aliases=("/notes",))})
+    # Another entity's alias, or its own twice.
+    with pytest.raises(ValueError, match=r"MCP entities 'memos' and 'notes' both list alias '/jottings'"):
+        check_entities({"memos": MOVED, "notes": replace(NOTE, aliases=("/jottings",))})
+    with pytest.raises(ValueError, match=r"'memos' lists alias '/memos' twice"):
+        check_entities({"memos": replace(MOVED, aliases=("/memos", "/memos"))})
+    # Held to a path's form, and kept off the API's addresses.
+    with pytest.raises(ValueError, match=r"alias 'memos' must be lowercase segments"):
+        check_entities({"memos": replace(MOVED, aliases=("memos",))})
+    with pytest.raises(ValueError, match=r"alias '/api/memos' is under /api"):
+        check_entities({"memos": replace(MOVED, aliases=("/api/memos",))})

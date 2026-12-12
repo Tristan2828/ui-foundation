@@ -3,56 +3,57 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 73–99
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 101–144
-- [The steps](#the-steps) · lines 146–459
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 148–154
-  - Step 2: `npm run gen:api` · lines 155–158
-  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 159–167
-  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 168–173
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 174–180
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 181–326
-  - Step 7: Register routes · lines 327–343
-  - Step 8: Add Playwright specs for all three screens · lines 344–425
-  - Step 9: Register the nav entry and route names · lines 426–439
-  - Step 10: Build the backend side · lines 440–454
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 455–459
-- [Step 6 in detail](#step-6-in-detail) · lines 461–1167
-  - [A `reference`](#a-reference) · lines 466–471
-  - [A `single choice`](#a-single-choice) · lines 473–482
-  - [A `date-time`](#a-date-time) · lines 484–490
-  - [A `yes/no`](#a-yesno) · lines 492–499
-  - [A `multi choice`](#a-multi-choice) · lines 501–508
-  - [A `multi reference`](#a-multi-reference) · lines 510–522
-  - [Sub-records](#sub-records) · lines 524–573
-  - [A `computed` field](#a-computed-field) · lines 575–584
-  - [A `date`](#a-date) · lines 586–615
-  - [A `month-day`](#a-month-day) · lines 617–637
-  - [A `recurrence`](#a-recurrence) · lines 639–660
-  - [An image on a record](#an-image-on-a-record) · lines 662–749
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 751–810
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 812–827
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 829–841
-  - [The view](#the-view) · lines 843–982
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 984–1050
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1052–1119
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1121–1132
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1134–1151
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1153–1167
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1169–1759
-  - [The record view](#the-record-view) · lines 1329–1531
-  - [Forms](#forms) · lines 1533–1643
-  - [Dialogs](#dialogs) · lines 1645–1684
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1686–1759
-- [What not to copy](#what-not-to-copy) · lines 1761–1788
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1790–1807
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1809–1876
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1878–1919
-- [Deleting](#deleting) · lines 1921–1958
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1960–1979
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1981–1990
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 1993–2053
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2055–2088
+- [The reference files](#the-reference-files) · lines 74–100
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 102–145
+- [The steps](#the-steps) · lines 147–460
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 149–155
+  - Step 2: `npm run gen:api` · lines 156–159
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 160–168
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 169–174
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 175–181
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 182–327
+  - Step 7: Register routes · lines 328–344
+  - Step 8: Add Playwright specs for all three screens · lines 345–426
+  - Step 9: Register the nav entry and route names · lines 427–440
+  - Step 10: Build the backend side · lines 441–455
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 456–460
+- [Step 6 in detail](#step-6-in-detail) · lines 462–1168
+  - [A `reference`](#a-reference) · lines 467–472
+  - [A `single choice`](#a-single-choice) · lines 474–483
+  - [A `date-time`](#a-date-time) · lines 485–491
+  - [A `yes/no`](#a-yesno) · lines 493–500
+  - [A `multi choice`](#a-multi-choice) · lines 502–509
+  - [A `multi reference`](#a-multi-reference) · lines 511–523
+  - [Sub-records](#sub-records) · lines 525–574
+  - [A `computed` field](#a-computed-field) · lines 576–585
+  - [A `date`](#a-date) · lines 587–616
+  - [A `month-day`](#a-month-day) · lines 618–638
+  - [A `recurrence`](#a-recurrence) · lines 640–661
+  - [An image on a record](#an-image-on-a-record) · lines 663–750
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 752–811
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 813–828
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 830–842
+  - [The view](#the-view) · lines 844–983
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 985–1051
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1053–1120
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1122–1133
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1135–1152
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1154–1168
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1170–1760
+  - [The record view](#the-record-view) · lines 1330–1532
+  - [Forms](#forms) · lines 1534–1644
+  - [Dialogs](#dialogs) · lines 1646–1685
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1687–1760
+- [What not to copy](#what-not-to-copy) · lines 1762–1789
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1791–1808
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1810–1877
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1879–1920
+- [Deleting](#deleting) · lines 1922–1959
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1961–1980
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1982–1991
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 1994–2013
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2016–2076
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2078–2111
 
 <!-- /index -->
 
@@ -1988,6 +1989,28 @@ question isn't handed purchases and comics too. The tool's description
 lists each group's entities, and `group` is offered only when some entity
 has one; an unknown group is a refusal naming the ones there are. An
 entity with no group is searched only when no group is given.
+
+
+## Moving an entity's pages
+
+A chat reaches a record by its page's address (`McpEntity.path`, `/<name>`
+when empty), so a link pasted into a note or a to-do is an address a chat
+will be handed later. When an entity's pages move (from `/shelves` to
+`/library/shelves`, say), set the new `path` and list the old one in
+`aliases`:
+
+```python
+McpEntity(name="shelves", ..., path="/library/shelves", aliases=("/shelves",))
+```
+
+An address under an alias (`/shelves/3`, or the full link) still reaches
+the record in every tool that takes one (`fetch`, `update`, `edit_text`,
+`delete`, `restore`), but no answer or tool description ever gives it:
+addresses handed back are always under `path`, so a chat copies the new
+one from then on. Keep the alias for as long as old links may be pasted.
+The backend refuses to start on an alias that is any entity's path (its
+own included) or another alias, or that is under `/api`. An entity that
+never moved leaves `aliases` empty.
 
 
 ## What a chat is told about an entity
