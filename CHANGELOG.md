@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.38.0 | None | Nothing; optional: `defineStateSuite` for a screen's state tests, `foundation_backend.crud` for an entity's router |
 | 6.37.0 | None | Nothing; a table that scrolls sideways has one more Tab stop; optional: `groupTotals`, `RowGroup.category`, several `totals` rows, `detailWidth="wide"` |
 | 6.36.0 | None | Nothing; optional: `useGridFocus` for a pad across a grid of cards, `McpEntity.aliases` when an entity's pages move |
 | 6.35.0 | None | Nothing; optional: a column's `meta.phoneUnder` folds it under another on a phone (a record's own rows fit instead of scrolling sideways) |
@@ -70,9 +71,12 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.38.0 — Entity scaffolding, part 1: a screen's states from one call; the record helpers every router repeated
 
-npm package only, additive. An app must do nothing.
+npm package and `ui-foundation-backend` 6.38.0. No migration. PRs 1 and
+2 of [`docs/plans/entity-scaffolding.md`](docs/plans/entity-scaffolding.md);
+all additive, so an app must do nothing and adopts each piece one entity
+at a time.
 
 ### A screen's states from one call: `defineStateSuite`
 
@@ -94,9 +98,6 @@ npm package only, additive. An app must do nothing.
   playbook's step 8 (`add-an-entity.md`) says to. Optional for an app:
   move an entity's state tests onto one call per screen, delete the
   spec's local override wrapper, and check the test count.
-## Unreleased — The record helpers every entity's router repeated, in `foundation_backend.crud`
-
-`ui-foundation-backend` only. No migration.
 
 ### Record helpers a router calls
 
@@ -133,12 +134,15 @@ likes, one at a time, and its tests should pass unedited
 ### How an app adopts it
 
 1. Bump both packages, then `npx ui-foundation sync`.
-2. Optional, per entity: replace the router's own get-or-404, reference
-   checks, field-error helper, name check, delete and restore with the
-   helpers, keeping every route signature and the entity's wording. Its
-   tests must pass unedited; one that has to change means a behaviour
-   changed.
-3. `npm run verify` and `npm run verify:backend`.
+2. Optional, per screen: move its state tests onto one `defineStateSuite`
+   call, delete the spec's local override wrapper, and check the test
+   count is unchanged.
+3. Optional, per entity: replace the router's own get-or-404, reference
+   checks, field-error helper, name check, delete and restore with
+   `foundation_backend.crud`, keeping every route signature and the
+   entity's wording. Its tests must pass unedited; one that has to change
+   means a behaviour changed.
+4. `npm run verify` and `npm run verify:backend`.
 
 ## 6.37.0 — RelatedTable: a group's sums and colour, several totals rows, a wider panel, a sideways table reachable by keyboard
 
