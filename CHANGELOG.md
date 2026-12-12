@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.36.0 | None | Nothing; optional: `useGridFocus` for a pad across a grid of cards, `McpEntity.aliases` when an entity's pages move |
 | 6.35.0 | None | Nothing; optional: a column's `meta.phoneUnder` folds it under another on a phone (a record's own rows fit instead of scrolling sideways) |
 | 6.34.0 | None | Check stored recurrences for a zone in another case or a time ending in a newline (now refused); optional: `plainThemes` in the a11y suite |
 | 6.33.0 | None | Lint: a palette class outside `className` or `window.fetch` now fails; mock mode: an unhandled `/api` request fails naming itself; optional: `check-lint-disables` |
@@ -68,7 +69,24 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.36.0 — A pad's focus across a grid of cards; an entity's old page paths keep working
+
+npm package and `ui-foundation-backend` 6.36.0. No migration. Both
+additions are opt-in: an app must do nothing.
+
+### A pad's focus across a grid of cards
+
+- **`useGridFocus({ rememberAs, within? })`**: `move`, `press`,
+  `focusedKey`, `restore`, `forget`. A screen's own controls move a focus
+  across cards by where they're drawn (a wrapping grid at any width, a
+  grouped list's headings), stopping at the edges and scrolling the card
+  into view; `press` clicks the card's `[data-grid-main]`; the focused key
+  is remembered for the session. `docs/foundation/controls.md` "A grid of
+  cards".
+- **`DataTable`'s card layouts** mark each card `data-grid-item` (its row
+  id) with `tabIndex={-1}`: the Tab order is unchanged. A card with
+  `data-grid-focused` (set only while the pad's focus is on it) has a 3px
+  ring around it.
 
 ### MCP
 
@@ -82,6 +100,17 @@ app's chain, renumbered, and run before the new version serves.
   `/api`. Additive: no migration, and an app does nothing unless it moves
   an entity's pages, when it sets the new `path` and lists the old one in
   `aliases` (add-an-entity.md "Moving an entity's pages").
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Optional: a screen of cards driven by a gamepad uses `useGridFocus`
+   with its own controls (`docs/foundation/controls.md` "A grid of
+   cards").
+3. Optional: an app moving an entity's pages sets the new `path` and
+   lists the old one in `aliases` (add-an-entity.md "Moving an entity's
+   pages").
+4. `npm run verify`.
 
 ## 6.35.0 — A table column folds under another on a phone
 
@@ -112,24 +141,6 @@ npm package and `ui-foundation-backend` 6.35.0. No migration.
    record's own rows, with its add row's fields narrow enough on a phone
    (an amount input `w-24 md:w-32`) for the table to fit.
 3. `npm run verify`.
-## Unreleased
-
-### A pad's focus across a grid of cards
-
-- **`useGridFocus({ rememberAs, within? })`**: `move`, `press`,
-  `focusedKey`, `restore`, `forget`. A screen's own controls move a focus
-  across cards by where they're drawn (a wrapping grid at any width, a
-  grouped list's headings), stopping at the edges and scrolling the card
-  into view; `press` clicks the card's `[data-grid-main]`; the focused key
-  is remembered for the session. `docs/foundation/controls.md` "A grid of
-  cards".
-- **`DataTable`'s card layouts** mark each card `data-grid-item` (its row
-  id) with `tabIndex={-1}`: the Tab order is unchanged. A card with
-  `data-grid-focused` (set only while the pad's focus is on it) has a 3px
-  ring around it.
-
-**What an app must do:** nothing. The hook is opt-in.
-
 ## 6.34.0 — A crash in a query is reported; the recurrence engines agree; the emoji grid is one tab stop and the package 15 MB smaller; plain themes checked on whole screens
 
 npm package and `ui-foundation-backend` 6.34.0. No migration. Stricter
