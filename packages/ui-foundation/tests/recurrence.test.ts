@@ -71,6 +71,24 @@ describe('the shared validation cases', () => {
   })
 })
 
+// Random recurrences and early years with their next occurrences, written
+// by the backend's engine (packages/backend-foundation/scripts/recurrence_walks.py);
+// its suite checks the same file.
+type Walk = { recurrence: Recurrence; after: string; next: string[]; nextAfterDone?: string | null }
+const WALKS = (
+  JSON.parse(readFileSync(path.join(import.meta.dirname, 'fixtures/recurrence-walks.json'), 'utf8')) as { cases: Walk[] }
+).cases
+
+describe('the shared walks', () => {
+  it.each(WALKS.map((each, index) => [`${index} ${each.recurrence.rule}`, each] as const))('%s', (_, each) => {
+    const value = normalizeRecurrence(each.recurrence)
+    expect(value.rule).toBe(each.recurrence.rule)
+    const after = new Date(each.after)
+    expect(nextOccurrences(value, after, 8).map(iso)).toEqual(each.next)
+    if (value.fromCompletion) expect(iso(nextAfterCompletion(value, after))).toBe(each.nextAfterDone)
+  })
+})
+
 // Rule shapes without WKST, with the days each gave before WKST was
 // supported, and the same rule's days with WKST=SU from python-dateutil
 // (tests/fixtures/recurrence-shapes.json). The backend's suite checks the same.

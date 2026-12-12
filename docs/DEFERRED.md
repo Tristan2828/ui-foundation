@@ -63,7 +63,6 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [The widget-layout store has no `storage` listener](deferred/the-widget-layout-store-has-no-storage-listener.md) |
 | [A timer on a locked phone can undercount](deferred/a-timer-on-a-locked-phone-can-undercount.md) |
 | [localStorage keys aren't per app or per user](deferred/localstorage-keys-arent-per-app-or-per-user.md) |
-| [The TS and Python recurrence engines differ on `COUNT`'s digits and the `times` cap](deferred/the-ts-and-python-recurrence-engines-differ-on-counts.md) |
 | [Unit tests never run effects](deferred/unit-tests-never-run-effects.md) |
 | [Nothing checks that a breaking change is a major](deferred/nothing-checks-that-a-breaking-change-is-a-major.md) |
 | [Each app reads every release](deferred/each-app-reads-every-release.md) |

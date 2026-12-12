@@ -1,8 +1,9 @@
 """Repeating schedules: one rule, stored RRULE-shaped (RFC 5545),
 the next occurrences after a moment, and the steps a reminder takes
 through them. The package's `src/lib/recurrence.ts` is the same rules in
-the browser; both read `tests/fixtures/recurrence-cases.json` in the npm
-package, so they agree on every next occurrence.
+the browser; both suites read `tests/fixtures/recurrence-*.json` in the
+npm package (hand-written cases, random walks, and what each accepts and
+refuses), so they agree on every rule and every next occurrence.
 
 A `Recurrence` is five things (the `Recurrence` schema in
 openapi/foundation.yaml, camelCase on the wire):
@@ -50,8 +51,9 @@ from calendar import monthrange
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from functools import cache
 from typing import Literal
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from pydantic import Field, field_validator, model_validator
 
@@ -59,9 +61,14 @@ from foundation_backend.schemas import CamelModel
 
 FREQUENCIES = ("DAILY", "WEEKLY", "MONTHLY", "YEARLY")
 WEEKDAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
-TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
-_BYDAY = re.compile(r"^([+-]?[1-5])?(MO|TU|WE|TH|FR|SA|SU)$")
-_UNTIL = re.compile(r"^(\d{4})(\d{2})(\d{2})$")
+# ASCII digits only, and no newline before the end (`$` would allow one):
+# the browser's engine reads them so.
+TIME = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]\Z")
+_BYDAY = re.compile(r"^([+-]?[1-5])?(MO|TU|WE|TH|FR|SA|SU)\Z")
+_UNTIL = re.compile(r"^([0-9]{4})([0-9]{2})([0-9]{2})\Z")
+_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
+# What's trimmed from a rule's ends (str.strip() would trim \x1c to \x1f too).
+_EDGE_SPACE = " \t\n\r\f\v"
 # How far ahead a rule must fall at least once (a 31st of February never does).
 _HORIZON_YEARS = 28
 
@@ -85,7 +92,7 @@ class RuleParts:
 def _integers(name: str, value: str, low: int, high: int, *, zero: bool = False) -> tuple[int, ...]:
     found: list[int] = []
     for part in value.split(","):
-        if not re.fullmatch(r"[+-]?\d{1,4}", part):
+        if not re.fullmatch(r"[+-]?[0-9]{1,4}", part):
             raise ValueError(f"{name} must be numbers; got {value!r}.")
         number = int(part)
         if not low <= number <= high or (number == 0 and not zero):
@@ -95,10 +102,20 @@ def _integers(name: str, value: str, low: int, high: int, *, zero: bool = False)
     return tuple(found)
 
 
+def _integer(name: str, value: str, low: int, high: int) -> int:
+    """A part that holds one number (INTERVAL, COUNT): a list is refused."""
+    if "," in value:
+        raise ValueError(f"{name} is one number; got {value!r}.")
+    (number,) = _integers(name, value, low, high)
+    return number
+
+
 def parse_rule(text: str) -> RuleParts:
     """`FREQ=…;…` → its parts, or a ValueError saying what's wrong."""
+    if not text.isascii():
+        raise ValueError("A rule is letters, digits and ; = , + -.")
     fields: dict[str, str] = {}
-    for part in text.strip().upper().split(";"):
+    for part in text.strip(_EDGE_SPACE).upper().split(";"):
         if not part:
             continue
         name, sep, value = part.partition("=")
@@ -115,7 +132,7 @@ def parse_rule(text: str) -> RuleParts:
         raise ValueError(f"FREQ must be one of {', '.join(FREQUENCIES)}.")
     interval = 1
     if "INTERVAL" in fields:
-        (interval,) = _integers("INTERVAL", fields["INTERVAL"], 1, 999)
+        interval = _integer("INTERVAL", fields["INTERVAL"], 1, 999)
     by_day: list[tuple[int | None, int]] = []
     if "BYDAY" in fields:
         for part in fields["BYDAY"].split(","):
@@ -140,7 +157,7 @@ def parse_rule(text: str) -> RuleParts:
         until = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
     count: int | None = None
     if "COUNT" in fields:
-        (count,) = _integers("COUNT", fields["COUNT"], 1, 9999)
+        count = _integer("COUNT", fields["COUNT"], 1, 9999)
     if until is not None and count is not None:
         raise ValueError("A rule has UNTIL or COUNT, not both.")
     week_start: int | None = None
@@ -174,7 +191,8 @@ def format_rule(parts: RuleParts) -> str:
     if parts.by_day:
         out.append("BYDAY=" + ",".join(f"{nth if nth is not None else ''}{WEEKDAYS[day]}" for nth, day in parts.by_day))
     if parts.until is not None:
-        out.append(f"UNTIL={parts.until:%Y%m%d}")
+        # Not strftime: %Y leaves year 99 unpadded on Linux.
+        out.append(f"UNTIL={parts.until.year:04d}{parts.until.month:02d}{parts.until.day:02d}")
     if parts.count is not None:
         out.append(f"COUNT={parts.count}")
     if parts.week_start:
@@ -187,10 +205,19 @@ def zone(name: str) -> tzinfo:
     Windows, from the tzdata package: docs/foundation/reminders.md)."""
     if name == "UTC":
         return timezone.utc
+    # Only as the database spells it: on a case-insensitive disk ZoneInfo
+    # finds `america/chicago` too, which Linux and the browser refuse.
+    if name not in _zone_names():
+        raise ValueError(f"Unknown time zone {name!r}.")
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError) as exc:
         raise ValueError(f"Unknown time zone {name!r}.") from exc
+
+
+@cache
+def _zone_names() -> frozenset[str]:
+    return frozenset(available_timezones())
 
 
 def _time(value: str) -> time:
@@ -206,7 +233,16 @@ class Recurrence(CamelModel):
     start: date
     times: list[str] = Field(min_length=1, max_length=24)
     time_zone: str = Field(min_length=1, max_length=64)
-    from_completion: bool = False
+    # true or false only, as the browser takes it: not "true", 1 or null.
+    from_completion: bool = Field(default=False, strict=True)
+
+    @field_validator("start", mode="before")
+    @classmethod
+    def _start(cls, value: object) -> object:
+        # YYYY-MM-DD only, as the browser reads it: not a date and time.
+        if isinstance(value, str) and not _DATE.match(value):
+            raise ValueError("The start must be a date, YYYY-MM-DD.")
+        return value
 
     @field_validator("rule")
     @classmethod

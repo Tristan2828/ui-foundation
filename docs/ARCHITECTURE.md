@@ -169,10 +169,15 @@ src/main.tsx                           FoundationProviders (theme, query client,
   month day a month doesn't have (the 31st, Feb 29) falls on that
   month's last day instead of skipping it. Each suite checks the walk
   against its library on random rules, adding those last days to the
-  library's. Both suites read three fixtures in
+  library's. Both suites read four fixtures in
   `packages/ui-foundation/tests/fixtures/`: `recurrence-cases.json` (next
-  occurrences), `recurrence-shapes.json` (rule shapes' days) and
-  `recurrence-validation.json` (what each side accepts and refuses).
+  occurrences, written by hand), `recurrence-walks.json` (next
+  occurrences of random rules and early years, written by the backend's
+  `scripts/recurrence_walks.py`), `recurrence-shapes.json` (rule shapes'
+  days) and `recurrence-validation.json` (what each side accepts and
+  refuses: a rule in ASCII, INTERVAL and COUNT one number, a start
+  `YYYY-MM-DD`, a zone spelled as the database spells it,
+  `fromCompletion` true or false).
 - **Auth** is session cookies, same-origin. `AuthProvider` owns the session
   query, ends the session on any 401, clears user-scoped cache on every
   session change, and tells "logged out" apart from "backend down". Apps
