@@ -7,7 +7,9 @@
 // Or the record's own rows (an account's balances, an item's prices),
 // every one of them (`limit={null}`), each value edited in its cell (cell
 // pattern 18), Delete a row action, `add` a row at the foot, and no
-// `opens`: the rows open nothing.
+// `opens`: the rows open nothing. Grouped (an invoice's lines by kind),
+// each heading can carry the group's own sums under their columns
+// (`groupTotals`), with `totals` (one row or several) at the foot.
 //
 //   <RelatedTable
 //     columns={VISIT_COLUMNS}
@@ -45,8 +47,15 @@ export type RelatedTableProps<TData extends Record<string, unknown>> = Pick<
   | 'add'
   | 'detailPanel'
   | 'detailLabel'
+  | 'detailWidth'
+  | 'detailRow'
+  | 'onDetailRowChange'
+  | 'header'
   | 'totals'
   | 'groupBy'
+  | 'groupSummary'
+  | 'groupTotals'
+  | 'aria-label'
 > & {
   /** How a row opens its record, as on every list. Left out for a record's own rows, which open nothing. */
   opens?: DataTableOpens<TData>

@@ -10,6 +10,21 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **A group's sums and a second totals row: went ahead with the
+  heading's own line and the totals' look** (`groupTotals`, a list of
+  `totals`; the "Unreleased" entry in `CHANGELOG.md`; see
+  app/RelatedTable "Grouped Lines" in the harness at 1280px and 375px).
+  A group's sums sit on its heading's line, under their columns, in the
+  label's medium weight and full colour, bottom-aligned with the label,
+  with a dot in the group's category colour before the label (10px,
+  round). A second totals row looks exactly like the first: medium
+  weight, one row divider between them, the 2px border only above the
+  first. On a phone a heading keeps its name and every sum, a folded
+  column's sum a muted second line. Instead, the sums could be muted and
+  caption-sized like `groupSummary` (quieter, but then they'd read as
+  less than the rows' own figures), or the last totals row could be bold
+  as a bottom line, which would mean a per-row `emphasis` on
+  `DataTableTotals`.
 - **EmojiField's grid: went ahead with a roving tab stop over buttons,
   not `role="grid"`.** The emoji stay `<button aria-pressed>` inside the
   group `tabpanel`s, with one of them in the tab order and the arrow keys

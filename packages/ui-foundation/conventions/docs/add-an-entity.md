@@ -39,21 +39,21 @@
   - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1122–1133
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1135–1152
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1154–1168
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1170–1760
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1170–1764
   - [The record view](#the-record-view) · lines 1330–1532
   - [Forms](#forms) · lines 1534–1644
-  - [Dialogs](#dialogs) · lines 1646–1685
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1687–1760
-- [What not to copy](#what-not-to-copy) · lines 1762–1789
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1791–1808
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1810–1877
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1879–1920
-- [Deleting](#deleting) · lines 1922–1959
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1961–1980
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1982–1991
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 1994–2013
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2016–2076
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2078–2111
+  - [Dialogs](#dialogs) · lines 1646–1689
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1691–1764
+- [What not to copy](#what-not-to-copy) · lines 1766–1793
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1795–1812
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1814–1881
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1883–1924
+- [Deleting](#deleting) · lines 1926–1963
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1965–1984
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1986–1995
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 1998–2017
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2020–2080
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2082–2115
 
 <!-- /index -->
 
@@ -1681,8 +1681,12 @@ instead, as a small card: `RecordDialogRoute look="card"`.
   `conflict` instead ("Saves that don't overwrite").
   Opened from a page with `open`/`onOpenChange`; as a list's `new` route
   with neither (above).
-- **Always a dialog, never a side panel**, except a phone's filters
-  (a bottom sheet of controls for the list behind it).
+- **A form is always a dialog, never a side panel**, except a phone's
+  filters (a bottom sheet of controls for the list behind it). The panel
+  beside a table (`detailPanel`) is for reading a row, never a form: a
+  record read beside its list (`opens.kind: 'panel'`, cell pattern 23),
+  or more of a record's own row (cell pattern 26), whose values may still
+  be edited in place there, one at a time.
 
 ### Toasts and feedback
 
