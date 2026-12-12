@@ -67,6 +67,24 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+### A pad's focus across a grid of cards
+
+- **`useGridFocus({ rememberAs, within? })`**: `move`, `press`,
+  `focusedKey`, `restore`, `forget`. A screen's own controls move a focus
+  across cards by where they're drawn (a wrapping grid at any width, a
+  grouped list's headings), stopping at the edges and scrolling the card
+  into view; `press` clicks the card's `[data-grid-main]`; the focused key
+  is remembered for the session. `docs/foundation/controls.md` "A grid of
+  cards".
+- **`DataTable`'s card layouts** mark each card `data-grid-item` (its row
+  id) with `tabIndex={-1}`: the Tab order is unchanged. A card with
+  `data-grid-focused` (set only while the pad's focus is on it) has a 3px
+  ring around it.
+
+**What an app must do:** nothing. The hook is opt-in.
+
 ## 6.34.0 — A crash in a query is reported; the recurrence engines agree; the emoji grid is one tab stop and the package 15 MB smaller; plain themes checked on whole screens
 
 npm package and `ui-foundation-backend` 6.34.0. No migration. Stricter

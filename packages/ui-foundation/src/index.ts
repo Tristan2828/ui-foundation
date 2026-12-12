@@ -574,6 +574,8 @@ export {
   type StickHandler,
   type UseControlsOptions,
 } from '@/hooks/use-controls'
+// A focus the pad moves across a grid of cards (docs/foundation/controls.md "A grid of cards")
+export { useGridFocus, type GridDirection, type GridFocus, type UseGridFocusOptions } from '@/hooks/use-grid-focus'
 export { ControlsLegend, type ControlsLegendProps } from '@/components/app/controls-legend'
 export { PadGlyph, PadGlyphs, type PadGlyphProps, type PadGlyphsProps, type PadLetters } from '@/components/app/pad-glyph'
 export { usePalette, type PaletteState } from '@/hooks/use-palette'
