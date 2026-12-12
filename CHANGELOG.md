@@ -71,6 +71,30 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased — Entity scaffolding, part 2: the list helpers every router repeated
+
+Not released yet: no version bump, it goes out with the next release.
+`ui-foundation-backend` only. No migration, and an app must do nothing:
+PR 3 of [`docs/plans/entity-scaffolding.md`](docs/plans/entity-scaffolding.md),
+all additive.
+
+- **`foundation_backend.crud` gains the list's helpers**, beside the
+  record helpers: `scoped(stmt, Model, scope)` (the scope, `Owned(user)`
+  or `Shared()`, named as for the others), `live_or_deleted(stmt, Model,
+  deleted)` (the live rows, or only the trash), and `await page(session,
+  stmt, offset=, limit=, sort=, sort_columns=, tiebreak=)`, which counts
+  the filtered statement, sorts by `"name:asc|desc"`, adds the unique
+  tiebreak last (so paging never repeats or skips a row that ties) and
+  returns `(items, total)` for the router's own `Page`.
+  `sort_pattern(SORT_COLUMNS)` is the `sort` query's `pattern`, the same
+  string openapi.yaml has. The entity's filters stay in its router,
+  between `live_or_deleted` and `page`; a list that isn't paged (a
+  typeahead) keeps its own code.
+- The template's `list_widgets` uses them, with its routes, filters and
+  tests unchanged; `add-an-entity.md` step 10 names them. Optional for an
+  app: move an entity's list block onto them; its tests must pass
+  unedited.
+
 ## 6.38.0 — Entity scaffolding, part 1: a screen's states from one call; the record helpers every router repeated
 
 npm package and `ui-foundation-backend` 6.38.0. No migration. PRs 1 and

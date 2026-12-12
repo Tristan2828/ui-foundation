@@ -7,9 +7,10 @@ Every write is logged (`audit: Audit = Depends(get_audit)`,
 foundation_backend.audit): the row is added before the route's commit, so
 it is saved with the write or not at all.
 
-The record helpers (foundation_backend.crud) do the 404, the reference
-checks, the soft delete and the restore; the routes, their signatures and
-everything particular to a widget stay here.
+The crud helpers (foundation_backend.crud) do the 404, the reference
+checks, the soft delete, the restore and the list's scope, count, sort and
+page; the routes, their signatures, the list's filters and everything
+particular to a widget stay here.
 """
 
 from decimal import Decimal
@@ -40,7 +41,19 @@ from app.openapi_responses import (
     VERSIONED_UPDATE_RESPONSES,
 )
 from foundation_backend.audit import Audit, get_audit, snapshot
-from foundation_backend.crud import Owned, Shared, check_item_refs, check_refs, get_or_404, restore, soft_delete
+from foundation_backend.crud import (
+    Owned,
+    Shared,
+    check_item_refs,
+    check_refs,
+    get_or_404,
+    live_or_deleted,
+    page,
+    restore,
+    scoped,
+    soft_delete,
+    sort_pattern,
+)
 from foundation_backend.routers.auth import get_current_user
 from foundation_backend.versions import check_version, touch
 from app.schemas import DB_ID_MAX, NUL_FREE, DbId, Page, WidgetCreate, WidgetOut, WidgetUpdate
@@ -124,9 +137,7 @@ async def _check_item_categories_exist(category_ids: list[int], field: str, sess
 async def list_widgets(
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
-    sort: str | None = Query(
-        default=None, pattern=r"^(name|status|availableFrom|price|checklistState):(asc|desc)$"
-    ),
+    sort: str | None = Query(default=None, pattern=sort_pattern(SORT_COLUMNS)),
     status: WidgetStatus | None = None,
     categoryId: Annotated[int | None, Query(ge=1, le=DB_ID_MAX)] = None,
     search: Annotated[str | None, Query(pattern=NUL_FREE)] = None,
@@ -138,9 +149,8 @@ async def list_widgets(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> Page[Widget]:
-    stmt = select(Widget).where(Widget.owner_id == user.id)
-    # Live widgets, or with deleted=true only the deleted ones (the trash).
-    stmt = stmt.where(col(Widget.deleted_at).is_not(None) if deleted else col(Widget.deleted_at).is_(None))
+    # The user's live widgets, or with deleted=true only the deleted ones (the trash).
+    stmt = live_or_deleted(scoped(select(Widget), Widget, Owned(user)), Widget, deleted)
     if status is not None:
         stmt = stmt.where(Widget.status == status)
     if categoryId is not None:
@@ -162,18 +172,12 @@ async def list_widgets(
             col(WidgetExtraCategoryLink.category_id).in_(extraCategoryIds)
         )
         stmt = stmt.where(col(Widget.id).in_(linked))
-    total = (await session.exec(select(func.count()).select_from(stmt.subquery()))).one()
-    if sort is not None:
-        field, direction = sort.split(":")
-        column = SORT_COLUMNS[field]
-        stmt = stmt.order_by(column.desc() if direction == "desc" else column.asc())
-    # Always last, in either direction: without a unique tiebreak, rows that
-    # tie (or every row, with no sort) come back in whatever order the
-    # database likes, so paging could show a row twice or skip it.
-    stmt = stmt.order_by(col(Widget.id).asc())
-    stmt = stmt.offset(offset).limit(limit)
-    items = (await session.exec(stmt)).all()
-    return Page(items=list(items), total=total)
+    # The count, the sort, the id tiebreak (so paging never repeats or skips
+    # a row that ties) and the page.
+    items, total = await page(
+        session, stmt, offset=offset, limit=limit, sort=sort, sort_columns=SORT_COLUMNS, tiebreak=col(Widget.id)
+    )
+    return Page(items=items, total=total)
 
 
 @router.post("/widgets", response_model=WidgetOut, status_code=201, responses=CREATE_RESPONSES)
