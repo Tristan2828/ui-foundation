@@ -97,6 +97,23 @@ npm package and `ui-foundation-backend` 6.35.0. No migration.
    record's own rows, with its add row's fields narrow enough on a phone
    (an amount input `w-24 md:w-32`) for the table to fit.
 3. `npm run verify`.
+## Unreleased
+
+### A pad's focus across a grid of cards
+
+- **`useGridFocus({ rememberAs, within? })`**: `move`, `press`,
+  `focusedKey`, `restore`, `forget`. A screen's own controls move a focus
+  across cards by where they're drawn (a wrapping grid at any width, a
+  grouped list's headings), stopping at the edges and scrolling the card
+  into view; `press` clicks the card's `[data-grid-main]`; the focused key
+  is remembered for the session. `docs/foundation/controls.md` "A grid of
+  cards".
+- **`DataTable`'s card layouts** mark each card `data-grid-item` (its row
+  id) with `tabIndex={-1}`: the Tab order is unchanged. A card with
+  `data-grid-focused` (set only while the pad's focus is on it) has a 3px
+  ring around it.
+
+**What an app must do:** nothing. The hook is opt-in.
 
 ## 6.34.0 — A crash in a query is reported; the recurrence engines agree; the emoji grid is one tab stop and the package 15 MB smaller; plain themes checked on whole screens
 
