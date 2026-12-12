@@ -17,36 +17,36 @@
   - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 375–433
 - [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 435–484
   - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 453–484
-- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 486–526
-- [12. Boolean](#12-boolean) · lines 528–556
-- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 558–592
-  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 577–592
-- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 594–612
-- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 614–716
-  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 637–716
-- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 718–767
-- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 769–841
-- [18. Editable value](#18-editable-value) · lines 843–1821
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1348–1421
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1423–1459
-  - [A link and its label](#a-link-and-its-label) · lines 1461–1485
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1487–1620
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1622–1731
-  - [In a table's rows](#in-a-tables-rows) · lines 1733–1813
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1815–1821
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1823–1894
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1896–1959
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1961–2051
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2053–2084
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2086–2119
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2121–2172
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2174–2248
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2194–2248
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2250–2532
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2471–2532
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2534–2643
-  - [A record's own rows](#a-records-own-rows) · lines 2567–2643
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2645–2692
+- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 486–528
+- [12. Boolean](#12-boolean) · lines 530–558
+- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 560–594
+  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 579–594
+- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 596–614
+- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 616–718
+  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 639–718
+- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 720–769
+- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 771–843
+- [18. Editable value](#18-editable-value) · lines 845–1823
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1350–1423
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1425–1461
+  - [A link and its label](#a-link-and-its-label) · lines 1463–1487
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1489–1622
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1624–1733
+  - [In a table's rows](#in-a-tables-rows) · lines 1735–1815
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1817–1823
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1825–1896
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1898–1961
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1963–2053
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2055–2086
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2088–2121
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2123–2174
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2176–2250
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2196–2250
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2252–2534
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2473–2534
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2536–2669
+  - [A record's own rows](#a-records-own-rows) · lines 2569–2669
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2671–2718
 
 <!-- /index -->
 
@@ -520,7 +520,9 @@ const priceFormatter = new Intl.NumberFormat(undefined, { style: 'currency', cur
   as a footer row: the label in a row header in the first visible column,
   each value under its column in that column's alignment and tabular
   figures, above a 2px border. A hidden column's value isn't shown, and
-  the row is hidden while loading, on error and when empty.
+  the row is hidden while loading, on error and when empty. A list of
+  them is a row each, in order (the total, then what's due after a
+  deposit); a group's own sums are `groupTotals` (pattern 26).
 - The currency code comes from the data or the plan, never a guess. The
   template's `USD` is the demo's.
 - **Cost:** none to speak of. It's the plain-text pattern with formatting.
@@ -2587,8 +2589,26 @@ server, and they change where they are. Never a hand-built `Table`.
   fields when it resolves. With no rows, `emptyTitle` is a row above the
   add row.
 - **More of a row** (an item's brand, link and comments) is
-  `detailPanel`; a grouped table (a paycheck's lines by kind) is
-  `groupBy`, with `totals` under it.
+  `detailPanel`, opened by a click on the row or, with `detailRow` and
+  `onDetailRowChange`, by a button of the row's own (More). A panel
+  holding a wide sub-record (a table of its own) is
+  `detailWidth="wide"`: up to 40rem, never over half the screen.
+- **A grouped table** (an invoice's lines by kind) is `groupBy`. Its
+  `RowGroup` can carry a `category` (a slot, 1 to 12, as the kind has
+  elsewhere): a dot in that colour before the heading's label.
+  `groupSummary` is a line after the label ("3 lines"); `groupTotals` is
+  the group's sums under their columns, on the heading's line, one
+  formatted value per column id, from the group's rows:
+  `groupTotals={(lines) => ({ amount: usd(sumOf(lines, 'amount')) })}`.
+  The label spans the columns before the first sum. Sum money as the
+  server's decimals (pattern 11), never floats.
+- **`totals` under it** is one row, or a list of rows in order (the
+  total, then what's left after a deposit):
+  `totals={[{ label: 'Total', cells: { amount } }, { label: 'Due after deposit', cells: { amount: due } }]}`.
+- **Name the table** with `aria-label` ("Invoice Lines") when the
+  record has two tables or the section's heading isn't right above it.
+- **`header={false}`** hides the header row for rows that explain
+  themselves; screen readers still get the column names.
 - **On a phone** the table scrolls sideways unless it fits. Make a short
   one fit with **`meta.phoneUnder`**: a column naming another column's
   id folds under it below 48rem, its header not drawn and its value a
@@ -2600,6 +2620,12 @@ server, and they change where they are. Never a hand-built `Table`.
   column that's showing and doesn't fold itself, never the first column,
   and it keeps its place in the Columns menu. `phoneRow` is for rows
   that open a record, so leave it out: with it, the add row isn't drawn.
+  A group's sums fold the same way: a sum under a folded column is a
+  second line under its column's sum, so a heading keeps its name and
+  every sum. A table that still scrolls sideways makes its scroll box a
+  tab stop (named "Invoice Lines, scrolls sideways", or from its first
+  columns), so the keyboard can reach its hidden columns; one that fits
+  has no stop.
 - **Not this:** a list the record saves as one (a form's items, lines
   saved with one Save) or ordered by hand is `ListEditor`.
 

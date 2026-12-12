@@ -75,6 +75,8 @@ import { recordDialogState } from './record-dialog-context'
 import { IconAction } from './icon-action'
 import type { IconComponent } from './icon-component'
 import { groupByValues, groupRuns, type GroupRun, type RowGroup } from './table-groups'
+import type { CategorySlot } from './module-card'
+import { headerTexts, tableScrollName, TABLE_SCROLL_FOCUS, watchSideScroll } from './prose-table-scroll'
 import {
   ColumnsMenu,
   ColumnsMenuItems,
@@ -317,6 +319,17 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    */
   groupSummary?: (rows: TData[], group: RowGroup) => ReactNode
   /**
+   * A group's own sums under their columns, on its heading's line, the
+   * way `totals` sums the table: one value per column id, already
+   * formatted, from the group's rows on this page (a kind's amounts). The
+   * heading's label (and `groupSummary`) takes the columns before the
+   * first one with a value. On a phone, a value under a folded column
+   * (`meta.phoneUnder`) is a second line under its column's, as in the
+   * rows. The table layout's alone: the phone's row list and a card
+   * layout show the label and `groupSummary` only.
+   */
+  groupTotals?: (rows: TData[], group: RowGroup) => Partial<Record<string, ReactNode>>
+  /**
    * While rows are grouped (`groupBy` or a grouping), pins each heading
    * below the column header while its group scrolls past, and pins the
    * column header above it. When the columns fit, they stick to whatever
@@ -420,6 +433,13 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   /** The panel's heading and landmark name: "Details" unless set. */
   detailLabel?: string
   /**
+   * The panel's width beside the table: `default` (18 to 26rem), or
+   * `wide` (up to 40rem, never over half the screen), for a panel
+   * holding a wide sub-record (a table of its own). The bottom sheet
+   * below 64rem is the screen's width either way.
+   */
+  detailWidth?: DataTableDetailWidth
+  /**
    * False hides the column header row, for a list-like table whose columns
    * explain themselves (a thumbnail, a title block, actions). Screen readers
    * still get the column names; sorting moves to the toolbar.
@@ -440,9 +460,17 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * summed from the page on the client. Shown only with rows: never while
    * loading, on the error state or empty (a failed refetch under rows
    * keeps them, and this row with them). Leave undefined (or null, before the data
-   * has come) for no row.
+   * has come) for no row. A list of them is a row each, in order (a
+   * gross row, then what's left after deductions).
    */
-  totals?: DataTableTotals | null
+  totals?: DataTableTotals | readonly DataTableTotals[] | null
+  /**
+   * The table's accessible name ("Lines", "Balances"), on the `<table>`.
+   * Give one when a page has two tables, or one whose heading isn't
+   * right above it. While the table scrolls sideways, its scroll box is a
+   * tab stop named from it too ("Lines, scrolls sideways").
+   */
+  'aria-label'?: string
   /**
    * A row at the table's foot for adding one of a record's own rows (an
    * account's balances): the app's fields under the columns they fill, then
@@ -677,6 +705,9 @@ export type DataTableCardLayout<TData> = {
 
 export type DataTableWidth = 'full' | 'content'
 
+/** The detail panel's width beside the table (`detailWidth`). */
+export type DataTableDetailWidth = 'default' | 'wide'
+
 /** DataTable's `empty`: the words of its empty states, from a noun. */
 export type DataTableEmpty = {
   /** The records, plural and in lower case: "plants". */
@@ -715,6 +746,11 @@ export type DataTableTotals = {
    * visible column holds the label, so a value for it isn't shown.
    */
   cells?: Partial<Record<string, ReactNode>>
+}
+
+// `totals`: a list of rows, or one.
+function isTotalsList(totals: DataTableTotals | readonly DataTableTotals[]): totals is readonly DataTableTotals[] {
+  return Array.isArray(totals)
 }
 
 // A row's key when the app gives no `getRowId`: its `id`, when it has one
@@ -1216,6 +1252,28 @@ const alignClass = (align: 'center' | 'right' | undefined) => align && ALIGN_CLA
 
 const GROUP_HEADING_CLASS = 'h-auto bg-background pt-4 pb-1.5 align-bottom'
 
+// `groupTotals`: a group's sums on its heading's line, under their columns,
+// in the label's weight and colour (medium, as the totals row's), with
+// tabular figures so they line up with the rows' digits.
+const GROUP_TOTAL_CLASS = 'font-medium text-foreground tabular-nums'
+
+// `RowGroup.category`: a dot in the slot's colour before a heading's label.
+// Whole class names, so Tailwind sees each one.
+const CATEGORY_DOT_CLASS: Record<CategorySlot, string> = {
+  1: 'bg-category-1',
+  2: 'bg-category-2',
+  3: 'bg-category-3',
+  4: 'bg-category-4',
+  5: 'bg-category-5',
+  6: 'bg-category-6',
+  7: 'bg-category-7',
+  8: 'bg-category-8',
+  9: 'bg-category-9',
+  10: 'bg-category-10',
+  11: 'bg-category-11',
+  12: 'bg-category-12',
+}
+
 // `stickyGroupHeadings`. An `overflow-x-auto` box scrolls on both axes as far
 // as `position: sticky` is concerned, so a cell inside it sticks to that box
 // and never to the page. When the columns fit, the box only clips, which
@@ -1271,7 +1329,14 @@ const SELECTED_ROW_CLASS =
 // The table and the panel side by side once one is picked on a wide
 // screen. The grid is there from the start, so opening the panel never
 // remounts the table (and the focused row with it).
-const WITH_DETAIL_OPEN_CLASS = 'grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)]'
+const WITH_DETAIL_OPEN_CLASS = {
+  default: 'grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)]',
+  // `detailWidth="wide"`: up to 40rem, but never more than half the
+  // screen. Half the screen, not of the grid: a table fitted to its
+  // columns (`width="content"`) sizes the grid from its tracks, so a
+  // percentage there would shrink the panel and the table with it.
+  wide: 'grid-cols-[minmax(0,1fr)_minmax(18rem,min(40rem,50vw))]',
+} as const
 const DETAIL_ASIDE_CLASS =
   'sticky top-4 flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-lg border ' +
   'border-border bg-card p-4 text-card-foreground'
@@ -1565,6 +1630,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   striped = false,
   groupBy,
   groupSummary,
+  groupTotals,
   stickyGroupHeadings = false,
   groupHeadingLook = 'default',
   stickyTop = '0px',
@@ -1586,6 +1652,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   detailRow,
   onDetailRowChange,
   detailLabel = 'Details',
+  detailWidth = 'default',
   views: viewsProp,
   activeView = null,
   onViewChange,
@@ -1602,6 +1669,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   limit,
   viewAll,
   look = 'plain',
+  'aria-label': ariaLabel,
 }: DataTableProps<TData, TView>) {
   // The rows, the total and the states from `query`, each prop given beside it winning.
   const { isLoading, error, onRetry } = queryFlags(query, { isLoading: ownIsLoading, error: ownError, onRetry: ownOnRetry })
@@ -1824,6 +1892,23 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   type Row = (typeof rows)[number]
   const visibleLeafColumns = table.getVisibleLeafColumns()
   const visibleColumnCount = visibleLeafColumns.length
+
+  // The table's scroll box (table.tsx's `table-container`): while the
+  // table is wider than it, a tab stop and a region named for the table,
+  // so the keyboard can reach and scroll its hidden columns (axe's
+  // scrollable-region-focusable); nothing while it fits, as written
+  // text's tables (prose-table-scroll.ts). Watched again when the columns
+  // or the name change; it follows sizes by itself.
+  const tableShown = isSuccessView && !cardLayout && !showPhoneRows
+  const scrollColumnsKey = visibleLeafColumns.map((column) => column.id).join(' ')
+  useEffect(() => {
+    const box = containerRef.current
+    if (!tableShown || !box) return
+    const contentTable = box.querySelector('table')
+    const name = ariaLabel ? `${ariaLabel}, scrolls sideways` : tableScrollName(headerTexts(contentTable))
+    const region = watchSideScroll(box, contentTable, name)
+    return () => region.destroy()
+  }, [tableShown, ariaLabel, scrollColumnsKey])
 
   // The groups, if any: a grouping's (folding, with counts), else groupBy's.
   const runs: (GroupRun<Row> & { foldable: boolean })[] | null = activeGrouping
@@ -2052,11 +2137,28 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
     )
   }
 
-  // `totals`: a folded column's value under its column's.
-  const foldedTotals = (columnId: string) =>
+  // A folded column's value (`totals`, `groupTotals`) under its column's.
+  const foldedValues = (columnId: string, cells: Partial<Record<string, ReactNode>> | undefined) =>
     phoneFolded[columnId]?.map((id) =>
-      totals?.cells?.[id] === undefined ? null : <FoldedLine key={id}>{totals.cells[id]}</FoldedLine>,
+      cells?.[id] === undefined ? null : <FoldedLine key={id}>{cells[id]}</FoldedLine>,
     )
+  // `totals`: one row or several, in order.
+  const totalsRows: readonly DataTableTotals[] = !totals ? [] : isTotalsList(totals) ? totals : [totals]
+
+  // `groupTotals`: a heading's cells. The label spans the columns before
+  // the first with a value (its own, or one folded under it); each column
+  // from there has its own cell.
+  const groupHeadingCells = (run: GroupRun<Row>) => {
+    if (!groupTotals) return null
+    const cells = groupTotals(
+      run.rows.map((row) => row.original),
+      { key: run.key, label: run.label, ...(run.category === undefined ? {} : { category: run.category }) },
+    )
+    const hasValue = (id: string) =>
+      cells[id] !== undefined || (phoneFolded[id]?.some((under) => cells[under] !== undefined) ?? false)
+    const first = visibleLeafColumns.findIndex((column, index) => index > 0 && hasValue(column.id))
+    return first === -1 ? null : { cells, span: first }
+  }
 
   // `columnsMenu`: every column but the first and the actions, by name.
   const menuColumns = columnsMenu
@@ -2309,6 +2411,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
           ) : (
             <Table
               data-state="success"
+              aria-label={ariaLabel}
               containerRef={containerRef}
               onKeyDown={rowsOpen ? onListKeyDown : undefined}
               className={cn(stickyGroups && STICKY_FOCUS_CLASS)}
@@ -2330,6 +2433,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                 // `width="content"` couldn't fit the table: there the
                 // pinned column's `cqw` measures the table's area
                 // (`@container/data-table`) instead.
+                TABLE_SCROLL_FOCUS,
                 pinFirstColumn && width !== 'content' && '@container',
                 pinFirstColumn && '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
                 stickyGroups && (scrollsSideways ? STICKY_OWN_SCROLL_CLASS : STICKY_PAGE_SCROLL_CLASS),
@@ -2409,6 +2513,8 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
               {runs ? (
                 runs.map((run, runIndex) => {
                   const isFolded = folded.has(run.key)
+                  const sums = groupHeadingCells(run)
+                  const headingClass = cn(GROUP_HEADING_CLASS, stickyGroups && STICKY_GROUP_HEADING_CLASS)
                   return (
                     // A body per group, headed by a row header for it
                     // (scope="rowgroup"), so a screen reader names a cell's
@@ -2430,8 +2536,8 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                       >
                         <TableHead
                           scope="rowgroup"
-                          colSpan={visibleColumnCount}
-                          className={cn(GROUP_HEADING_CLASS, stickyGroups && STICKY_GROUP_HEADING_CLASS)}
+                          colSpan={sums ? sums.span : visibleColumnCount}
+                          className={headingClass}
                         >
                           {/* Sticky, so the label stays in view while a wide
                               table scrolls sideways. */}
@@ -2452,6 +2558,17 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                             )}
                           </span>
                         </TableHead>
+                        {sums &&
+                          visibleLeafColumns.slice(sums.span).map((column) => (
+                            <TableCell
+                              key={column.id}
+                              data-slot="table-group-total"
+                              className={cn(headingClass, GROUP_TOTAL_CLASS, alignClass(column.columnDef.meta?.align))}
+                            >
+                              {sums.cells[column.id]}
+                              {foldedValues(column.id, sums.cells)}
+                            </TableCell>
+                          ))}
                       </TableRow>
                       {/* Never shown, but counted by the zebra stripe's
                           nth-child (table.tsx, PINNED_CELL_CLASS): without it
@@ -2475,12 +2592,13 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                   )}
                 </TableBody>
               )}
-              {totals && (
+              {totalsRows.length > 0 && (
                 // After every group's body, so it totals the table, not the
                 // last group. A cell per visible column, so each value sits
                 // under its own and the pinned edges stay opaque.
                 <TableFooter className={TOTALS_FOOTER_CLASS}>
-                  <TableRow data-slot="table-totals" className="hover:bg-transparent">
+                  {totalsRows.map((totalsRow, rowIndex) => (
+                  <TableRow key={rowIndex} data-slot="table-totals" className="hover:bg-transparent">
                     {visibleLeafColumns.map((column, index) => {
                       const className = cn(
                         pinFirstColumn && index === 0 && PINNED_TOTALS_LABEL_CLASS,
@@ -2491,24 +2609,25 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                         <TableHead key={column.id} scope="row" className={cn(TOTALS_LABEL_CLASS, className)}>
                           {pinFirstColumn ? (
                             <div className={PINNED_FIRST_CONTENT_CLASS}>
-                              {totals.label}
-                              {foldedTotals(column.id)}
+                              {totalsRow.label}
+                              {foldedValues(column.id, totalsRow.cells)}
                             </div>
                           ) : (
                             <>
-                              {totals.label}
-                              {foldedTotals(column.id)}
+                              {totalsRow.label}
+                              {foldedValues(column.id, totalsRow.cells)}
                             </>
                           )}
                         </TableHead>
                       ) : (
                         <TableCell key={column.id} className={className}>
-                          {totals.cells?.[column.id]}
-                          {foldedTotals(column.id)}
+                          {totalsRow.cells?.[column.id]}
+                          {foldedValues(column.id, totalsRow.cells)}
                         </TableCell>
                       )
                     })}
                   </TableRow>
+                  ))}
                 </TableFooter>
               )}
               {add && (
@@ -2623,7 +2742,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
         </div>
       )}
       {viewPills}
-      <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside}>
+      <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside} width={detailWidth}>
         {/* The card: the tools, the rows and the pager as one box, as wide
             as `width` makes the table, so the tools end at its edge. */}
         <div
@@ -2675,7 +2794,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       >
         {refreshStatus}
         {stateView ?? (
-          <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside}>
+          <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside} width={detailWidth}>
             {rowsView}
             {pagination}
           </DetailFrame>
@@ -2717,10 +2836,24 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
 
 // The list and, once a row is picked on a wide screen, the detail panel
 // beside it (`detailPanel`). Without a panel it adds nothing.
-function DetailFrame({ enabled, aside, children }: { enabled: boolean; aside: ReactNode; children: ReactNode }) {
+function DetailFrame({
+  enabled,
+  aside,
+  width,
+  children,
+}: {
+  enabled: boolean
+  aside: ReactNode
+  width: DataTableDetailWidth
+  children: ReactNode
+}) {
   if (!enabled) return <>{children}</>
   return (
-    <div data-slot="data-table-with-detail" className={cn('grid items-start gap-4', aside && WITH_DETAIL_OPEN_CLASS)}>
+    <div
+      data-slot="data-table-with-detail"
+      data-detail-width={width}
+      className={cn('grid items-start gap-4', aside && WITH_DETAIL_OPEN_CLASS[width])}
+    >
       <div className="flex min-w-0 flex-col gap-4">{children}</div>
       {aside}
     </div>
@@ -2738,16 +2871,22 @@ const GROUP_LABEL_CLASS = {
 // with its row count; under `groupBy`, the label alone.
 function GroupLabel({
   run,
-  icon,
+  icon: optionIcon,
   isFolded,
   onToggle,
 }: {
-  run: { label: string; rows: readonly unknown[]; foldable: boolean }
+  run: { label: string; rows: readonly unknown[]; foldable: boolean; category?: CategorySlot }
   icon?: ReactNode
   isFolded: boolean
   onToggle: () => void
 }) {
   const labelClass = GROUP_LABEL_CLASS[useContext(GroupHeadingLookContext)]
+  // A grouping option's icon, else the group's category as a dot.
+  const icon =
+    optionIcon ??
+    (run.category === undefined ? null : (
+      <span data-slot="table-group-dot" className={cn('size-2.5 rounded-full', CATEGORY_DOT_CLASS[run.category])} />
+    ))
   const label = (
     <>
       {icon ? (
