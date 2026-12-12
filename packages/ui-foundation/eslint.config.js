@@ -107,8 +107,6 @@ export default defineConfig([
     // does NOT happen, a timer of the editor's own in e2e/editor-timing.ts)
     // says why on its own eslint-disable line.
     files: ['e2e/**/*.{ts,tsx}'],
-    // Its two waits past the dialog's opening animation are still sleeps.
-    ignores: ['e2e/record-dialog.spec.ts'],
     rules: {
       'no-restricted-properties': [
         'error',

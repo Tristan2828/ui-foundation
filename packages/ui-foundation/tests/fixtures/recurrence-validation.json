@@ -161,6 +161,83 @@
       "rule": "FREQ=DAILY;UNTIL=20261101"
     },
     {
+      "name": "COUNT with leading zeros and a plus",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=+005",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY;COUNT=5"
+    },
+    {
+      "name": "a rule trimmed of spaces, tabs and newlines",
+      "recurrence": {
+        "rule": " \tFREQ=DAILY;COUNT=5\n",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY;COUNT=5"
+    },
+    {
+      "name": "a start in year 50, its Feb 29 on the 28th",
+      "recurrence": {
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
+        "start": "0050-01-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29"
+    },
+    {
+      "name": "UNTIL in year 99",
+      "recurrence": {
+        "rule": "FREQ=DAILY;UNTIL=00991231",
+        "start": "0099-12-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY;UNTIL=00991231"
+    },
+    {
+      "name": "a zone the browser may spell otherwise (Asia/Calcutta)",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "Asia/Kolkata",
+        "fromCompletion": false
+      },
+      "rule": "FREQ=DAILY"
+    },
+    {
+      "name": "fromCompletion left out",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago"
+      },
+      "rule": "FREQ=DAILY"
+    },
+    {
       "name": "refused: COUNT over 9999",
       "recurrence": {
         "rule": "FREQ=DAILY;COUNT=10000",
@@ -452,6 +529,305 @@
         ],
         "timeZone": "America/Chicago",
         "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: COUNT in Arabic-Indic digits",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=١٢",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: COUNT in a fullwidth digit",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=５",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: COUNT of five digits",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=00005",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: COUNT as a list",
+      "recurrence": {
+        "rule": "FREQ=DAILY;COUNT=5,6",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: INTERVAL as a list",
+      "recurrence": {
+        "rule": "FREQ=DAILY;INTERVAL=2,3",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: INTERVAL in Arabic-Indic digits",
+      "recurrence": {
+        "rule": "FREQ=DAILY;INTERVAL=٢",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: BYMONTHDAY in Arabic-Indic digits",
+      "recurrence": {
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=١",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: UNTIL in Arabic-Indic digits",
+      "recurrence": {
+        "rule": "FREQ=DAILY;UNTIL=٢٠٢٧٠١٠١",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a newline inside the rule, after BYDAY",
+      "recurrence": {
+        "rule": "FREQ=WEEKLY;BYDAY=MO\n;COUNT=3",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a newline inside the rule, after UNTIL",
+      "recurrence": {
+        "rule": "FREQ=DAILY;UNTIL=20270101\n;INTERVAL=2",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a rule that isn't ASCII, a no-break space before it",
+      "recurrence": {
+        "rule": " FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a rule that isn't ASCII, a dotless i",
+      "recurrence": {
+        "rule": "FREQ=DAILY;ıNTERVAL=2",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a start in year 0",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "0000-01-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a start with a time",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01T00:00:00",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a start without dashes",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "20261101",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a time in Arabic-Indic digits",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "0٩:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a time with a newline after it",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00\n"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a zone as an offset",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "+05:00",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: a zone in the wrong case",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "america/chicago",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: UTC in lower case",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "utc",
+        "fromCompletion": false
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: fromCompletion null",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": null
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: fromCompletion as text",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": "true"
+      },
+      "refused": true
+    },
+    {
+      "name": "refused: fromCompletion as a number",
+      "recurrence": {
+        "rule": "FREQ=DAILY",
+        "start": "2026-11-01",
+        "times": [
+          "09:00"
+        ],
+        "timeZone": "America/Chicago",
+        "fromCompletion": 1
       },
       "refused": true
     }

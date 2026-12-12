@@ -1,7 +1,8 @@
 // Repeating schedules: one rule, stored RRULE-shaped (RFC 5545), and
 // when it falls next. The backend's `foundation_backend.recurrence` is the
-// same rules in Python; both read tests/fixtures/recurrence-cases.json, so
-// a screen and the server agree on every next occurrence.
+// same rules in Python; both suites read tests/fixtures/recurrence-*.json
+// (hand-written cases, random walks, and what each accepts and refuses), so
+// a screen and the server agree on every rule and every next occurrence.
 //
 // A `Recurrence` (the contract's schema) is a rule (`FREQ=MONTHLY;BYDAY=2TU`,
 // no DTSTART), the first day it can fall on (`start`), its times of day,
@@ -69,10 +70,15 @@ const PARTS = new Set(['FREQ', 'INTERVAL', 'BYDAY', 'BYMONTHDAY', 'BYMONTH', 'UN
 const HORIZON_YEARS = 28
 const DAY_MS = 86_400_000
 
+// What a rule may hold, and what's trimmed from its ends: ASCII only, as
+// the backend reads it, so both read a rule's digits and spaces alike.
+const isAscii = (text: string) => [...text].every((char) => char.charCodeAt(0) <= 0x7f)
+const EDGE_SPACE = /^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g
+
 function integers(name: string, value: string, low: number, high: number): number[] {
   const found: number[] = []
   for (const part of value.split(',')) {
-    if (!/^[+-]?\d{1,4}$/.test(part)) throw new RecurrenceError(`${name} must be numbers; got ${value}.`)
+    if (!/^[+-]?[0-9]{1,4}$/.test(part)) throw new RecurrenceError(`${name} must be numbers; got ${value}.`)
     const number = Number(part)
     if (number < low || number > high || number === 0) throw new RecurrenceError(`${name} ${number} is out of range.`)
     if (!found.includes(number)) found.push(number)
@@ -80,10 +86,17 @@ function integers(name: string, value: string, low: number, high: number): numbe
   return found
 }
 
+/** A part that holds one number (INTERVAL, COUNT): a list is refused. */
+function integer(name: string, value: string, low: number, high: number): number {
+  if (value.includes(',')) throw new RecurrenceError(`${name} is one number; got ${value}.`)
+  return integers(name, value, low, high)[0]
+}
+
 /** `FREQ=…;…` → its parts; throws a RecurrenceError saying what's wrong. */
 export function parseRule(text: string): RuleParts {
+  if (!isAscii(text)) throw new RecurrenceError('A rule is letters, digits and ; = , + -.')
   const fields = new Map<string, string>()
-  for (const part of text.trim().toUpperCase().split(';')) {
+  for (const part of text.replace(EDGE_SPACE, '').toUpperCase().split(';')) {
     if (!part) continue
     const at = part.indexOf('=')
     if (at <= 0 || at === part.length - 1) throw new RecurrenceError(`Rule part ${part} isn't NAME=value.`)
@@ -95,7 +108,7 @@ export function parseRule(text: string): RuleParts {
   if (unknown.length) throw new RecurrenceError(`Rule part ${unknown[0]} isn't supported.`)
   const freq = fields.get('FREQ') as Frequency | undefined
   if (!freq || !FREQUENCIES.includes(freq)) throw new RecurrenceError(`FREQ must be one of ${FREQUENCIES.join(', ')}.`)
-  const interval = fields.has('INTERVAL') ? integers('INTERVAL', fields.get('INTERVAL')!, 1, 999)[0] : 1
+  const interval = fields.has('INTERVAL') ? integer('INTERVAL', fields.get('INTERVAL')!, 1, 999) : 1
   const byDay: ByDay[] = []
   for (const part of fields.get('BYDAY')?.split(',') ?? []) {
     const match = BYDAY.exec(part)
@@ -116,7 +129,7 @@ export function parseRule(text: string): RuleParts {
     if (!match || !isRealDay(`${match[1]}-${match[2]}-${match[3]}`)) throw new RecurrenceError('UNTIL must be a date, YYYYMMDD.')
     until = `${match[1]}-${match[2]}-${match[3]}`
   }
-  const count = fields.has('COUNT') ? integers('COUNT', fields.get('COUNT')!, 1, 9999)[0] : null
+  const count = fields.has('COUNT') ? integer('COUNT', fields.get('COUNT')!, 1, 9999) : null
   if (until !== null && count !== null) throw new RecurrenceError('A rule has UNTIL or COUNT, not both.')
   let weekStart: number | null = null
   if (fields.has('WKST')) {
@@ -153,18 +166,34 @@ export function formatRule(parts: RuleParts): string {
   return out.join(';')
 }
 
+/**
+ * Midnight UTC of a day, in ms; `month` counts from 0 and may run past the
+ * year, as Date.UTC's does. Unlike Date.UTC, a year before 100 is that year.
+ */
+function utcDay(year: number, month: number, date: number): number {
+  const moment = new Date(0)
+  moment.setUTCFullYear(year, month, date)
+  return moment.getTime()
+}
+
+/** A real day, `YYYY-MM-DD`, years 0001 to 9999 (Python's `date`). */
 function isRealDay(value: string): boolean {
   const match = DATE.exec(value)
-  if (!match) return false
-  const moment = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  if (!match || match[1] === '0000') return false
+  const moment = new Date(utcDay(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
   return moment.toISOString().slice(0, 10) === value
 }
 
-/** Whether `name` is an IANA zone this browser knows. */
+/**
+ * Whether `name` is an IANA zone this browser knows, spelled as the time
+ * zone database spells it: `America/Chicago`, not `america/chicago` or an
+ * offset (`+05:00`), which the browser takes and the backend refuses.
+ */
 export function isTimeZone(name: string): boolean {
+  if (!/^[A-Za-z]/.test(name)) return false
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: name })
-    return true
+    const known = new Intl.DateTimeFormat('en-US', { timeZone: name }).resolvedOptions().timeZone
+    return known === name || known.toLowerCase() !== name.toLowerCase()
   } catch {
     return false
   }
@@ -184,7 +213,12 @@ export function normalizeRecurrence(value: Recurrence): Recurrence {
   for (const each of value.times) {
     if (!TIME.test(each)) throw new RecurrenceError(`A time is HH:MM, 00:00 to 23:59; got ${each}.`)
   }
-  if (!value.timeZone || !isTimeZone(value.timeZone)) throw new RecurrenceError(`Unknown time zone ${value.timeZone}.`)
+  if (!value.timeZone || value.timeZone.length > 64 || !isTimeZone(value.timeZone)) {
+    throw new RecurrenceError(`Unknown time zone ${value.timeZone}.`)
+  }
+  if (value.fromCompletion !== undefined && typeof value.fromCompletion !== 'boolean') {
+    throw new RecurrenceError('fromCompletion is true or false.')
+  }
   const fromCompletion = value.fromCompletion ?? false
   if (parts.count !== null && fromCompletion) {
     throw new RecurrenceError("“For N times” can't go with repeating from completion: each next one counts from when it's done.")
@@ -245,9 +279,9 @@ const calendarOf = (number: number): Calendar => {
   const moment = new Date(number * DAY_MS)
   const year = moment.getUTCFullYear()
   const month = moment.getUTCMonth() + 1
-  return { year, month, date: moment.getUTCDate(), length: new Date(Date.UTC(year, month, 0)).getUTCDate() }
+  return { year, month, date: moment.getUTCDate(), length: new Date(utcDay(year, month, 0)).getUTCDate() }
 }
-const firstOfMonth = (year: number, month: number) => Date.UTC(year, month - 1, 1) / DAY_MS
+const firstOfMonth = (year: number, month: number) => utcDay(year, month - 1, 1) / DAY_MS
 
 /**
  * The days a rule falls on from `start`, through UNTIL, as `'YYYY-MM-DD'`,
@@ -393,7 +427,8 @@ export function wallClock(moment: Date | number, timeZone: string): { day: strin
   const ms = typeof moment === 'number' ? moment : moment.getTime()
   const parts: Record<string, string> = {}
   for (const part of zoneFormat(timeZone).formatToParts(ms)) parts[part.type] = part.value
-  const day = `${parts.year}-${parts.month}-${parts.day}`
+  // Intl writes year 49 as 49: padded, it's a day Date.parse reads.
+  const day = `${parts.year.padStart(4, '0')}-${parts.month}-${parts.day}`
   const [hour, minute, second] = [Number(parts.hour), Number(parts.minute), Number(parts.second)]
   return { day, minutes: hour * 60 + minute, ms: Date.parse(`${day}T00:00:00Z`) + ((hour * 60 + minute) * 60 + second) * 1000 }
 }

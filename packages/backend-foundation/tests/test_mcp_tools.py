@@ -525,6 +525,36 @@ async def test_an_answer_note_can_be_async_and_a_failing_one_is_left_out(
         await call_tool(session, caller, "fetch", {"url": "/memos/9"})
 
 
+async def test_a_write_whose_render_fails_is_logged_and_answered_as_saved(
+    session: AsyncSession, writer: Caller, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Answered as a failure, the chat would write again: a duplicate."""
+    register_entities({"memos": MEMO})
+    reported: list[tuple[BaseException, dict[str, str]]] = []
+    monkeypatch.setattr(mcp_tools, "report_error", lambda exc, context: reported.append((exc, context.tags)))
+    render = mcp_tools._render
+
+    async def broken(*_: Any) -> str:
+        raise RuntimeError("render failed")
+
+    monkeypatch.setattr(mcp_tools, "_render", broken)
+    answer = await call_tool(session, writer, "update", {"url": "/memos/1", "fields": {"title": "Plan B"}})
+    assert answer is not None
+    assert answer.startswith("Updated memo /memos/1. Changed title.")
+    assert "was saved, but it couldn't be shown here. Don't save it again: fetch /memos/1 to read it." in answer
+    assert MEMOS[1].title == "Plan B"
+    # The write is in the log, and the failure was reported.
+    logged = await audit.read_history(session, "memos", 1, limit=5)
+    assert [(change.action, change.after) for change in logged] == [("update", {"title": "Plan B"})]
+    assert [(str(exc), tags) for exc, tags in reported] == [
+        ("render failed", {"mcp_tool": "update", "mcp_render": "failed"})
+    ]
+    # The session still serves the next call in the batch.
+    monkeypatch.setattr(mcp_tools, "_render", render)
+    fetched = await call_tool(session, writer, "fetch", {"url": "/memos/1"})
+    assert fetched is not None and fetched.startswith("# Plan B")
+
+
 async def test_the_definitions_are_built_once_per_registry(
     session: AsyncSession, caller: Caller, monkeypatch: pytest.MonkeyPatch
 ) -> None:

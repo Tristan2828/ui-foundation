@@ -5,17 +5,19 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { emoji } from '../vite/index.js'
-import { EMOJI_ASSET_DIR, EMOJI_DIR, emojiFiles } from '../vite/emoji.js'
+import { EMOJI_ASSET_DIR, EMOJI_DIR, EMOJI_PACK, emojiAssets, emojiFiles, packEmoji } from '../vite/emoji.js'
 
 const dirs: string[] = []
 afterEach(() => {
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
 })
 
-function folder(files: Record<string, string>) {
+/** A folder like the package's emoji/: the pictures packed, and LICENSE beside them. */
+function folder(pictures: Record<string, string>, license = 'Apache') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'emoji-'))
   dirs.push(dir)
-  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text)
+  fs.writeFileSync(path.join(dir, EMOJI_PACK), packEmoji(pictures))
+  fs.writeFileSync(path.join(dir, 'LICENSE'), license)
   return dir
 }
 
@@ -37,7 +39,7 @@ const plugin = (dir: string) =>
 
 describe('emoji()', () => {
   it('emits every SVG and the LICENSE under assets/emoji-18.0/, and nothing else', () => {
-    const dir = folder({ '1f436.svg': '<svg/>', '2764.svg': '<svg/>', LICENSE: 'Apache', 'notes.txt': 'x' })
+    const dir = folder({ '2764.svg': '<svg/>', '1f436.svg': '<svg/>', 'notes.txt': 'x', '../escape.svg': '<svg/>' })
     const emitted: Emitted[] = []
     plugin(dir).generateBundle.call({ emitFile: (file) => emitted.push(file) })
     expect(emitted.map((file) => file.fileName)).toEqual([
@@ -57,7 +59,7 @@ describe('emoji()', () => {
   })
 
   it('serves the same files in dev, and a 404 for any other under the folder', () => {
-    const dir = folder({ '1f436.svg': '<svg/>', LICENSE: 'Apache' })
+    const dir = folder({ '1f436.svg': '<svg/>' })
     let middleware: Middleware = () => {}
     plugin(dir).configureServer({ middlewares: { use: (fn) => (middleware = fn) } })
     const respond = (url: string) => {
@@ -81,9 +83,16 @@ describe('emoji()', () => {
       body: '<svg/>',
       headers: { 'Content-Type': 'image/svg+xml' },
     })
+    expect(respond('/assets/emoji-18.0/LICENSE')).toMatchObject({ statusCode: 200, body: 'Apache' })
     expect(respond('/assets/emoji-18.0/nope.svg')).toMatchObject({ statusCode: 404 })
     expect(respond('/assets/emoji-18.0/../package.json')).toMatchObject({ statusCode: 404 })
     expect(respond('/other.js')).toMatchObject({ passed: true })
+  })
+
+  it('keeps the pictures byte for byte through packing', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M0 0"/>\u00e9</svg>'
+    const dir = folder({ '00e9.svg': svg })
+    expect(emojiAssets(dir).get('00e9.svg')?.equals(Buffer.from(svg, 'utf8'))).toBe(true)
   })
 
   it('says how to make the pictures when the folder is missing', () => {

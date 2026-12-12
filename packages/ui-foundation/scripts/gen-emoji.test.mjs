@@ -6,8 +6,9 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { EMOJI_GROUPS_ALL } from '../src/components/app/emoji-data.generated'
 import { imageName, parseAnnotations, parseEmojiTest, stripSvg } from './gen-emoji.mjs'
+import { EMOJI_DIR, emojiAssets } from '../vite/emoji.js'
 
-const EMOJI_DIR = path.join(import.meta.dirname, '..', 'emoji')
+const pictures = [...emojiAssets(EMOJI_DIR)].filter(([name]) => name.endsWith('.svg'))
 const entries = EMOJI_GROUPS_ALL.flatMap((group) => group.emojis)
 
 describe('the committed emoji', () => {
@@ -21,7 +22,7 @@ describe('the committed emoji', () => {
   })
 
   it('has a picture for every entry, and an entry for every picture', () => {
-    const files = new Set(fs.readdirSync(EMOJI_DIR).filter((name) => name.endsWith('.svg')))
+    const files = new Set(pictures.map(([name]) => name))
     const wanted = new Set(entries.map((entry) => `${imageName(entry.emoji)}.svg`))
     expect([...wanted].filter((name) => !files.has(name))).toEqual([])
     expect([...files].filter((name) => !wanted.has(name))).toEqual([])
@@ -56,8 +57,8 @@ describe('the committed emoji', () => {
   })
 
   it('wrote pictures that are plain SVG', () => {
-    for (const name of fs.readdirSync(EMOJI_DIR).filter((file) => file.endsWith('.svg'))) {
-      const svg = fs.readFileSync(path.join(EMOJI_DIR, name), 'utf8')
+    for (const [name, file] of pictures) {
+      const svg = String(file)
       expect(svg.startsWith('<svg'), name).toBe(true)
       expect(svg.includes('&ns_'), name).toBe(false)
     }

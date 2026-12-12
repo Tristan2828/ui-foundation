@@ -439,16 +439,33 @@ export type A11ySuiteOptions = {
    * (the shell's).
    */
   palettes?: readonly AppPaletteName[]
+  /**
+   * With `palettes`: also check every screen in the plain light and dark
+   * themes, the look of an app without a palette. The palette is kept off
+   * the page and the theme follows the OS setting, whatever the app's
+   * `FoundationProviders` forces. The template passes it, so the
+   * foundation's plain tokens are checked on whole screens; an app with a
+   * palette has no need to.
+   */
+  plainThemes?: boolean
 }
 
-/** One look a suite checks: light or dark, or (for an app with a palette) one palette, in the theme it forces. */
-type A11yTheme = { label: string; colorScheme: 'light' | 'dark'; palette?: AppPaletteName }
+/**
+ * One look a suite checks: light or dark, or (for an app with a palette)
+ * one palette, in the theme it forces. `plain` is light or dark on an app
+ * with a palette, the palette kept off the page.
+ */
+type A11yTheme = { label: string; colorScheme: 'light' | 'dark'; palette?: AppPaletteName; plain?: boolean }
 
-function a11yThemes(palettes: readonly AppPaletteName[] | undefined): A11yTheme[] {
-  if (palettes?.length) return palettes.map((palette) => ({ label: palette, colorScheme: paletteColorScheme(palette), palette }))
-  return [
+function a11yThemes(palettes: readonly AppPaletteName[] | undefined, plainThemes = false): A11yTheme[] {
+  const plain: A11yTheme[] = [
     { label: 'light', colorScheme: 'light' },
     { label: 'dark', colorScheme: 'dark' },
+  ]
+  if (!palettes?.length) return plain
+  return [
+    ...palettes.map((palette): A11yTheme => ({ label: palette, colorScheme: paletteColorScheme(palette), palette })),
+    ...(plainThemes ? plain.map((theme) => ({ ...theme, label: `plain ${theme.label}`, plain: true })) : []),
   ]
 }
 
@@ -467,12 +484,35 @@ async function applyTheme(page: Page, theme: A11yTheme): Promise<void> {
       [PALETTE_STORAGE_KEY, theme.palette] as const,
     )
   }
+  if (theme.plain) {
+    // The app's FoundationProviders forces its palette's theme and puts the
+    // palette on <html>; each time it does, this puts the plain theme back
+    // before the frame is painted.
+    await page.addInitScript((scheme) => {
+      const other = scheme === 'dark' ? 'light' : 'dark'
+      const plain = () => {
+        const root = document.documentElement
+        if (!root) return
+        if (root.hasAttribute('data-palette')) root.removeAttribute('data-palette')
+        if (root.classList.contains(other)) root.classList.remove(other)
+        if (!root.classList.contains(scheme)) root.classList.add(scheme)
+        if (root.style.colorScheme !== scheme) root.style.colorScheme = scheme
+      }
+      new MutationObserver(plain).observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'data-palette', 'style'],
+      })
+      plain()
+    }, theme.colorScheme)
+  }
 }
 
 /** The theme is on the page: its class on <html>, and its palette. */
 async function expectTheme(page: Page, theme: A11yTheme): Promise<void> {
   await expect(page.locator('html')).toHaveClass(theme.colorScheme)
   if (theme.palette) await expect(page.locator('html')).toHaveAttribute('data-palette', theme.palette)
+  else await expect(page.locator('html')).not.toHaveAttribute('data-palette')
 }
 
 // A page's share of the one discovering test's time: load, data, axe.
@@ -513,7 +553,8 @@ async function expectNavPageAccessible(page: Page, route: string, theme: A11yThe
 }
 
 /**
- * Accessibility of the real screens in light and dark mode: every page in
+ * Accessibility of the real screens in light and dark mode, or in the app's
+ * palettes: every page in
  * the Primary nav (one test each from `nav`, or discovered in the sidebar
  * when `nav` is left out), the given form routes, and the logged-out
  * screens. A modular app can split it into a spec per module: each passes
@@ -522,7 +563,8 @@ async function expectNavPageAccessible(page: Page, route: string, theme: A11yThe
  * color-contrast rule against the rendered dark DOM is also what keeps the
  * dark-mode tokens readable. The theme follows the OS setting, so
  * emulateMedia switches it. An app with a palette passes `palettes`, and
- * each is checked (in the theme it forces) in place of light and dark.
+ * each is checked (in the theme it forces) in place of light and dark,
+ * and with `plainThemes` the plain light and dark as well.
  */
 export function defineA11ySuite({
   formRoutes,
@@ -531,6 +573,7 @@ export function defineA11ySuite({
   nav,
   checkSidebar = true,
   palettes,
+  plainThemes = false,
 }: A11ySuiteOptions): void {
   // Each `to` as given, query string and all, so a page that opens on a
   // saved view is checked on it.
@@ -545,7 +588,7 @@ export function defineA11ySuite({
     })
   }
 
-  for (const theme of a11yThemes(palettes)) {
+  for (const theme of a11yThemes(palettes, plainThemes)) {
     test.describe(`accessibility (${theme.label})`, () => {
       test.beforeEach(async ({ page }) => {
         await applyTheme(page, theme)
@@ -571,6 +614,7 @@ export function defineA11ySuite({
       for (const route of [...formRoutes, ...loggedOutRoutes]) {
         test(`${route} has zero axe violations`, async ({ page }) => {
           await page.goto(route)
+          if (theme.plain) await expectTheme(page, theme)
           await expect(page.locator('form')).toBeVisible()
           await expectNoAxeViolations(page)
         })
@@ -579,6 +623,7 @@ export function defineA11ySuite({
       for (const route of viewRoutes) {
         test(`${route} has zero axe violations`, async ({ page }) => {
           await page.goto(route)
+          if (theme.plain) await expectTheme(page, theme)
           // EntityView's loaded state, not its skeleton or an error, and
           // every other data view on the page loaded too.
           await expectDataViewsLoaded(page)

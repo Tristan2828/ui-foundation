@@ -57,24 +57,16 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 | [The template's mock validates far less than the backend](deferred/the-template-mock-validates-far-less-than-the-backend.md) |
 | [The template's edit form resets a time of day set through the API](deferred/the-template-edit-form-resets-a-time-of-day-set-through-the-api.md) |
 | [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
-| [A crash inside a query function is never reported](deferred/a-crash-inside-a-query-function-is-never-reported.md) |
-| [A render error after an MCP write reports it failed, so the chat writes it twice](deferred/a-render-error-after-an-mcp-write-reports-it-failed-so-the.md) |
 | [Two URL-state tables on one route share `page` and `sort`](deferred/two-url-state-tables-on-one-route-share-page-and-sort.md) |
 | [`data-table.tsx`, `entity-view.tsx` and `milkdown-editor.tsx` are too big to change safely](deferred/data-table-tsx-entity-view-tsx-and-milkdown-editor-tsx-are.md) |
 | [The `'auth'` and `'environment'` query keys aren't namespaced](deferred/the-auth-and-environment-query-keys-arent-namespaced.md) |
 | [The widget-layout store has no `storage` listener](deferred/the-widget-layout-store-has-no-storage-listener.md) |
-| [The emoji field has about 1,900 tab stops](deferred/the-emoji-field-has-about-1-900-tab-stops.md) |
 | [A timer on a locked phone can undercount](deferred/a-timer-on-a-locked-phone-can-undercount.md) |
 | [localStorage keys aren't per app or per user](deferred/localstorage-keys-arent-per-app-or-per-user.md) |
-| [The TS and Python recurrence engines differ on `COUNT`'s digits and the `times` cap](deferred/the-ts-and-python-recurrence-engines-differ-on-counts.md) |
-| [No gate checks whole screens in the plain light or dark theme](deferred/no-gate-checks-whole-screens-in-the-plain-light-or-dark.md) |
-| [`record-dialog.spec.ts` still sleeps, outside the lint rule](deferred/record-dialog-spec-still-sleeps.md) |
 | [Unit tests never run effects](deferred/unit-tests-never-run-effects.md) |
 | [Nothing checks that a breaking change is a major](deferred/nothing-checks-that-a-breaking-change-is-a-major.md) |
 | [Each app reads every release](deferred/each-app-reads-every-release.md) |
-| [The published package is 24.6 MB, 20 MB of it emoji SVGs](deferred/the-published-package-is-24-6-mb-20-mb-of-it-emoji-svgs.md) |
 | [Issue #462's 0.4 s merge and `ARCHITECTURE.md`'s 10 ms disagree](deferred/issue-462s-0-4-s-merge-and-architecture-mds-10-ms-disagree.md) |
-| [The foundation's own e2e specs still build `AxeBuilder` in default mode](deferred/the-foundations-own-e2e-specs-still-build-axebuilder-in.md) |
 | [Milkdown 7.24 (held at 7.23.x since 6.8.0)](deferred/milkdown-7-24-held-at-7-23-x-since-6-8-0.md) |
 | [A table under a folded heading can fail axe's scrollable-region-focusable](deferred/a-table-under-a-folded-heading-can-fail-axes-scrollable.md) |
 | [Some of the foundation's own specs still click a paragraph's middle, then press `End`](deferred/some-of-the-foundations-own-specs-still-click-a-paragraphs.md) |

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.34.0 | None | Check stored recurrences for a zone in another case or a time ending in a newline (now refused); optional: `plainThemes` in the a11y suite |
 | 6.33.0 | None | Lint: a palette class outside `className` or `window.fetch` now fails; mock mode: an unhandled `/api` request fails naming itself; optional: `check-lint-disables` |
 | 6.32.0 | None | Nothing; a list with a `defaultView` says "No <noun> yet" at its plain address; optional: `useTableUrlState`'s `query`/`filterBar`/`empty`, `query={…}` on the composites |
 | 6.31.0 | None | Nothing; optional: a record's own rows on `RelatedTable`, a list's `defaultSort` and `{...list.table}`, the dev Postgres on `127.0.0.1` |
@@ -65,6 +66,122 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.34.0 — A crash in a query is reported; the recurrence engines agree; the emoji grid is one tab stop and the package 15 MB smaller; plain themes checked on whole screens
+
+npm package and `ui-foundation-backend` 6.34.0. No migration. Stricter
+recurrence validation can refuse a few stored rows (see step 3).
+
+### Errors
+
+- **A crash inside a query or mutation function is reported.** With
+  error reporting on, anything a query or mutation function throws that
+  isn't an `AppError` (a `TypeError` from a bad field read, a failed parse,
+  a thrown string) is sent to `POST /client-errors` with its stack, as
+  source `query` or `mutation`, with no method or status. A cancelled,
+  aborted or timed-out query (TanStack's `CancelledError`, an `AbortError`
+  or `TimeoutError`) never is, and `AppError`s are as before: only kind
+  `server`. An app with reporting on may see reports for query bugs it
+  didn't see before; one that's noise goes in `ignore`.
+- **An MCP write whose answer fails to render stands, once.** `create`,
+  `update`, `edit_text` and `restore` write the `audit_log` row before
+  turning the record into the answer. If that render raises, the write is
+  reported (`report_error`, tags `mcp_render: failed`) and answered as
+  saved, with a note to fetch the record, instead of as a failure the chat
+  would retry into a duplicate.
+
+### Recurrence
+
+- **The browser's and the server's recurrence engines accept and refuse
+  the same recurrences.** The two named in the queue (COUNT's digits and
+  the 24-times cap) already agreed; probing both with edge cases found
+  these, now the same rule on both sides:
+  - A rule is ASCII: COUNT, INTERVAL, BYMONTHDAY and UNTIL in other
+    digits (`COUNT=١٢`, a fullwidth `５`), which the server read as
+    numbers, are refused, and so is a rule with a no-break space or other
+    non-ASCII letter in it. Only spaces, tabs and newlines are trimmed
+    from its ends.
+  - INTERVAL and COUNT are one number: `COUNT=5,6`, which the browser
+    read as 5, is refused.
+  - A newline inside a rule (`BYDAY=MO\n;COUNT=3`) or after a time
+    (`"09:00\n"`), which the server let through, is refused.
+  - A start is `YYYY-MM-DD`: the server no longer takes a date and time
+    (`2026-11-01T00:00:00`).
+  - A zone is spelled as the time zone database spells it: the browser
+    no longer takes an offset (`+05:00`) or another case
+    (`america/chicago`, `utc`), which the server refused (on Windows and
+    macOS the server took another case too); a name the
+    browser spells another way (`Asia/Kolkata`, `Asia/Calcutta` in some)
+    is still taken. Link names (`US/Pacific`) work only where the
+    server's time zone database has them. The browser also refuses a zone over
+    64 characters, as the contract says.
+  - `fromCompletion` is `true` or `false` (or left out): the server no
+    longer takes `"true"` or `1`, the browser no longer takes `null` or
+    keeps a non-boolean.
+  - A start or UNTIL before year 1000 is read as that year in the
+    browser, as on the server: year 50 was 1950 or refused, and the
+    walk failed on such a day.
+- **The server writes UNTIL's year in four digits.** On Linux it wrote
+  a year before 1000 short (`99` for `0099`), so the rule it stored
+  couldn't be read back.
+- Both suites read a new `tests/fixtures/recurrence-walks.json`: 127
+  random recurrences and early years with their next occurrences,
+  written by `packages/backend-foundation/scripts/recurrence_walks.py`,
+  and `recurrence-validation.json` has 29 more cases.
+
+### Emoji
+
+- **EmojiField's grid is one tab stop.** It had a stop per emoji, about
+  1,900, so Tab couldn't get past it. Now Tab reaches the grid once: the
+  arrow keys move through it (Up and Down by a row, into the group above
+  or below), Home and End go to a row's ends, Ctrl+Home and Ctrl+End to
+  the first and last emoji, and Enter or Space picks. The stop starts on
+  the picked emoji, or the first one, and a group tab moves it to that
+  group's first emoji. Nothing for an app to do; a test that tabbed
+  through emoji one by one presses an arrow key instead.
+- **The emoji pictures ship as one packed file.** The package's `emoji/`
+  folder held 1,923 SVGs (21 MB unpacked); it now holds
+  `emoji/pictures.json.br`, the same SVGs Brotli-compressed into one file
+  (6.1 MB), beside its `LICENSE`. The `emoji()` Vite plugin unpacks it
+  with Node's own zlib, so an app's dev server and build serve the same
+  files at the same `/assets/emoji-18.0/` paths as before, byte for byte,
+  and the picker still works offline. The published package goes from
+  25.0 MB unpacked in 2,709 files to 9.8 MB in 787 (7.8 MB to 7.2 MB as a
+  tarball). Nothing for an app to do. `vite/emoji.js` gains `packEmoji`,
+  `emojiAssets` and `EMOJI_PACK` for the package's own generator and
+  tests.
+
+### Accessibility
+
+- **New: `defineA11ySuite`'s `plainThemes`**, default `false`. With
+  `palettes`, it also checks every screen in the plain light and dark
+  themes, with the palette kept off the page and the theme following the
+  OS setting whatever `FoundationProviders` forces. The template passes
+  it: its screens are the only whole screens the foundation's plain
+  tokens are checked on, and until now its a11y run checked only
+  Graphite and Silver. An app made from the template may drop the line;
+  nothing else changes for an app.
+- The package's own specs' axe scans run in legacy mode, as
+  `expectNoAxeViolations` does (no change for an app).
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. With error reporting on, expect reports for crashes inside query and
+   mutation functions; put noise in `ignore`.
+3. Recurrence: nothing for a recurrence made with `RecurrenceField`,
+   `from_weekdays` or the phrase reader, or stored through the server's
+   `Recurrence`, which never wrote a refused form on Linux. Two can be in a
+   stored row and now fail `Recurrence.model_validate` (the send-reminders job
+   skips such a row, logging "unreadable recurrence"): a zone in another case, saved
+   by a server on Windows or macOS, and a time with a newline after it, sent
+   by an API client. Look for them before upgrading and fix them in place.
+   An API client sending any other refused form gets a 422 where it got a
+   200.
+4. Optional: drop `plainThemes` from `e2e/a11y.spec.ts` if the app always
+   forces a palette; a test that tabbed through emoji one by one presses
+   an arrow key instead.
+5. `npm run verify`.
 
 ## 6.33.0 — Lint checks what the Hard Rules say; a missing mock handler names itself; a record dialog's table keeps it open; specs wait instead of sleeping
 

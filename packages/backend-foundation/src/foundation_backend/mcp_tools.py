@@ -18,6 +18,9 @@ which chat, and the changed fields before and after (the whole record, for a
 delete or restore). The entity's function runs inside `audit.chat_write`, so
 the row it logs for the same record is dropped (this one is the whole
 change) and any other row it logs carries the chat's id.
+The row is written before the record is rendered into the answer: a render
+that raises after the write is reported and answered as saved, with a note
+to fetch the record, so the chat never writes it again.
 A field the entity marks `script_only` (set by an importer, never a chat) is
 read like any other, but refused by create and update and left out of their
 descriptions.
@@ -277,6 +280,37 @@ async def _audit(
     await session.refresh(caller.user)
 
 
+async def _render_saved(
+    session: AsyncSession, caller: Caller, entity: McpEntity, data: dict[str, Any], tool: str
+) -> str:
+    """A record just written (and logged), as text. A render that raises
+    can't undo the write, so it isn't the call's failure: answered as a
+    failure, the chat would write again and make a duplicate. It's reported,
+    and the answer says the write stands and how to read the record."""
+    try:
+        return await _render(session, caller.user, entity, data)
+    except Exception as exc:
+        report_error(
+            exc,
+            ErrorContext(
+                source="server",
+                route="/mcp",
+                method="POST",
+                status=500,
+                user_id=caller.user_id,
+                tags={"mcp_tool": tool, "mcp_render": "failed"},
+            ),
+        )
+        # A failed read can leave the transaction unusable for a later call
+        # in the same batch; the write is already committed.
+        await session.rollback()
+        await session.refresh(caller.user)
+        return (
+            f"The {entity.singular} was saved, but it couldn't be shown here. "
+            f"Don't save it again: fetch {_address(entity, data['id'])} to read it."
+        )
+
+
 # ---------------------------------------------------------------- the tools
 
 
@@ -399,9 +433,9 @@ async def tool_create(session: AsyncSession, caller: Caller, args: dict[str, Any
     # The router committed, which expired the user the later reads scope by.
     await session.refresh(caller.user)
     data = _dump(entity, created)
-    _shown(entity)
-    text = await _render(session, caller.user, entity, data)
     await _audit(session, caller, "create", entity, data["id"], None, data)
+    _shown(entity)
+    text = await _render_saved(session, caller, entity, data, "create")
     return f"Created {entity.singular} {_address(entity, data['id'])}.\n\n{text}"
 
 
@@ -445,8 +479,6 @@ async def _save_update(
     # A record's version (updatedAt) moves with every write: bookkeeping,
     # not a change the chat made.
     changed = [key for key in after_all if key != "updatedAt" and after_all[key] != before_all.get(key)]
-    _shown(entity)
-    text = await _render(session, caller.user, entity, after_all)
     await _audit(
         session,
         caller,
@@ -456,6 +488,8 @@ async def _save_update(
         {key: before_all.get(key) for key in changed},
         {key: after_all[key] for key in changed},
     )
+    _shown(entity)
+    text = await _render_saved(session, caller, entity, after_all, "update")
     summary = f"Changed {', '.join(changed)}." if changed else "Nothing changed; the record already had these values."
     return f"Updated {entity.singular} {_address(entity, record_id)}. {summary}\n\n{text}"
 
@@ -535,9 +569,9 @@ async def tool_restore(session: AsyncSession, caller: Caller, args: dict[str, An
         raise ToolError(f"No deleted {entity.singular} at {_address(entity, record_id)}.") from exc
     await session.refresh(caller.user)
     data = _dump(entity, restored)
-    _shown(entity)
-    text = await _render(session, caller.user, entity, data)
     await _audit(session, caller, "restore", entity, record_id, data, data)
+    _shown(entity)
+    text = await _render_saved(session, caller, entity, data, "restore")
     return f"Restored {entity.singular} {_address(entity, record_id)}.\n\n{text}"
 
 

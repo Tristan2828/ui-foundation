@@ -10,6 +10,33 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **EmojiField's grid: went ahead with a roving tab stop over buttons,
+  not `role="grid"`.** The emoji stay `<button aria-pressed>` inside the
+  group `tabpanel`s, with one of them in the tab order and the arrow keys
+  moving it. A screen reader hears each emoji as a button, named and
+  "pressed" for the pick, as before. Full grid semantics (`role="grid"`,
+  rows and `gridcell`s across the group sections and their headings)
+  would mean restructuring the sections and changing what a screen reader
+  announces, for the same keys.
+- **The plain themes on whole screens: went ahead with the template's
+  a11y run** (`defineA11ySuite`'s new `plainThemes`, passed by
+  `template/e2e/a11y.spec.ts`). Every screen there is now also checked in
+  plain light and dark, the palette kept off the page by the testing
+  entry point: 16 more tests, about 15 s. Every new app starts with the
+  line and may drop it. Instead, the plain run could live only in the
+  foundation's own CI (a template spec `consume-test` leaves out), which
+  would keep it out of new apps but mean a second a11y spec to keep in
+  step with this one.
+- **Recurrences: where the two engines differed, went ahead with the
+  stricter reading on both** (the "Unreleased" entry in `CHANGELOG.md`).
+  Each choice follows the contract's `Recurrence` schema (an ASCII rule
+  pattern, `format: date`, a boolean `fromCompletion`), so a value either
+  side takes is one the contract describes. The one an app may feel: a
+  zone in another case (`america/chicago`), which a server on Windows or
+  macOS took and stored, is now refused, so such a stored row stops being
+  sent until fixed. Accepting any case instead would mean both sides
+  mapping a name to the database's spelling before storing it.
+
 - **A record's own rows on a phone: went ahead with the table
   scrolling sideways** (6.31.0, the record sub-tables pick, option 1).
   `RelatedTable` with `limit={null}` and `add` stays a table on a phone,

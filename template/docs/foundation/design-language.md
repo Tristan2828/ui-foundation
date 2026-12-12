@@ -3,59 +3,59 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 68–177
-- [Glow](#glow) · lines 179–198
-- [Semantic tones](#semantic-tones) · lines 200–228
-- [The three badge styles](#the-three-badge-styles) · lines 230–247
-- [Status marks](#status-marks) · lines 249–345
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 347–377
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 379–390
-- [Logos and brand marks](#logos-and-brand-marks) · lines 392–432
-- [Emoji](#emoji) · lines 434–474
-- [Categorical colour](#categorical-colour) · lines 476–541
-- [Heat scale](#heat-scale) · lines 543–595
-- [Depth ramps](#depth-ramps) · lines 597–664
-- [A stored colour](#a-stored-colour) · lines 666–713
-- [Shapes and sizes](#shapes-and-sizes) · lines 715–736
-- [Typography](#typography) · lines 738–944
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 772–804
-  - [Written text (notes)](#written-text-notes) · lines 806–944
-- [Density](#density) · lines 946–1075
-  - [Rows on this device](#rows-on-this-device) · lines 1019–1047
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1049–1075
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1077–1206
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1208–1280
-- [Error states](#error-states) · lines 1282–1319
-- [Notices](#notices) · lines 1321–1361
-- [Which chart](#which-chart) · lines 1363–1375
-- [A value over time](#a-value-over-time) · lines 1377–1535
-  - [Several values over time](#several-values-over-time) · lines 1448–1489
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1491–1535
-- [A list as a board](#a-list-as-a-board) · lines 1537–1659
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1602–1659
-- [A list as cards](#a-list-as-cards) · lines 1661–1708
-- [Images full screen](#images-full-screen) · lines 1710–1758
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1760–1810
-- [A value against named marks](#a-value-against-named-marks) · lines 1812–1861
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1863–1913
-- [A record's dated history](#a-records-dated-history) · lines 1915–1974
-- [A few equal things](#a-few-equal-things) · lines 1976–2091
-- [An overview page](#an-overview-page) · lines 2093–2166
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2168–2232
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2234–2330
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2332–2397
-- [Picking at random](#picking-at-random) · lines 2399–2430
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2432–2499
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2501–2520
-- [A quick add line](#a-quick-add-line) · lines 2522–2550
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2552–2577
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2579–2605
-- [A month calendar](#a-month-calendar) · lines 2607–2640
-- [A settings page](#a-settings-page) · lines 2642–2700
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2702–2793
-- [A bare shell](#a-bare-shell) · lines 2795–2829
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2831–2897
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2863–2897
+- [Palettes](#palettes) · lines 68–180
+- [Glow](#glow) · lines 182–201
+- [Semantic tones](#semantic-tones) · lines 203–231
+- [The three badge styles](#the-three-badge-styles) · lines 233–250
+- [Status marks](#status-marks) · lines 252–348
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 350–380
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 382–393
+- [Logos and brand marks](#logos-and-brand-marks) · lines 395–435
+- [Emoji](#emoji) · lines 437–480
+- [Categorical colour](#categorical-colour) · lines 482–547
+- [Heat scale](#heat-scale) · lines 549–601
+- [Depth ramps](#depth-ramps) · lines 603–670
+- [A stored colour](#a-stored-colour) · lines 672–719
+- [Shapes and sizes](#shapes-and-sizes) · lines 721–742
+- [Typography](#typography) · lines 744–950
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 778–810
+  - [Written text (notes)](#written-text-notes) · lines 812–950
+- [Density](#density) · lines 952–1081
+  - [Rows on this device](#rows-on-this-device) · lines 1025–1053
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1055–1081
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1083–1212
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1214–1286
+- [Error states](#error-states) · lines 1288–1325
+- [Notices](#notices) · lines 1327–1367
+- [Which chart](#which-chart) · lines 1369–1381
+- [A value over time](#a-value-over-time) · lines 1383–1541
+  - [Several values over time](#several-values-over-time) · lines 1454–1495
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1497–1541
+- [A list as a board](#a-list-as-a-board) · lines 1543–1665
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1608–1665
+- [A list as cards](#a-list-as-cards) · lines 1667–1714
+- [Images full screen](#images-full-screen) · lines 1716–1764
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1766–1816
+- [A value against named marks](#a-value-against-named-marks) · lines 1818–1867
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1869–1919
+- [A record's dated history](#a-records-dated-history) · lines 1921–1980
+- [A few equal things](#a-few-equal-things) · lines 1982–2097
+- [An overview page](#an-overview-page) · lines 2099–2172
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2174–2238
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2240–2336
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2338–2403
+- [Picking at random](#picking-at-random) · lines 2405–2436
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2438–2505
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2507–2526
+- [A quick add line](#a-quick-add-line) · lines 2528–2556
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2558–2583
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2585–2611
+- [A month calendar](#a-month-calendar) · lines 2613–2646
+- [A settings page](#a-settings-page) · lines 2648–2706
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2708–2799
+- [A bare shell](#a-bare-shell) · lines 2801–2835
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2837–2903
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2869–2903
 
 <!-- /index -->
 
@@ -174,7 +174,10 @@ device's choice before the page loads and checks it in the theme it
 forces: dark, or light for `palettes: ['palm-lcd']`. Pass the app's
 default on every spec and, with the picker, `PALETTES` on the one that
 covers the shell. Without `palettes`, a dark palette app's light run
-fails: there is no light theme to find.
+fails: there is no light theme to find. `plainThemes: true` adds the
+plain light and dark themes, the palette kept off the page: the template
+passes it, since it is where the foundation's plain tokens are checked on
+whole screens, and an app made from it may drop it.
 
 ## Glow
 
@@ -453,7 +456,10 @@ inside text (notes, rich text) stay the device's.
 - **`EmojiField`:** picking one emoji on a form or in place. Every
   fully-qualified Unicode emoji, without skin tones: a search, tabs that
   jump to Recent, Suggested and Unicode's nine groups, an 8-across grid.
-  A popup on a laptop, a sheet from the bottom on a phone.
+  A popup on a laptop, a sheet from the bottom on a phone. The grid is
+  one tab stop (the picked emoji, or the first): the arrow keys move
+  through it, across groups, Home and End to a row's ends, Ctrl+Home and
+  Ctrl+End to the first and last, Enter or Space picks.
 - **`IconField`:** picking one icon out of an app's fixed set (a
   category's, a place's) from a 6-across grid, with a line naming the
   icon under the pointer or focus. For a value that always has an icon,

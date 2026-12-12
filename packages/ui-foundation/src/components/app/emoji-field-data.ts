@@ -181,3 +181,67 @@ export function writeRecentEmoji(list: string[]) {
 export function addRecentEmoji(list: readonly string[], emoji: string): string[] {
   return [emoji, ...list.filter((item) => emojiKey(item) !== emojiKey(emoji))].slice(0, RECENT_MAX)
 }
+
+// ------------------------------------------------------------ the grid
+
+/** The picker's grid is this many emoji across. */
+export const EMOJI_COLUMNS = 8
+
+/**
+ * Where an arrow key moves the grid's stop from `section`'s `index`th
+ * emoji, or null to stay. Up and Down keep the column, into the group
+ * above or below when the row is its first or last (at its last emoji when
+ * that row is shorter).
+ */
+export function moveInGrid(
+  sizes: readonly number[],
+  section: number,
+  index: number,
+  key: string,
+  ctrl = false,
+): { section: number; index: number } | null {
+  const column = index % EMOJI_COLUMNS
+  const firstFilled = sizes.findIndex((size) => size > 0)
+  if (firstFilled === -1) return null
+  const prevFilled = (from: number) => {
+    for (let at = from - 1; at >= 0; at--) if (sizes[at] > 0) return at
+    return -1
+  }
+  const nextFilled = (from: number) => {
+    for (let at = from + 1; at < sizes.length; at++) if (sizes[at] > 0) return at
+    return -1
+  }
+  const lastFilled = prevFilled(sizes.length)
+  switch (key) {
+    case 'ArrowRight': {
+      if (index + 1 < sizes[section]) return { section, index: index + 1 }
+      const next = nextFilled(section)
+      return next === -1 ? null : { section: next, index: 0 }
+    }
+    case 'ArrowLeft': {
+      if (index > 0) return { section, index: index - 1 }
+      const previous = prevFilled(section)
+      return previous === -1 ? null : { section: previous, index: sizes[previous] - 1 }
+    }
+    case 'ArrowDown': {
+      if (index - column + EMOJI_COLUMNS < sizes[section]) return { section, index: Math.min(index + EMOJI_COLUMNS, sizes[section] - 1) }
+      const next = nextFilled(section)
+      return next === -1 ? null : { section: next, index: Math.min(column, sizes[next] - 1) }
+    }
+    case 'ArrowUp': {
+      if (index >= EMOJI_COLUMNS) return { section, index: index - EMOJI_COLUMNS }
+      const previous = prevFilled(section)
+      if (previous === -1) return null
+      const lastRow = Math.floor((sizes[previous] - 1) / EMOJI_COLUMNS) * EMOJI_COLUMNS
+      return { section: previous, index: Math.min(lastRow + column, sizes[previous] - 1) }
+    }
+    case 'Home':
+      return ctrl ? { section: firstFilled, index: 0 } : { section, index: index - column }
+    case 'End':
+      return ctrl
+        ? { section: lastFilled, index: sizes[lastFilled] - 1 }
+        : { section, index: Math.min(index - column + EMOJI_COLUMNS, sizes[section]) - 1 }
+    default:
+      return null
+  }
+}

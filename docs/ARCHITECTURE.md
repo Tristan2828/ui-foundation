@@ -169,10 +169,15 @@ src/main.tsx                           FoundationProviders (theme, query client,
   month day a month doesn't have (the 31st, Feb 29) falls on that
   month's last day instead of skipping it. Each suite checks the walk
   against its library on random rules, adding those last days to the
-  library's. Both suites read three fixtures in
+  library's. Both suites read four fixtures in
   `packages/ui-foundation/tests/fixtures/`: `recurrence-cases.json` (next
-  occurrences), `recurrence-shapes.json` (rule shapes' days) and
-  `recurrence-validation.json` (what each side accepts and refuses).
+  occurrences, written by hand), `recurrence-walks.json` (next
+  occurrences of random rules and early years, written by the backend's
+  `scripts/recurrence_walks.py`), `recurrence-shapes.json` (rule shapes'
+  days) and `recurrence-validation.json` (what each side accepts and
+  refuses: a rule in ASCII, INTERVAL and COUNT one number, a start
+  `YYYY-MM-DD`, a zone spelled as the database spells it,
+  `fromCompletion` true or false).
 - **Auth** is session cookies, same-origin. `AuthProvider` owns the session
   query, ends the session on any 401, clears user-scoped cache on every
   session change, and tells "logged out" apart from "backend down". Apps
@@ -180,7 +185,8 @@ src/main.tsx                           FoundationProviders (theme, query client,
 - **Error reporting** (4.1) is one seam on each side, off until an app
   turns it on: the backend's `report_error` (every 500, and app code),
   which logs and, with a DSN, sends a Sentry envelope; and the package's
-  reporter (`src/error-reporting/`), which posts crashes and `server`
+  reporter (`src/error-reporting/`), which posts crashes (a screen, an
+  uncaught error, a query or mutation function that throws) and `server`
   failures to the app's own `POST /client-errors` for the backend to
   forward. A report holds patterns and ids, never request data.
 - **Tables** keep page, sort and filters in the URL (`useTableUrlState`,
@@ -264,7 +270,7 @@ copies, never run from the package
 | Gate | Runs | Covers |
 |---|---|---|
 | `npm run verify:fast` (root) | every change | the package: codegen drift, the docs' index, the comment rule (`scripts/check-comment-rule.mjs`: no release tag, issue number, review ID or date in a code comment anywhere in the repo or in `conventions/`, past the lines in its baseline), the repo's written rules (`scripts/check-repo-rules.mjs`: every `e2e/` spec in the harness config's `testMatch`, the template's tool pins matching what is installed and every `<tool>@<version>` in the docs, no `@latest`, the template's range taking the package's version, both packages at one version), `check-lint-disables`, `tsc -b`, ESLint, allowlist (its own `package.json` and the root's), the copy of shadcn's CSS, build, vitest. Then the template: codegen drift, `sync --check`, `check-contract`, `check-deps`, `check-lint-disables`, `tsc -b`, ESLint, vitest |
-| `npm run verify` (root) | before any PR; CI (`verify`, in parts: below) and on every push to `main` before a release | + the package's fixtures checks on every primitive (axe in both themes; every colour it paints resolves to a token; every icon in the design-language fixtures clears 3:1 against what's behind it, which axe doesn't measure), the rich-text editor's Markdown round trip on the real editor, and the template's Playwright suite (every screen's states, auth, `a11y.spec.ts` in light and dark, a phone-width project) |
+| `npm run verify` (root) | before any PR; CI (`verify`, in parts: below) and on every push to `main` before a release | + the package's fixtures checks on every primitive (axe in both themes; every colour it paints resolves to a token; every icon in the design-language fixtures clears 3:1 against what's behind it, which axe doesn't measure), the rich-text editor's Markdown round trip on the real editor, and the template's Playwright suite (every screen's states, auth, `a11y.spec.ts` in the template's palette and the plain light and dark themes, a phone-width project) |
 | `npm run verify:backend` | backend changes; CI (`verify-backend`), on PRs and on `main` | the venv against `requirements-lock.txt`, then `packages/backend-foundation`'s mypy strict and pytest (SQLite, against the package alone), then the template backend's mypy strict, pytest (SQLite; the MCP/OAuth flow in `tests/test_mcp.py`), spec conformance. In CI the job then runs `template/scripts/check-backend-live.sh` against a `postgres:19` service: the migrations, `check_db_comments.py` (every table and column has a `COMMENT ON`), `alembic check` (the models match the migrations: a model column with no migration fails) and a live server sent requests with curl |
 | `template/scripts/check-backend-postgres.sh` | backend changes (needs Docker) | all of the above + `check-backend-live.sh` + real-mode Playwright on real Postgres (its own throwaway compose project per checkout, on a free port, deleted after the run, so worktrees and dev databases don't collide) |
 | `template/scripts/check-cloud-postgres.sh` | DB connection changes | TLS against a hosted Postgres (`CLOUD_DATABASE_URL`) |
@@ -380,7 +386,8 @@ Rules learned the hard way:
 - **The package's specs build axe from `e2e/axe.ts`**, never from
   `@axe-core/playwright` directly (4.121). Its `analyze()` first waits out
   the page's transitions, as `expectNoAxeViolations` does, so a menu or
-  hover tint isn't measured mid-fade.
+  hover tint isn't measured mid-fade, and it scans in legacy mode (axe
+  runs in the page and opens no blank page per scan).
 
 **Claude Code cloud sessions** run `.claude/hooks/session-start.sh` on
 start (registered in `.claude/settings.json`; it does nothing anywhere

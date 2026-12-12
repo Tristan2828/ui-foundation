@@ -99,7 +99,7 @@ export type PwaShortcut = {
 export function pwa(options: PwaOptions): Plugin
 
 export type EmojiOptions = {
-  /** Another folder of pictures, for tests. Defaults to the package's own `emoji/`. */
+  /** Another folder holding a packed `pictures.json.br`, for tests. Defaults to the package's own `emoji/`. */
   dir?: string
 }
 

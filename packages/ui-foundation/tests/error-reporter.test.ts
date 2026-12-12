@@ -58,11 +58,11 @@ function rejection(target: EventTarget, reason: unknown) {
   target.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason }))
 }
 
-async function failQuery(queryClient: QueryClient, error: AppError, key = 'widgets') {
+async function failQuery(queryClient: QueryClient, error: unknown, key = 'widgets') {
   await queryClient.fetchQuery({ queryKey: [key, error], queryFn: () => Promise.reject(error) }).catch(() => {})
 }
 
-async function failMutation(queryClient: QueryClient, error: AppError) {
+async function failMutation(queryClient: QueryClient, error: unknown) {
   await queryClient
     .getMutationCache()
     .build(queryClient, { mutationFn: () => Promise.reject(error) })
@@ -135,6 +135,47 @@ describe('the sources', () => {
       await failQuery(queryClient, error, `q${n}`)
       await failMutation(queryClient, error)
     }
+    expect(sent).toEqual([])
+  })
+
+  it('reports a crash inside a query function, with its stack and no request', async () => {
+    const { sent, queryClient } = setUp()
+    await queryClient
+      .fetchQuery({
+        queryKey: ['crash'],
+        queryFn: () => {
+          const row = undefined as unknown as { name: string }
+          return row.name
+        },
+      })
+      .catch(() => {})
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ source: 'query', type: 'TypeError', release: 'abc1234' })
+    expect(sent[0].stack).toContain('TypeError')
+    expect(sent[0]).not.toHaveProperty('method')
+    expect(sent[0]).not.toHaveProperty('status')
+  })
+
+  it('reports a crash inside a mutation function, and a thrown string', async () => {
+    const { sent, queryClient } = setUp()
+    await failMutation(queryClient, new SyntaxError('Unexpected token < in JSON'))
+    await failQuery(queryClient, 'bad row')
+    expect(sent).toMatchObject([
+      { source: 'mutation', type: 'SyntaxError', message: 'Unexpected token < in JSON' },
+      { source: 'query', type: 'Error', message: 'bad row' },
+    ])
+  })
+
+  it('never reports a query cancelled, aborted or timed out', async () => {
+    const { sent, queryClient } = setUp()
+    const pending = queryClient
+      .fetchQuery({ queryKey: ['slow'], queryFn: () => new Promise<never>(() => {}) })
+      .catch(() => {})
+    await queryClient.cancelQueries({ queryKey: ['slow'] })
+    await pending
+    await failQuery(queryClient, new DOMException('The operation was aborted.', 'AbortError'), 'aborted')
+    await failQuery(queryClient, new DOMException('The operation timed out.', 'TimeoutError'), 'timed-out')
+    await failMutation(queryClient, new DOMException('The operation was aborted.', 'AbortError'))
     expect(sent).toEqual([])
   })
 
