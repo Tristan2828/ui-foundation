@@ -2812,7 +2812,13 @@ function Cards<TData extends Record<string, unknown>>({
         <li
           key={row.id}
           data-slot="data-table-card"
-          className="min-w-0 *:data-[slot=card]:glow-edge"
+          // A grid item for useGridFocus: focusable from code, not in the
+          // Tab order. Its ring is drawn from data-grid-focused, which the
+          // hook sets only while its focus is here, not from :focus-visible,
+          // which browsers differ on after a focus from code.
+          data-grid-item={row.id}
+          tabIndex={-1}
+          className="min-w-0 rounded-lg outline-offset-2 not-data-grid-focused:outline-none *:data-[slot=card]:glow-edge data-grid-focused:outline-3 data-grid-focused:outline-ring"
           // In the capture phase, so the card's own link sees it prevented.
           onClickCapture={(event) => onCardClick(event, row.original)}
         >

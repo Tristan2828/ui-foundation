@@ -12,6 +12,7 @@ are what keep a field, a button and a dialog working under it.
 | `useControls` | Turns a key press or a pad button into an action and its source (`key` or `pad`); returns the pad's state |
 | `legendRows`, `keyLabel` | The legend's rows from the same controls; a binding as a keycap says it |
 | `ControlsLegend` | The rows as a list: keycaps, the pad's glyphs once one is connected, what each does |
+| `useGridFocus` | A focus the pad moves across a grid of cards, by where they're drawn, with a ring on the focused one |
 | `PadGlyph`, `PadGlyphs` | A pad button as a small mark in `currentColor`, to sit inside a button or a line |
 | `Kbd` | A keycap (`@tristan2828/ui-foundation/ui/kbd`) |
 | `fakeGamepad` | A stand-in pad for Playwright (`@tristan2828/ui-foundation/testing`) |
@@ -19,7 +20,8 @@ are what keep a field, a button and a dialog working under it.
 All but `Kbd` and `fakeGamepad` are imported from
 `@tristan2828/ui-foundation`. In the foundation repo the fixtures have
 them working together (`controls.fixtures.tsx`): the Controls story, a
-counter five actions move, and Glyphs, every button in both letter sets.
+counter five actions move, and Glyphs, every button in both letter sets. `grid-focus.fixtures.tsx`'s Wall is a
+wrapping wall of covers in two runs, steered with the D-pad.
 
 ## The controls
 
@@ -171,6 +173,64 @@ const ROWS = legendRows(CONTROLS)
 - **On a button**, a glyph says which pad button presses it: put
   `{pad === 'connected' && <PadGlyph button="south" />}` before its icon.
   Show none before a pad connects.
+
+## A grid of cards
+
+A screen whose pad picks one of many cards (covers, tiles) keeps the
+focus with `useGridFocus`, and moves it from its own controls. The hook
+binds no buttons: one table of controls and one legend, as above, and the
+screen decides what A and B mean.
+
+```tsx
+type Action = 'up' | 'down' | 'left' | 'right' | 'open'
+
+const CONTROLS: readonly Control<Action>[] = [
+  { action: 'up', buttons: ['up', 'lsUp'], repeat: true, does: 'Move' },
+  { action: 'down', buttons: ['down', 'lsDown'], repeat: true, does: 'Move' },
+  { action: 'left', buttons: ['left', 'lsLeft'], repeat: true, does: 'Move' },
+  { action: 'right', buttons: ['right', 'lsRight'], repeat: true, does: 'Move' },
+  { action: 'open', buttons: ['south'], does: 'Open' },
+]
+
+const grid = useGridFocus({ rememberAs: 'books' })
+const { pad } = useControls({
+  controls: CONTROLS,
+  onAction: (action) => (action === 'open' ? grid.press() : grid.move(action)),
+})
+
+// Coming back to the screen: the ring on the card left last, with a pad only.
+useEffect(() => {
+  if (pad === 'connected') grid.restore()
+}, [pad, grid])
+```
+
+- **The items** are the elements marked `data-grid-item="<key>"` under
+  `within()` (default: the whole page) that are drawn. `DataTable`'s card
+  layouts mark every card with its row id and `tabIndex={-1}`: focusable
+  from code, not in the Tab order. Anything else marks its own.
+- **`move(direction)`** (`'up' | 'down' | 'left' | 'right'`): with no
+  card focused, the remembered one if it's drawn, else the first in view.
+  Otherwise the nearest that way by where the cards are drawn, so it
+  follows a wrapping grid at any width and crosses a grouped list's
+  headings: left and right along the row, up and down to the nearest row
+  and the closest card in it. At an edge it stays and returns `false`; it
+  never wraps to the next row. The card is scrolled into view.
+- **`press()`** clicks the focused card's `[data-grid-main]` (mark the
+  card's main button with it), else its first link. `false` with nothing
+  to press.
+- **`focusedKey()`**: the focused card's key, for an A that does
+  something no single control on the card does.
+- **`restore()`** focuses the remembered card if it's drawn, scrolled to
+  the middle. The key is kept in sessionStorage
+  (`ui-foundation:grid-focus:<rememberAs>`), so it outlives a route away
+  and back or a reload, not the tab. **`forget()`** drops it, for a view
+  that changed what's listed.
+- **The ring** is a 3px outline in the ring colour, 2px out, around the
+  whole card, while the card has `data-grid-focused`. The hook sets it on
+  focus and takes it off when the card loses focus, so a click elsewhere
+  or a Tab away removes it, and a mouse user never sees one. It isn't
+  `:focus-visible`: browsers differ on whether a focus from code shows it.
+  A card of your own draws the same from `data-grid-focused`.
 
 ## Testing with a pad
 

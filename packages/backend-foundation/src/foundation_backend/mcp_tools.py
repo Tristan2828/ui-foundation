@@ -108,15 +108,19 @@ def _address_forms() -> str:
 
 def _parse_address(value: Any) -> tuple[McpEntity, int]:
     """A record from its page's address (`/media/channels/3`, or the full
-    link with the app's host) or the API's (`/api/media/channels/3`). Paths
-    are matched whole: check_entities makes every page path and every API
-    path distinct, and keeps the two apart (pages are never under /api)."""
+    link with the app's host) or the API's (`/api/media/channels/3`), or
+    under one of the entity's `aliases`, the page paths it had before. Paths
+    are matched whole: check_entities makes every page path, alias and API
+    path distinct, and keeps pages and aliases apart from the API's (never
+    under /api). An answer names the record by `_address`, never an alias."""
     path = urlparse(value).path.rstrip("/") if isinstance(value, str) else ""
     prefix, _, record_id = path.rpartition("/")
     entity: McpEntity | None = None
     if _RECORD_ID.match(record_id):
         # The API's own form too, so a copied request URL still works.
-        entity = next((e for e in ENTITIES.values() if prefix in (e.page_path, e.api_base)), None)
+        entity = next(
+            (e for e in ENTITIES.values() if prefix in (e.page_path, e.api_base) or prefix in e.aliases), None
+        )
     if entity is None:
         raise ToolError(
             f"{value!r} isn't a record address. Use a record's address in the app, one of: "

@@ -474,8 +474,12 @@ address below answers 404.
   search, list) is that page. The API's own form (`/api/<entity>/<id>`)
   works too, so a copied request URL can be pasted; an API grouped by
   module gives the entity an `api_path` (`api_path="/api/media/channels"`
-  reads `/api/media/channels/3`). Two entities can't share a path or an
-  API path; the backend refuses to start if they do.
+  reads `/api/media/channels/3`). An entity whose pages moved lists its
+  old paths in `aliases` (`aliases=("/channels",)`): an old link still
+  reaches the record, and every answer gives the new `path`
+  (add-an-entity.md "Moving an entity's pages"). Two entities can't share
+  a path, an alias or an API path; the backend refuses to start if they
+  do.
 - **The log:** every create, update (an `edit_text` included), delete and
   restore is a row in `audit_log`, whether a chat made it or a person in
   the app (`foundation_backend.audit`): the user, the chat (`client_id`;
