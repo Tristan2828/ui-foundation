@@ -3,57 +3,58 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 74–100
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 102–145
-- [The steps](#the-steps) · lines 147–460
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 149–155
-  - Step 2: `npm run gen:api` · lines 156–159
-  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 160–168
-  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 169–174
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 175–181
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 182–327
-  - Step 7: Register routes · lines 328–344
-  - Step 8: Add Playwright specs for all three screens · lines 345–426
-  - Step 9: Register the nav entry and route names · lines 427–440
-  - Step 10: Build the backend side · lines 441–455
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 456–460
-- [Step 6 in detail](#step-6-in-detail) · lines 462–1168
-  - [A `reference`](#a-reference) · lines 467–472
-  - [A `single choice`](#a-single-choice) · lines 474–483
-  - [A `date-time`](#a-date-time) · lines 485–491
-  - [A `yes/no`](#a-yesno) · lines 493–500
-  - [A `multi choice`](#a-multi-choice) · lines 502–509
-  - [A `multi reference`](#a-multi-reference) · lines 511–523
-  - [Sub-records](#sub-records) · lines 525–574
-  - [A `computed` field](#a-computed-field) · lines 576–585
-  - [A `date`](#a-date) · lines 587–616
-  - [A `month-day`](#a-month-day) · lines 618–638
-  - [A `recurrence`](#a-recurrence) · lines 640–661
-  - [An image on a record](#an-image-on-a-record) · lines 663–750
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 752–811
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 813–828
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 830–842
-  - [The view](#the-view) · lines 844–983
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 985–1051
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1053–1120
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1122–1133
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1135–1152
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1154–1168
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1170–1764
-  - [The record view](#the-record-view) · lines 1330–1532
-  - [Forms](#forms) · lines 1534–1644
-  - [Dialogs](#dialogs) · lines 1646–1689
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1691–1764
-- [What not to copy](#what-not-to-copy) · lines 1766–1793
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1795–1812
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1814–1881
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1883–1924
-- [Deleting](#deleting) · lines 1926–1963
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1965–1984
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1986–1995
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 1998–2017
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2020–2080
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2082–2115
+- [The reference files](#the-reference-files) · lines 75–101
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 103–146
+- [The steps](#the-steps) · lines 148–476
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 150–156
+  - Step 2: `npm run gen:api` · lines 157–160
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 161–169
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 170–175
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 176–182
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 183–328
+  - Step 7: Register routes · lines 329–345
+  - Step 8: Add Playwright specs for all three screens · lines 346–427
+  - Step 9: Register the nav entry and route names · lines 428–441
+  - Step 10: Build the backend side · lines 442–471
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 472–476
+- [Step 6 in detail](#step-6-in-detail) · lines 478–1184
+  - [A `reference`](#a-reference) · lines 483–488
+  - [A `single choice`](#a-single-choice) · lines 490–499
+  - [A `date-time`](#a-date-time) · lines 501–507
+  - [A `yes/no`](#a-yesno) · lines 509–516
+  - [A `multi choice`](#a-multi-choice) · lines 518–525
+  - [A `multi reference`](#a-multi-reference) · lines 527–539
+  - [Sub-records](#sub-records) · lines 541–590
+  - [A `computed` field](#a-computed-field) · lines 592–601
+  - [A `date`](#a-date) · lines 603–632
+  - [A `month-day`](#a-month-day) · lines 634–654
+  - [A `recurrence`](#a-recurrence) · lines 656–677
+  - [An image on a record](#an-image-on-a-record) · lines 679–766
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 768–827
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 829–844
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 846–858
+  - [The view](#the-view) · lines 860–999
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1001–1067
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1069–1136
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1138–1149
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1151–1168
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1170–1184
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1186–1780
+  - [The record view](#the-record-view) · lines 1346–1548
+  - [Forms](#forms) · lines 1550–1660
+  - [Dialogs](#dialogs) · lines 1662–1705
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1707–1780
+- [What not to copy](#what-not-to-copy) · lines 1782–1809
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1811–1828
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1830–1897
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1899–1940
+- [Deleting](#deleting) · lines 1942–1989
+- [Names that must be unique](#names-that-must-be-unique) · lines 1991–2018
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2020–2039
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2041–2050
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2053–2072
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2075–2135
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2137–2170
 
 <!-- /index -->
 
@@ -447,7 +448,22 @@ is a filled-in example while the Widgets demo is still here).
     with a comment on the table and every column (AGENTS.md "Hard
     Rules"), the router (`backend/app/routers/widgets.py`) included in
     `backend/app/main.py`, and its tests (`backend/tests/test_widgets.py`),
-    signed in for real. Every write keeps to the sections after
+    signed in for real. The router calls the record helpers in
+    `foundation_backend.crud` rather than copying the blocks every
+    entity repeats: `get_or_404(session, Widget, id, scope=Owned(user),
+    detail="Widget not found")` for one record (another user's, a
+    missing one and a deleted one are the same 404), `check_refs` and
+    `check_item_refs` for the ids a write refers to, `field_error` (or
+    `item_field_error`) for any other 422 on one field, `check_unique`
+    for a name ([Names that must be unique](#names-that-must-be-unique)),
+    and `soft_delete` and `restore` ([Deleting](#deleting)). Each names
+    its scope: `Owned(user)` (the row's `owner_id`, or `column=`) or
+    `Shared()` (a table every signed-in user reads, as `WidgetCategory`).
+    None commits, and `Owned(user)` reads `user.id`, so call them before
+    the route's commit. Every route, its signature, its docstring, the
+    payload handling and the filters stay the entity's own, and an
+    entity whose scope is neither one owner nor shared keeps its own
+    code. Every write keeps to the sections after
     [What not to copy](#what-not-to-copy): read by the saved `user_id`
     after a commit, check the version on update, log the write, delete
     the way the plan says. An app with AI chats gives the entity its
@@ -1939,8 +1955,17 @@ soft one; copy it.
     /<entities>/{id}/restore` clears it and returns the record (404 unless
     it is deleted); the list leaves deleted records out unless asked
     (`deleted=true` lists only them); get and update of a deleted record
-    are a 404. `backend/app/routers/widgets.py` (`_get_or_404`'s
-    `deleted` flag).
+    are a 404. `backend/app/routers/widgets.py`, with
+    `foundation_backend.crud`: `get_or_404` finds the record (its
+    `deleted=True` for restore), then `soft_delete(record, audit=audit,
+    table="widgets", out=WidgetOut)` logs the whole record and sets
+    `deleted_at`, and `restore(session, record, audit=..., table=...,
+    out=...)` clears it and logs it. The route commits. An entity with
+    a unique name passes `unique=[UniqueRule("name", Owned(user))]` to
+    `restore`, which refuses with a 409 when a live record has taken the
+    name since; that restore route lists `CONFLICT` in its `responses=`
+    and its 409 in `openapi.yaml`. A cascade to children (and bringing
+    them back on restore) stays in the router around the call.
   - *Contract, gateway, mocks:* `restore<Entity>` in `openapi.yaml`, the
     gateway's `restore<Entity>`, a `useRestore<Entity>Mutation`, and mocks
     that move the record aside (`deletedWidgets` in `src/mocks/data.ts`).
@@ -1960,7 +1985,37 @@ soft one; copy it.
 - **Hard-deleted:** `DELETE` removes the row. The screens use
   `DeleteAction kind="hard"` ("Toasts and feedback"). Give the entity no `delete`
   in `mcp_entities.py`: a chat that read planted instructions would
-  destroy data that only a backup returns.
+  destroy data that only a backup returns. The router keeps the one
+  `await session.delete(record)` after `get_or_404`.
+
+## Names that must be unique
+
+When the plan says a name (or a code, an email) is unique, it is unique
+among live records in the record's scope, compared trimmed and ignoring
+case: "Garden" and " garden" clash, and a deleted record's name is free.
+
+- *Router:* before the create's and the update's write,
+  `await check_unique(session, Project, "name", payload.name,
+  field="name", scope=Owned(user), exclude_id=...)` (`exclude_id` is
+  the record being updated; on update, only when the name was sent). A
+  clash is a 422 on the field (`value_error.unique`, default message
+  "Already in use", or `msg=`), so the form shows it under the input.
+  A shared table passes `scope=Shared()`. The restore route passes the
+  same rule to `restore` ([Deleting](#deleting)).
+- *Migration:* the partial unique index that matches it, so two creates
+  at once can't both pass the check:
+  `op.create_index("ix_projects_owner_name", "projects", ["owner_id",
+  sa.text("lower(trim(name))")], unique=True,
+  postgresql_where=sa.text("deleted_at IS NULL"),
+  sqlite_where=sa.text("deleted_at IS NULL"))`, commented like any other
+  index. A create that races past the check meets the index and is a
+  500 that `report_error` sees.
+- *Contract and mocks:* the 422 is already in the create's and update's
+  `responses`; the mocks refuse the clash the same way, so the form's
+  error shows in the harness.
+- *Tests:* a clash on create, on update, with a different case and
+  spaces, another user's same name allowed, the record keeping its own
+  name on update, a deleted record's name reused, and the restore's 409.
 
 ## Fields only a script writes
 

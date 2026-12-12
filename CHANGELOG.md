@@ -70,6 +70,52 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased — The record helpers every entity's router repeated, in `foundation_backend.crud`
+
+`ui-foundation-backend` only. No migration.
+
+### Record helpers a router calls
+
+All additive: an app must do nothing. An entity moves onto them when it
+likes, one at a time, and its tests should pass unedited
+(`docs/plans/entity-scaffolding.md` "Adopting one entity").
+
+- **`get_or_404(session, Model, id, scope=..., detail=...)`**: one record
+  or the entity's 404. Another user's record, a missing one and one on
+  the wrong side of the soft delete are the same 404; `deleted=True`
+  reaches only the deleted (restore), `deleted=None` a model without
+  soft delete; `lock=True` holds the row for a versioned update.
+- **Scopes, never a default:** `Owned(user)` (the row's `owner_id`, or
+  `column=`) or `Shared()` (a table every signed-in user reads).
+- **`field_error` and `item_field_error`**: one 422 on one field, or on
+  one item of a list field (`["body", "pairings", 2, "categoryId"]`).
+- **`check_refs` and `check_item_refs`**: the ids a write refers to
+  exist, are in scope and aren't soft-deleted (`live=False` for a model
+  without soft delete); else a `value_error.foreign_key` field error.
+- **`check_unique`**: a value no other live record in scope has,
+  compared trimmed and ignoring case; else a `value_error.unique` field
+  error. add-an-entity.md's new "Names that must be unique" adds the
+  partial unique index that stops two creates racing past it.
+- **`soft_delete` and `restore`**: each logs the whole record through the
+  route's `Audit` (required). `restore` takes `unique=[UniqueRule(...)]`
+  and refuses with a 409 when a live record has taken one of its values
+  since.
+- None commits: the route does. A column name the model doesn't have
+  fails on the call (`ValueError`).
+- The template's `routers/widgets.py` uses them for its 404s, category
+  checks, delete and restore; its routes, signatures and tests are
+  unchanged. add-an-entity.md step 10 and "Deleting" name them.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Optional, per entity: replace the router's own get-or-404, reference
+   checks, field-error helper, name check, delete and restore with the
+   helpers, keeping every route signature and the entity's wording. Its
+   tests must pass unedited; one that has to change means a behaviour
+   changed.
+3. `npm run verify` and `npm run verify:backend`.
+
 ## 6.37.0 — RelatedTable: a group's sums and colour, several totals rows, a wider panel, a sideways table reachable by keyboard
 
 npm package and `ui-foundation-backend` 6.37.0. No migration.
