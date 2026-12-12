@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.35.0 | None | Nothing; optional: a column's `meta.phoneUnder` folds it under another on a phone (a record's own rows fit instead of scrolling sideways) |
 | 6.34.0 | None | Check stored recurrences for a zone in another case or a time ending in a newline (now refused); optional: `plainThemes` in the a11y suite |
 | 6.33.0 | None | Lint: a palette class outside `className` or `window.fetch` now fails; mock mode: an unhandled `/api` request fails naming itself; optional: `check-lint-disables` |
 | 6.32.0 | None | Nothing; a list with a `defaultView` says "No <noun> yet" at its plain address; optional: `useTableUrlState`'s `query`/`filterBar`/`empty`, `query={…}` on the composites |
@@ -67,7 +68,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.35.0 — A table column folds under another on a phone
+
+npm package and `ui-foundation-backend` 6.35.0. No migration.
 
 ### A table column folds under another on a phone
 
@@ -89,9 +92,11 @@ app's chain, renumbered, and run before the new version serves.
 
 ### How an app adopts it
 
-Nothing; optional: `meta: { phoneUnder: '<column id>' }` on a column of a
-record's own rows, with its add row's fields narrow enough on a phone
-(an amount input `w-24 md:w-32`) for the table to fit.
+1. Bump both packages to 6.35.0, then `npx ui-foundation sync`.
+2. Optional: `meta: { phoneUnder: '<column id>' }` on a column of a
+   record's own rows, with its add row's fields narrow enough on a phone
+   (an amount input `w-24 md:w-32`) for the table to fit.
+3. `npm run verify`.
 
 ## 6.34.0 — A crash in a query is reported; the recurrence engines agree; the emoji grid is one tab stop and the package 15 MB smaller; plain themes checked on whole screens
 
