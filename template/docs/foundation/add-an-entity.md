@@ -13,7 +13,7 @@
   - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 175–181
   - Step 6: Copy the reference files, one for one, not just the two screens · lines 182–327
   - Step 7: Register routes · lines 328–344
-  - Step 8: Add Playwright specs for all three screens. · lines 345–442
+  - Step 8: Add Playwright specs for all three screens · lines 345–442
   - Step 9: Register the nav entry and route names · lines 443–456
   - Step 10: Build the backend side · lines 457–471
   - Step 11: `npm run verify` and `npm run verify:backend` · lines 472–476
@@ -342,7 +342,7 @@ is a filled-in example while the Widgets demo is still here).
    child instead (or, for a list at `/<entities>/list`, its sibling under
    `listPath`; a sub-record opens over its parent's page the same way):
    see [How a list opens a record](#how-a-list-opens-a-record).
-8. **Add Playwright specs for all three screens.** The table's and the
+8. **Add Playwright specs for all three screens**: the table's and the
    view's loading, empty, error and not-found states are one
    `defineStateSuite` call per screen, from
    `@tristan2828/ui-foundation/testing`, inside the spec's own
