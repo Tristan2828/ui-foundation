@@ -50,6 +50,11 @@ Nothing queued from a review. What step 1 of the December 2026 review
 still waits on (the `release` environment, protection for admins, a tag
 ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 
+**Entity scaffolding**, planned in
+[`plans/entity-scaffolding.md`](plans/entity-scaffolding.md): five PRs,
+smallest first. PR 1 (the state-test suite) is ready to build. PRs 2 to 5
+wait on the two API-shape questions in [`BLOCKERS.md`](BLOCKERS.md).
+
 ## Deferred
 
 | Item (detail and revisit condition in its file) |
