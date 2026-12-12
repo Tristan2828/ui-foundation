@@ -5,7 +5,7 @@
 
 - [The reference files](#the-reference-files) · lines 74–100
 - [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 102–145
-- [The steps](#the-steps) · lines 147–460
+- [The steps](#the-steps) · lines 147–476
   - Step 1: Add `<Entity>` to `openapi.yaml` · lines 149–155
   - Step 2: `npm run gen:api` · lines 156–159
   - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 160–168
@@ -13,47 +13,47 @@
   - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 175–181
   - Step 6: Copy the reference files, one for one, not just the two screens · lines 182–327
   - Step 7: Register routes · lines 328–344
-  - Step 8: Add Playwright specs for all three screens · lines 345–426
-  - Step 9: Register the nav entry and route names · lines 427–440
-  - Step 10: Build the backend side · lines 441–455
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 456–460
-- [Step 6 in detail](#step-6-in-detail) · lines 462–1168
-  - [A `reference`](#a-reference) · lines 467–472
-  - [A `single choice`](#a-single-choice) · lines 474–483
-  - [A `date-time`](#a-date-time) · lines 485–491
-  - [A `yes/no`](#a-yesno) · lines 493–500
-  - [A `multi choice`](#a-multi-choice) · lines 502–509
-  - [A `multi reference`](#a-multi-reference) · lines 511–523
-  - [Sub-records](#sub-records) · lines 525–574
-  - [A `computed` field](#a-computed-field) · lines 576–585
-  - [A `date`](#a-date) · lines 587–616
-  - [A `month-day`](#a-month-day) · lines 618–638
-  - [A `recurrence`](#a-recurrence) · lines 640–661
-  - [An image on a record](#an-image-on-a-record) · lines 663–750
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 752–811
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 813–828
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 830–842
-  - [The view](#the-view) · lines 844–983
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 985–1051
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1053–1120
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1122–1133
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1135–1152
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1154–1168
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1170–1764
-  - [The record view](#the-record-view) · lines 1330–1532
-  - [Forms](#forms) · lines 1534–1644
-  - [Dialogs](#dialogs) · lines 1646–1689
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1691–1764
-- [What not to copy](#what-not-to-copy) · lines 1766–1793
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1795–1812
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1814–1881
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1883–1924
-- [Deleting](#deleting) · lines 1926–1963
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 1965–1984
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 1986–1995
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 1998–2017
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2020–2080
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2082–2115
+  - Step 8: Add Playwright specs for all three screens. · lines 345–442
+  - Step 9: Register the nav entry and route names · lines 443–456
+  - Step 10: Build the backend side · lines 457–471
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 472–476
+- [Step 6 in detail](#step-6-in-detail) · lines 478–1184
+  - [A `reference`](#a-reference) · lines 483–488
+  - [A `single choice`](#a-single-choice) · lines 490–499
+  - [A `date-time`](#a-date-time) · lines 501–507
+  - [A `yes/no`](#a-yesno) · lines 509–516
+  - [A `multi choice`](#a-multi-choice) · lines 518–525
+  - [A `multi reference`](#a-multi-reference) · lines 527–539
+  - [Sub-records](#sub-records) · lines 541–590
+  - [A `computed` field](#a-computed-field) · lines 592–601
+  - [A `date`](#a-date) · lines 603–632
+  - [A `month-day`](#a-month-day) · lines 634–654
+  - [A `recurrence`](#a-recurrence) · lines 656–677
+  - [An image on a record](#an-image-on-a-record) · lines 679–766
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 768–827
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 829–844
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 846–858
+  - [The view](#the-view) · lines 860–999
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1001–1067
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1069–1136
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1138–1149
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1151–1168
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1170–1184
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1186–1780
+  - [The record view](#the-record-view) · lines 1346–1548
+  - [Forms](#forms) · lines 1550–1660
+  - [Dialogs](#dialogs) · lines 1662–1705
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1707–1780
+- [What not to copy](#what-not-to-copy) · lines 1782–1809
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1811–1828
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1830–1897
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1899–1940
+- [Deleting](#deleting) · lines 1942–1979
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 1981–2000
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2002–2011
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2014–2033
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2036–2096
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2098–2131
 
 <!-- /index -->
 
@@ -342,17 +342,32 @@ is a filled-in example while the Widgets demo is still here).
    child instead (or, for a list at `/<entities>/list`, its sibling under
    `listPath`; a sub-record opens over its parent's page the same way):
    see [How a list opens a record](#how-a-list-opens-a-record).
-8. **Add Playwright specs for all three screens**, one test per state
-   (`loading`, `empty`, `error`, `validation`, `success`), forced through
-   MSW overrides — `forceMswOverride`, `waitForMswReady` and the
-   `window.__msw` handle from `@tristan2828/ui-foundation/testing`, and
-   `e2e/widgets-table.spec.ts`/`e2e/widget-form.spec.ts`/
-   `e2e/widget-view.spec.ts` for the pattern. Import `test` and
-   `expect` from there too, not from `@playwright/test`. The view's states are
-   loading, not found (a 404: "Not found", the way back, no retry), error
-   (a failed load, then Try Again recovering) and success (every section,
-   each value as its cell shows it), plus the sparse record showing its
-   "not set" labels and no blank value. Its flows: the table's title link
+8. **Add Playwright specs for all three screens.** The table's and the
+   view's loading, empty, error and not-found states are one
+   `defineStateSuite` call per screen, from
+   `@tristan2828/ui-foundation/testing`, inside the spec's own
+   `test.describe` (copy the call in `e2e/widgets-table.spec.ts` and in
+   `e2e/widget-view.spec.ts`). Give each screen its path, the one request
+   its first render waits on, the body it loads with and its level-1
+   heading (for a list, a row's `text` too, since a list's heading shows
+   while it loads), the empty body, text and Add button, `error` (`true`,
+   or the detail to show), and for the view the not-found text and the way
+   back. It writes one test per state, named `<screen>: <state>`: loading
+   holds the request until the skeleton has shown, error answers a 500
+   once so Try Again reaches the normal mocks and loads the screen, and
+   not found checks there is no retry. A screen that needs a step first
+   (signing in, opening a tab) calls `expectLoadingState`,
+   `expectEmptyState`, `expectErrorState` or `expectNotFoundState` from
+   its own test instead. Everything else, the form's states (validation,
+   a failed save) and every flow, is a test of its own, forced through
+   MSW overrides: `forceMswOverride`, `waitForMswReady` and the
+   `window.__msw` handle from the same entry, and
+   `e2e/widget-form.spec.ts` for the pattern. Import `test` and `expect`
+   from there too, not from `@playwright/test`. Beside the suite, the
+   view's states are success (every section, each value as its cell
+   shows it) and the sparse record showing its "not set" labels and no
+   blank value; the table's, nothing matching its filters (Clear
+   Filters). The view's flows: the table's title link
    opens it, adding opens the new record's view, cancelling the form goes
    back to the list, the header has no Edit, and Delete confirms then lands on the list
    (a soft-deleted entity's toast also has an Undo that restores it).
@@ -390,10 +405,11 @@ is a filled-in example while the Widgets demo is still here).
    `release()`; assert the skeleton, `await release()`, then assert the
    data, so the test waits on nothing but its own steps. A `delayMs` can
    run out before the page first renders under load, and the skeleton is
-   never seen. Copy `loading: …` in `e2e/widgets-table.spec.ts`; keep
-   `delayMs` for a test about time itself.
-   States forced via a first-load init script (loading, load-time error)
-   need `page.addInitScript` before navigation; states forced after the
+   never seen. The suite's loading test does this; a hand-written one (a
+   section that loads on its own) does the same. Keep `delayMs` for a
+   test about time itself.
+   States forced via a first-load init script (a load-time state the
+   suite doesn't cover) need `page.addInitScript` before navigation; states forced after the
    page is already up (a mutation's error response) can use a
    post-navigation `worker.use()` call after `waitForMswReady(page)`. To stub what an
    `<img>` loads (a cover or avatar cell), give the override `bodyBase64`

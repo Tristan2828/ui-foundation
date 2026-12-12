@@ -1,35 +1,12 @@
 import type { Page } from '@playwright/test'
-import { expect, forceMswOverride, test, waitForMswReady } from '@tristan2828/ui-foundation/testing'
+import { defineStateSuite, expect, forceMswOverride, test, waitForMswReady } from '@tristan2828/ui-foundation/testing'
+import { WIRELESS_MOUSE } from './wireless-mouse'
 
-// The widget view (/widgets/:id): one test per state (loading, not found,
-// error, success, the sparse record's empty values), then the ways in and
-// out of it (the table's title link, Edit, Cancel, Delete) and its layout
-// (one column, no rail) on wide screens and at phone width.
-
-// Wireless Mouse (id 1) as the mocks seed it, for overrides that replace
-// its first GET.
-const WIRELESS_MOUSE = {
-  id: 1,
-  name: 'Wireless Mouse',
-  categoryId: 1,
-  status: 'active',
-  availableFrom: '2026-01-15T00:00:00Z',
-  assigneeEmail: 'alice@example.com',
-  price: '24.99',
-  description: 'A basic wireless mouse.',
-  tags: ['fragile'],
-  inStock: true,
-  extraCategoryIds: [3],
-  checklist: [
-    { text: 'Charge the battery', done: true },
-    { text: 'Pair the receiver', done: false },
-  ],
-  pairings: [
-    { categoryId: 3, note: 'Desk sets' },
-    { categoryId: 2, note: '' },
-  ],
-  checklistState: 'open',
-}
+// The widget view (/widgets/:id): one test per state (loading, not found
+// and error from defineStateSuite, then success and the sparse record's
+// empty values), then the ways in and out of it (the table's title link,
+// Edit, Cancel, Delete) and its layout (one column, no rail) on wide
+// screens and at phone width.
 
 // The value cell (<dd>) of a label/value row, found by its exact label.
 function fieldValue(page: Page, label: string) {
@@ -68,52 +45,25 @@ function serverWidget(page: Page, id: number) {
 }
 
 test.describe('widget view', () => {
-  test('loading: a skeleton shows until the widget arrives', async ({ page }) => {
-    // Held until released, not delayed: see e2e/widgets-table.spec.ts.
-    const widget = await forceMswOverride(page, { method: 'get', path: '*/api/widgets/1', body: WIRELESS_MOUSE }, { hold: true })
-    await page.goto('/widgets/1')
-    await expect(page.locator('[data-state="loading"]')).toBeVisible()
-    // The tab reads the nav's page until the record names it.
-    await expect(page).toHaveTitle('Widgets · UI Foundation')
-    await widget.release()
-    await expect(page.getByRole('heading', { level: 1, name: 'Wireless Mouse' })).toBeVisible()
-    await expect(page.locator('[data-state="loading"]')).toHaveCount(0)
-    await expect(page).toHaveTitle('Wireless Mouse · UI Foundation')
-  })
-
-  test('not found: a 404 says so and offers the list, never a retry', async ({ page }) => {
-    // Another user's widget is the same plain 404 from the server, so this
-    // is also what opening someone else's widget looks like.
-    await page.goto('/widgets/99')
-    await expect(page.getByText('Not found', { exact: true })).toBeVisible()
-    await expect(page.getByText('Widget 99 not found')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0)
-    await expect(page).toHaveTitle('Widgets · UI Foundation')
-
-    await page.getByRole('button', { name: 'Back to Widgets' }).click()
-    await expect(page).toHaveURL('/widgets')
-    await expect(page.getByRole('heading', { level: 1, name: 'Widgets' })).toBeVisible()
-  })
-
-  test('error: a failed load shows the error, and Try again recovers', async ({ page }) => {
-    // Opened from the table, so the failure can be a one-off: the retry
-    // then reaches the normal mocks.
-    await page.goto('/widgets')
-    await waitForMswReady(page)
-    await page.evaluate(() => {
-      const { worker, http, HttpResponse } = window.__msw
-      worker.use(
-        http.get('*/api/widgets/1', () => HttpResponse.json({ detail: 'Database is down' }, { status: 500 }), {
-          once: true,
-        }),
-      )
-    })
-    await page.getByRole('link', { name: 'Wireless Mouse' }).click()
-
-    await expect(page.getByText('Something went wrong')).toBeVisible()
-    await expect(page.getByText('Database is down')).toBeVisible()
-    await page.getByRole('button', { name: 'Try Again' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Wireless Mouse' })).toBeVisible()
+  // The loading state holds the real widget, and the tab reads the nav's
+  // page until the record names it. Another user's widget is the same
+  // plain 404 from the server, so the not-found state is also what opening
+  // someone else's widget looks like.
+  defineStateSuite({
+    screens: [
+      {
+        name: 'widget view',
+        path: '/widgets/1',
+        api: { path: '*/api/widgets/1' },
+        loaded: {
+          body: WIRELESS_MOUSE,
+          heading: 'Wireless Mouse',
+          title: { loading: 'Widgets · UI Foundation', loaded: 'Wireless Mouse · UI Foundation' },
+        },
+        error: { detail: 'Database is down' },
+        notFound: { text: 'Widget 1 not found', back: 'Back to Widgets', backTo: '/widgets' },
+      },
+    ],
   })
 
   test('success: the whole widget, each value rendered the way its table cell is', async ({ page }) => {

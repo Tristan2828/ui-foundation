@@ -18,6 +18,13 @@ export type MswOverride = {
    * `release()`, or `releaseMswOverride(page)`). Set by `forceMswOverride`.
    */
   hold?: boolean
+  /**
+   * Answers only the first matching request of each page load; later ones
+   * reach the normal mocks. A failed load whose retry succeeds: a 500 once,
+   * then Try Again loads the screen. Without it the override answers every
+   * matching request.
+   */
+  once?: boolean
   // A non-JSON body, for stubbing what an <img>, <script> or stylesheet
   // loads. A JSON body with the wrong content type makes an <img> fire
   // onError, which looks exactly like the failure a test is ruling out.

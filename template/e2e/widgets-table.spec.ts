@@ -1,31 +1,13 @@
 import type { Page } from '@playwright/test'
 import {
+  defineStateSuite,
   expect,
   expectNoAxeViolations,
   forceMswOverride,
   test,
-  type MswOverride,
-  type MswOverrideOptions,
+  waitForMswReady,
 } from '@tristan2828/ui-foundation/testing'
-
-// Forces the widgets list's *first* request: forceMswOverride registers it
-// before any of the page's own scripts run, so it applies before the app's
-// first fetch, not a race against it.
-function forceWidgetsListOverride(
-  page: Page,
-  override: Pick<MswOverride, 'status' | 'body'>,
-  options?: MswOverrideOptions,
-) {
-  return forceMswOverride(page, { method: 'get', path: '*/api/widgets', ...override }, options)
-}
-
-// For an override registered *after* the page has already loaded (e.g. on a
-// mutation triggered by a later click): window.__msw is only set once
-// src/main.tsx's enableMocking() finishes, which page.goto's load event
-// does not wait for.
-async function waitForMswReady(page: Page) {
-  await page.waitForFunction(() => window.__msw !== undefined)
-}
+import { WIRELESS_MOUSE } from './wireless-mouse'
 
 // Extra Categories, Progress and In Stock sit behind the toolbar's Filters
 // button (SecondaryFilters): open it to reach them. A popover on a wide
@@ -47,24 +29,20 @@ async function pickFilter(page: Page, label: string, option: string) {
 }
 
 test.describe('widgets table', () => {
-  test('loading: the skeleton shows until the list answers', async ({ page }) => {
-    // Held until released, not delayed: under load a delay can run out
-    // before the page first renders, and the skeleton is never seen.
-    const list = await forceWidgetsListOverride(page, { body: { items: [], total: 0 } }, { hold: true })
-    await page.goto('/widgets')
-    await expect(page.locator('[data-state="loading"]')).toBeVisible()
-    await list.release()
-    await expect(page.getByText('No widgets yet')).toBeVisible()
-    await expect(page.locator('[data-state="loading"]')).toHaveCount(0)
-  })
-
-  test('empty: a page with no rows shows the empty state', async ({ page }) => {
-    await forceWidgetsListOverride(page, { body: { items: [], total: 0 } })
-    await page.goto('/widgets')
-    await expect(page.getByText('No widgets yet')).toBeVisible()
-    // Base UI's Button forces role="button" via ARIA even when it renders
-    // as a react-router <Link> (nativeButton={false}) — it's not role=link.
-    await expect(page.getByRole('button', { name: 'Add Widget' })).toBeVisible()
+  // The list's heading shows while it loads, so the loading state also
+  // waits for the held row. Its empty state is a list with no rows at all;
+  // nothing matching the filters is the next test.
+  defineStateSuite({
+    screens: [
+      {
+        name: 'widgets table',
+        path: '/widgets',
+        api: { path: '*/api/widgets' },
+        loaded: { body: { items: [WIRELESS_MOUSE], total: 1 }, heading: 'Widgets', text: 'Wireless Mouse' },
+        empty: { body: { items: [], total: 0 }, text: 'No widgets yet', action: 'Add Widget' },
+        error: true,
+      },
+    ],
   })
 
   // DataTable's `empty`: with a filter on, nothing matching says so and
@@ -77,13 +55,6 @@ test.describe('widgets table', () => {
     await page.getByRole('button', { name: 'Clear Filters' }).click()
     await expect(page).not.toHaveURL(/search=|status=/)
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
-  })
-
-  test('error: a 500 response shows the error state', async ({ page }) => {
-    await forceWidgetsListOverride(page, { status: 500, body: { detail: 'Internal error' } })
-    await page.goto('/widgets')
-    await expect(page.getByText('Something went wrong')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Try Again' })).toBeVisible()
   })
 
   test('sort and filters live in the URL and survive the round trip to a view', async ({ page }) => {
@@ -502,7 +473,9 @@ test.describe('widgets table', () => {
   // and none could ever be seen.
   test('on a phone a long pinned first column leaves room to scroll the others into view', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await forceWidgetsListOverride(page, {
+    await forceMswOverride(page, {
+      method: 'get',
+      path: '*/api/widgets',
       body: {
         items: [
           {

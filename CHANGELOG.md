@@ -70,6 +70,30 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+npm package only, additive. An app must do nothing.
+
+### A screen's states from one call: `defineStateSuite`
+
+- **`defineStateSuite({ screens })`** in `@tristan2828/ui-foundation/testing`
+  writes a data screen's loading, empty, error and not-found tests from a
+  `StateScreen`: its path, the one request its first render waits on, the
+  body it loads with and its heading, and each state's text. Loading holds
+  the real body until the skeleton has shown; error answers a 500 once, so
+  Try Again reaches the normal mocks and loads the screen; not found
+  checks there is no retry and the way back works. Each test is named
+  `<screen>: <state>`. Call it inside the spec's own `test.describe`.
+- **`expectLoadingState`, `expectEmptyState`, `expectErrorState`,
+  `expectNotFoundState`**: the same checks one at a time, for a screen
+  that needs a step first (signing in, opening a tab).
+- **`MswOverride.once`** (`/mocks`, and `forceMswOverride`): the override
+  answers the first matching request of each page load, then the normal
+  mocks answer.
+- The template's widgets table and widget view specs use it, and the
+  playbook's step 8 (`add-an-entity.md`) says to. Optional for an app:
+  move an entity's state tests onto one call per screen, delete the
+  spec's local override wrapper, and check the test count.
 ## 6.37.0 — RelatedTable: a group's sums and colour, several totals rows, a wider panel, a sideways table reachable by keyboard
 
 npm package and `ui-foundation-backend` 6.37.0. No migration.
