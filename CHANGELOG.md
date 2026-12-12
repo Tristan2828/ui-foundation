@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.40.0 | None | Nothing; optional: `entityGateway` (and `listQueryParams`) from `/gateway` for an entity's gateway module |
 | 6.39.0 | None | Nothing; optional: `scoped`, `live_or_deleted`, `page` and `sort_pattern` from `foundation_backend.crud` for an entity's list |
 | 6.38.0 | None | Nothing; optional: `defineStateSuite` for a screen's state tests, `foundation_backend.crud` for an entity's router |
 | 6.37.0 | None | Nothing; a table that scrolls sideways has one more Tab stop; optional: `groupTotals`, `RowGroup.category`, several `totals` rows, `detailWidth="wide"` |
@@ -71,6 +72,43 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.40.0 — Entity scaffolding, part 3: the gateway every entity repeated
+
+npm package and `ui-foundation-backend` 6.40.0; the change is in the npm
+package only. No migration, and an app must do nothing: PR 4 of
+[`docs/plans/entity-scaffolding.md`](docs/plans/entity-scaffolding.md),
+all additive.
+
+- **`entityGateway` in `@tristan2828/ui-foundation/gateway`**: the five
+  requests of a standard entity (`list`, `get`, `create`, `update`,
+  `remove`), and `restore` when it's called with `softDelete: true`,
+  from the collection's path and the app's generated types
+  (`entityGateway<Widget, WidgetCreate, WidgetUpdate, true>({ path:
+  "/widgets", softDelete: true })`). Each is the request a gateway
+  module wrote by hand: `safeFetch`, the one success status the contract
+  gives (201 for create, 204 for delete), and `toAppError` for anything
+  else, now with the response's headers (a 429's Retry-After). A list
+  body that isn't `{ items, total }` passes `toPage`. The types stay the
+  app's: the factory has none of its own, and the wire is checked as
+  much as a hand-written gateway's casts checked it.
+- **`listQueryParams(query)`**: the standard list's query string from a
+  `QuerySpec` (offset, limit, `sort=field:dir`, each filter, a
+  multi-value one repeated, empty ones left out), for a request the
+  factory doesn't make.
+- The template's `src/api/gateway/widgets.ts` uses it and exports the
+  same names, so no hook or route changed, and its gateway tests pass
+  unedited. `widget-categories.ts` stays hand-written, the shape for an
+  entity's other requests. `add-an-entity.md` step 5 shows both, and
+  when not to use the factory.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Optional, per entity: replace the gateway module's five (or six)
+   functions with one `entityGateway` call, exporting each method under
+   its old name. Its gateway tests must pass unedited.
+3. `npm run verify`.
 
 ## 6.39.0 — Entity scaffolding, part 2: the list helpers every router repeated
 

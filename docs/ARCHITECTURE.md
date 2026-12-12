@@ -94,7 +94,8 @@ openapi.yaml ──gen:api──▶ src/api/schema.d.ts         generated types 
      ├─▶ src/mocks/                    MSW: the whole API in the browser, no backend needed
      │     └ authHandlers              ← package (/mocks)
 src/api/gateway/<entity>.ts            anti-corruption layer: wire → Page<T> / AppError
-     └ safeFetch, toAppError           ← package (/gateway): the only fetch path
+     ├ safeFetch, toAppError           ← package (/gateway): the only fetch path
+     └ entityGateway                   ← package (/gateway): the standard five requests
 src/routes/<entity>/use-*.ts           TanStack Query hooks over the gateway
      └ useRecordUpdate                 ← package: one record's fields saved without the form
 src/routes/<entity>/*-fields          one control per field, shared by form and view (+ RichTextEditor) ← package
