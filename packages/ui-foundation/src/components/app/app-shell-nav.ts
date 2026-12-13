@@ -272,11 +272,26 @@ export function activeNavTo(nav: readonly NavEntry[], pathname: string): string 
 /**
  * The page the nav names for `pathname`, for the browser tab: the active
  * entry's label. None on the home entry ('/'), whose page is the app
- * itself, or on a page no entry covers.
+ * itself, or on a page no entry covers. On an entry's own address, the
+ * name of the child that lists it again under another label ("Today").
  */
 export function navPageLabel(nav: readonly NavEntry[], pathname: string): string | undefined {
   const item = activeNavItem(nav, pathname)
-  return item && navPathname(item.to) !== '/' ? item.label : undefined
+  if (!item || navPathname(item.to) === '/') return undefined
+  return firstPage(item, pathname)?.label ?? item.label
+}
+
+/**
+ * An entry's first page by its own name: the child that lists the entry's
+ * own address again (`end: true`) under another label ("Today" under
+ * To-Do), when the path is exactly that address. None on a deeper path,
+ * or when the child's label is the entry's.
+ */
+function firstPage(item: NavItem, pathname: string): NavItem | undefined {
+  const path = navPathname(item.to)
+  const trimmed = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  if (trimmed !== path) return undefined
+  return childItems(item).find((child) => child.end && navPathname(child.to) === path && child.label !== item.label)
 }
 
 /**
@@ -297,11 +312,15 @@ export function navBackTarget(nav: readonly NavEntry[], pathname: string): { lab
  * The bar's trail for a page that names none of its own: the active
  * entry, after the entry it sits under when it's one of a module's own
  * pages ("Finance / Accounts"). The entry is the trail's last crumb even
- * on a page below it. Nothing on a page no entry covers.
+ * on a page below it. On an entry's own address, when it lists that page
+ * again as a child under another label, the trail is the entry, then that
+ * page ("To-Do / Today"). Nothing on a page no entry covers.
  */
 export function navTrail(nav: readonly NavEntry[], pathname: string): { label: string; href?: string }[] {
   const item = activeNavItem(nav, pathname)
   if (!item) return []
+  const first = firstPage(item, pathname)
+  if (first) return [{ label: item.label, href: item.to }, { label: first.label }]
   const parent = navItems(nav).find((other) => childItems(other).includes(item))
   return parent ? [{ label: parent.label, href: parent.to }, { label: item.label }] : [{ label: item.label }]
 }
@@ -365,6 +384,13 @@ export type BottomBarItem =
        * it, the section's look decides (`NavSection.look`, `navLook`).
        */
       sheet?: 'list' | 'tiles'
+      /**
+       * The `to` of one of the section's entries or their pages: the
+       * button shows that entry's count alone (and its `countLabel`), and
+       * nothing when it has none. Without it, the sum of the section's
+       * counts.
+       */
+      countFrom?: string
     }
   | {
       /**
@@ -475,8 +501,9 @@ export function navCountSpoken(count: number | undefined, countLabel?: string): 
 
 /**
  * A bottom bar item's count: a page's, from its nav entry, or a
- * section's, the sum of its entries' and their pages'. A section's
- * `countLabel` is its entries' when they share one, and none otherwise.
+ * section's, the sum of its entries' and their pages', or the one entry's
+ * its `countFrom` names. A section's summed `countLabel` is its entries'
+ * when they share one, and none otherwise.
  * Search has none.
  */
 export function bottomBarCount(
@@ -488,7 +515,13 @@ export function bottomBarCount(
     const entry = navItems(nav).find((other) => other.to === item.to)
     return entry ? { count: entry.count, countLabel: entry.countLabel } : {}
   }
-  const counted = withChildren(bottomBarSection(nav, item.group)?.items ?? []).filter(
+  const entries = withChildren(bottomBarSection(nav, item.group)?.items ?? [])
+  if (item.countFrom !== undefined) {
+    const path = navPathname(item.countFrom)
+    const from = entries.find((entry) => navPathname(entry.to) === path)
+    return from && navCountText(from.count) !== undefined ? { count: from.count, countLabel: from.countLabel } : {}
+  }
+  const counted = entries.filter(
     (entry) => navCountText(entry.count) !== undefined,
   )
   if (!counted.length) return {}
