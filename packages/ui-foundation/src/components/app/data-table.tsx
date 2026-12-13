@@ -76,7 +76,7 @@ import { IconAction } from './icon-action'
 import type { IconComponent } from './icon-component'
 import { groupByValues, groupRuns, type GroupRun, type RowGroup } from './table-groups'
 import type { CategorySlot } from './module-card'
-import { headerTexts, tableScrollName, TABLE_SCROLL_FOCUS, watchSideScroll } from './prose-table-scroll'
+import { headerTexts, TABLE_SCROLL_FOCUS, tableScrollBox, watchSideScroll } from './prose-table-scroll'
 import {
   ColumnsMenu,
   ColumnsMenuItems,
@@ -434,9 +434,10 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
   detailLabel?: string
   /**
    * The panel's width beside the table: `default` (18 to 26rem), or
-   * `wide` (up to 40rem, never over half the screen), for a panel
-   * holding a wide sub-record (a table of its own). The bottom sheet
-   * below 64rem is the screen's width either way.
+   * `wide` (up to 40rem, never over half the area the table is in, so
+   * the table keeps at least the panel's width, in a narrow card too),
+   * for a panel holding a wide sub-record (a table of its own). The
+   * bottom sheet below 64rem is the screen's width either way.
    */
   detailWidth?: DataTableDetailWidth
   /**
@@ -1329,14 +1330,21 @@ const SELECTED_ROW_CLASS =
 // The table and the panel side by side once one is picked on a wide
 // screen. The grid is there from the start, so opening the panel never
 // remounts the table (and the focused row with it).
+//
+// `detailWidth="wide"`: up to 40rem, but never more than half the area the
+// table is in, after the gap, so the table always keeps at least as much
+// as the panel takes, in a card narrower than the screen too. Half is
+// 18rem or more wherever the area is 37rem or wider; narrower than that,
+// the two share it evenly rather than the panel squeezing the table out.
+// With `width="full"` the grid fills the area, so half is 50% of it. A
+// table fitted to its columns (`width="content"`) sizes the grid from its
+// tracks, where a percentage would shrink the panel and the table with
+// it, so half is of the area's container (`@container/data-table`).
 const WITH_DETAIL_OPEN_CLASS = {
   default: 'grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)]',
-  // `detailWidth="wide"`: up to 40rem, but never more than half the
-  // screen. Half the screen, not of the grid: a table fitted to its
-  // columns (`width="content"`) sizes the grid from its tracks, so a
-  // percentage there would shrink the panel and the table with it.
-  wide: 'grid-cols-[minmax(0,1fr)_minmax(18rem,min(40rem,50vw))]',
+  wide: 'grid-cols-[minmax(0,1fr)_min(40rem,calc(50%-(--spacing(2))))]',
 } as const
+const WIDE_FITTED_DETAIL_OPEN_CLASS = 'grid-cols-[minmax(0,1fr)_min(40rem,calc(50cqw-(--spacing(2))))]'
 const DETAIL_ASIDE_CLASS =
   'sticky top-4 flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-lg border ' +
   'border-border bg-card p-4 text-card-foreground'
@@ -1894,19 +1902,21 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   const visibleColumnCount = visibleLeafColumns.length
 
   // The table's scroll box (table.tsx's `table-container`): while the
-  // table is wider than it, a tab stop and a region named for the table,
-  // so the keyboard can reach and scroll its hidden columns (axe's
+  // table is wider than it, a tab stop named for the table, so the
+  // keyboard can reach and scroll its hidden columns (axe's
   // scrollable-region-focusable); nothing while it fits, as written
-  // text's tables (prose-table-scroll.ts). Watched again when the columns
-  // or the name change; it follows sizes by itself.
+  // text's tables (prose-table-scroll.ts). A region named for
+  // `aria-label`, or without one a group named from its columns
+  // (`tableScrollBox`), which two tables on a page can share. Watched
+  // again when the columns or the name change; it follows sizes by itself.
   const tableShown = isSuccessView && !cardLayout && !showPhoneRows
   const scrollColumnsKey = visibleLeafColumns.map((column) => column.id).join(' ')
   useEffect(() => {
     const box = containerRef.current
     if (!tableShown || !box) return
     const contentTable = box.querySelector('table')
-    const name = ariaLabel ? `${ariaLabel}, scrolls sideways` : tableScrollName(headerTexts(contentTable))
-    const region = watchSideScroll(box, contentTable, name)
+    const { name, role } = tableScrollBox(ariaLabel, headerTexts(contentTable))
+    const region = watchSideScroll(box, contentTable, name, role)
     return () => region.destroy()
   }, [tableShown, ariaLabel, scrollColumnsKey])
 
@@ -2742,7 +2752,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
         </div>
       )}
       {viewPills}
-      <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside} width={detailWidth}>
+      <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside} width={detailWidth} fitted={width === 'content'}>
         {/* The card: the tools, the rows and the pager as one box, as wide
             as `width` makes the table, so the tools end at its edge. */}
         <div
@@ -2794,7 +2804,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       >
         {refreshStatus}
         {stateView ?? (
-          <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside} width={detailWidth}>
+          <DetailFrame enabled={Boolean(detailPanel) && !cardLayout} aside={detailAside} width={detailWidth} fitted={width === 'content'}>
             {rowsView}
             {pagination}
           </DetailFrame>
@@ -2840,19 +2850,23 @@ function DetailFrame({
   enabled,
   aside,
   width,
+  fitted,
   children,
 }: {
   enabled: boolean
   aside: ReactNode
   width: DataTableDetailWidth
+  /** `width="content"`: inside `@container/data-table`. */
+  fitted: boolean
   children: ReactNode
 }) {
   if (!enabled) return <>{children}</>
+  const open = width === 'wide' && fitted ? WIDE_FITTED_DETAIL_OPEN_CLASS : WITH_DETAIL_OPEN_CLASS[width]
   return (
     <div
       data-slot="data-table-with-detail"
       data-detail-width={width}
-      className={cn('grid items-start gap-4', aside && WITH_DETAIL_OPEN_CLASS[width])}
+      className={cn('grid items-start gap-4', aside && open)}
     >
       <div className="flex min-w-0 flex-col gap-4">{children}</div>
       {aside}

@@ -15,8 +15,10 @@ export type DataTableAdd = {
    * The new row's fields, keyed by the id of the column each sits under:
    * the app's own controls (an Input, a DateField, a ChoiceButtons), each
    * with its own accessible name ("New balance: amount") and its value in
-   * the app's state. On a phone, a column folded under another
-   * (`meta.phoneUnder`) has its field under that column's.
+   * the app's state. On a phone, in a table that folds a column under
+   * another (`meta.phoneUnder`), the fields are one line across the row
+   * instead, in the columns' order, each as wide as it is, wrapping when
+   * they don't fit.
    */
   cells: Partial<Record<string, ReactNode>>
   /** The button's words, e.g. "Add Balance". */
@@ -38,11 +40,20 @@ type Column = { id: string; align?: 'center' | 'right'; under?: readonly string[
 const ALIGN_CLASS = { center: 'text-center', right: 'text-right' } as const
 
 // The row: a muted tint so it reads as not yet a row, on the body's
-// density; the button's column takes what the fields leave.
+// density; the button's column takes what the fields leave. A DateField's
+// box is as wide as its column lets it be, so it would sooner cut the day
+// ("Dec 12, 20") than widen the column: here its sizer (the day as shown,
+// at the box's font) is drawn, so its column is never narrower than that.
 const ADD_FOOTER_CLASS = 'border-t border-border bg-transparent font-normal'
 const ADD_ROW_CLASS = 'bg-muted/40 hover:bg-muted/40'
-const ADD_CELL_CLASS = 'py-1.5 align-top'
-const FOLDED_FIELDS_CLASS = 'flex flex-col gap-1.5'
+const ADD_CELL_CLASS = 'py-1.5 align-top [&_[data-slot=date-field-sizer]]:block'
+// On a phone, the fields as one line across the row: a phone's table has
+// no room for a whole day, an amount and the actions side by side under
+// their columns. Each field is as wide as it is (a DateField its day's
+// width, from its sizer), a right-aligned column's at the line's end, and
+// they wrap when they don't fit.
+const PHONE_FIELDS_CLASS =
+  'flex flex-wrap items-start gap-2 [&_[data-slot=date-field]]:w-auto [&_[data-slot=date-field]_input]:w-0'
 
 // Enter adds from a text field. A control that takes Enter for itself
 // (a date box committing its day, a combobox picking) marks it handled.
@@ -65,18 +76,17 @@ function addButtonColumn(columns: readonly Column[], cells: DataTableAdd['cells'
   return Math.min(last + 1, columns.length - 1)
 }
 
-// A column's field, and under it the fields of the columns folded under
-// it, in their order.
-function fieldsOf(cells: DataTableAdd['cells'], column: Column): ReactNode {
-  const folded = (column.under ?? []).filter((id) => cells[id] !== undefined)
-  if (folded.length === 0) return cells[column.id]
-  return (
-    <div data-slot="table-add-folded" className={FOLDED_FIELDS_CLASS}>
-      {cells[column.id] !== undefined && <div>{cells[column.id]}</div>}
-      {folded.map((id) => (
-        <div key={id}>{cells[id]}</div>
-      ))}
-    </div>
+// On a phone, each column's field and then those of the columns folded
+// under it, in order, each with its column's alignment.
+function phoneFieldsOf(cells: DataTableAdd['cells'], columns: readonly Column[]): ReactNode {
+  return columns.flatMap((column) =>
+    [column.id, ...(column.under ?? [])]
+      .filter((id) => cells[id] !== undefined)
+      .map((id) => (
+        <div key={id} data-slot="table-add-field" className={cn('min-w-0', column.align === 'right' && 'ms-auto')}>
+          {cells[id]}
+        </div>
+      )),
   )
 }
 
@@ -89,9 +99,9 @@ export function DataTableAddRow({
   add: DataTableAdd
   columns: readonly Column[]
   /**
-   * The button on a line of its own under the fields, so the fields alone
-   * set the columns' widths: on a phone, in a table that folds a column
-   * to fit it.
+   * On a phone, in a table that folds a column to fit it: the fields as
+   * one line across the row, and the button on a line of its own under
+   * them, so the add row sets none of the columns' widths.
    */
   buttonBelow?: boolean
   /** A pinned edge's opaque cell, by column index. */
@@ -149,8 +159,14 @@ export function DataTableAddRow({
   return (
     <TableFooter data-slot="table-add" className={ADD_FOOTER_CLASS}>
       <TableRow ref={row} data-slot="table-add-row" aria-busy={pending || undefined} className={ADD_ROW_CLASS} onKeyDown={onKeyDown}>
-        {columns.map((column, index) => {
-          const fields = fieldsOf(add.cells, column)
+        {buttonBelow ? (
+          <TableCell colSpan={columns.length} className={ADD_CELL_CLASS}>
+            <div data-slot="table-add-fields" className={PHONE_FIELDS_CLASS}>
+              {phoneFieldsOf(add.cells, columns)}
+            </div>
+          </TableCell>
+        ) : columns.map((column, index) => {
+          const fields = add.cells[column.id]
           return (
             <TableCell key={column.id} className={cn(ADD_CELL_CLASS, column.align && ALIGN_CLASS[column.align], cellClassName?.(index))}>
               {index === buttonAt ? (

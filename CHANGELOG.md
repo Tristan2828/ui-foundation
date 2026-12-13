@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.45.0 | None | Nothing; an unlabelled sideways table's scroll box is a `group`, not a `region`; a phone add row in a `phoneUnder` table is one wrapping line |
 | 6.44.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note, `pwa({ shareTarget })` to be offered in Android's share sheet |
 | 6.43.0 | None | Nothing; optional: `DateChoices`' `groups` (icon rows), `calendar` and `actions`; `countFrom` on a bottom bar group |
 | 6.42.0 | None | Nothing; optional: delete a list's hand-written chips, `multiChip` helper and Clear All, letting FilterBar draw them (`docs/consuming.md`) |
@@ -76,6 +77,50 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.45.0 — Sideways tables alike pass axe; the wide panel in a narrow card; a phone add row's whole day
+
+npm package and `ui-foundation-backend` 6.45.0; fixes in the npm package
+only. No migration, and an app must do nothing.
+
+- **Two sideways tables alike no longer fail axe's landmark-unique.** Without `aria-label`, a `DataTable`'s scroll box,
+  while the table is wider than it, is a tab stop named from its first
+  columns ("Table, scrolls sideways: Ticker, Company, Sector, …"), and two
+  tables on one page with the same columns had the same name. It's now a
+  group, not a region: still a tab stop with that name and the arrow keys
+  scrolling it (axe's `scrollable-region-focusable`), but no landmark, so
+  two alike pass. With `aria-label` it's a region named for it, as before
+  ("Watching, scrolls sideways"). An app must do nothing; it may drop the
+  `aria-label`s it gave two such tables only to tell them apart. A spec
+  that found the box by `getByRole('region')` on an unlabelled table finds
+  it by `getByRole('group')`.
+- **`detailWidth="wide"` is at most half of the table's area, not half
+  the screen.** In a card narrower than the screen (a 620px section at
+  1280px), the panel took up to 40rem and left the table nothing; now it
+  takes at most half the area after the gap, so the table keeps at least
+  the panel's width, and its 18rem wherever the area is 37rem or wider.
+  Narrower than that, the two share the area evenly. The panel is 40rem
+  once the area is about 81rem wide; on a laptop with a sidebar it is
+  now a little narrower than before.
+- **A `DateField` in a table's `add` row shows its whole day.** Its box
+  shrank rather than widening its column, cutting the year on a phone
+  ("Dec 12, 20"); in the add row it's now never narrower than its day.
+  On a phone, in a table that folds a column (`meta.phoneUnder`), the add
+  row's fields are one line across the row, each as wide as it is,
+  wrapping when they don't fit, rather than each under its column: a
+  phone's table had no room for a whole day, an amount and the actions
+  side by side. The button stays on its own line under them. Other
+  fields keep their widths.
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. A spec that found an unlabelled table's scroll box by
+   `getByRole('region')` finds it by `getByRole('group')`; an
+   `aria-label` given only to tell two such tables apart can go.
+3. A spec that reads a phone add row's layout in a table with
+   `meta.phoneUnder` meets its fields on one wrapping line.
+4. `npm run verify`.
 
 ## 6.44.0 — The editor's rough edges: code blocks, tables, tasks, pictures, the key hold; pwa() can receive a share
 

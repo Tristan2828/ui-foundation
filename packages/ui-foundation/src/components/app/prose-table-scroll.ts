@@ -44,6 +44,21 @@ export function tableScrollName(columns: readonly string[]): string {
 }
 
 /**
+ * A table's scroll box, as DataTable names it: with the app's own label,
+ * a region called "<label>, scrolls sideways"; without, a group called
+ * from its columns (`tableScrollName`), since two tables on a page can
+ * share their columns and two regions with one name are axe's
+ * landmark-unique. A group is named and reached the same way, but is no
+ * landmark.
+ */
+export function tableScrollBox(
+  label: string | null | undefined,
+  columns: readonly string[],
+): { name: string; role: SideScrollRole } {
+  return label ? { name: `${label}, scrolls sideways`, role: 'region' } : { name: tableScrollName(columns), role: 'group' }
+}
+
+/**
  * A code block's region name: "Code, scrolls sideways" ("Python code, …"
  * with a language's name), then the start of its first line with words
  * in it, which tells two blocks on a page apart. With no words, the
@@ -59,6 +74,13 @@ export function codeScrollName(language: string | null | undefined, code: string
   const shown = line.length > NAMED_CODE ? `${line.slice(0, NAMED_CODE).trimEnd()}…` : line
   return `${what}, scrolls sideways: ${shown}`
 }
+
+/**
+ * The box's role while it scrolls: `region`, a landmark, for a name that
+ * says which box it is; `group`, named the same but no landmark, for one
+ * that can repeat on a page.
+ */
+export type SideScrollRole = 'region' | 'group'
 
 /** What the box needs of its element: as much as tests can fake. */
 type ScrollBox = Pick<HTMLElement, 'scrollWidth' | 'clientWidth' | 'setAttribute' | 'removeAttribute' | 'getAttribute'>
@@ -95,9 +117,17 @@ function set(box: ScrollBox, name: string, value: string | null) {
  * Watches a box that scrolls sideways: a tab stop and a region named
  * `name` while what's in it is wider than the box, nothing while it fits.
  * `content` is what scrolls in it (observed for its size; the box alone
- * when absent).
+ * when absent). `role` is `group` for a box whose name is made up from
+ * what's in it and can repeat on a page (DataTable's unlabelled tables):
+ * a group is named and reached the same way but is no landmark, so two
+ * alike are no landmark-unique.
  */
-export function watchSideScroll(box: ScrollBox, content: Element | null | undefined, name: string): SideScrollRegion {
+export function watchSideScroll(
+  box: ScrollBox,
+  content: Element | null | undefined,
+  name: string,
+  role: SideScrollRole = 'region',
+): SideScrollRegion {
   let label = name
   let suspended = false
   const check = () => {
@@ -105,7 +135,7 @@ export function watchSideScroll(box: ScrollBox, content: Element | null | undefi
     // whole pixels, so content that just fits measures equal.
     const overflows = box.scrollWidth > box.clientWidth
     set(box, 'tabindex', overflows && !suspended ? '0' : null)
-    set(box, 'role', overflows ? 'region' : null)
+    set(box, 'role', overflows ? role : null)
     set(box, 'aria-label', overflows ? label : null)
   }
   // Server rendering and tests have no ResizeObserver: one check, then
