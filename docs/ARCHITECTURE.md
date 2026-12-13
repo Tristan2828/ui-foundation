@@ -97,6 +97,7 @@ src/api/gateway/<entity>.ts            anti-corruption layer: wire → Page<T> /
      ├ safeFetch, toAppError           ← package (/gateway): the only fetch path
      └ entityGateway                   ← package (/gateway): the standard five requests
 src/routes/<entity>/use-*.ts           TanStack Query hooks over the gateway
+     ├ entityQueries                   ← package: the standard list, record and mutation hooks
      └ useRecordUpdate                 ← package: one record's fields saved without the form
 src/routes/<entity>/*-fields          one control per field, shared by form and view (+ RichTextEditor) ← package
 src/routes/<entity>/*-table            thin consumer of DataTable                 ← package

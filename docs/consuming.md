@@ -54,6 +54,64 @@ one has a changelog entry and its upgrade steps in this file.
 run, `check-contract` fails if the foundation's part of the contract
 changed, and the lint rules and types flag whatever the release changed.
 
+## Moving an entity onto the scaffolding
+
+Four pieces replace the code every entity used to copy from the
+template: `defineStateSuite` for a screen's state tests (6.38),
+`foundation_backend.crud` for a router's record and list blocks (6.38 and
+6.39), `entityGateway` for the gateway module (6.40) and `entityQueries`
+for the hooks file (the release after 6.40). All of it is optional. An
+app that does nothing keeps working, and its hand-written entities stay
+correct. Bump both pins to a release that has the piece first, and move
+one entity at a time. An entity can take one piece and not the others.
+
+1. **Specs.** Replace the entity's loading, empty, error and not-found
+   tests with one `defineStateSuite` call per screen, in the same spec
+   file (`add-an-entity.md` step 8 has the options). Delete the local
+   override wrapper if nothing else uses it. Run the spec and compare the
+   test count: every state the old tests covered is a suite test or still
+   a hand-written one.
+2. **Backend.** In the router, replace its own `_get_or_404` with
+   `get_or_404` (the same `detail` wording), its reference checks with
+   `check_refs`, its `field_error` with the package's, its name check
+   with `check_unique`, and delete and restore with `soft_delete` and
+   `restore`. Then the list's block with `scoped`, `live_or_deleted` and
+   `page`, with `sort_pattern(SORT_COLUMNS)` in the `sort` query's
+   pattern. Keep every route's signature. The entity's tests must pass
+   **unedited**: a test that has to change means a behaviour changed, so
+   stop and look before going on. Then `npm run verify:backend` and the
+   spec conformance check.
+3. **Gateway.** Replace the module's list, get, create, update, delete
+   (and restore) functions with one `entityGateway` call, exporting each
+   method under its old name (`add-an-entity.md` step 5). Keep its other
+   requests beside it. The gateway tests must pass unedited.
+4. **Hooks.** Replace the hooks file's list, record and mutation hooks
+   with one `entityQueries` call, given the gateway's functions, and
+   export each hook under its old name (`add-an-entity.md` step 6):
+   ```ts
+   const invoices = entityQueries({
+     key: 'invoices', // the root the file's keys already use
+     gateway: { list: listInvoices, get: getInvoice, create: createInvoice, update: updateInvoice, remove: deleteInvoice },
+     name: (invoice) => invoice.number,
+     withVersion, // only if the entity sends baseUpdatedAt
+   })
+   export const useInvoicesQuery = invoices.useList
+   export const useSaveInvoiceField = invoices.useSaveField
+   ```
+   Keep the root the file's keys used (`['invoices', 'list', query]`,
+   `['invoices', 'detail', id]`): `RelatedTable`, `useRecordUpdate` and
+   other hooks' invalidations name it. A hook for another request stays
+   hand-written beside the call, keyed from `invoices.keys`. No route
+   file should change, and the entity's Playwright specs pass unedited.
+5. `npm run verify`.
+
+**Keep the hand-written code** for an entity that doesn't fit: a list
+that isn't `{ items, total }` and that `toPage` can't turn into a page,
+records keyed by something other than `id`, a scope that is neither one
+owner nor shared (a team, a parent record's owner), a delete that does
+more than mark the row, or a mutation with cache handling of its own.
+Only that piece stays hand-written; the others still apply.
+
 ## A list through useTableUrlState's returns (6.32)
 
 Optional, one list at a time. In place of the hand wiring:

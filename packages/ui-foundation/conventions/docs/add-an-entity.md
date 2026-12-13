@@ -3,58 +3,58 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 75–101
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 103–146
-- [The steps](#the-steps) · lines 148–531
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 150–156
-  - Step 2: `npm run gen:api` · lines 157–160
-  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 161–169
-  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 170–175
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 176–214
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 215–360
-  - Step 7: Register routes · lines 361–377
-  - Step 8: Add Playwright specs for all three screens · lines 378–475
-  - Step 9: Register the nav entry and route names · lines 476–489
-  - Step 10: Build the backend side · lines 490–526
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 527–531
-- [Step 6 in detail](#step-6-in-detail) · lines 533–1239
-  - [A `reference`](#a-reference) · lines 538–543
-  - [A `single choice`](#a-single-choice) · lines 545–554
-  - [A `date-time`](#a-date-time) · lines 556–562
-  - [A `yes/no`](#a-yesno) · lines 564–571
-  - [A `multi choice`](#a-multi-choice) · lines 573–580
-  - [A `multi reference`](#a-multi-reference) · lines 582–594
-  - [Sub-records](#sub-records) · lines 596–645
-  - [A `computed` field](#a-computed-field) · lines 647–656
-  - [A `date`](#a-date) · lines 658–687
-  - [A `month-day`](#a-month-day) · lines 689–709
-  - [A `recurrence`](#a-recurrence) · lines 711–732
-  - [An image on a record](#an-image-on-a-record) · lines 734–821
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 823–882
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 884–899
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 901–913
-  - [The view](#the-view) · lines 915–1054
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1056–1122
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1124–1191
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1193–1204
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1206–1223
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1225–1239
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1241–1835
-  - [The record view](#the-record-view) · lines 1401–1603
-  - [Forms](#forms) · lines 1605–1715
-  - [Dialogs](#dialogs) · lines 1717–1760
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1762–1835
-- [What not to copy](#what-not-to-copy) · lines 1837–1864
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1866–1883
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1885–1952
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1954–1995
-- [Deleting](#deleting) · lines 1997–2044
-- [Names that must be unique](#names-that-must-be-unique) · lines 2046–2073
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2075–2094
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2096–2105
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2108–2127
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2130–2190
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2192–2225
+- [The reference files](#the-reference-files) · lines 75–110
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 112–155
+- [The steps](#the-steps) · lines 157–574
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 159–165
+  - Step 2: `npm run gen:api` · lines 166–169
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 170–178
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 179–184
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 185–223
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 224–401
+  - Step 7: Register routes · lines 402–418
+  - Step 8: Add Playwright specs for all three screens · lines 419–518
+  - Step 9: Register the nav entry and route names · lines 519–532
+  - Step 10: Build the backend side · lines 533–569
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 570–574
+- [Step 6 in detail](#step-6-in-detail) · lines 576–1283
+  - [A `reference`](#a-reference) · lines 581–586
+  - [A `single choice`](#a-single-choice) · lines 588–597
+  - [A `date-time`](#a-date-time) · lines 599–605
+  - [A `yes/no`](#a-yesno) · lines 607–614
+  - [A `multi choice`](#a-multi-choice) · lines 616–623
+  - [A `multi reference`](#a-multi-reference) · lines 625–637
+  - [Sub-records](#sub-records) · lines 639–688
+  - [A `computed` field](#a-computed-field) · lines 690–699
+  - [A `date`](#a-date) · lines 701–730
+  - [A `month-day`](#a-month-day) · lines 732–752
+  - [A `recurrence`](#a-recurrence) · lines 754–775
+  - [An image on a record](#an-image-on-a-record) · lines 777–864
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 866–925
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 927–942
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 944–956
+  - [The view](#the-view) · lines 958–1097
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1099–1165
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1167–1234
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1236–1248
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1250–1267
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1269–1283
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1285–1879
+  - [The record view](#the-record-view) · lines 1445–1647
+  - [Forms](#forms) · lines 1649–1759
+  - [Dialogs](#dialogs) · lines 1761–1804
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1806–1879
+- [What not to copy](#what-not-to-copy) · lines 1881–1908
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1910–1927
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1929–1996
+- [Log the entity's writes](#log-the-entitys-writes) · lines 1998–2039
+- [Deleting](#deleting) · lines 2041–2088
+- [Names that must be unique](#names-that-must-be-unique) · lines 2090–2117
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2119–2138
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2140–2149
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2152–2171
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2174–2234
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2236–2269
 
 <!-- /index -->
 
@@ -94,6 +94,15 @@ reference field, a multi choice and the rest), the app's own file to copy.
 Copy a reference file's structure, not its every word: where the demo
 differs from a rule in this file or in `docs/foundation/` (a toast, a
 button's label, a message's wording), this file wins.
+
+Three of the files are one call to the package, not code to copy: the
+gateway module is `entityGateway` (step 5), the query hooks are
+`entityQueries` (step 6) and the screens' state tests are
+`defineStateSuite` (step 8). Each step says when an entity doesn't fit
+its helper; then that one file is written by hand, under the same
+names, and the other two helpers still apply. A reference file the
+app's section names that predates the helpers is still the shape to
+follow: an entity that fits uses the helper in its place.
 
 The demo's referenced entity is `WidgetCategory` (`/widget-categories`,
 the `widget_categories` table), named for its widget so it never collides
@@ -221,7 +230,39 @@ is a filled-in example while the Widgets demo is still here).
    view, the way between the screens and the columns. The files:
    - `src/routes/widgets/use-widgets.ts`, `use-widget-categories.ts` →
      `src/routes/<entities>/use-<entities>.ts` (TanStack Query hooks over the
-     new gateway module)
+     new gateway module). For the standard shape the file is one
+     `entityQueries` call from `@tristan2828/ui-foundation`, given the
+     gateway module's functions, with each hook exported under the
+     entity's own name, as `use-widgets.ts` does:
+     ```ts
+     const widgets = entityQueries({
+       key: 'widgets',
+       gateway: { list: listWidgets, get: getWidget, create: createWidget, update: updateWidget, remove: deleteWidget, restore: restoreWidget },
+       name: (widget) => widget.name,
+       withVersion, // only for an entity with a version ("Saves that don't overwrite")
+     })
+     export const useWidgetsQuery = widgets.useList
+     export const useWidgetQuery = widgets.useOne
+     export const useCreateWidgetMutation = widgets.useCreate
+     export const useDeleteWidgetMutation = widgets.useDelete
+     export const useRestoreWidgetMutation = widgets.useRestore
+     export const useSaveWidgetField = widgets.useSaveField // quick actions
+     export const useEditWidgetField = widgets.useEditField // editing in place
+     ```
+     It takes no type parameters: the record, create and update types come
+     from the gateway's functions. Give only the functions the gateway
+     has. A hook exists only for a function given (no `restore`, no
+     `useRestore`), and `tsc` refuses a call to one that doesn't. The
+     keys are `[key, 'list', query]` and `[key, 'detail', id]`, and
+     `widgets.keys` has them for a hook of the entity's own. Any other
+     request (a search, a lookup by ids) gets a hand-written hook beside
+     the call, keyed from `widgets.keys` or, for its own resource, its
+     own root, as `use-widget-categories.ts` does. **Don't use
+     `entityQueries`** when the gateway is hand-written for a shape it
+     can't take (records not keyed by `id`, a list that isn't a
+     `Page<T>`), or a write needs cache handling of its own (an update
+     that moves the record to another entity's lists): write those hooks
+     by hand, with the same names.
    - `src/routes/widgets/widget-schema.ts` →
      `src/routes/<entities>/<entity>-schema.ts` (zod schema mirroring
      `<Entity>Create`/`<Entity>Update`, plus the form ↔ wire conversion
@@ -391,7 +432,9 @@ is a filled-in example while the Widgets demo is still here).
    not found checks there is no retry. A screen that needs a step first
    (signing in, opening a tab) calls `expectLoadingState`,
    `expectEmptyState`, `expectErrorState` or `expectNotFoundState` from
-   its own test instead. Everything else, the form's states (validation,
+   its own test instead, and a screen whose first render waits on more
+   than one request, or on none, keeps hand-written state tests.
+   Everything else, the form's states (validation,
    a failed save) and every flow, is a test of its own, forced through
    MSW overrides: `forceMswOverride`, `waitForMswReady` and the
    `window.__msw` handle from the same entry, and
@@ -1198,10 +1241,11 @@ row). Adding opens the new record's view (the id the create returns);
 cancelling goes back to the list. Each navigates with `{ replace: true }`,
 so Back from the view doesn't reopen the form. (An edit form, where the
 plan has one, goes back to the record's view on saving or cancelling.)
-The create and update mutations put the saved record into its detail cache
-(`setQueryData`), so the view shows the save at once, and the delete
-mutation drops it (`removeQueries`), so the view it leaves never
-refetches a record that's gone (`use-widgets.ts`).
+The create and restore mutations put the saved record into its detail
+cache (`setQueryData`), so the view shows the save at once, and the
+delete mutation drops it (`removeQueries`), so the view it leaves never
+refetches a record that's gone. `entityQueries` does all three; a
+hand-written hooks file must too.
 
 ### `<SelectValue>` shows the value, not the label
 

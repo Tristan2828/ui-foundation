@@ -542,6 +542,15 @@ export {
   type RecordChange,
   type RecordUpdateOptions,
 } from '@/hooks/use-record-update'
+// The query hooks for an entity of the standard shape (docs/foundation/add-an-entity.md step 6)
+export {
+  entityQueries,
+  type EntityQueries,
+  type EntityQueriesGateway,
+  type EntityQueriesOptions,
+  type EntityQueryKeys,
+  type EntityRecordOf,
+} from '@/hooks/entity-queries'
 export {
   useFormVersion,
   type FormConflict,
