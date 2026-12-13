@@ -220,3 +220,103 @@ test.describe('rich-text table widths', () => {
     })
   }
 })
+
+// Copy Table and Duplicate Table (rich-text-table.ts), in all three menus:
+// a duplicate is the same table under it, widths, alignment and colours
+// with it, one undo step; a copy is the whole table on the clipboard, as
+// HTML that pastes back as the same table and as its Markdown.
+test.describe('copy and duplicate a table', () => {
+  test.skip(({ isMobile }) => isMobile, 'a laptop: a phone shows none of the table menus')
+  test.beforeEach(async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    // What the page puts on the clipboard, kept as it goes: the system's
+    // clipboard is shared by every worker running at once.
+    await page.addInitScript(() => {
+      const write = navigator.clipboard.write.bind(navigator.clipboard)
+      const holder = window as unknown as { copied: Record<string, string> | null }
+      holder.copied = null
+      navigator.clipboard.write = async (items: ClipboardItem[]) => {
+        await write(items)
+        const copied: Record<string, string> = {}
+        for (const type of items[0].types) copied[type] = await (await items[0].getType(type)).text()
+        holder.copied = copied
+      }
+    })
+    await page.goto(STORY)
+    await expect(table(page, 'sized')).toBeVisible()
+  })
+
+  const copied = (page: Page) => page.evaluate(() => (window as unknown as { copied: Record<string, string> | null }).copied)
+  const SIZED = '| Item      |   Cost | Note'
+
+  test('Duplicate Table from a column grip: the same table under it, widths and alignment too; Ctrl+Z takes it away', async ({ page }) => {
+    await openColumnMenu(page, 'sized', 1)
+    await item(page, 'Duplicate Table').click()
+    await expect(editor(page, 'sized').locator('table')).toHaveCount(2)
+    await expect(editor(page, 'sized')).toBeFocused()
+    await expect.poll(async () => (await saved(page, 'sized').textContent())!.split('<!-- table widths: Item=200, Note=320 -->').length).toBe(3)
+    const text = (await saved(page, 'sized').textContent())!
+    expect(text.split(/\| -+ \| -+: \| -+ \|/).length).toBe(3)
+    const second = editor(page, 'sized').locator('table').nth(1)
+    expect((await second.locator('tr').nth(1).locator('td').nth(0).boundingBox())!.width).toBeCloseTo(200, 0)
+    // The caret is in the copy's first cell.
+    await page.keyboard.type('Z')
+    await expect(second.locator('tr').nth(0).locator('th').nth(0)).toHaveText('ZItem')
+    await page.keyboard.press('ControlOrMeta+z')
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(editor(page, 'sized').locator('table')).toHaveCount(1)
+  })
+
+  test('Duplicate Table from a cell’s menu carries its colours', async ({ page }) => {
+    const rice = cell(page, 'sized', 2, 0)
+    await rice.click({ button: 'right' })
+    await page.getByRole('menu').getByRole('menuitemradio', { name: 'Green', exact: true }).click()
+    await expect(rice).toHaveAttribute('data-color', 'green')
+    await cell(page, 'sized', 1, 1).click({ button: 'right' })
+    await item(page, 'Duplicate Table').click()
+    const tables = editor(page, 'sized').locator('table')
+    await expect(tables).toHaveCount(2)
+    await expect(tables.nth(1).locator('tr').nth(2).locator('td').nth(0)).toHaveAttribute('data-color', 'green')
+  })
+
+  test('Copy Table from a row grip puts the Markdown and the HTML on the clipboard; the HTML pastes back as the same table', async ({ page }) => {
+    await cell(page, 'sized', 2, 0).hover()
+    await fixture(page, 'sized').locator('[data-slot=rich-text-table-row-grip]').click()
+    await item(page, 'Copy Table').click()
+    await expect.poll(() => copied(page)).not.toBeNull()
+    const { 'text/plain': text, 'text/html': html } = (await copied(page))!
+    expect(text).toContain(SIZED)
+    expect(text).toContain('| Rice      |  $8.99 | Rinse it first')
+    expect(text.trim().endsWith('<!-- table widths: Item=200, Note=320 -->')).toBe(true)
+    expect(html).toContain('data-colwidth="200"')
+    // Pasted on an empty line of another note, it's the same table.
+    await editor(page, 'plain').click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.press('Enter')
+    await editor(page, 'plain').evaluate(
+      (element, data) => {
+        const transfer = new DataTransfer()
+        transfer.setData('text/html', data.html)
+        transfer.setData('text/plain', data.text)
+        element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }))
+      },
+      { html, text },
+    )
+    await expect(editor(page, 'plain').locator('table')).toHaveCount(2)
+    await expect(saved(page, 'plain')).toContainText(SIZED)
+    await expect(saved(page, 'plain')).toContainText('<!-- table widths: Item=200, Note=320 -->')
+  })
+
+  test('cells dragged over and copied are still their words apart by tabs', async ({ page }) => {
+    await cell(page, 'sized', 1, 0).click()
+    await page.keyboard.down('Shift')
+    await cell(page, 'sized', 2, 1).click()
+    await page.keyboard.up('Shift')
+    const text = await editor(page, 'sized').evaluate((element) => {
+      const transfer = new DataTransfer()
+      element.dispatchEvent(new ClipboardEvent('copy', { clipboardData: transfer, bubbles: true, cancelable: true }))
+      return transfer.getData('text/plain')
+    })
+    expect(text).toBe('Olive oil\t$12.49\nRice\t$8.99')
+  })
+})

@@ -1,6 +1,7 @@
 // What the rich-text editor can do to a table: rows and columns added,
 // deleted and moved, a column's alignment, the rows sorted by a column,
-// cells coloured, a header column, the whole table deleted, and its keys.
+// cells coloured, a header column, the whole table duplicated, copied or
+// deleted, and its keys.
 // Plain ProseMirror commands over prosemirror-tables and Milkdown's gfm
 // schema, so each is one undo step.
 //
@@ -23,14 +24,22 @@
 // new row's cells their column's width. One drag is one undo step: while
 // it runs the width is a decoration only (previewColumnWidth).
 //
+// Duplicate Table puts a copy straight under the table, widths, alignment,
+// colours and header column with it (all on the nodes), the caret in the
+// copy's first cell, one undo step. Copy Table puts the whole table on the
+// clipboard as HTML (pastes as a table into a note, Docs or Word, widths
+// kept by prosemirror-tables' data-colwidth) and as text, its Markdown with
+// the widths comment (copyTable). Cells dragged over and copied are still
+// their words apart by tabs (tableCellsText).
+//
 // Keys (handleTableKey), on top of Milkdown's Tab/Shift+Tab between cells:
 // Tab in the last cell adds a row; Enter goes to the cell below, and out
 // of the table from its last row; Shift+Enter does nothing (a line break
 // can't be stored inside a cell).
 import { closeHistory } from '@milkdown/kit/prose/history'
-import { Fragment, type Node as ProseNode } from '@milkdown/kit/prose/model'
+import { Fragment, Slice, type Node as ProseNode } from '@milkdown/kit/prose/model'
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@milkdown/kit/prose/state'
-import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
+import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view'
 import { isHighlightColor, type HighlightColor } from '@/lib/markdown-highlight'
 import { cellColor, compareCells, isHeaderColumn, type CellRun } from '@/lib/markdown-table'
 import {
@@ -57,6 +66,7 @@ export type TableAction =
   | 'deleteRow'
   | 'deleteColumn'
   | 'deleteTable'
+  | 'duplicateTable'
   | 'moveRowUp'
   | 'moveRowDown'
   | 'moveColumnLeft'
@@ -134,6 +144,8 @@ export function runTableAction(state: EditorState, dispatch: Dispatch, action: T
       return deleteColumn(state, dispatch)
     case 'deleteTable':
       return deleteTable(state, dispatch)
+    case 'duplicateTable':
+      return duplicateTable(state, dispatch)
     case 'moveRowUp':
     case 'moveRowDown':
       return moveRow(state, dispatch, action === 'moveRowUp' ? -1 : 1)
@@ -148,6 +160,40 @@ export function runTableAction(state: EditorState, dispatch: Dispatch, action: T
     default:
       return false
   }
+}
+
+// A copy of the table straight under it, the caret in its first cell. Its
+// own undo step.
+function duplicateTable(state: EditorState, dispatch: Dispatch): boolean {
+  const { table, tableStart } = selectedRect(state)
+  const after = tableStart - 1 + table.nodeSize
+  const tr = closeHistory(state.tr).insert(after, table.copy(table.content))
+  tr.setSelection(TextSelection.near(tr.doc.resolve(after + 1)))
+  dispatch(tr.scrollIntoView())
+  return true
+}
+
+/**
+ * Puts the table at `pos` on the clipboard whole: as HTML (ProseMirror's
+ * own clipboard markup, so the editor reads it back exactly, and another
+ * app as a table) and as text, `markdown(doc)` of a document holding only
+ * it (the editor's serializer: the Markdown table and its widths comment).
+ * Resolves once it's there; rejects when the browser keeps the clipboard
+ * closed.
+ */
+export async function copyTable(view: EditorView, pos: number, markdown: (doc: ProseNode) => string): Promise<void> {
+  const table = view.state.doc.nodeAt(pos)
+  if (!table || table.type.name !== 'table') throw new Error('No table there')
+  const { dom } = view.serializeForClipboard(new Slice(Fragment.from(table), 0, 0))
+  const doc = view.state.schema.topNodeType.create(null, table)
+  const text = markdown(doc)
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard.write) return navigator.clipboard.writeText(text)
+  await navigator.clipboard.write([
+    new ClipboardItem({
+      'text/html': new Blob([dom.innerHTML], { type: 'text/html' }),
+      'text/plain': new Blob([text], { type: 'text/plain' }),
+    }),
+  ])
 }
 
 // The table rebuilt from its rows, in place of the old one, and the caret

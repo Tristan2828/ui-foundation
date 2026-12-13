@@ -161,7 +161,7 @@ import { gfmTyped, typedInputRules } from './rich-text-input-rules'
 import { edges } from './rich-text-edges'
 import { withEmptyParagraphChildren } from './rich-text-empty-paragraph'
 import { toggleHeadingInputRule, toggleHeadingRemark, withToggle } from './rich-text-toggle-heading'
-import { addRowAtEnd, colorTableCells, fitAllColumns, handleTableKey, previewColumnWidth, runTableAction, setColumnWidth, tableCellsText, tableLook as tableLookPlugin, tableWidthsOf, type TableAction, type TableColorScope } from './rich-text-table'
+import { addRowAtEnd, colorTableCells, copyTable, fitAllColumns, handleTableKey, previewColumnWidth, runTableAction, setColumnWidth, tableCellsText, tableLook as tableLookPlugin, tableWidthsOf, type TableAction, type TableColorScope } from './rich-text-table'
 import { TABLE_MENU_EVENT, TableGrips, type TableCell } from './rich-text-table-grips'
 import {
   applySlash,
@@ -1294,6 +1294,18 @@ export default function MilkdownEditor({
     runTableAction(editorView.state, editorView.dispatch, action)
     editorView.focus()
   }
+  // Copy Table: the whole table on the clipboard, focus back in the text.
+  const copyTableAt = (getPos: () => number | undefined) => {
+    const pos = getPos()
+    const editor = editorRef.current
+    if (!editorView || !editor || pos === undefined) return
+    const serialize = editor.action((ctx) => ctx.get(serializerCtx))
+    copyTable(editorView, pos, (doc) => serialize(doc)).then(
+      () => toast.success('Table copied'),
+      () => toast.error("Couldn't copy the table", { description: 'The browser kept the clipboard closed. Select its cells and copy them instead.' }),
+    )
+    editorView.focus()
+  }
   const colorTableAt = (getPos: () => number | undefined, cell: TableCell, scope: TableColorScope, color: HighlightColor | null) => {
     if (!editorView || !caretInto(getPos, cell)) return
     colorTableCells(editorView.state, editorView.dispatch, scope, color)
@@ -1669,6 +1681,7 @@ export default function MilkdownEditor({
                   table={widget.table}
                   readOnly={readOnly}
                   onAction={(cell, action) => runTableAt(widget.getPos, cell, action)}
+                  onCopy={() => copyTableAt(widget.getPos)}
                   onColor={(cell, scope, color) => colorTableAt(widget.getPos, cell, scope, color)}
                   onWidth={(column, width) => widthTableAt(widget.getPos, column, width)}
                   onPreviewWidth={(column, width) => previewTableWidth(widget.getPos, column, width)}
