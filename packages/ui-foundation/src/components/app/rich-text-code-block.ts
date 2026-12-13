@@ -102,8 +102,8 @@ function apply(tr: Transaction, value: CodeState, state: EditorState): CodeState
   return { decorations, wanted }
 }
 
-// The code block the caret is in: its position, or null.
-function codeBlockAt(state: EditorState): number | null {
+/** The code block the caret is in: its position, or null. */
+export function codeBlockAt(state: EditorState): number | null {
   const { $from } = state.selection
   return isCode($from.parent) && $from.depth > 0 ? $from.before() : null
 }

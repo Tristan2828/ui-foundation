@@ -248,8 +248,8 @@ test.describe('code blocks coloured by their language', () => {
     await expect(picker(readOnly)).toHaveCount(0)
     await expect(readOnly.locator('[data-slot=code-language]')).toHaveText('Python')
     await expect(read.locator('[data-slot=code-block]').filter({ hasText: 'def area' }).locator('[data-slot=code-language]')).toHaveText('Python')
-    // A plain block shows no name when read.
-    await expect(read.locator('[data-slot=code-block]').filter({ hasText: 'width = 120' }).locator('[data-slot=code-language]')).toHaveCount(0)
+    // A plain block shows no name when read: its row holds the copy button alone.
+    await expect(read.locator('[data-slot=code-block]').filter({ hasText: 'width = 120' }).locator('[data-slot=code-language]')).toHaveText('')
   })
 
   test('neither the picker nor the name is printed', async ({ page }) => {
@@ -265,6 +265,108 @@ test.describe('code blocks coloured by their language', () => {
     await expect(block(page, 'Code', 'def area').locator('.text-syntax-keyword').first()).toBeVisible()
     const results = await new AxeBuilder({ page }).disableRules(['landmark-one-main', 'page-has-heading-one', 'region']).analyze()
     expect(results.violations).toEqual([])
+  })
+})
+
+// Each block's copy button (code-block.tsx CodeCopyButton): shown on hover
+// or with the caret (focus) in the block, the code alone on the clipboard,
+// a tick and "Copied" after; never printed, and a plain block keeps its
+// height while it shows.
+test.describe('a code block’s copy button', () => {
+  test.skip(({ isMobile }) => isMobile, 'a laptop: hover and the keyboard')
+
+  test.beforeEach(async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    // What the page writes, kept as it goes to the clipboard: the system's
+    // clipboard is shared by every worker running at once.
+    await page.addInitScript(() => {
+      const write = navigator.clipboard.writeText.bind(navigator.clipboard)
+      const copies: string[] = []
+      ;(window as unknown as { copies: string[] }).copies = copies
+      navigator.clipboard.writeText = (text: string) => write(text).then(() => void copies.push(text))
+    })
+    await page.goto(CODE)
+    await expect(editor(page, 'Empty')).toBeVisible()
+  })
+
+  const copyButton = (frame: Locator) => frame.getByRole('button', { name: 'Copy Code' })
+  const readBlock = (page: Page, code: string) => page.getByTestId('code-markdown').locator('[data-slot=code-block]').filter({ hasText: code })
+  // The last text the page put on the clipboard.
+  const clipboard = (page: Page) => page.evaluate(() => (window as unknown as { copies: string[] }).copies.at(-1) ?? '')
+
+  test('read: hidden until the block is pointed at; a press copies the code alone, a tick and "Copied" after', async ({ page }) => {
+    const frame = readBlock(page, 'def area')
+    await expect(copyButton(frame)).toHaveCSS('opacity', '0')
+    await frame.hover()
+    await expect(copyButton(frame)).toHaveCSS('opacity', '1')
+    await copyButton(frame).click()
+    await expect(frame.getByRole('status')).toHaveText('Copied')
+    await expect(copyButton(frame).locator('svg.lucide-check')).toBeVisible()
+    await expect.poll(() => clipboard(page)).not.toBe('')
+    const copied = await clipboard(page)
+    expect(copied.startsWith('# Area of a circle\ndef area(r):')).toBe(true)
+    expect(copied).not.toContain('```')
+    expect(copied).not.toMatch(/^python/)
+    // The tick goes back after a moment.
+    await expect(frame.getByRole('status')).toHaveText('', { timeout: 4000 })
+  })
+
+  test('read: a tab stop, shown while it has focus', async ({ page }) => {
+    const frame = readBlock(page, 'width = 120')
+    await copyButton(frame).focus()
+    await expect(copyButton(frame)).toBeFocused()
+    await expect(copyButton(frame)).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => clipboard(page)).toBe('width = 120  # cm')
+  })
+
+  test('a block with no language keeps its height while the button shows', async ({ page }) => {
+    const frame = readBlock(page, 'width = 120')
+    const before = (await frame.boundingBox())?.height
+    await frame.hover()
+    await expect(copyButton(frame)).toHaveCSS('opacity', '1')
+    expect((await frame.boundingBox())?.height).toBe(before)
+    // And as tall as a block of one line with no button would be: the code's padding and its line.
+    const pre = await frame.locator('pre').boundingBox()
+    expect(pre?.height).toBe(before)
+  })
+
+  test('edited: shown with the caret in the block, out of the tab order; a press copies and keeps the caret', async ({ page }) => {
+    const frame = block(page, 'Code', 'def area')
+    await expect(copyButton(frame)).toHaveAttribute('tabindex', '-1')
+    await caretAtEndOf(page, frame)
+    await page.mouse.move(0, 0)
+    await expect(copyButton(frame)).toHaveCSS('opacity', '1')
+    await copyButton(frame).click()
+    await expect(frame.getByRole('status')).toHaveText('Copied')
+    await expect.poll(() => clipboard(page)).toMatch(/^# Area of a circle\ndef area\(r\):/)
+    // The caret stayed where it was: typing goes on in the block.
+    await expect(editor(page, 'Code')).toBeFocused()
+    await page.keyboard.type('X')
+    await expect(frame.locator('pre')).toContainText('X')
+  })
+
+  test('the read-only editor’s button is a tab stop, as <Markdown>’s is', async ({ page }) => {
+    await expect(copyButton(block(page, 'Code, read-only', 'def area'))).not.toHaveAttribute('tabindex', '-1')
+  })
+
+  test('never printed', async ({ page }) => {
+    const frame = readBlock(page, 'def area')
+    await frame.hover()
+    await expect(copyButton(frame)).toBeVisible()
+    await page.emulateMedia({ media: 'print' })
+    await expect(copyButton(frame)).toBeHidden()
+    await expect(copyButton(block(page, 'Code', 'def area'))).toBeHidden()
+  })
+})
+
+test.describe('a code block’s copy button on a phone', () => {
+  test.skip(({ isMobile }) => !isMobile, 'the phone project only')
+
+  test('shows without hover', async ({ page }) => {
+    await page.goto(CODE)
+    const frame = page.getByTestId('code-markdown').locator('[data-slot=code-block]').filter({ hasText: 'def area' })
+    await expect(frame.getByRole('button', { name: 'Copy Code' })).toHaveCSS('opacity', '1')
   })
 })
 
@@ -312,8 +414,12 @@ test.describe('a wide code block, read', () => {
       await expect(readBlock(page, code), code).not.toHaveAttribute('tabindex')
       await expect(readBlock(page, code), code).not.toHaveAttribute('role')
     }
-    // From the words above the blocks, the first stop is the wide one.
+    // From the words above the blocks, the stops are the copy buttons, then the wide block's code after its own.
     await read(page).getByText('Code, as read').click()
+    for (let stop = 0; stop < 5; stop++) {
+      await page.keyboard.press('Tab')
+      await expect(page.locator(':focus')).toHaveAccessibleName('Copy Code')
+    }
     await page.keyboard.press('Tab')
     await expect(wide).toBeFocused()
     expect(await wide.evaluate((pre) => pre.scrollLeft)).toBe(0)

@@ -151,7 +151,8 @@ import { RichTextFloatingToolbar } from './rich-text-floating-toolbar'
 import { formatOn, tableAt, toggleFormat, type FormatId } from './rich-text-formats'
 import { CALLOUT_VARIANTS, FORMAT_GROUPS, HIGHLIGHT_VARIANTS, TOGGLE_HEADING_VARIANTS } from './rich-text-format-items'
 import { calloutKind, calloutView, codeBlockView, sameWidget, tableView, type Widget, type WidgetRegistry } from './rich-text-node-views'
-import { codeHighlightPlugin, setCodeLanguage } from './rich-text-code-block'
+import { codeBlockAt, codeHighlightPlugin, setCodeLanguage } from './rich-text-code-block'
+import { CodeCopyButton } from './code-block'
 import { CodeLanguagePicker } from './rich-text-code-language'
 import { droppedFiles, imageUploadPlugin, pastedImages, uploadImages, uploadPlaceholders } from './rich-text-image-upload'
 import { handleShortcut } from './rich-text-shortcuts'
@@ -1346,6 +1347,8 @@ export default function MilkdownEditor({
     editorView.focus()
   }
   const caretTable = editorState ? tableAt(editorState)?.pos : undefined
+  // The code block the caret is in, whose copy button shows.
+  const caretCode = editorState ? codeBlockAt(editorState) ?? undefined : undefined
   // The caret's cell, for its table's grips: only while the text has focus.
   const caretCell: TableCell | null = (() => {
     if (!focused || !editorState || caretTable === undefined || !isInTable(editorState)) return null
@@ -1623,13 +1626,23 @@ export default function MilkdownEditor({
             )
           if (widget.type === 'code')
             return createPortal(
-              <CodeLanguagePicker
-                language={widget.language}
-                readOnly={readOnly}
-                frame={widget.frame}
-                onPick={(language) => editorView && setCodeLanguage(editorView, widget.getPos(), language)}
-                text={textElement}
-              />,
+              <>
+                <CodeLanguagePicker
+                  language={widget.language}
+                  readOnly={readOnly}
+                  frame={widget.frame}
+                  onPick={(language) => editorView && setCodeLanguage(editorView, widget.getPos(), language)}
+                  text={textElement}
+                />
+                <CodeCopyButton
+                  code={() => {
+                    const pos = widget.getPos()
+                    return (pos === undefined ? null : editorView?.state.doc.nodeAt(pos)?.textContent) ?? ''
+                  }}
+                  tabbable={readOnly}
+                  shown={focused && caretCode !== undefined && caretCode === widget.getPos()}
+                />
+              </>,
               widget.slot,
               widget.key,
             )

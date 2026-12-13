@@ -91,6 +91,16 @@ app must do nothing.
   of a last plain line). In place, give the EditableValue around it
   `className="flex-1"` too (cell pattern 18, "An editor that is the
   page").
+- **A code block has a copy button**, at its top right beside the
+  language, in `<Markdown>` and in the editor. It shows while the
+  pointer is over the block, focus is in it or the editor's caret is in
+  it, and always on a touch screen; never printed. It copies the code
+  alone (no fence, no language), turns to a tick and says "Copied"; a
+  clipboard the browser keeps closed is said in a toast. Read, it's a tab
+  stop (one more per code block); edited, it's out of the tab order and a
+  press keeps the caret. A block with no language floats it over its
+  corner, so the block's height never changes. A test that counts Tab
+  stops through a read code block meets one more.
 
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 
