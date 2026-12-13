@@ -75,6 +75,21 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+- **Fix: two sideways tables alike no longer fail axe's
+  landmark-unique.** Without `aria-label`, a `DataTable`'s scroll box,
+  while the table is wider than it, is a tab stop named from its first
+  columns ("Table, scrolls sideways: Ticker, Company, Sector, …"), and two
+  tables on one page with the same columns had the same name. It's now a
+  group, not a region: still a tab stop with that name and the arrow keys
+  scrolling it (axe's `scrollable-region-focusable`), but no landmark, so
+  two alike pass. With `aria-label` it's a region named for it, as before
+  ("Watching, scrolls sideways"). An app must do nothing; it may drop the
+  `aria-label`s it gave two such tables only to tell them apart. A spec
+  that found the box by `getByRole('region')` on an unlabelled table finds
+  it by `getByRole('group')`.
+
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 
 npm package and `ui-foundation-backend` 6.42.0; the change is in the npm
