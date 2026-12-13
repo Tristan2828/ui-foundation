@@ -17,7 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.43.0 | None | Nothing; optional: `pwa({ shareTarget })` to be offered in Android's share sheet |
+| 6.44.0 | None | Nothing; optional: `pwa({ shareTarget })` to be offered in Android's share sheet |
 | 6.42.0 | None | Nothing; optional: delete a list's hand-written chips, `multiChip` helper and Clear All, letting FilterBar draw them (`docs/consuming.md`) |
 | 6.41.0 | None | Nothing; optional: `entityQueries` for an entity's query hooks (`docs/consuming.md`) |
 | 6.40.0 | None | Nothing; optional: `entityGateway` (and `listQueryParams`) from `/gateway` for an entity's gateway module |
@@ -76,9 +76,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.43.0 — pwa() can receive a share
+## 6.44.0 — pwa() can receive a share
 
-npm package and `ui-foundation-backend` 6.43.0; the change is in the npm
+npm package and `ui-foundation-backend` 6.44.0; the change is in the npm
 package only. Additive: no migration, and an app must do nothing.
 
 - **`pwa({ shareTarget: { action, params } })`** writes the manifest's
