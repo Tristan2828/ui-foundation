@@ -10,8 +10,8 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
-- **Quick Jot's editor items (6.43.0): went ahead with these where the
-  plans left a detail open.** Each is in the "6.43.0" entry of
+- **Quick Jot's editor items (6.44.0): went ahead with these where the
+  plans left a detail open.** Each is in the "6.44.0" entry of
   `CHANGELOG.md` and its story in the harness.
   - `fill` (a note's text taking its pane's height): the save's status
     line (a refusal, Keep Mine / Show Saved) sits under the filled field,
