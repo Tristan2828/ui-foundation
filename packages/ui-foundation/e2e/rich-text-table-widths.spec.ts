@@ -289,10 +289,26 @@ test.describe('copy and duplicate a table', () => {
     expect(text).toContain('| Rice      |  $8.99 | Rinse it first')
     expect(text.trim().endsWith('<!-- table widths: Item=200, Note=320 -->')).toBe(true)
     expect(html).toContain('data-colwidth="200"')
-    // Pasted on an empty line of another note, it's the same table.
-    await editor(page, 'plain').click()
+    // Pasted on an empty line of another note, it's the same table. The
+    // menu is gone first (closing, it gives focus back to its own note),
+    // the caret starts in a cell (the note's middle can be a grip or an add
+    // button), the keys wait for the note to have focus, and the paste for
+    // the caret to be on the line under the table: pasted into a cell, it
+    // would be cells.
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await cell(page, 'plain', 2, 0).click()
+    await expect(editor(page, 'plain')).toBeFocused()
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('Enter')
+    await expect
+      .poll(() =>
+        editor(page, 'plain').evaluate((element) => {
+          const node = document.getSelection()?.anchorNode
+          const at = node instanceof Element ? node : node?.parentElement
+          return !!at && element.contains(at) && !at.closest('table')
+        }),
+      )
+      .toBe(true)
     await editor(page, 'plain').evaluate(
       (element, data) => {
         const transfer = new DataTransfer()
