@@ -11,7 +11,10 @@
 //
 // A toolbar filter's summary ("Status: Active +1", `label`) keeps the
 // control one line high however narrow it is: it truncates, and
-// the text box beside it takes no room until it's focused.
+// the text box beside it takes no room until it's focused. With a `label`
+// inside a FilterBar it reports its chip, every pick ("Status: Active,
+// Paused"), and its clear (filter-chips.ts). FilterMultiChoice is the
+// filter's own name for it, with the label, placeholder and name set.
 //
 // An option can carry a status kind or an icon, as OptionSelect's
 // and ChoiceButtons' do, drawn by the same OptionIcon: pass the options as
@@ -32,6 +35,7 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from '@/components/ui/combobox'
+import { useFilterChip } from './filter-chips'
 import { OptionIcon } from './option-icon'
 import type { OptionSelectOption } from './option-select'
 
@@ -105,6 +109,8 @@ export function MultiChoice<T extends string>({
     return Boolean(found && (found.kind || found.icon))
   }
   const summarised = label !== undefined && value.length > 0
+  // A toolbar filter's chip, for the FilterBar around it.
+  useFilterChip(summarised ? `${label}: ${value.map(labelOf).join(', ')}` : null, () => onValueChange([]))
 
   return (
     <Combobox

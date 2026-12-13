@@ -3,7 +3,7 @@
 // two), and the rest behind a Filters button (SecondaryFilters, its chips
 // beside it). No captions over the controls: each names itself, "Any
 // status" while it's off and "Status: Active" once it holds a value
-// (FilterSelect here, MultiChoice's `label`).
+// (FilterSelect, FilterDate, FilterMultiChoice).
 //
 // At the page's width the controls are one line, and under it a line
 // holds a chip for every filter that's on, primary ones too, then Clear
@@ -14,15 +14,22 @@
 // that are on follow on the next line. So a phone gets two lines of
 // controls, then the rows.
 //
-// It holds no state: values come from the URL like every filter
-// (useTableUrlState), and so do the chips (`active`, `primaryActive`).
+// It holds no filter state: values come from the URL like every filter
+// (useTableUrlState). The chips, Clear and Clear All come from the filters
+// themselves: each control inside the bar reports its chip's words and its
+// clear (filter-chips.ts), so the app passes none of them. An app that
+// passes `primaryActive` or `active` draws exactly those instead, and an
+// `onClear` or `onClearAll` it passes wins over the filters' own.
 import type { KeyboardEvent, ReactNode } from 'react'
+import { cn } from 'cn'
 import { SearchIcon } from 'lucide-react'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useIsPhone } from '@/hooks/use-is-phone'
+import { useFilterChip, useFilterChipList } from './filter-chips'
 import { filterName } from './filter-name'
+import { MultiChoice, type MultiChoiceOption } from './multi-choice'
 import { FilterChip, SecondaryFilters, type ActiveFilter } from './secondary-filters'
 
 export type FilterBarSearch = {
@@ -42,23 +49,32 @@ export type FilterBarSearch = {
 
 export type FilterBarProps = {
   search?: FilterBarSearch
-  /** The filters shown in the toolbar (two, usually): FilterSelect, MultiChoice with `label`. */
+  /**
+   * The filters shown in the toolbar (two, usually): FilterSelect,
+   * FilterDate, FilterMultiChoice. Each reports its own chip.
+   */
   primary?: ReactNode
   /**
    * The primary filters that are on, as chips: on the chip line under the
    * bar, before the secondary ones', and below 48rem with the rest under
-   * the search.
+   * the search. Leave it out: the filters report their own. Given (or
+   * `active` given), the bar draws exactly the chips passed.
    */
   primaryActive?: readonly ActiveFilter[]
   /** The rest, behind the Filters button: SecondaryFilters' children. */
   secondary?: ReactNode
-  /** The secondary filters that are on: SecondaryFilters' `active`. */
+  /** The secondary filters that are on: SecondaryFilters' `active`. Leave it out, as `primaryActive`. */
   active?: readonly ActiveFilter[]
-  /** Takes every secondary filter off, in one update (useTableUrlState's `setFilters`). */
+  /**
+   * Takes every secondary filter off, in one update. Unless set, each
+   * secondary filter's own clear, in one update.
+   */
   onClear?: () => void
   /**
    * Takes every filter off, primary ones too, in one update: Clear All on
-   * the chip line. `onClear` unless set, while no primary filter is on.
+   * the chip line. Unless set, each filter's own clear, in one update; with
+   * `primaryActive` or `active` given, `onClear` while no primary filter is
+   * on.
    */
   onClearAll?: () => void
   /** The Filters button's text. */
@@ -70,14 +86,23 @@ const SEARCH_CLASS = 'w-56 max-w-full'
 export function FilterBar({
   search,
   primary,
-  primaryActive = [],
+  primaryActive,
   secondary,
-  active = [],
+  active,
   onClear,
   onClearAll,
   filtersLabel = 'Filters',
 }: FilterBarProps) {
   const isMobile = useIsPhone()
+  const reports = useFilterChipList()
+  // The app's chips win when it passes any; otherwise the filters' own.
+  const given = primaryActive !== undefined || active !== undefined
+  const primaryChips = given ? (primaryActive ?? []) : reports.chipsOf('primary')
+  const secondaryChips = given ? (active ?? []) : reports.chipsOf('secondary')
+  const clearSecondary = onClear ?? (given ? undefined : reports.clearOf('secondary'))
+  const clearEvery = onClearAll ?? (given ? undefined : reports.clearOf())
+  const primaryFilters = primary ? reports.provide('primary', primary) : null
+  const secondaryFilters = secondary ? reports.provide('secondary', secondary) : null
   const searchBox = search ? (
     <InputGroup className={isMobile ? 'min-w-0 flex-1 basis-40' : SEARCH_CLASS} data-slot="filter-bar-search">
       <InputGroupAddon>
@@ -101,31 +126,39 @@ export function FilterBar({
         {searchBox}
         {hasSheet && (
           // `contents`, so the button sits beside the search and its chips
-          // wrap onto the line under them.
+          // wrap onto the line under them. The filters stay mounted in the
+          // closed sheet, so they can report their chips.
           <SecondaryFilters
             className="contents"
             label={filtersLabel}
-            active={[...primaryActive, ...active]}
-            onClear={onClearAll ?? onClear ?? (() => {})}
+            active={[...primaryChips, ...secondaryChips]}
+            onClear={clearEvery ?? clearSecondary ?? (() => {})}
+            keepMounted={!given}
           >
-            {primary}
-            {secondary}
+            {primaryFilters}
+            {secondaryFilters}
           </SecondaryFilters>
         )}
       </div>
     )
   }
 
-  const chips = [...primaryActive, ...active]
-  const clearAll = onClearAll ?? (primaryActive.length === 0 ? onClear : undefined)
+  const chips = [...primaryChips, ...secondaryChips]
+  const clearAll = clearEvery ?? (primaryChips.length === 0 ? clearSecondary : undefined)
   return (
     <div data-slot="filter-bar" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {searchBox}
-        {primary}
+        {primaryFilters}
         {secondary && (
-          <SecondaryFilters label={filtersLabel} active={active} onClear={onClear ?? (() => {})} chips={false}>
-            {secondary}
+          <SecondaryFilters
+            label={filtersLabel}
+            active={secondaryChips}
+            onClear={clearSecondary ?? (() => {})}
+            chips={false}
+            keepMounted={!given}
+          >
+            {secondaryFilters}
           </SecondaryFilters>
         )}
       </div>
@@ -170,6 +203,8 @@ export function FilterSelect({ label, options, value, onValueChange, anyLabel, c
   const any = anyLabel ?? `Any ${label}`
   const picked = options.find((option) => option.value === value)
   const shown = picked ? `${label}: ${picked.label}` : any
+  // Inside a FilterBar, its chip says what it shows.
+  useFilterChip(picked ? shown : null, () => onValueChange(''))
   return (
     <Select
       value={picked ? picked.value : ANY}
@@ -189,5 +224,48 @@ export function FilterSelect({ label, options, value, onValueChange, anyLabel, c
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+export type FilterMultiChoiceProps<T extends string> = {
+  /** What it filters ("Rooms"): the prefix of what it shows ("Rooms: Hall +1") and its name. */
+  label: string
+  /** Every allowed option, in order: bare values or `{ value, label, kind?, icon? }`, as MultiChoice's. */
+  options: readonly T[] | readonly MultiChoiceOption<T>[]
+  /** The picked values; [] is any. */
+  value: T[]
+  onValueChange: (value: T[]) => void
+  /** The words for a value, as MultiChoice's `getLabel`. */
+  getLabel?: (value: T) => string
+  /** What it says while off: "Any <label>" unless set ("Any Rooms"). */
+  anyLabel?: string
+  className?: string
+}
+
+/**
+ * A multi-choice filter that names itself, FilterSelect's sibling:
+ * "Any Rooms" while off, "Rooms: Hall +1" with picks, named by its label.
+ * Inside a FilterBar its chip lists every pick ("Rooms: Hall, Office").
+ */
+export function FilterMultiChoice<T extends string>({
+  label,
+  options,
+  value,
+  onValueChange,
+  getLabel,
+  anyLabel,
+  className,
+}: FilterMultiChoiceProps<T>) {
+  return (
+    <MultiChoice
+      label={label}
+      options={options}
+      value={value}
+      onValueChange={onValueChange}
+      getLabel={getLabel}
+      placeholder={anyLabel ?? `Any ${label}`}
+      aria-label={label}
+      className={cn('w-56', className)}
+    />
   )
 }

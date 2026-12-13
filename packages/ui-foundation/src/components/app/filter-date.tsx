@@ -4,7 +4,8 @@
 // shows a From and a To day beside it. Its value is one string, so it's a
 // single-value filter in useTableUrlState and a saved view can set it
 // (`filters: { due: 'before-today' }`); the query reads it with
-// resolveDateFilter, and its chip's words are dateFilterText.
+// resolveDateFilter. Inside a FilterBar it reports its chip, the words it
+// shows ("Due: Before today"), and its clear (filter-chips.ts).
 import { useState } from 'react'
 import { cn } from 'cn'
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -18,6 +19,7 @@ import {
 } from '@/lib/date-filter'
 import type { WeekdayCode } from '@/lib/recurrence'
 import { DateField } from './date-field'
+import { useFilterChip } from './filter-chips'
 import { filterDateAnyLabel, filterName } from './filter-name'
 
 export type FilterDateProps = {
@@ -73,6 +75,11 @@ export function FilterDate({
   const any = anyLabel ?? filterDateAnyLabel(label)
   const picked = filter && 'preset' in filter ? filter.preset : showRange ? RANGE : ANY
   const shown = filter ? `${label}: ${dateFilterText(value, format, locale)}` : showRange ? `${label}: Between dates` : any
+
+  useFilterChip(filter ? shown : null, () => {
+    setRanging(false)
+    onValueChange('')
+  })
 
   const pick = (next: string) => {
     if (next === RANGE) {

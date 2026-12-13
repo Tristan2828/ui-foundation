@@ -42,11 +42,11 @@
 - [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2123–2174
 - [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2176–2250
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2196–2250
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2252–2534
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2473–2534
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2536–2669
-  - [A record's own rows](#a-records-own-rows) · lines 2569–2669
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2671–2718
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2252–2557
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2496–2557
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2559–2692
+  - [A record's own rows](#a-records-own-rows) · lines 2592–2692
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2694–2741
 
 <!-- /index -->
 
@@ -2255,14 +2255,14 @@ What sits above a list's rows, at the end of each row, and what a phone
 gets instead of the table. Each is a prop or a part.
 
 ```tsx
-import { DataTable, FilterBar, FilterSelect, MultiChoice } from '@tristan2828/ui-foundation'
+import { DataTable, FilterBar, FilterDate, FilterMultiChoice, FilterSelect } from '@tristan2828/ui-foundation'
 
 const VIEWS = {
   current: { label: 'Current', filters: { status: 'active' } },
   review: { label: 'To Review', filters: { status: 'watch' }, columns: ['name', 'status', 'notes'] },
   all: { label: 'All' },
 }
-const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMultiFilter, activeView, applyView, ... } =
+const { filters, multiFilters, search, searchTerm, setFilter, setMultiFilter, activeView, applyView, ... } =
   useTableUrlState(FILTERS, MULTI, VIEWS, {
     search: { filter: 'search', placeholder: 'Search by name' },
     choices: { status: STATUSES, rooms: ROOM_VALUES },
@@ -2287,14 +2287,16 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
       primary={<>
         <FilterSelect label="Status" options={STATUS_OPTIONS} value={filters.status}
           onValueChange={(value) => setFilter('status', value)} />
-        <MultiChoice label="Rooms" placeholder="Any room" aria-label="Filter by rooms" options={ROOMS}
+        <FilterMultiChoice label="Rooms" options={ROOMS}
           value={multiFilters.rooms} onValueChange={(rooms) => setMultiFilter('rooms', rooms)} />
       </>}
-      primaryActive={/* the chips of the two */}
-      secondary={<>{/* the rest, each a FilterSelect */}</>}
-      active={/* the chips of the rest */}
-      onClear={() => setFilters({ light: '', kind: '' })}
-      onClearAll={() => setFilters({ status: '', light: '', kind: '', rooms: [] })}
+      secondary={<>
+        <FilterSelect label="Light" options={LIGHT_OPTIONS} value={filters.light}
+          onValueChange={(value) => setFilter('light', value)} />
+        <FilterDate label="Watered" value={filters.watered}
+          onValueChange={(value) => setFilter('watered', value)} />
+      </>}
+      // No chips, Clear or Clear All: each filter reports its own.
     />
   }
   … />
@@ -2402,16 +2404,39 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
   a test finds it by `getByRole('combobox', { name: /^Status/ })`.
   `search.onKeyDown` gives the search box's keys to the app
   first: Enter on "#12" opening record 12, `preventDefault()` keeping the
-  key from the box. `MultiChoice`'s `label` makes it "Rooms: Hall +1"
-  instead of a chip per pick. Given `OptionSelect`'s options
-  (`{ value, label, kind?, icon? }`) in place of bare values,
-  `MultiChoice` draws each option's icon as OptionSelect does: in the
-  list, on each chip, and before the summary's first pick ("Status: ●
-  Active +1"), so a status filter that takes several keeps its icons.
+  key from the box. A multi-choice filter is `FilterMultiChoice`,
+  FilterSelect's sibling: "Any Rooms" while off, "Rooms: Hall +1" with
+  picks, named "Rooms" (MultiChoice with `label`, `placeholder` and
+  `aria-label` set). Given `OptionSelect`'s options
+  (`{ value, label, kind?, icon? }`) in place of bare values, it draws
+  each option's icon as OptionSelect does: in the list and before the
+  summary's first pick ("Status: ● Active +1"), so a status filter that
+  takes several keeps its icons.
   Below 48rem search and Filters share a line and every filter, primary
-  ones too, is in Filters' bottom sheet, the chips under them. Pass
-  `primaryActive` (the primary filters' chips) and an `onClearAll` that
-  clears them all in one `setFilters` call.
+  ones too, is in Filters' bottom sheet, the chips under them; the bar
+  does this itself, with nothing more passed.
+- **The filters make their own chips**: each `FilterSelect`, `FilterDate`
+  and `FilterMultiChoice` (and `MultiChoice` with a `label`) inside
+  FilterBar reports to it the words it shows ("Status: Active"; a
+  multi-choice's chip lists every pick, "Rooms: Hall, Office") and how to
+  clear itself. The bar draws the chips, at the page's width and on a
+  phone, and Clear (the Filters panel's) and Clear All, which take every
+  filter off in one update. The chip always says what its control says. A
+  filter that unmounts takes its chip with it; one mounted later puts its
+  chip last. A control the bar doesn't know (a `MultiReference`) reports
+  itself with `useFilterChip(words, clear)`, words `null` while it's off:
+
+  ```tsx
+  function CategoriesFilter({ value, onValueChange, names }: CategoriesFilterProps) {
+    useFilterChip(value.length > 0 ? `Categories: ${value.map((id) => names.get(id)).join(', ')}` : null, () => onValueChange([]))
+    return <MultiReference value={value} onValueChange={onValueChange} aria-label="Categories" … />
+  }
+  ```
+
+  `SecondaryFilters` on its own does the same with no `active`. An app
+  that passes `primaryActive` or `active` (or useTableUrlState's `chips`
+  option, spread with `filterBar`) gets exactly those chips, as before,
+  and an `onClear` or `onClearAll` it passes wins over the filters' own.
 - **A date filter** is `FilterDate`: "Any Due Date" while off
   (the label in its own case, with "Date" added unless it ends in one:
   "Release Date" reads "Any Release Date"),
@@ -2423,8 +2448,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
   the bar shows it: an "Overdue" view is `{ filters: { due: 'before-today' }
   }`, not a `rule`. The query reads it with `resolveDateFilter(value)`,
   inclusive plain days (`{ to: yesterday }`, `{ from: today }`), read
-  against today when the list loads; its chip's words are
-  `dateFilterText(value)`. A list filtered in the browser (or a mock) uses
+  against today when the list loads; inside FilterBar it reports its own
+  chip, "Due: Before today", the words it shows (`dateFilterText(value)`
+  gives them anywhere else). A list filtered in the browser (or a mock) uses
   `dateFilterKeeps(value, day)`. Its calendars' weeks start on Monday,
   `weekStart="SU"` for Sunday.
 
@@ -2435,12 +2461,9 @@ const { filters, multiFilters, search, searchTerm, setFilter, setFilters, setMul
     all: { label: 'All' },
   }
   const { filters, setFilter } = useTableUrlState(['search', 'due'], [], VIEWS)
-  const due = dateFilterText(filters.due)
   // The query: resolveDateFilter(filters.due) → { from?, to? } → due_from / due_to.
   <FilterBar
     secondary={<FilterDate label="Due" value={filters.due} onValueChange={(value) => setFilter('due', value)} />}
-    active={due ? [{ id: 'due', label: `Due: ${due}`, onRemove: () => setFilter('due', '') }] : []}
-    onClear={() => setFilter('due', '')}
   />
   ```
 - **The Columns menu** (`columnsMenu`) sits at the end of the toolbar,

@@ -133,6 +133,35 @@ Optional, one list at a time. In place of the hand wiring:
 4. A list with a `defaultView` that wrote its own `filtered` to leave the
    default view out can drop it: `filtered` now does that.
 
+## A list's filters make their own chips (Unreleased)
+
+Optional, one list at a time. A list whose FilterBar is given
+`primaryActive`, `active`, `onClear` or `onClearAll` keeps working as it
+is; these steps delete that code.
+
+1. **Swap each filter for one that reports itself**: `FilterSelect` and
+   `FilterDate` already do. A `MultiChoice` with `label`, `placeholder`
+   and `aria-label` becomes `FilterMultiChoice` (`label`, `options`,
+   `value`, `onValueChange`, `getLabel`; `anyLabel` for the words while
+   off, "Any <label>" unless set). A control the bar doesn't know (a
+   `MultiReference`, a switch of the app's) calls
+   `useFilterChip(words, clear)` in a small component of its own, `words`
+   `null` while it's off.
+2. **Delete the chips and clears**: `primaryActive`, `active`, `onClear`
+   and `onClearAll` on FilterBar, the arrays and `multiChip(...)` calls
+   that built them, and, if the list used it, useTableUrlState's `chips`
+   option (spreading `{...list.filterBar}` then gives only `search`). A
+   `SecondaryFilters` on its own drops `active` and `onClear` the same
+   way.
+3. **Tests**: a chip's text is its control's words ("Status: Active"; a
+   multi-choice's lists every pick, "Rooms: Hall, Office"), so a test
+   that read a hand-written chip ("Out of Stock") reads those. A chip for
+   a filter that mounts later (shown on a condition) comes last.
+
+Keep `primaryActive`/`active` where a chip must say something its control
+doesn't, and `onClear`/`onClearAll` where a clear does more than take the
+filters off.
+
 ## Notes headings from the text (6.30)
 
 `<Markdown>` and `RichTextEditor` now take `headingLevel` from the text's
