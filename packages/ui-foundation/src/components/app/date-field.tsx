@@ -106,6 +106,18 @@ export function DateField({ typing = true, onProblem, ...props }: DateFieldProps
 
 type ModeProps = Omit<DateFieldProps, 'typing'>
 
+// A day in the month with the longest name, on a two-digit day: about as
+// wide as a day shows, so the box doesn't change width as a day is typed.
+const WIDEST_DAY: PlainDate = '2026-09-28'
+
+// The sizer: that day and what's typed, at the box's font, with the box's
+// padding, borders, calendar button and caret around them, drawn at no
+// height (as generated content, so it's no text of the page's). Hidden
+// unless a place that would otherwise squeeze the box (a table's add row)
+// shows it, so the field is never narrower than its day.
+const SIZER_CLASS =
+  'pointer-events-none -mt-1.5 hidden h-0 overflow-hidden ps-[calc(--spacing(2.5)+1px)] pe-[calc(--spacing(9.5)-0.3rem+2px)] text-base whitespace-pre select-none after:content-[attr(data-days)] md:text-sm'
+
 // The quick picks over the calendar, each named for its words and its day,
 // counted from the browser's own today when the calendar opens.
 function QuickPicks({
@@ -274,6 +286,7 @@ function TypedDate({
           </Popover>
         </InputGroupAddon>
       </InputGroup>
+      <span aria-hidden="true" data-slot="date-field-sizer" data-days={`${shown(WIDEST_DAY)}\n${text}`} className={SIZER_CLASS} />
       {showProblem && (
         <p id={messageId} data-slot="date-field-problem" className="type-caption text-destructive-text">
           {problem}

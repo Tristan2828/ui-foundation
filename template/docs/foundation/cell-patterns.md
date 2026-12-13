@@ -44,9 +44,9 @@
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2196–2250
 - [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2252–2557
   - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2496–2557
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2559–2692
-  - [A record's own rows](#a-records-own-rows) · lines 2592–2692
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2694–2741
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2559–2694
+  - [A record's own rows](#a-records-own-rows) · lines 2592–2694
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2696–2743
 
 <!-- /index -->
 
@@ -2615,7 +2615,8 @@ server, and they change where they are. Never a hand-built `Table`.
   `detailPanel`, opened by a click on the row or, with `detailRow` and
   `onDetailRowChange`, by a button of the row's own (More). A panel
   holding a wide sub-record (a table of its own) is
-  `detailWidth="wide"`: up to 40rem, never over half the screen.
+  `detailWidth="wide"`: up to 40rem, never over half the area the table
+  is in (in a narrow card the table keeps the other half).
 - **A grouped table** (an invoice's lines by kind) is `groupBy`. Its
   `RowGroup` can carry a `category` (a slot, 1 to 12, as the kind has
   elsewhere): a dot in that colour before the heading's label.
@@ -2636,10 +2637,11 @@ server, and they change where they are. Never a hand-built `Table`.
   one fit with **`meta.phoneUnder`**: a column naming another column's
   id folds under it below 48rem, its header not drawn and its value a
   muted second line under that column's value, in the same row (a
-  balance's Source under its As Of day). Its `add` field goes under that
-  column's field, and the add button on a line of its own under the
-  fields; keep the fields narrow on a phone (`w-24 md:w-32` on an
-  amount). At a laptop's width nothing changes. It folds only under a
+  balance's Source under its As Of day). The `add` row's fields are
+  then one line across the row, in the columns' order, each as wide as
+  it is (a DateField its whole day's width) and wrapping when they
+  don't fit, with the add button on a line of its own under them; keep
+  the fields narrow on a phone (`w-24 md:w-32` on an amount). At a laptop's width nothing changes. It folds only under a
   column that's showing and doesn't fold itself, never the first column,
   and it keeps its place in the Columns menu. `phoneRow` is for rows
   that open a record, so leave it out: with it, the add row isn't drawn.

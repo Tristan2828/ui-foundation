@@ -10,6 +10,34 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The wide panel in an area too narrow for both: went ahead with an
+  even split.** `detailWidth="wide"` is now at most half the table's area
+  after the gap (Homebase Roadmap 736), so its 18rem minimum holds
+  wherever the area is 37rem or wider. Narrower than that (a wide screen
+  but a small card), the panel gives up its 18rem and the two share the
+  area evenly. Keeping the 18rem there instead would squeeze the table
+  below the panel's width (to nothing in a ~20rem card); opening the
+  panel as the bottom sheet there instead would need DataTable to
+  measure its own width (today the sheet follows the screen's width
+  only). The `default` width (18 to 26rem) is unchanged and still
+  ignores the area; it could follow the same rule.
+- **A phone's add row: went ahead with its fields on one line across
+  the row.** With `meta.phoneUnder`, the add row's fields used to sit
+  each under its column. At 375px the balances table has 295px, and a
+  whole "Dec 12, 2026" box (157px with its cell), the amount (118px) and
+  the actions column (48px) need 324px, so no column layout fits
+  without the table scrolling sideways. Now, in a folding table on a
+  phone, the fields are one wrapping line across the row (in column
+  order, a right-aligned column's field at the line's end), and the add
+  button stays on its own line. Keeping fields under their columns
+  instead would mean the table scrolls sideways on a phone whenever the
+  add row has a date. Also: only the add row draws DateField's sizer
+  (its box never narrower than its day); a DateField in a form or a
+  row's edit in place still shrinks with its container. Drawing it
+  everywhere would fix a squeezed date anywhere, but a DateField in a
+  narrow flex row would then stop shrinking and could push the page
+  sideways.
+
 - **`entityQueries`' types: went ahead with reading them from the
   gateway, not the plan's type parameters.** The call takes no type
   parameters (`entityQueries({ key, gateway, name, withVersion })`): the

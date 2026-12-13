@@ -30,6 +30,13 @@ import { Button } from '@/components/ui/button'
 //   sideways on a phone, the scroll box a tab stop while they do); a
 //   line's More opens it in the wide panel (`detailWidth="wide"`,
 //   controlled by `detailRow`), its payments a table of their own.
+// - PanelInNarrowCard: the same lines and panel, Fitting open, in a card
+//   area 38.75rem wide (narrower than a laptop's screen): the panel takes at
+//   most half the card, the lines the rest (e2e/related-table-widths.spec.ts).
+// - PanelInNarrowCardFull: the same with `width="full"`.
+// - AddRowDate: the balances with Dec 12, 2026 in the add row's day, as an
+//   app's Finance has it: on a phone the whole day shows, and the page
+//   doesn't scroll sideways (e2e/related-table-widths.spec.ts).
 // A record's related lists (capped, View all) are app/DataTable tools'
 // Related story.
 const meta: Meta = {
@@ -92,13 +99,13 @@ function balanceColumns(update: Update): LegacyColumnDef<Balance, unknown>[] {
   ]
 }
 
-function Balances({ initial }: { initial: Balance[] }) {
+function Balances({ initial, day = '2026-12-11' }: { initial: Balance[]; day?: string }) {
   const [rows, setRows] = useState(initial)
   const next = useRef(Math.max(0, ...initial.map((row) => row.id)) + 1)
   const [columns] = useState(() =>
     balanceColumns((id, change) => later(() => setRows((all) => newestFirst(all.map((row) => (row.id === id ? { ...row, ...change } : row)))))),
   )
-  const [asOf, setAsOf] = useState('2026-12-11')
+  const [asOf, setAsOf] = useState(day)
   const [amount, setAmount] = useState('')
 
   const add = () => {
@@ -170,6 +177,14 @@ export const OwnRows: StoryObj = {
   render: () => (
     <InRouter>
       <Balances initial={BALANCES} />
+    </InRouter>
+  ),
+}
+
+export const AddRowDate: StoryObj = {
+  render: () => (
+    <InRouter>
+      <Balances initial={BALANCES} day="2026-12-12" />
     </InRouter>
   ),
 }
@@ -281,8 +296,8 @@ function LineMore({ line }: { line: Line }) {
   )
 }
 
-function LinesWithMore() {
-  const [open, setOpen] = useState<string | null>(null)
+function LinesWithMore({ initialOpen = null, width }: { initialOpen?: string | null; width?: 'full' | 'content' }) {
+  const [open, setOpen] = useState<string | null>(initialOpen)
   const [columns] = useState<LegacyColumnDef<Line, unknown>[]>(() => [
     ...LINE_COLUMNS.map((column) => ({ ...column, meta: { ...column.meta, phoneUnder: undefined } })),
     { id: 'kind', header: 'Kind', cell: ({ row }) => KINDS[row.original.kind].label },
@@ -317,6 +332,7 @@ function LinesWithMore() {
         detailWidth="wide"
         detailRow={open}
         onDetailRowChange={setOpen}
+        width={width}
       />
     </section>
   )
@@ -324,4 +340,30 @@ function LinesWithMore() {
 
 export const LinesWithPanel: StoryObj = {
   render: () => <LinesWithMore />,
+}
+
+// An area narrower than the screen, as a record's section is beside its
+// facts: 38.75rem (620px) wide, the table's frame that width.
+function NarrowCard({ children }: { children: ReactNode }) {
+  return (
+    <div data-testid="narrow-card" className="w-[38.75rem]">
+      {children}
+    </div>
+  )
+}
+
+export const PanelInNarrowCard: StoryObj = {
+  render: () => (
+    <NarrowCard>
+      <LinesWithMore initialOpen="2" />
+    </NarrowCard>
+  ),
+}
+
+export const PanelInNarrowCardFull: StoryObj = {
+  render: () => (
+    <NarrowCard>
+      <LinesWithMore initialOpen="2" width="full" />
+    </NarrowCard>
+  ),
 }
