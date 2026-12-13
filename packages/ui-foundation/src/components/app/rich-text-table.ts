@@ -32,6 +32,14 @@
 // the widths comment (copyTable). Cells dragged over and copied are still
 // their words apart by tabs (tableCellsText).
 //
+// Cells or a whole table pasted with the caret in a cell (or over a
+// selection of cells) fill the cells from there, the table growing to
+// fit, as prosemirror-tables pastes them (pasteCells). Each pasted cell
+// becomes the kind its row holds (the header row's cells are headers,
+// every other row's are not), and in a column the table had takes that
+// column's alignment and width: Milkdown's schema has a row type of its
+// own for the header row, which prosemirror-tables' paste doesn't know.
+//
 // Keys (handleTableKey), on top of Milkdown's Tab/Shift+Tab between cells:
 // Tab in the last cell adds a row; Enter goes to the cell below, and out
 // of the table from its last row; Shift+Enter does nothing (a line break
@@ -43,14 +51,20 @@ import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/
 import { isHighlightColor, type HighlightColor } from '@/lib/markdown-highlight'
 import { cellColor, compareCells, isHeaderColumn, type CellRun } from '@/lib/markdown-table'
 import {
+  __clipCells as clipCells,
+  __insertCells as insertCells,
+  __pastedCells as pastedCells,
   addColumnAfter,
+  CellSelection,
   addColumnBefore,
   deleteColumn,
   deleteRow,
   deleteTable,
   isInTable,
   selectedRect,
+  selectionCell,
   TableMap,
+  type Rect,
 } from '@milkdown/kit/prose/tables'
 
 type Dispatch = (tr: Transaction) => void
@@ -562,6 +576,50 @@ export function handleTableKey(state: EditorState, dispatch: Dispatch, event: Ke
 /** A row added at the table's end, the caret into its first cell (the "Add a row" bar). */
 export function addRowAtEnd(state: EditorState, dispatch: Dispatch): boolean {
   return isInTable(state) && addRow(state, dispatch, 'end')
+}
+
+/**
+ * Cells or a table pasted into a table (see the file's opening): the
+ * table's own cell-wise paste, each pasted cell made the kind its row
+ * holds. False when the caret isn't in a table or the paste isn't cells.
+ */
+export function pasteCells(view: EditorView, slice: Slice): boolean {
+  const { state } = view
+  if (!isInTable(state)) return false
+  const pasted = pastedCells(slice)
+  if (!pasted) return false
+  const selection = state.selection
+  const $cell = selection instanceof CellSelection ? selection.$anchorCell : selectionCell(state)
+  const table = $cell.node(-1)
+  const tableStart = $cell.start(-1)
+  const map = TableMap.get(table)
+  let rect: Rect
+  let cells = pasted
+  if (selection instanceof CellSelection) {
+    const chosen = map.rectBetween(selection.$anchorCell.pos - tableStart, selection.$headCell.pos - tableStart)
+    cells = clipCells(pasted, chosen.right - chosen.left, chosen.bottom - chosen.top)
+    rect = chosen
+  } else {
+    rect = map.findCell($cell.pos - tableStart)
+  }
+  const { table_header: header, table_cell: body } = state.schema.nodes
+  const rows = cells.rows.map((row, index) => {
+    const top = rect.top + index
+    const type = top === 0 ? header : body
+    const fitted: ProseNode[] = []
+    let left = rect.left
+    row.forEach((cell) => {
+      // The column's alignment and width are its header cell's, in a row
+      // the paste adds too (fixTables would spread a pasted width to the column).
+      const column = left < map.width ? table.nodeAt(map.map[left]) : null
+      const attrs = column ? { ...cell.attrs, alignment: column.attrs.alignment, colwidth: column.attrs.colwidth } : cell.attrs
+      fitted.push(type.create(attrs, cell.content, cell.marks))
+      left += Number(cell.attrs.colspan ?? 1)
+    })
+    return Fragment.fromArray(fitted)
+  })
+  insertCells(state, view.dispatch, tableStart, rect, { ...cells, rows })
+  return true
 }
 
 const ROWS = new Set(['table_row', 'table_header_row'])

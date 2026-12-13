@@ -78,7 +78,7 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.45.0 — Sideways tables alike pass axe; the wide panel in a narrow card; a phone add row's whole day
+## 6.45.0 — Sideways tables alike pass axe; the wide panel in a narrow card; a phone add row's whole day; a table pasted into a cell
 
 npm package and `ui-foundation-backend` 6.45.0; fixes in the npm package
 only. No migration, and an app must do nothing.
@@ -111,6 +111,16 @@ only. No migration, and an app must do nothing.
   phone's table had no room for a whole day, an amount and the actions
   side by side. The button stays on its own line under them. Other
   fields keep their widths.
+- **A table pasted with the caret in another table's cell no longer
+  throws.** Copy Table, then paste into a cell of a table (or HTML cells
+  copied from anywhere), threw an uncaught `RangeError` from
+  prosemirror-tables and the paste didn't go in: its cell-wise paste
+  put header cells into body rows, which Milkdown's table, with a row
+  type of its own for the header row, doesn't allow. The paste now fills
+  the cells from the caret (or the selected cells), the table growing by
+  the rows and columns it needs, each pasted cell made the kind its row
+  holds; in a column the table had, it takes that column's alignment and
+  width. One undo step takes it away.
 
 ### How an app adopts it
 
