@@ -17,7 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.43.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note |
+| 6.44.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note |
+| 6.43.0 | None | Nothing; optional: `DateChoices`' `groups` (icon rows), `calendar` and `actions`; `countFrom` on a bottom bar group |
 | 6.42.0 | None | Nothing; optional: delete a list's hand-written chips, `multiChip` helper and Clear All, letting FilterBar draw them (`docs/consuming.md`) |
 | 6.41.0 | None | Nothing; optional: `entityQueries` for an entity's query hooks (`docs/consuming.md`) |
 | 6.40.0 | None | Nothing; optional: `entityGateway` (and `listQueryParams`) from `/gateway` for an entity's gateway module |
@@ -76,9 +77,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.43.0 — The editor's rough edges: code blocks, tables, tasks, pictures, the key hold
+## 6.44.0 — The editor's rough edges: code blocks, tables, tasks, pictures, the key hold
 
-npm package and `ui-foundation-backend` 6.43.0; the change is in the npm
+npm package and `ui-foundation-backend` 6.44.0; the change is in the npm
 package only. The rich-text editor's rough edges a notes app met daily.
 Additive, no migration, and an app must do nothing; `fill` and
 `fromText` are opt-in.
@@ -159,6 +160,39 @@ Additive, no migration, and an app must do nothing; `fill` and
 5. An app that names a note from its first line leaves out a picture's
    `<!-- image width: N -->` comment.
 6. `npm run verify`.
+
+## 6.43.0 — DateChoices icon rows, a folded month and foot actions; a first page by its own name; one count on a bar button
+
+npm package and `ui-foundation-backend` 6.43.0; the change is in the npm
+package only. Additive. No migration, and an app must do nothing: a
+`DateChoices` given only `choices` and `onPick` looks and behaves as
+before, and a nav or bar that doesn't use the new shapes answers as before.
+
+- **`DateChoices` groups** (`groups`, each `{ label, look, choices }`):
+  more choices under their own headings, after `choices`. `look: 'icons'`
+  draws a group as one row of icon-only buttons, each named and
+  tooltipped for its label and value ("Tomorrow, Thu, Nov 26"). A choice
+  gains `icon` (before its words in a line) and `tint`, a category slot
+  1 to 12 for its icon, dropped when it's disabled. New type
+  `DateChoiceGroup`.
+- **`calendar`**: `'shown'` (the default, as before), `'folded'` (the
+  month behind a calendar button, `calendarLabel`, "Pick a Day" by
+  default, at the end of the first icons group, opening under it; a line
+  under the groups when there is no icons group) or `'none'`. `onPick`
+  is optional, unused with `'none'`.
+- **`actions`**: lines at the popup's foot under a rule, each its icon,
+  label and value, for commands that aren't a place to move to (Skip).
+- **A first page by its own name:** when a nav entry lists its own
+  address again as a child (`end: true`) under another label, `navTrail`
+  on that address answers the entry, then the child ("To-Do / Today"),
+  and `navPageLabel` the child's label. With the same label, or on a
+  deeper path, both answer as before; the current entry, the sidebar's
+  marks and the phone's back arrow don't change.
+- **`countFrom`** on a bottom bar group (an entry's `to`): the button
+  shows that entry's count and `countLabel` alone, and nothing when it
+  has none, in place of the section's sum.
+- Conventions: design-language.md "A few choices, then the month" and
+  "The sidebar and the phone's bar" describe them.
 
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 
