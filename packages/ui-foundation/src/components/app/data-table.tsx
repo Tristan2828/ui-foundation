@@ -76,7 +76,7 @@ import { IconAction } from './icon-action'
 import type { IconComponent } from './icon-component'
 import { groupByValues, groupRuns, type GroupRun, type RowGroup } from './table-groups'
 import type { CategorySlot } from './module-card'
-import { headerTexts, tableScrollName, TABLE_SCROLL_FOCUS, watchSideScroll } from './prose-table-scroll'
+import { headerTexts, TABLE_SCROLL_FOCUS, tableScrollBox, watchSideScroll } from './prose-table-scroll'
 import {
   ColumnsMenu,
   ColumnsMenuItems,
@@ -1894,19 +1894,21 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   const visibleColumnCount = visibleLeafColumns.length
 
   // The table's scroll box (table.tsx's `table-container`): while the
-  // table is wider than it, a tab stop and a region named for the table,
-  // so the keyboard can reach and scroll its hidden columns (axe's
+  // table is wider than it, a tab stop named for the table, so the
+  // keyboard can reach and scroll its hidden columns (axe's
   // scrollable-region-focusable); nothing while it fits, as written
-  // text's tables (prose-table-scroll.ts). Watched again when the columns
-  // or the name change; it follows sizes by itself.
+  // text's tables (prose-table-scroll.ts). A region named for
+  // `aria-label`, or without one a group named from its columns
+  // (`tableScrollBox`), which two tables on a page can share. Watched
+  // again when the columns or the name change; it follows sizes by itself.
   const tableShown = isSuccessView && !cardLayout && !showPhoneRows
   const scrollColumnsKey = visibleLeafColumns.map((column) => column.id).join(' ')
   useEffect(() => {
     const box = containerRef.current
     if (!tableShown || !box) return
     const contentTable = box.querySelector('table')
-    const name = ariaLabel ? `${ariaLabel}, scrolls sideways` : tableScrollName(headerTexts(contentTable))
-    const region = watchSideScroll(box, contentTable, name)
+    const { name, role } = tableScrollBox(ariaLabel, headerTexts(contentTable))
+    const region = watchSideScroll(box, contentTable, name, role)
     return () => region.destroy()
   }, [tableShown, ariaLabel, scrollColumnsKey])
 

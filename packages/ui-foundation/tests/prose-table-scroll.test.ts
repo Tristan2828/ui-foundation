@@ -5,7 +5,7 @@
 // called by hand; e2e/rich-text-editor.spec.ts "table scroll" checks the
 // real thing, the observers included.
 import { describe, expect, it } from 'vitest'
-import { codeScrollName, tableScrollName, watchSideScroll, watchTableScroll } from '../src/components/app/prose-table-scroll'
+import { codeScrollName, tableScrollBox, tableScrollName, watchSideScroll, watchTableScroll } from '../src/components/app/prose-table-scroll'
 
 // As much of an element as the box uses: its widths and its attributes.
 function fakeBox(scrollWidth: number, clientWidth: number) {
@@ -41,6 +41,17 @@ describe('tableScrollName', () => {
   })
 })
 
+describe('tableScrollBox', () => {
+  it("is a region named for the app's label when it gives one", () => {
+    expect(tableScrollBox('Watch list', ['Item', 'Count'])).toEqual({ name: 'Watch list, scrolls sideways', role: 'region' })
+  })
+
+  it('is a group named from its columns without one: two tables alike are no landmark-unique', () => {
+    expect(tableScrollBox(undefined, ['Item', 'Count'])).toEqual({ name: 'Table, scrolls sideways: Item, Count', role: 'group' })
+    expect(tableScrollBox('', [])).toEqual({ name: 'Table, scrolls sideways', role: 'group' })
+  })
+})
+
 describe('codeScrollName', () => {
   it('says what it is, its language and which block: its first line with words', () => {
     expect(codeScrollName('Python', '\n  def area(r):\n    return r\n')).toBe('Python code, scrolls sideways: def area(r):')
@@ -64,6 +75,15 @@ describe('watchSideScroll', () => {
     region.setName('Code, scrolls sideways: b')
     expect(box.attributes.get('aria-label')).toBe('Code, scrolls sideways: b')
     region.destroy()
+  })
+
+  it('takes the role it is given while it overflows, and drops it once it fits', () => {
+    const box = fakeBox(900, 500)
+    const region = watchSideScroll(box, null, 'Table, scrolls sideways: Item', 'group')
+    expect(Object.fromEntries(box.attributes)).toEqual({ tabindex: '0', role: 'group', 'aria-label': 'Table, scrolls sideways: Item' })
+    box.scrollWidth = 500
+    region.check()
+    expect(box.attributes.size).toBe(0)
   })
 })
 

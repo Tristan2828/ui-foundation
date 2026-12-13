@@ -44,9 +44,9 @@
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2211–2265
 - [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2267–2572
   - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2511–2572
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2574–2707
-  - [A record's own rows](#a-records-own-rows) · lines 2607–2707
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2709–2756
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2574–2709
+  - [A record's own rows](#a-records-own-rows) · lines 2607–2709
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2711–2758
 
 <!-- /index -->
 
@@ -2661,9 +2661,11 @@ server, and they change where they are. Never a hand-built `Table`.
   A group's sums fold the same way: a sum under a folded column is a
   second line under its column's sum, so a heading keeps its name and
   every sum. A table that still scrolls sideways makes its scroll box a
-  tab stop (named "Invoice Lines, scrolls sideways", or from its first
-  columns), so the keyboard can reach its hidden columns; one that fits
-  has no stop.
+  tab stop, so the keyboard can reach its hidden columns; one that fits
+  has no stop. With `aria-label` the box is a region named for it
+  ("Invoice Lines, scrolls sideways"); without, a group named from its
+  first columns, which is no landmark, so two tables alike on a page need
+  no label to pass axe.
 - **Not this:** a list the record saves as one (a form's items, lines
   saved with one Save) or ordered by hand is `ListEditor`.
 
