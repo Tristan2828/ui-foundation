@@ -117,4 +117,143 @@ test.describe('DateChoices', () => {
       expect(results.violations).toEqual([])
     })
   }
+
+  test('icon groups: a row of icon-only buttons under each heading, named and tooltipped for label and value, tinted, greyed when disabled', async ({ page }) => {
+    await page.goto(story('icon-groups'))
+    await trigger(page).click()
+    const days = popup(page).getByRole('group', { name: 'Day' })
+    const blocks = popup(page).getByRole('group', { name: 'Block' })
+    await expect(days.locator('[data-slot="date-choice"]')).toHaveCount(4)
+    await expect(blocks.locator('[data-slot="date-choice"]')).toHaveCount(4)
+    // Icons alone: no words drawn on the buttons.
+    await expect(days.locator('[data-slot="date-choice"]').first()).toHaveText('')
+    const tomorrow = days.getByRole('button', { name: 'Tomorrow, Thu, Nov 26', exact: true })
+    await expect(tomorrow.locator('svg')).toHaveClass(/text-category-2/)
+    // The row is on today, so Today is greyed, not pressable, and untinted.
+    const todayButton = days.getByRole('button', { name: 'Today, Wed, Nov 25', exact: true })
+    await expect(todayButton).toBeDisabled()
+    await expect(todayButton.locator('svg')).not.toHaveClass(/text-category-/)
+    await expect(blocks.getByRole('button', { name: 'Morning, 7:00 AM' })).toBeDisabled()
+    // Each its tooltip, "label · value".
+    await tomorrow.hover()
+    await expect(page.getByText('Tomorrow · Thu, Nov 26')).toBeVisible()
+    // Folded: no month until its button is pressed.
+    await expect(popup(page).getByRole('grid')).toHaveCount(0)
+    // Skip, at the foot, under the groups.
+    const skip = popup(page).getByRole('button', { name: 'Skip', exact: true })
+    await expect(skip).toBeVisible()
+    const skipBox = (await skip.boundingBox())!
+    const blocksBox = (await blocks.boundingBox())!
+    expect(skipBox.y).toBeGreaterThan(blocksBox.y + blocksBox.height - 1)
+    await expect(popup(page).locator('[data-slot="date-choices-actions"]')).toBeVisible()
+  })
+
+  test('an icon choice runs its own work and closes', async ({ page }) => {
+    await page.goto(story('icon-groups'))
+    await trigger(page).click()
+    await popup(page).getByRole('button', { name: 'This Weekend, Sat, Nov 28' }).click()
+    await expect(popup(page)).toHaveCount(0)
+    await expect(page.getByTestId('did')).toHaveText('This Weekend')
+    await expect(page.getByTestId('row-day')).toHaveText('Sat, Nov 28')
+    await expect(trigger(page)).toBeFocused()
+  })
+
+  test('the folded month opens under the first icons group from its button there, folds again, and a day picked closes', async ({ page }) => {
+    await page.goto(story('icon-groups'))
+    await trigger(page).click()
+    const days = popup(page).getByRole('group', { name: 'Day' })
+    const blocks = popup(page).getByRole('group', { name: 'Block' })
+    const toggle = days.getByRole('button', { name: 'Pick a Day' })
+    // At the end of the Day group's row.
+    await expect(days.getByRole('button').last()).toHaveAccessibleName('Pick a Day')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(toggle).toBeFocused()
+    const grid = popup(page).getByRole('grid')
+    await expect(grid).toBeVisible()
+    // Between the Day group and the Block group.
+    const gridBox = (await grid.boundingBox())!
+    expect(gridBox.y).toBeGreaterThan((await days.boundingBox())!.y)
+    expect(gridBox.y).toBeLessThan((await blocks.boundingBox())!.y)
+    await toggle.click()
+    await expect(grid).toHaveCount(0)
+    await toggle.click()
+    await popup(page).getByRole('button', { name: /Next Month/ }).click()
+    await popup(page).getByRole('button', { name: /December 3, 2026/ }).click()
+    await expect(popup(page)).toHaveCount(0)
+    await expect(page.getByTestId('did')).toHaveText('picked 2026-12-03')
+    // Opened again, it starts folded.
+    await trigger(page).click()
+    await expect(popup(page).getByRole('grid')).toHaveCount(0)
+  })
+
+  test('with groups of lines, the folded month’s button is a line under them', async ({ page }) => {
+    await page.goto(story('folded-under-lines'))
+    await trigger(page).click()
+    const toggle = popup(page).getByRole('button', { name: 'Pick a Day' })
+    await expect(toggle).toHaveText('Pick a Day')
+    const toggleBox = (await toggle.boundingBox())!
+    const blocksBox = (await popup(page).getByRole('group', { name: 'Block' }).boundingBox())!
+    expect(toggleBox.y).toBeGreaterThan(blocksBox.y + blocksBox.height - 1)
+    await toggle.click()
+    await expect(popup(page).getByRole('grid')).toBeVisible()
+    // Lines with icons keep their words and values.
+    await expect(popup(page).getByRole('group', { name: 'Day' }).getByRole('button', { name: 'Tomorrow, Thu, Nov 26' })).toHaveText('Tomorrow Thu, Nov 26')
+  })
+
+  test("calendar 'none': no month and no button for it, an action's line runs its work", async ({ page }) => {
+    await page.goto(story('no-calendar'))
+    await trigger(page).click()
+    await expect(popup(page).getByRole('group', { name: 'Block' })).toBeVisible()
+    await expect(popup(page).getByRole('group', { name: 'Day' })).toHaveCount(0)
+    await expect(popup(page).getByRole('grid')).toHaveCount(0)
+    await expect(popup(page).getByRole('button', { name: 'Pick a Day' })).toHaveCount(0)
+    const skip = popup(page).getByRole('button', { name: 'Skip Today' })
+    await expect(skip).toHaveText('Skip Today')
+    await expect(skip.locator('svg')).toHaveCount(1)
+    await skip.click()
+    await expect(popup(page)).toHaveCount(0)
+    await expect(page.getByTestId('did')).toHaveText('Skip')
+  })
+
+  test('icon groups, keyboard: opens on the first choice that can be pressed, Tab through the buttons, the month and the actions; Escape closes', async ({ page }) => {
+    await page.goto(story('icon-groups'))
+    await trigger(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(popup(page)).toBeVisible()
+    // Today is greyed, so Tomorrow is first.
+    expect(await focused(page)).toBe('Tomorrow, Thu, Nov 26')
+    for (const name of ['This Weekend, Sat, Nov 28', 'Next Week, Mon, Nov 30', 'Pick a Day']) {
+      await page.keyboard.press('Tab')
+      expect(await focused(page)).toBe(name)
+    }
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab')
+    expect(await focused(page)).toMatch(/Previous Month/)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    expect(await focused(page)).toMatch(/November 25, 2026/)
+    for (const name of ['Work, 1:00 PM', 'Evening, 5:00 PM', 'Night, 8:00 PM', 'Skip']) {
+      await page.keyboard.press('Tab')
+      expect(await focused(page)).toBe(name)
+    }
+    await page.keyboard.press('Escape')
+    await expect(popup(page)).toHaveCount(0)
+    await expect(page.getByTestId('did')).toHaveText('nothing yet')
+    await expect(trigger(page)).toBeFocused()
+  })
+
+  for (const theme of ['light', 'dark']) {
+    test(`icon groups with the month open and an action have zero axe violations (${theme})`, async ({ page }) => {
+      await page.goto(`${story('icon-groups')}&theme=${theme}`)
+      await trigger(page).click()
+      await popup(page).getByRole('button', { name: 'Pick a Day' }).click()
+      await expect(popup(page).getByRole('grid')).toBeVisible()
+      const results = await new AxeBuilder({ page })
+        .disableRules(['landmark-one-main', 'page-has-heading-one', 'region'])
+        .analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
 })
