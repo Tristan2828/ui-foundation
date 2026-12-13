@@ -5,56 +5,56 @@
 
 - [The reference files](#the-reference-files) · lines 75–110
 - [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 112–155
-- [The steps](#the-steps) · lines 157–574
+- [The steps](#the-steps) · lines 157–583
   - Step 1: Add `<Entity>` to `openapi.yaml` · lines 159–165
   - Step 2: `npm run gen:api` · lines 166–169
   - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 170–178
   - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 179–184
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 185–223
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 224–401
-  - Step 7: Register routes · lines 402–418
-  - Step 8: Add Playwright specs for all three screens · lines 419–518
-  - Step 9: Register the nav entry and route names · lines 519–532
-  - Step 10: Build the backend side · lines 533–569
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 570–574
-- [Step 6 in detail](#step-6-in-detail) · lines 576–1283
-  - [A `reference`](#a-reference) · lines 581–586
-  - [A `single choice`](#a-single-choice) · lines 588–597
-  - [A `date-time`](#a-date-time) · lines 599–605
-  - [A `yes/no`](#a-yesno) · lines 607–614
-  - [A `multi choice`](#a-multi-choice) · lines 616–623
-  - [A `multi reference`](#a-multi-reference) · lines 625–637
-  - [Sub-records](#sub-records) · lines 639–688
-  - [A `computed` field](#a-computed-field) · lines 690–699
-  - [A `date`](#a-date) · lines 701–730
-  - [A `month-day`](#a-month-day) · lines 732–752
-  - [A `recurrence`](#a-recurrence) · lines 754–775
-  - [An image on a record](#an-image-on-a-record) · lines 777–864
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 866–925
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 927–942
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 944–956
-  - [The view](#the-view) · lines 958–1097
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1099–1165
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1167–1234
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1236–1248
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1250–1267
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1269–1283
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1285–1879
-  - [The record view](#the-record-view) · lines 1445–1647
-  - [Forms](#forms) · lines 1649–1759
-  - [Dialogs](#dialogs) · lines 1761–1804
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1806–1879
-- [What not to copy](#what-not-to-copy) · lines 1881–1908
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1910–1927
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1929–1996
-- [Log the entity's writes](#log-the-entitys-writes) · lines 1998–2039
-- [Deleting](#deleting) · lines 2041–2088
-- [Names that must be unique](#names-that-must-be-unique) · lines 2090–2117
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2119–2138
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2140–2149
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2152–2171
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2174–2234
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2236–2269
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 185–226
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 227–407
+  - Step 7: Register routes · lines 408–424
+  - Step 8: Add Playwright specs for all three screens · lines 425–527
+  - Step 9: Register the nav entry and route names · lines 528–541
+  - Step 10: Build the backend side · lines 542–578
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 579–583
+- [Step 6 in detail](#step-6-in-detail) · lines 585–1292
+  - [A `reference`](#a-reference) · lines 590–595
+  - [A `single choice`](#a-single-choice) · lines 597–606
+  - [A `date-time`](#a-date-time) · lines 608–614
+  - [A `yes/no`](#a-yesno) · lines 616–623
+  - [A `multi choice`](#a-multi-choice) · lines 625–632
+  - [A `multi reference`](#a-multi-reference) · lines 634–646
+  - [Sub-records](#sub-records) · lines 648–697
+  - [A `computed` field](#a-computed-field) · lines 699–708
+  - [A `date`](#a-date) · lines 710–739
+  - [A `month-day`](#a-month-day) · lines 741–761
+  - [A `recurrence`](#a-recurrence) · lines 763–784
+  - [An image on a record](#an-image-on-a-record) · lines 786–873
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 875–934
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 936–951
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 953–965
+  - [The view](#the-view) · lines 967–1106
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1108–1174
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1176–1243
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1245–1257
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1259–1276
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1278–1292
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1294–1888
+  - [The record view](#the-record-view) · lines 1454–1656
+  - [Forms](#forms) · lines 1658–1768
+  - [Dialogs](#dialogs) · lines 1770–1813
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1815–1888
+- [What not to copy](#what-not-to-copy) · lines 1890–1917
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1919–1936
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1938–2005
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2007–2048
+- [Deleting](#deleting) · lines 2050–2099
+- [Names that must be unique](#names-that-must-be-unique) · lines 2101–2128
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2130–2149
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2151–2160
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2163–2182
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2185–2245
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2247–2280
 
 <!-- /index -->
 
@@ -208,6 +208,9 @@ is a filled-in example while the Widgets demo is still here).
      export const deleteWidget = widgets.remove;
      export const restoreWidget = widgets.restore;
      ```
+     A hard-deleted entity drops both `true` and `softDelete`, and has
+     no `restore` to export:
+     `entityGateway<Supplier, SupplierCreate, SupplierUpdate>({ path: "/suppliers" })`.
      A list whose body isn't `{ items, total }` passes `toPage` (the
      body and the `QuerySpec` to a `Page<T>`).
    - **Any other request** (a search, a lookup by ids, an upload, a custom
@@ -251,7 +254,10 @@ is a filled-in example while the Widgets demo is still here).
      ```
      It takes no type parameters: the record, create and update types come
      from the gateway's functions. Give only the functions the gateway
-     has. A hook exists only for a function given (no `restore`, no
+     has, and export only the hooks the screens use: no `useSaveField`
+     without quick actions, no `useEditField` without editing in place,
+     no `useRestore` for a hard-deleted entity. Leave `withVersion` out
+     unless the entity's update body has `baseUpdatedAt`. A hook exists only for a function given (no `restore`, no
      `useRestore`), and `tsc` refuses a call to one that doesn't. The
      keys are `[key, 'list', query]` and `[key, 'detail', id]`, and
      `widgets.keys` has them for a hook of the entity's own. Any other
@@ -446,7 +452,10 @@ is a filled-in example while the Widgets demo is still here).
    Filters). The view's flows: the table's title link
    opens it, adding opens the new record's view, cancelling the form goes
    back to the list, the header has no Edit, and Delete confirms then lands on the list
-   (a soft-deleted entity's toast also has an Undo that restores it).
+   (a soft-deleted entity's toast also has an Undo that restores it; a
+   hard-deleted one's confirm says "This can’t be undone.", with a curly
+   apostrophe as the screen draws it, its toast has no Undo, and the row
+   is gone from the list).
    Each quick action gets its own tests (copy `quick action: …` in
    `e2e/widget-view.spec.ts`): the change shows and the PATCH carries it
    (a list item sends the whole list), a server-side effect shows once the
@@ -477,8 +486,8 @@ is a filled-in example while the Widgets demo is still here).
    and another on a wide screen that there's no rail (copy
    `wide screens (…)`).
    **A loading test holds the answer, never delays it:**
-   `forceMswOverride(page, override, { hold: true })` returns a
-   `release()`; assert the skeleton, `await release()`, then assert the
+   `forceMswOverride(page, override, { hold: true })` returns
+   `{ release }`; assert the skeleton, `await release()`, then assert the
    data, so the test waits on nothing but its own steps. A `delayMs` can
    run out before the page first renders under load, and the skeleton is
    never seen. The suite's loading test does this; a hand-written one (a
@@ -2081,8 +2090,10 @@ soft one; copy it.
     `deleted` to its filters). Chats then get `delete(url)`, marked
     destructive so the chat asks before each call, and `restore(url)`.
     Both are logged with the whole record.
-- **Hard-deleted:** `DELETE` removes the row. The screens use
-  `DeleteAction kind="hard"` ("Toasts and feedback"). Give the entity no `delete`
+- **Hard-deleted:** `DELETE` removes the row. The contract has no
+  restore path, so the gateway has no `restore` (step 5) and the hooks
+  no `useRestore` (step 6). The screens use
+  `DeleteAction kind="hard"` ("Toasts and feedback"), with no `restore`. Give the entity no `delete`
   in `mcp_entities.py`: a chat that read planted instructions would
   destroy data that only a backup returns. The router keeps the one
   `await session.delete(record)` after `get_or_404`.

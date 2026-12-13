@@ -90,6 +90,7 @@ app's first entities moved onto it are the trial the plan measures.
 | [Recurrence labels and phrases in English only](deferred/recurrence-labels-and-phrases-in-english-only.md) |
 | [`entityGateway`'s types derived from `paths`](deferred/entity-gateway-types-derived-from-paths.md) |
 | [The small table helpers every entity copies](deferred/the-small-table-helpers-every-entity-copies.md) |
+| [The Widgets demo and the playbook disagree in places a fresh build trips on](deferred/the-widgets-table-and-playbook-step-6-disagree.md) |
 | [BYSETPOS, BYHOUR and the rest of RFC 5545](deferred/bysetpos-byhour-and-the-rest-of-rfc-5545.md) |
 | [A Windows dev venv has no IANA zones](deferred/a-windows-dev-venv-has-no-iana-zones.md) |
 | [`remove_user --keep-rows`](deferred/remove-user-keep-rows.md) |
