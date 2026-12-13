@@ -54,7 +54,7 @@ ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 [`plans/entity-scaffolding.md`](plans/entity-scaffolding.md): finished.
 PRs 1 and 2 shipped in 6.38.0, PR 3 (the list helpers) in 6.39.0, PR 4
 (`entityGateway`) in 6.40.0, PR 5 (`entityQueries` and the playbook on
-all three) in the next release. What's left is in its rows below: an
+all three) in 6.41.0. What's left is in its rows below: an
 app's first entities moved onto it are the trial the plan measures.
 
 ## Deferred
