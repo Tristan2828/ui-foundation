@@ -3,15 +3,16 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Allowing reminders](#allowing-reminders) · lines 40–72
-- [A settings page: this device, a test and the devices](#a-settings-page-this-device-a-test-and-the-devices) · lines 74–146
-- [On iPhone and iPad](#on-iphone-and-ipad) · lines 148–154
-- [The app's own icon](#the-apps-own-icon) · lines 156–186
-- [Home-screen shortcuts](#home-screen-shortcuts) · lines 188–204
-- [A reminder is the app's own row](#a-reminder-is-the-apps-own-row) · lines 206–261
-- [Repeating reminders](#repeating-reminders) · lines 263–346
-- [A Done button on the notification](#a-done-button-on-the-notification) · lines 348–391
-- [Testing](#testing) · lines 393–409
+- [Allowing reminders](#allowing-reminders) · lines 41–73
+- [A settings page: this device, a test and the devices](#a-settings-page-this-device-a-test-and-the-devices) · lines 75–147
+- [On iPhone and iPad](#on-iphone-and-ipad) · lines 149–155
+- [The app's own icon](#the-apps-own-icon) · lines 157–187
+- [Home-screen shortcuts](#home-screen-shortcuts) · lines 189–205
+- [Receiving a share](#receiving-a-share) · lines 207–231
+- [A reminder is the app's own row](#a-reminder-is-the-apps-own-row) · lines 233–288
+- [Repeating reminders](#repeating-reminders) · lines 290–373
+- [A Done button on the notification](#a-done-button-on-the-notification) · lines 375–418
+- [Testing](#testing) · lines 420–436
 
 <!-- /index -->
 
@@ -24,7 +25,7 @@ to the device, where the app's service worker shows it.
 
 | Part | Where | What it does |
 |---|---|---|
-| `pwa({ name })` | `vite.config.ts`, from `@tristan2828/ui-foundation/vite` | The app installable: a manifest, icons in the theme's colours (or the app's own), and `/push-sw.js`, the service worker that shows pushes and opens their path |
+| `pwa({ name })` | `vite.config.ts`, from `@tristan2828/ui-foundation/vite` | The app installable: a manifest (with home-screen `shortcuts` and a `shareTarget` if asked), icons in the theme's colours (or the app's own), and `/push-sw.js`, the service worker that shows pushes and opens their path |
 | `usePushPermission()` | the package | Whether this device gets reminders, and `enable`/`disable` |
 | `AllowReminders` | the package | The control: says what reminders are, then asks, on a click |
 | `ThisDeviceSetting`, `TestNotificationSetting`, `NotificationDevices` | the package | A settings page's rows: this device's switch, a test send to it, and the account's devices (renamed, removed) |
@@ -202,6 +203,32 @@ out, the manifest is unchanged.
 Treat a shortcut as a convenience, never the only way to an action. A
 phone caches the manifest, so a changed list can take a reinstall or a day
 to show.
+
+## Receiving a share
+
+`pwa({ name, shareTarget: { action: '/share', params: { title: 'title', text: 'text', url: 'url' } } })`
+writes the manifest's `share_target`: the installed app is offered in the
+OS share sheet, and sharing to it opens `action` with what was shared in
+the query (`/share?title=…&text=…&url=…`). `action` is a path inside the
+app, with no query (it gets the Vite `base`); `params` names the query
+parameter each of `title`, `text` and `url` arrives in, at least one,
+each name the app's own. The method is always GET, so the route reads
+them like any other query. Left out, the manifest is unchanged.
+
+`action` is one fixed path for everyone, so a route that depends on the
+person (their own list, their home page) is a small `/share` route that
+reads the query and navigates on with it.
+
+**Read both `text` and `url`.** Android puts a shared link in `text` as
+often as in `url` (Chrome sends a page's address in `text`; many apps send
+"Some words https://…" there and nothing in `url`), so find the link in
+either, and a value may be missing or empty.
+
+| Platform | What it does with it |
+|---|---|
+| Android (Chrome, installed app) | The app appears in the share sheet once it's installed from Chrome; a changed `share_target` can take a reinstall to show |
+| Desktop Chrome and Edge | The installed app is offered where the OS share sheet is (Windows' Share, ChromeOS) |
+| iPhone and iPad | Never: iOS doesn't offer web apps in the share sheet, installed or not. Give the action somewhere in the app too (a paste box) |
 
 ## A reminder is the app's own row
 

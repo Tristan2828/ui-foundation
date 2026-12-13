@@ -82,6 +82,36 @@ describe('shortcuts', () => {
   })
 })
 
+describe('share target', () => {
+  it('leaves the manifest without one when not asked', () => {
+    expect(manifest(pwaFiles({ name: 'Demo' }))).not.toHaveProperty('share_target')
+  })
+
+  it('writes a GET share_target under the base, with only the params given', () => {
+    expect(manifest(pwaFiles({ name: 'Demo', shareTarget: { action: '/share', params: { title: 'title', text: 'text', url: 'link' } } })).share_target).toEqual({
+      action: '/share',
+      method: 'GET',
+      params: { title: 'title', text: 'text', url: 'link' },
+    })
+    expect(manifest(pwaFiles({ name: 'Demo', shareTarget: { action: '/share', params: { text: 'q' } } }, '/app/')).share_target).toEqual({
+      action: '/app/share',
+      method: 'GET',
+      params: { text: 'q' },
+    })
+  })
+
+  it('refuses an action outside the app or with a query, and params it can’t use', () => {
+    const bad = (shareTarget: unknown) => () => pwaFiles({ name: 'Demo', shareTarget } as Parameters<typeof pwaFiles>[0])
+    expect(bad({ action: 'https://x.test/share', params: { url: 'u' } })).toThrow(/path inside the app/)
+    expect(bad({ action: '//x.test/share', params: { url: 'u' } })).toThrow(/path inside the app/)
+    expect(bad({ action: '/share?x=1', params: { url: 'u' } })).toThrow(/path alone/)
+    expect(bad({ action: '/share', params: {} })).toThrow(/at least one/)
+    expect(bad({ action: '/share', params: { url: 'a b' } })).toThrow(/query name/)
+    expect(bad({ action: '/share', params: { text: 'q', url: 'q' } })).toThrow(/same query name/)
+    expect(bad({ action: '/share', params: { files: 'f' } })).toThrow(/title, text and url only/)
+  })
+})
+
 describe('icons', () => {
   it('draws a valid PNG of one colour at the size asked', () => {
     expect(readPng(solidPng(180, '#1a2b3c'))).toEqual({ width: 180, height: 180, hex: '#1a2b3c', end: true })
