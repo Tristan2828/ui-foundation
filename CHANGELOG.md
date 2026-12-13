@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.42.0 | None | Nothing; optional: delete a list's hand-written chips, `multiChip` helper and Clear All, letting FilterBar draw them (`docs/consuming.md`) |
 | 6.41.0 | None | Nothing; optional: `entityQueries` for an entity's query hooks (`docs/consuming.md`) |
 | 6.40.0 | None | Nothing; optional: `entityGateway` (and `listQueryParams`) from `/gateway` for an entity's gateway module |
 | 6.39.0 | None | Nothing; optional: `scoped`, `live_or_deleted`, `page` and `sort_pattern` from `foundation_backend.crud` for an entity's list |
@@ -74,9 +75,10 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased — A list's filters make their own chips, Clear and Clear All (#619)
+## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 
-npm package only. Additive; an app may delete its hand-written chips. No
+npm package and `ui-foundation-backend` 6.42.0; the change is in the npm
+package only. Additive; an app may delete its hand-written chips. No
 migration, and an app must do nothing: a FilterBar given `primaryActive`,
 `active`, `onClear` or `onClearAll` behaves exactly as before.
 
