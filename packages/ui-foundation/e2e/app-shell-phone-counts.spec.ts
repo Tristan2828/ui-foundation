@@ -64,6 +64,18 @@ test("a bar item's count is a badge on its icon, read after its label", async ({
   for (const item of await bar(page).locator('a, button').all()) await expectTarget(item)
 })
 
+test("an area's countFrom shows that one entry's count alone, and nothing when it has none", async ({ page }) => {
+  await openPhone(page, 'bottom-bar-count-from')
+  const badge = (item: Locator) => item.locator('[data-slot="bottom-bar-count"]')
+  const everyDay = bar(page).getByRole('button', { name: 'Every day, 3 to do', exact: true })
+  await expect(badge(everyDay)).toHaveText('3')
+  const collections = bar(page).getByRole('button', { name: 'Collections', exact: true })
+  await expect(badge(collections)).toHaveCount(0)
+  // The sheet's tiles keep their own counts.
+  await everyDay.click()
+  await expect(page.getByRole('link', { name: 'News, 7 new', exact: true })).toBeVisible()
+})
+
 test("a sheet's tiles carry their counts in the corner, as the sidebar's do", async ({ page }) => {
   await openPhone(page, 'standard-tiles-counts')
   await bar(page).getByRole('button', { name: /^Every day/ }).click()
