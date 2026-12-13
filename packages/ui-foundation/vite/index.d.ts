@@ -77,6 +77,25 @@ export type PwaOptions = {
    * has none. iOS and iPadOS ignore them.
    */
   shortcuts?: PwaShortcut[]
+  /**
+   * Offers the installed app in the OS share sheet (Android, and desktop
+   * Chrome and Edge): the manifest's `share_target`, opening `action` with
+   * what was shared in the query. Left out, the manifest has none. iPhones
+   * and iPads never offer a web app there. Android puts a shared link in
+   * `text` as often as in `url`, so read both.
+   */
+  shareTarget?: PwaShareTarget
+}
+
+export type PwaShareTarget = {
+  /** A path inside the app, starting with `/`, with no query, e.g. `/share`. Prefixed with the base. Opened with GET. */
+  action: string
+  /** The query name each shared value arrives in, e.g. `{ text: 'text', url: 'url' }`. At least one. */
+  params: {
+    title?: string
+    text?: string
+    url?: string
+  }
 }
 
 export type PwaShortcut = {

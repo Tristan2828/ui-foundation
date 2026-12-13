@@ -270,6 +270,7 @@ export function pwaFiles(options, base = '/', root = process.cwd()) {
       ...(icon ? { icons: icon } : {}),
     }
   })
+  const shareTarget = shareTargetEntry(options.shareTarget, base)
   const manifest = {
     name,
     short_name: shortName,
@@ -281,6 +282,7 @@ export function pwaFiles(options, base = '/', root = process.cwd()) {
     background_color: background,
     icons,
     ...(shortcuts.length ? { shortcuts } : {}),
+    ...(shareTarget ? { share_target: shareTarget } : {}),
   }
   files.set('manifest.webmanifest', {
     type: 'application/manifest+json',
@@ -325,4 +327,36 @@ export function pwa(options) {
       for (const [fileName, file] of built.files) this.emitFile({ type: 'asset', fileName, source: file.source })
     },
   }
+}
+
+/**
+ * The manifest's `share_target`: the OS share sheet offers the installed app
+ * and opens `action` with the shared title, text and link in the query names
+ * the app chose. GET only, so the app reads them like any other query.
+ */
+function shareTargetEntry(target, base) {
+  if (target === undefined) return undefined
+  const action = target?.action?.trim()
+  if (!action?.startsWith('/') || action.startsWith('//')) {
+    throw new Error(`pwa: shareTarget.action must be a path inside the app, starting with "/" (got "${target?.action}").`)
+  }
+  if (action.includes('?') || action.includes('#')) {
+    throw new Error('pwa: shareTarget.action is a path alone; the shared values arrive in the query names from `params`.')
+  }
+  const params = {}
+  for (const key of ['title', 'text', 'url']) {
+    const value = target.params?.[key]
+    if (value === undefined) continue
+    if (typeof value !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(value)) {
+      throw new Error(`pwa: shareTarget.params.${key} must be a query name (letters, digits, "_", "-", "."; got "${value}").`)
+    }
+    params[key] = value
+  }
+  const extra = Object.keys(target.params ?? {}).filter((key) => !['title', 'text', 'url'].includes(key))
+  if (extra.length) throw new Error(`pwa: shareTarget.params takes title, text and url only (got ${extra.join(', ')}).`)
+  if (!Object.keys(params).length) throw new Error('pwa: shareTarget.params needs at least one of title, text and url.')
+  if (new Set(Object.values(params)).size !== Object.keys(params).length) {
+    throw new Error('pwa: shareTarget.params gives two values the same query name.')
+  }
+  return { action: `${base.replace(/\/$/, '')}${action}`, method: 'GET', params }
 }

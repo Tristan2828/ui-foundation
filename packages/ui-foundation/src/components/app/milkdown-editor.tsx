@@ -52,13 +52,18 @@
 //   when it shows, else the fixed one.
 //   The slash menu (rich-text-slash.ts) goes with them.
 // - `inline`: the field drawn as the text it edits (no border, no box),
-//   for notes that are always editable where they're read.
+//   for notes that are always editable where they're read. `fill`: the
+//   field and its text's frame grow to the height their parent gives, so
+//   the edges' press under the last block (rich-text-edges.ts) reaches the
+//   whole space under a short note.
 // - Images show at most the field's width. With `upload`, an image pasted,
 //   dropped or picked is uploaded through it and goes in as `![](url)`
 //   (rich-text-image-upload.ts); a refusal or a failed upload is a toast.
 //   A selected image gets its description (its alt text) from a small box
 //   (rich-text-image-box.tsx, rich-text-image-select.ts): its Description
-//   button, or Enter.
+//   button, or Enter. The same bar sizes it (Small, Medium, Large,
+//   Original), and with a mouse its right edge drags; the width is kept as
+//   a comment after the picture (imageWithWidth below).
 //   What's uploading is read from a live region named "Uploads"
 //   (`role="status"`, empty while nothing uploads).
 // - `foldKey`: the text folds by its toggle headings, as <Markdown> does
@@ -94,6 +99,7 @@ import { history } from '@milkdown/kit/plugin/history'
 import {
   commands,
   headingSchema,
+  imageSchema,
   paragraphSchema,
   keymap,
   plugins,
@@ -126,6 +132,7 @@ import { escapePassedThrough, passEscapeThrough } from './escape-passthrough'
 import { GFM_OPTIONS, textKeepingLoneTilde } from '@/lib/markdown-gfm'
 import { calloutHandler, remarkCalloutNodes, type CalloutKind } from '@/lib/markdown-callout'
 import { formatTableWidths, remarkTableWidths } from '@/lib/markdown-table-widths'
+import { formatImageWidth, remarkImageWidths } from '@/lib/markdown-image-widths'
 import { DEFAULT_HIGHLIGHT, highlightHandler, isHighlightColor, remarkHighlightNodes, type HighlightColor } from '@/lib/markdown-highlight'
 import { textTopHeading } from '@/lib/markdown-top-heading'
 import { MarkdownMergeError, markdownStyle, mergeEdit } from '@/lib/markdown-merge'
@@ -142,13 +149,14 @@ import { applyLink, followLink, holdFollowPress, linkTarget, notePress } from '.
 import { anchorAt } from './rich-text-box-anchor'
 import { LinkForm, type LinkBox } from './rich-text-link-box'
 import { ImageDescriptionForm, RichTextImageButton, type ImageBox } from './rich-text-image-box'
-import { imageAnchor, selectedImage, selectTappedImage, setImageDescription } from './rich-text-image-select'
+import { imageAnchor, selectedImage, selectTappedImage, setImageDescription, setImageWidth } from './rich-text-image-select'
 import { PageForm, type PageBox } from './rich-text-page-box'
 import { RichTextFloatingToolbar } from './rich-text-floating-toolbar'
 import { formatOn, tableAt, toggleFormat, type FormatId } from './rich-text-formats'
 import { CALLOUT_VARIANTS, FORMAT_GROUPS, HIGHLIGHT_VARIANTS, TOGGLE_HEADING_VARIANTS } from './rich-text-format-items'
 import { calloutKind, calloutView, codeBlockView, sameWidget, tableView, type Widget, type WidgetRegistry } from './rich-text-node-views'
-import { codeHighlightPlugin, setCodeLanguage } from './rich-text-code-block'
+import { codeBlockAt, codeHighlightPlugin, setCodeLanguage } from './rich-text-code-block'
+import { CodeCopyButton } from './code-block'
 import { CodeLanguagePicker } from './rich-text-code-language'
 import { droppedFiles, imageUploadPlugin, pastedImages, uploadImages, uploadPlaceholders } from './rich-text-image-upload'
 import { handleShortcut } from './rich-text-shortcuts'
@@ -157,7 +165,7 @@ import { gfmTyped, typedInputRules } from './rich-text-input-rules'
 import { edges } from './rich-text-edges'
 import { withEmptyParagraphChildren } from './rich-text-empty-paragraph'
 import { toggleHeadingInputRule, toggleHeadingRemark, withToggle } from './rich-text-toggle-heading'
-import { addRowAtEnd, colorTableCells, fitAllColumns, handleTableKey, previewColumnWidth, runTableAction, setColumnWidth, tableCellsText, tableLook as tableLookPlugin, tableWidthsOf, type TableAction, type TableColorScope } from './rich-text-table'
+import { addRowAtEnd, colorTableCells, copyTable, fitAllColumns, handleTableKey, previewColumnWidth, runTableAction, setColumnWidth, tableCellsText, tableLook as tableLookPlugin, tableWidthsOf, type TableAction, type TableColorScope } from './rich-text-table'
 import { TABLE_MENU_EVENT, TableGrips, type TableCell } from './rich-text-table-grips'
 import {
   applySlash,
@@ -314,6 +322,59 @@ function emptyImageTitles(node: MdImage) {
 }
 const imageTitles = $remark('imageTitles', () => () => (tree: unknown) => emptyImageTitles(tree as MdImage))
 
+// A picture's width: read from the comment after it
+// (src/lib/markdown-image-widths.ts, remarkImageWidths), drawn as the
+// picture's `width` (the field's `max-w-full` and `h-auto` keep it inside
+// the column), and written back as that comment straight after it. Only
+// the editor's own `data-width` is read from pasted HTML: a web page's
+// picture brings no width.
+const imageWidthsRemark = $remark('remarkImageWidths', () => remarkImageWidths)
+const imageWithWidth = imageSchema.extendSchema((previous) => (ctx) => {
+  const base = previous(ctx)
+  return {
+    ...base,
+    attrs: { ...base.attrs, width: { default: null } },
+    parseDOM: [
+      {
+        tag: 'img[src]',
+        getAttrs: (dom) => {
+          if (!(dom instanceof HTMLElement)) return false
+          const width = Number(dom.dataset.width)
+          return {
+            src: dom.getAttribute('src') || '',
+            alt: dom.getAttribute('alt') || '',
+            title: dom.getAttribute('title') || dom.getAttribute('alt') || '',
+            width: Number.isFinite(width) && width > 0 ? width : null,
+          }
+        },
+      },
+    ],
+    toDOM: (node) => {
+      const [tag, attrs] = base.toDOM!(node) as [string, Record<string, unknown>]
+      const { width, ...rest } = attrs
+      return [tag, typeof width === 'number' ? { ...rest, width, 'data-width': String(width) } : rest]
+    },
+    parseMarkdown: {
+      match: base.parseMarkdown.match,
+      runner: (state, node, type) => {
+        state.addNode(type, {
+          src: node.url as string,
+          alt: (node.alt as string | null) ?? '',
+          title: (node.title as string | null) ?? '',
+          width: typeof node.width === 'number' ? node.width : null,
+        })
+      },
+    },
+    toMarkdown: {
+      match: base.toMarkdown.match,
+      runner: (state, node) => {
+        base.toMarkdown.runner(state, node)
+        if (typeof node.attrs.width === 'number') state.addNode('html', undefined, formatImageWidth(node.attrs.width))
+      },
+    },
+  }
+})
+
 // What the field says when the merge refuses an edit (markdown-merge.ts):
 // to the app's `onProblem`, and in the field itself.
 // How long typing has to stop before the edit is turned back into
@@ -333,8 +394,9 @@ const SHOWN_FORMATS: FormatId[] = [
 function shownKey(state: EditorState): string {
   const { selection } = state
   const parts: (string | number)[] = [selection.empty ? 'caret' : `${selection.from}-${selection.to}`]
-  // A selected image's description is its button's label.
-  if (selection instanceof NodeSelection) parts.push(selection.node.type.name === 'image' ? `node:alt=${String(selection.node.attrs.alt)}` : 'node')
+  // A selected image's description is its button's label, and its width the size pressed.
+  if (selection instanceof NodeSelection)
+    parts.push(selection.node.type.name === 'image' ? `node:alt=${String(selection.node.attrs.alt)}:width=${String(selection.node.attrs.width)}` : 'node')
   if (selection.$from.parent.type.spec.code) parts.push('code')
   if (!selection.empty && selection.$from.sameParent(selection.$to)) parts.push('one-block')
   parts.push(SHOWN_FORMATS.filter((id) => formatOn(state, id)).join(','))
@@ -394,6 +456,7 @@ export default function MilkdownEditor({
   maxLength,
   toolbar = true,
   inline = false,
+  fill = false,
   upload,
   imageAccept,
   imageMaxSize,
@@ -1037,6 +1100,8 @@ export default function MilkdownEditor({
       .use(cellWithWidth)
       .use(headerWithWidth)
       .use(imageTitles)
+      .use(imageWidthsRemark)
+      .use(imageWithWidth)
       .use(history)
       .use(changes)
       .use(slashing)
@@ -1289,6 +1354,18 @@ export default function MilkdownEditor({
     runTableAction(editorView.state, editorView.dispatch, action)
     editorView.focus()
   }
+  // Copy Table: the whole table on the clipboard, focus back in the text.
+  const copyTableAt = (getPos: () => number | undefined) => {
+    const pos = getPos()
+    const editor = editorRef.current
+    if (!editorView || !editor || pos === undefined) return
+    const serialize = editor.action((ctx) => ctx.get(serializerCtx))
+    copyTable(editorView, pos, (doc) => serialize(doc)).then(
+      () => toast.success('Table copied'),
+      () => toast.error("Couldn't copy the table", { description: 'The browser kept the clipboard closed. Select its cells and copy them instead.' }),
+    )
+    editorView.focus()
+  }
   const colorTableAt = (getPos: () => number | undefined, cell: TableCell, scope: TableColorScope, color: HighlightColor | null) => {
     if (!editorView || !caretInto(getPos, cell)) return
     colorTableCells(editorView.state, editorView.dispatch, scope, color)
@@ -1342,6 +1419,8 @@ export default function MilkdownEditor({
     editorView.focus()
   }
   const caretTable = editorState ? tableAt(editorState)?.pos : undefined
+  // The code block the caret is in, whose copy button shows.
+  const caretCode = editorState ? codeBlockAt(editorState) ?? undefined : undefined
   // The caret's cell, for its table's grips: only while the text has focus.
   const caretCell: TableCell | null = (() => {
     if (!focused || !editorState || caretTable === undefined || !isInTable(editorState)) return null
@@ -1495,6 +1574,7 @@ export default function MilkdownEditor({
         className={cn(
           fullScreen ? 'fixed inset-0 z-50 h-dvh rounded-none! border-0! bg-background! ring-0!' : 'relative',
           'flex w-full min-w-0 flex-col bg-transparent type-body text-foreground break-words',
+          fill && !fullScreen && 'flex-1',
           // Inline, it's the text itself: the caret shows where it's
           // edited, and a refusal's reason under it says what's wrong.
           !inline &&
@@ -1539,6 +1619,7 @@ export default function MilkdownEditor({
           data-fold-scope={foldKey}
           className={cn(
             !inline && 'min-h-24 px-2.5 py-2',
+            fill && 'flex-1',
             // Full screen: the text scrolls under the toolbar, in a column to read.
             fullScreen && 'min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-8 [&_.ProseMirror]:mx-auto [&_.ProseMirror]:w-full [&_.ProseMirror]:max-w-3xl',
             // Read-only text is muted; the toolbar's buttons say so by being disabled.
@@ -1617,13 +1698,23 @@ export default function MilkdownEditor({
             )
           if (widget.type === 'code')
             return createPortal(
-              <CodeLanguagePicker
-                language={widget.language}
-                readOnly={readOnly}
-                frame={widget.frame}
-                onPick={(language) => editorView && setCodeLanguage(editorView, widget.getPos(), language)}
-                text={textElement}
-              />,
+              <>
+                <CodeLanguagePicker
+                  language={widget.language}
+                  readOnly={readOnly}
+                  frame={widget.frame}
+                  onPick={(language) => editorView && setCodeLanguage(editorView, widget.getPos(), language)}
+                  text={textElement}
+                />
+                <CodeCopyButton
+                  code={() => {
+                    const pos = widget.getPos()
+                    return (pos === undefined ? null : editorView?.state.doc.nodeAt(pos)?.textContent) ?? ''
+                  }}
+                  tabbable={readOnly}
+                  shown={focused && caretCode !== undefined && caretCode === widget.getPos()}
+                />
+              </>,
               widget.slot,
               widget.key,
             )
@@ -1650,6 +1741,7 @@ export default function MilkdownEditor({
                   table={widget.table}
                   readOnly={readOnly}
                   onAction={(cell, action) => runTableAt(widget.getPos, cell, action)}
+                  onCopy={() => copyTableAt(widget.getPos)}
                   onColor={(cell, scope, color) => colorTableAt(widget.getPos, cell, scope, color)}
                   onWidth={(column, width) => widthTableAt(widget.getPos, column, width)}
                   onPreviewWidth={(column, width) => previewTableWidth(widget.getPos, column, width)}
@@ -1716,6 +1808,7 @@ export default function MilkdownEditor({
             image={imageSelected}
             field={field}
             onOpen={() => openImageRef.current(editorView)}
+            onWidth={(width) => setImageWidth(editorView, imageSelected.pos, width)}
             onReturn={returnToText}
             onBlur={(event) => {
               const next = event.relatedTarget as Node | null

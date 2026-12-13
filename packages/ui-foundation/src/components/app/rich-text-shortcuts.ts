@@ -1,7 +1,8 @@
 // The rich-text editor's own shortcuts, and how a shortcut is named.
 // Notion's block keys (rich-text-format-items.ts BLOCK_KEYS): Ctrl+Shift
 // and a digit turns the line into a block (0 plain text, 1 to 3 headings,
-// 4 tasks, 5 bullets, 6 numbers, 8 a code block), and Cmd+Option and the
+// 7 tasks, and 4 too where the browser passes it, 5 bullets, 6 numbers,
+// 8 a code block), and Cmd+Option and the
 // digit does on a Mac, as in Notion (Cmd+Shift+3 to 5 are the Mac's
 // screenshots). Mod+Shift+S strikes through, also Notion's, and
 // Mod+Shift+H highlights, Notion's too. Each runs the same command
@@ -37,9 +38,14 @@
 //   a callout of that kind, its marker kept as typed, the caret on in it:
 //   GitHub's syntax typed as it's written, as `# ` makes a heading
 //   (src/lib/markdown-callout.ts). Words after the marker keep it a quote.
-import { redo, undo } from '@milkdown/kit/prose/history'
+// - Enter at the end of a code block whose last two lines are already
+//   blank leaves it: the two blank lines go and the caret is on a new line
+//   under the block, in the list item or quote that holds it, one step to
+//   undo. One blank last line is still code. The third Enter, as Notion's
+//   and Docs' code blocks have it.
+import { closeHistory, redo, undo } from '@milkdown/kit/prose/history'
 import { liftListItem, sinkListItem } from '@milkdown/kit/prose/schema-list'
-import { Selection, type EditorState, type Transaction } from '@milkdown/kit/prose/state'
+import { Selection, TextSelection, type EditorState, type Transaction } from '@milkdown/kit/prose/state'
 import { DEFAULT_HIGHLIGHT } from '@/lib/markdown-highlight'
 import { BLOCK_KEYS } from './rich-text-format-items'
 import { highlightColor, tableAt, toggleFormat, type FormatId } from './rich-text-formats'
@@ -196,9 +202,26 @@ export function handleEditingKey(state: EditorState, dispatch: Dispatch, event: 
   if (event.metaKey || event.ctrlKey || event.altKey) return false
   if (event.key === 'Backspace' && !event.shiftKey) return liftAtItemStart(state, dispatch)
   if (event.key === 'Tab') return handleTab(state, dispatch, event.shiftKey)
-  if (event.key === 'Enter' && !event.shiftKey) return calloutFromMarker(state, dispatch)
+  if (event.key === 'Enter' && !event.shiftKey) return leaveCodeBlock(state, dispatch) || calloutFromMarker(state, dispatch)
   if (event.key === ' ' && !event.shiftKey) return toggleFromMarker(state, dispatch)
   return false
+}
+
+// Enter at a code block's end on its second blank line in a row: the two
+// blank lines taken off, and a line under the block with the caret on it.
+function leaveCodeBlock(state: EditorState, dispatch: Dispatch): boolean {
+  const { $from, empty } = state.selection
+  const code = $from.parent
+  if (!empty || !code.type.spec.code || $from.depth < 1 || $from.parentOffset !== code.content.size) return false
+  if (!code.textContent.endsWith('\n\n')) return false
+  const paragraph = state.schema.nodes.paragraph
+  // Closed first, so the typing before it isn't undone with it.
+  const tr = closeHistory(state.tr).delete($from.pos - 2, $from.pos)
+  const after = tr.mapping.map($from.after())
+  tr.insert(after, paragraph.create())
+  tr.setSelection(TextSelection.create(tr.doc, after + 1))
+  dispatch(tr.scrollIntoView())
+  return true
 }
 
 const TYPED_CALLOUT = /^\[!(note|tip|important|warning|caution)\][ \t]*$/i

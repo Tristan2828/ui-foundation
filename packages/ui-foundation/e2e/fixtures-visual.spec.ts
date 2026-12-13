@@ -225,6 +225,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-editinplacescope--two-notes', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--note-tabs', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--placed-status', mustShow: 'Updated just now' },
+  { id: 'app-editinplacescope--filled-note', mustShow: 'Pack the shared shelves first.' },
   { id: 'app-entityview--print-notes', mustShow: 'Climbing the stairs' },
   // A note's page with its Print icon, PrintNotes in words, and printing
   // from a menu item (usePrintNotes).
@@ -328,6 +329,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   // Images in written text, and the editor that uploads them (its Image button).
   { id: 'app-markdown--images', mustShow: 'A view of the yard:' },
   { id: 'app-richtexteditor--image-uploads', mustShow: 'Paste or drop a photo here.' },
+  // A picture kept at a width, edited and read.
+  { id: 'app-richtexteditor--image-widths', mustShow: 'A small photo:' },
   // The editor with its Image and Full Screen buttons left off.
   { id: 'app-richtexteditor--buttons-left-off', mustShow: 'Full Screen alone on the strip.' },
   // Written text under a page's h1 and a section's h2 (headingLevel), and
@@ -637,6 +640,13 @@ const GLYPH_STORIES: {
     id: 'app-richtexteditor--image-uploads',
     name: 'image description button',
     open: (page) => page.getByRole('textbox', { name: 'described', exact: true }).locator('img[src]').first().click(),
+    shows: '[data-slot=rich-text-image-button]',
+  },
+  // A selected picture's bar with its sizes (one pressed, Large off) and its edge's handle.
+  {
+    id: 'app-richtexteditor--image-widths',
+    name: 'picture sizes',
+    open: (page) => page.getByRole('textbox', { name: 'sized', exact: true }).locator('img[src]').first().click(),
     shows: '[data-slot=rich-text-image-button]',
   },
   // The rich-text toolbar's icons (the read-only editor's are disabled:

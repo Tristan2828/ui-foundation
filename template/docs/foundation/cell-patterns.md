@@ -26,27 +26,27 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 639–718
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 720–769
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 771–843
-- [18. Editable value](#18-editable-value) · lines 845–1823
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1350–1423
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1425–1461
-  - [A link and its label](#a-link-and-its-label) · lines 1463–1487
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1489–1622
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1624–1733
-  - [In a table's rows](#in-a-tables-rows) · lines 1735–1815
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1817–1823
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1825–1896
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1898–1961
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1963–2053
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2055–2086
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2088–2121
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2123–2174
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2176–2250
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2196–2250
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2252–2557
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2496–2557
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2559–2692
-  - [A record's own rows](#a-records-own-rows) · lines 2592–2692
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2694–2741
+- [18. Editable value](#18-editable-value) · lines 845–1838
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1358–1431
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1433–1469
+  - [A link and its label](#a-link-and-its-label) · lines 1471–1495
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1497–1630
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1632–1748
+  - [In a table's rows](#in-a-tables-rows) · lines 1750–1830
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1832–1838
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1840–1911
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1913–1976
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 1978–2068
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2070–2101
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2103–2136
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2138–2189
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2191–2265
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2211–2265
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2267–2572
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2511–2572
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2574–2707
+  - [A record's own rows](#a-records-own-rows) · lines 2607–2707
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2709–2756
 
 <!-- /index -->
 
@@ -1236,8 +1236,9 @@ const price = editInPlace({
   start (or end) show until the note is next opened and aren't saved
   (inline code keeps its own), and blank lines typed for spacing aren't
   saved either: three Enters leave one paragraph break. Notion's block keys
-  work: Ctrl+Shift+1 to 3 for headings, +4 tasks, +5 bullets, +6 numbers,
-  +8 a code block, +0 back to text (Cmd+Option on a Mac), and
+  work: Ctrl+Shift+1 to 3 for headings, +7 tasks (+4 too, where the
+  browser passes it), +5 bullets, +6 numbers, +8 a code block, +0 back to
+  text (Cmd+Option on a Mac), and
   Ctrl/Cmd+Shift+S strikes through. Ctrl/Cmd+Enter stays the save, in a
   table too. A formatting toolbar sits above the text (bold to link, each
   button naming its shortcut), and a smaller one floats over selected
@@ -1337,7 +1338,14 @@ const price = editInPlace({
   an Add Description button on it; it, Enter, or Alt+F10 then Enter opens
   a small box for the image's description, its alt text, saved as
   `![description](url)` in one undo step. An empty description stays
-  `![](url)`: the picture only decorates.
+  `![](url)`: the picture only decorates. Beside it, Small, Medium, Large
+  and Original size the picture, and with a mouse its right edge drags
+  (catching on the three sizes, never wider than the picture's own
+  pixels), each one undo step. The width is kept as a comment straight
+  after the picture, `![](url)<!-- image width: 480 -->`, which
+  `<Markdown>` and the editor read and GitHub hides; it's drawn at that
+  width or the column's, whichever is less. An app that reads a note's
+  first line for its name leaves that comment out.
 - **The save is the single-field save** (`useRecordUpdate` with
   `optimistic: false, toastOnError: false`, the entity's
   `useEdit<Entity>Field`), `mutateAsync` of one field's PATCH.
@@ -1682,7 +1690,11 @@ const body = editInPlace<string>({
   `autoFocus="end"`, the caret after its last words, in view, and
   `tabStaysInText`: Tab on a plain line stays in the text (Esc, then
   Tab, moves on, which the field tells and shows), so a Tab typed out of
-  habit doesn't land on the next control and a Space press it.
+  habit doesn't land on the next control and a Space press it. Give it
+  `fill` and its EditableValue `className="flex-1"`, in a pane laid out
+  as a column down to the window's bottom (`flex flex-col`), and a press
+  anywhere under a short note puts the caret on a line under its last
+  block (at the end of a last plain line), not on the page.
 - **Tabs that are URLs** (`/notes/1`, `/notes/2`, the one in front
   being the route) pass `staysOnPage`, given the next location (and the
   current one), true for a move that only brings another of the scope's
@@ -1726,7 +1738,10 @@ const body = editInPlace<string>({
   what it held, when focus moves to another control, on a click
   elsewhere, on Esc, or after `timeout` (5 s); call the function it
   returns to let go yourself (the request failed). It also starts
-  loading the editor's code.
+  loading the editor's code. A press made from inside a note (Alt+N with
+  the caret in the note in front) passes `{ fromText: true }`: it holds
+  even though focus is in editable text, so nothing typed lands in the
+  old note, and letting go gives focus back to that note, as it was.
 
 The stories are `app/EditInPlaceScope` (one note, two in one scope, and
 the two as URL tabs with `staysOnPage`);

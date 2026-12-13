@@ -494,6 +494,8 @@ test.describe('toolbar', () => {
     await expect(button(page, 'Bold')).toHaveAttribute('aria-keyshortcuts', /^(Control|Meta)\+B$/)
     // Notion's block keys: Ctrl+Shift and a digit, Cmd+Option on a Mac.
     await expect(button(page, 'Bulleted List')).toHaveAttribute('aria-keyshortcuts', /^(Control\+Shift|Meta\+Alt)\+5$/)
+    // A task's key shown is 7 (4 also works where the browser passes it).
+    await expect(button(page, 'Task List')).toHaveAttribute('aria-keyshortcuts', /^(Control\+Shift|Meta\+Alt)\+7$/)
     await expect(button(page, 'Strikethrough')).toHaveAttribute('aria-keyshortcuts', /^(Control|Meta)\+Shift\+S$/)
     await expect(bar.locator('[tabindex="0"]')).toHaveCount(1)
     await expect(bar).toHaveAttribute('aria-controls', /.+/)
@@ -1054,6 +1056,8 @@ test.describe('Notion shortcuts', () => {
       ['0', 'Format me here.'],
       ['3', '### Format me here.'],
       ['0', 'Format me here.'],
+      ['7', '- [ ] Format me here.'],
+      ['7', 'Format me here.'],
       ['4', '- [ ] Format me here.'],
       ['5', '- Format me here.'],
       ['6', '1. Format me here.'],
@@ -1589,7 +1593,7 @@ test.describe('image upload', () => {
 test.describe('image descriptions', () => {
   const DESCRIBED = 'A desk by a window'
   const photos = (page: Page) => editor(page, 'described').locator('img[src]')
-  const button = (page: Page) => page.locator('[data-fixture="described"] [data-slot=rich-text-image-button]').getByRole('button')
+  const button = (page: Page) => page.locator('[data-fixture="described"] [data-slot=rich-text-image-button]').getByRole('button', { name: /Description$/ })
 
   test.beforeEach(async ({ page }) => {
     await page.goto(IMAGE_UPLOADS)
@@ -2773,6 +2777,47 @@ test.describe('keys before the editor', () => {
     await page.keyboard.type('find me')
     await expect(search).toHaveValue('find me')
     await expect(held(page)).toHaveCount(0)
+  })
+
+  // From inside a note (`fromText`): Alt+N with the caret in the note in
+  // front, the create taking 600 ms, keys typed at once.
+  test('Alt+N in a note: nothing typed after it lands in that note, all of it in the new one', async ({ page }) => {
+    await page.goto(NEXT_EDITOR)
+    const current = editor(page, 'current')
+    await current.click()
+    await focusSettled(page)
+    await page.keyboard.press('End')
+    await page.keyboard.press('Alt+n')
+    await page.keyboard.type('Fresh start')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('Second line')
+    await expect(editor(page, 'next')).toHaveCount(0)
+    const box = editor(page, 'next')
+    await expect(box).toBeFocused()
+    await expect.poll(() => saved(page, 'next').textContent()).toBe('Fresh start\n\nSecond line\n')
+    // The note in front is as it was, and reported no change.
+    await expect(current).toHaveText('The note in front.')
+    await expect(saved(page, 'current')).toHaveText('The note in front.\n')
+    await expect(page.getByTestId('changes-current')).toHaveText('0')
+    await expect(held(page)).toHaveCount(0)
+  })
+
+  test('Alt+N in a note whose create fails: the keys are let go, focus is back in the note, which is as it was', async ({ page }) => {
+    await page.goto(NEXT_EDITOR)
+    const current = editor(page, 'current')
+    await current.click()
+    await focusSettled(page)
+    await page.keyboard.press('End')
+    await page.keyboard.press('Alt+Shift+n')
+    await page.keyboard.type('lost')
+    await expect(held(page)).toHaveCount(0)
+    await expect(current).toBeFocused()
+    await expect(editor(page, 'next')).toHaveCount(0)
+    await expect(current).toHaveText('The note in front.')
+    await expect(page.getByTestId('changes-current')).toHaveText('0')
+    // Typing goes on in the note, where the caret was.
+    await page.keyboard.type('!')
+    await expect.poll(() => saved(page, 'current').textContent()).toBe('The note in front.!\n')
   })
 
   test('with no editor by the timeout it lets go, focus goes back to the button, and what was held is dropped', async ({ page }) => {

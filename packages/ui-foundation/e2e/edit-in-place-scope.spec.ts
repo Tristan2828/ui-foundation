@@ -332,3 +332,52 @@ test.describe('EditInPlaceScope, the save status on the note’s top line', () =
     await expect(field.getByRole('status', { name: 'Save Status' })).toHaveText('Saved', { timeout: 5000 })
   })
 })
+
+// `fill`: the note's text takes the pane's height, so a press anywhere
+// under a short note is the editor's (rich-text-edges.ts): a new line
+// under a last code block, the end of a last plain line.
+test.describe('EditInPlaceScope, a note that fills its pane', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(story('filled-note'))
+    await expect(page.getByRole('textbox', { name: 'Ends in Code' })).toBeVisible()
+  })
+
+  // A press near the field's bottom, well under the text (the save's
+  // status line is under the field).
+  async function pressUnder(page: Page, id: string) {
+    const field = await page.getByTestId(`${id}-pane`).locator('[data-slot=rich-text-editor]').boundingBox()
+    if (!field) throw new Error('no field')
+    await page.mouse.click(field.x + field.width / 2, field.y + field.height - 10)
+  }
+
+  test('the editor fills the pane down to the status line, far past its text', async ({ page }) => {
+    const pane = page.getByTestId('code-pane')
+    const paneBox = await pane.boundingBox()
+    const field = await pane.locator('[data-slot=rich-text-editor]').boundingBox()
+    const text = await pane.locator('.ProseMirror').boundingBox()
+    if (!paneBox || !field || !text) throw new Error('not drawn')
+    expect(field.y + field.height).toBeGreaterThan(paneBox.y + paneBox.height - 60)
+    expect(field.y + field.height).toBeGreaterThan(text.y + text.height + 100)
+  })
+
+  test('a press under a note ending in a code block puts the caret on a new line under it, and typing goes there', async ({ page }) => {
+    const editor = page.getByRole('textbox', { name: 'Ends in Code' })
+    await pressUnder(page, 'code')
+    await focusSettled(page)
+    await expect(editor).toBeFocused()
+    await page.keyboard.type('Then open it.')
+    await expect(editor.locator('> p').last()).toHaveText('Then open it.')
+    await expect(saved(page, 'code')).toHaveText('Run this:\n\n```sh\nnpm run dev\n```\n\nThen open it.\n', { timeout: 5000 })
+  })
+
+  test('a press under a note ending in a plain line puts the caret at its end', async ({ page }) => {
+    const editor = page.getByRole('textbox', { name: 'Ends in a Line' })
+    await pressUnder(page, 'line')
+    await focusSettled(page)
+    await expect(editor).toBeFocused()
+    await page.keyboard.type(' Then the boxes.')
+    await expect(editor.locator('> p')).toHaveCount(1)
+    await expect(saved(page, 'line')).toHaveText('Pack the shared shelves first. Then the boxes.\n', { timeout: 5000 })
+  })
+})
