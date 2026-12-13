@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.43.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note |
 | 6.42.0 | None | Nothing; optional: delete a list's hand-written chips, `multiChip` helper and Clear All, letting FilterBar draw them (`docs/consuming.md`) |
 | 6.41.0 | None | Nothing; optional: `entityQueries` for an entity's query hooks (`docs/consuming.md`) |
 | 6.40.0 | None | Nothing; optional: `entityGateway` (and `listQueryParams`) from `/gateway` for an entity's gateway module |
@@ -75,10 +76,12 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.43.0 — The editor's rough edges: code blocks, tables, tasks, pictures, the key hold
 
-The rich-text editor's rough edges a notes app met daily. Additive: an
-app must do nothing.
+npm package and `ui-foundation-backend` 6.43.0; the change is in the npm
+package only. The rich-text editor's rough edges a notes app met daily.
+Additive, no migration, and an app must do nothing; `fill` and
+`fromText` are opt-in.
 
 - **Typing carries on under a code block.** Enter at a code block's end
   on its second blank line in a row leaves it: the two blank lines go,
@@ -138,6 +141,24 @@ app must do nothing.
   request failed, Esc, the timeout) gives focus back to the old note, as
   it was. Without the option nothing changes: a hold asked for from an
   input or editable text still holds nothing.
+- Tests: `rich-text-load`'s cold-import tests have 30 s (they ran past
+  vitest's 5 s with every file's tests at once).
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. A test that counts Tab stops through a read code block meets one more
+   (its Copy Code button), and one that names Task List's shortcut reads
+   7 (Ctrl+Shift+4 still works).
+3. Optional, a note that is the page: `fill` on its `RichTextEditor` and
+   `className="flex-1"` on the `EditableValue` around it, in a pane laid
+   out as a column down to the window's bottom, so a press under a short
+   note is the editor's.
+4. Optional, New Note pressed from inside a note: pass
+   `{ fromText: true }` to `holdKeysForNextEditor`.
+5. An app that names a note from its first line leaves out a picture's
+   `<!-- image width: N -->` comment.
+6. `npm run verify`.
 
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 
