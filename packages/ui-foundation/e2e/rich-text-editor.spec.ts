@@ -2779,6 +2779,47 @@ test.describe('keys before the editor', () => {
     await expect(held(page)).toHaveCount(0)
   })
 
+  // From inside a note (`fromText`): Alt+N with the caret in the note in
+  // front, the create taking 600 ms, keys typed at once.
+  test('Alt+N in a note: nothing typed after it lands in that note, all of it in the new one', async ({ page }) => {
+    await page.goto(NEXT_EDITOR)
+    const current = editor(page, 'current')
+    await current.click()
+    await focusSettled(page)
+    await page.keyboard.press('End')
+    await page.keyboard.press('Alt+n')
+    await page.keyboard.type('Fresh start')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('Second line')
+    await expect(editor(page, 'next')).toHaveCount(0)
+    const box = editor(page, 'next')
+    await expect(box).toBeFocused()
+    await expect.poll(() => saved(page, 'next').textContent()).toBe('Fresh start\n\nSecond line\n')
+    // The note in front is as it was, and reported no change.
+    await expect(current).toHaveText('The note in front.')
+    await expect(saved(page, 'current')).toHaveText('The note in front.\n')
+    await expect(page.getByTestId('changes-current')).toHaveText('0')
+    await expect(held(page)).toHaveCount(0)
+  })
+
+  test('Alt+N in a note whose create fails: the keys are let go, focus is back in the note, which is as it was', async ({ page }) => {
+    await page.goto(NEXT_EDITOR)
+    const current = editor(page, 'current')
+    await current.click()
+    await focusSettled(page)
+    await page.keyboard.press('End')
+    await page.keyboard.press('Alt+Shift+n')
+    await page.keyboard.type('lost')
+    await expect(held(page)).toHaveCount(0)
+    await expect(current).toBeFocused()
+    await expect(editor(page, 'next')).toHaveCount(0)
+    await expect(current).toHaveText('The note in front.')
+    await expect(page.getByTestId('changes-current')).toHaveText('0')
+    // Typing goes on in the note, where the caret was.
+    await page.keyboard.type('!')
+    await expect.poll(() => saved(page, 'current').textContent()).toBe('The note in front.!\n')
+  })
+
   test('with no editor by the timeout it lets go, focus goes back to the button, and what was held is dropped', async ({ page }) => {
     await page.goto(NEXT_EDITOR)
     const button = page.getByRole('button', { name: 'New Note, Short Wait' })

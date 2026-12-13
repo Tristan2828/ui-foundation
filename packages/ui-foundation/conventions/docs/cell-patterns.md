@@ -1738,7 +1738,10 @@ const body = editInPlace<string>({
   what it held, when focus moves to another control, on a click
   elsewhere, on Esc, or after `timeout` (5 s); call the function it
   returns to let go yourself (the request failed). It also starts
-  loading the editor's code.
+  loading the editor's code. A press made from inside a note (Alt+N with
+  the caret in the note in front) passes `{ fromText: true }`: it holds
+  even though focus is in editable text, so nothing typed lands in the
+  old note, and letting go gives focus back to that note, as it was.
 
 The stories are `app/EditInPlaceScope` (one note, two in one scope, and
 the two as URL tabs with `staysOnPage`);

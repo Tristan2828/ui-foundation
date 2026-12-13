@@ -19,7 +19,11 @@
 //
 // It never takes focus from something that takes text (an input, a
 // textarea, a select, editable text): called with focus in one, it holds
-// nothing. Until an editor takes it over it lets go, dropping what it
+// nothing. Unless asked to with `fromText`, for a press made from inside a
+// note (New Note's Alt+N with the caret in the note in front): then it
+// takes focus from the text all the same, so nothing typed lands in the
+// note that had it, and letting go gives focus back to that note, as it
+// was, with nothing typed into it. Until an editor takes it over it lets go, dropping what it
 // held, when focus moves to any other element (Tab, a field's own
 // autoFocus), on a click or tap anywhere else, on Esc, or when `timeout`
 // passes; on Esc and the timeout focus goes back where it was. Nothing a
@@ -31,6 +35,15 @@ import { preloadRichTextEditor } from './rich-text-load'
 export type HoldKeysOptions = {
   /** How long to wait for an editor, in milliseconds. Default 5000. */
   timeout?: number
+  /**
+   * Holds even when focus is in something that takes text, for a press
+   * made from inside an editor (a shortcut typed in the note in front):
+   * the keys go to the next editor, not the one that had focus, and
+   * letting go puts focus back there with nothing typed into it. Default
+   * `false`: called with focus in an input or editable text, it holds
+   * nothing, so a field's own typing is never taken.
+   */
+  fromText?: boolean
 }
 
 type Hold = {
@@ -183,24 +196,28 @@ function listen(hold: Hold) {
  * leads to an editor (New Note, before its request), or as the app starts
  * when it opens on one. Starts loading the editor's code too. Returns a
  * function that lets go (what was held is dropped), for a press whose
- * editor won't come (the request failed).
+ * editor won't come (the request failed). With `fromText`, it holds even
+ * from inside an editor or a field, and letting go gives focus back there.
  */
 export function holdKeysForNextEditor(options: HoldKeysOptions = {}): () => void {
   if (typeof document === 'undefined') return () => {}
   preloadRichTextEditor()
   const timeout = options.timeout ?? 5000
+  const fromText = options.fromText ?? false
   const focused = document.activeElement
+  // What it may take focus from: anything but text, or text too when asked.
+  const mayTake = (element: Element | null) => fromText || !takesText(element)
   let hold = waiting
   if (hold) {
     hold.stop?.()
     hold.timeout = timeout
   } else {
-    if (takesText(focused)) return () => {}
+    if (!mayTake(focused)) return () => {}
     hold = makeHold(focused, timeout)
     home().append(hold.area)
     waiting = hold
   }
-  if (focused !== hold.area && !takesText(focused)) {
+  if (focused !== hold.area && mayTake(focused)) {
     hold.before = focused
     hold.area.focus({ preventScroll: true })
   }

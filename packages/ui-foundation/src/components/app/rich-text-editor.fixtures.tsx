@@ -825,7 +825,9 @@ export const FocusAgain: StoryObj<typeof RichTextEditor> = { render: () => <Focu
 // can tell whether a held textarea sits inside the page's landmarks.
 // With `&start` in its address it holds the keys as an app's start does,
 // before anything (its <main> included) has rendered, and its note comes
-// 1.5 s later.
+// 1.5 s later. "current" is the note in front: Alt+N in it holds the keys
+// from inside it (`fromText`), the new note coming 600 ms later; Alt+Shift+N
+// is a New Note whose request fails at 600 ms, letting go.
 function NextEditorStory() {
   const [note, setNote] = useState(0)
   useState(() => {
@@ -847,6 +849,19 @@ function NextEditorStory() {
     setPresses((count) => count + 1)
     setTimeout(() => setNote((count) => count + 1), timeout ? 1500 : 600)
   }
+  // Alt+N from anywhere, the note in front included; Alt+Shift+N fails.
+  useLayoutEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.code !== 'KeyN') return
+      event.preventDefault()
+      const letGo = holdKeysForNextEditor({ fromText: true })
+      setPresses((count) => count + 1)
+      if (event.shiftKey) setTimeout(letGo, 600)
+      else setTimeout(() => setNote((count) => count + 1), 600)
+    }
+    document.addEventListener('keydown', shortcut)
+    return () => document.removeEventListener('keydown', shortcut)
+  }, [])
   const button = 'rounded-md border border-border px-2 py-1'
   return (
     <main className="flex max-w-xl flex-col gap-4">
@@ -865,6 +880,7 @@ function NextEditorStory() {
       <p className="type-caption text-muted-foreground">
         Presses: <span data-testid="presses">{presses}</span>, keys on the page: <span data-testid="page-keys">{pageKeys}</span>
       </p>
+      <Labelled label="current" markdown={'The note in front.\n'} />
       {note > 0 && <Labelled key={note} label="next" markdown="" placeholder="Write something" autoFocus />}
     </main>
   )

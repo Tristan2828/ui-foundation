@@ -131,6 +131,13 @@ app must do nothing.
   after no picture, stays its characters. The merge compares the comment
   by its width. An app that names a note from its first line leaves the
   comment out of the name.
+- **`holdKeysForNextEditor({ fromText: true })`** holds the keys even
+  when focus is in editable text, for New Note pressed from inside a note
+  (Alt+N with the caret in it): nothing typed after the press lands in
+  the old note, all of it goes into the new one. Letting go (the
+  request failed, Esc, the timeout) gives focus back to the old note, as
+  it was. Without the option nothing changes: a hold asked for from an
+  input or editable text still holds nothing.
 
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 
