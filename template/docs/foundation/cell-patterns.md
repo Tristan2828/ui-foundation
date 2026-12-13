@@ -1236,8 +1236,9 @@ const price = editInPlace({
   start (or end) show until the note is next opened and aren't saved
   (inline code keeps its own), and blank lines typed for spacing aren't
   saved either: three Enters leave one paragraph break. Notion's block keys
-  work: Ctrl+Shift+1 to 3 for headings, +4 tasks, +5 bullets, +6 numbers,
-  +8 a code block, +0 back to text (Cmd+Option on a Mac), and
+  work: Ctrl+Shift+1 to 3 for headings, +7 tasks (+4 too, where the
+  browser passes it), +5 bullets, +6 numbers, +8 a code block, +0 back to
+  text (Cmd+Option on a Mac), and
   Ctrl/Cmd+Shift+S strikes through. Ctrl/Cmd+Enter stays the save, in a
   table too. A formatting toolbar sits above the text (bold to link, each
   button naming its shortcut), and a smaller one floats over selected

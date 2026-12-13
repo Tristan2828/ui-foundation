@@ -1,7 +1,8 @@
 // The rich-text editor's own shortcuts, and how a shortcut is named.
 // Notion's block keys (rich-text-format-items.ts BLOCK_KEYS): Ctrl+Shift
 // and a digit turns the line into a block (0 plain text, 1 to 3 headings,
-// 4 tasks, 5 bullets, 6 numbers, 8 a code block), and Cmd+Option and the
+// 7 tasks, and 4 too where the browser passes it, 5 bullets, 6 numbers,
+// 8 a code block), and Cmd+Option and the
 // digit does on a Mac, as in Notion (Cmd+Shift+3 to 5 are the Mac's
 // screenshots). Mod+Shift+S strikes through, also Notion's, and
 // Mod+Shift+H highlights, Notion's too. Each runs the same command

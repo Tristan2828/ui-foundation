@@ -101,6 +101,23 @@ app must do nothing.
   press keeps the caret. A block with no language floats it over its
   corner, so the block's height never changes. A test that counts Tab
   stops through a read code block meets one more.
+- **A table copies whole and duplicates.** A table's three menus (a
+  column's grip, a row's, and a cell's right-click or Shift+F10) end in
+  Copy Table, Duplicate Table and Delete Table; the row grip's menu had
+  no table items before. Duplicate Table puts a copy straight under the
+  table, widths, alignment, colours and header column with it, the caret
+  in its first cell, one undo step. Copy Table puts the whole table on
+  the clipboard as HTML (it pastes back into a note as the same table,
+  widths kept, and into Docs or Word as a table) and as text, its
+  Markdown with the widths comment; a toast says it's copied, or that the
+  browser kept the clipboard closed. Cells dragged over and copied are
+  still their words apart by tabs. A phone shows none of the table's
+  menus, so neither.
+- **Ctrl+Shift+7 makes a task** (Cmd+Option+7 on a Mac), and on a task
+  makes it a plain line, as the Task List button does. 7 is the key
+  shown (the toolbar's and the slash menu's hint, `aria-keyshortcuts`);
+  Ctrl+Shift+4 still makes one where the browser passes it (Brave takes
+  it for itself).
 
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 

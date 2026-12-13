@@ -494,6 +494,8 @@ test.describe('toolbar', () => {
     await expect(button(page, 'Bold')).toHaveAttribute('aria-keyshortcuts', /^(Control|Meta)\+B$/)
     // Notion's block keys: Ctrl+Shift and a digit, Cmd+Option on a Mac.
     await expect(button(page, 'Bulleted List')).toHaveAttribute('aria-keyshortcuts', /^(Control\+Shift|Meta\+Alt)\+5$/)
+    // A task's key shown is 7 (4 also works where the browser passes it).
+    await expect(button(page, 'Task List')).toHaveAttribute('aria-keyshortcuts', /^(Control\+Shift|Meta\+Alt)\+7$/)
     await expect(button(page, 'Strikethrough')).toHaveAttribute('aria-keyshortcuts', /^(Control|Meta)\+Shift\+S$/)
     await expect(bar.locator('[tabindex="0"]')).toHaveCount(1)
     await expect(bar).toHaveAttribute('aria-controls', /.+/)
@@ -1054,6 +1056,8 @@ test.describe('Notion shortcuts', () => {
       ['0', 'Format me here.'],
       ['3', '### Format me here.'],
       ['0', 'Format me here.'],
+      ['7', '- [ ] Format me here.'],
+      ['7', 'Format me here.'],
       ['4', '- [ ] Format me here.'],
       ['5', '- Format me here.'],
       ['6', '1. Format me here.'],
