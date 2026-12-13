@@ -224,6 +224,8 @@ test.describe('the wide detail panel', () => {
   const panel = (page: import('@playwright/test').Page) => page.getByRole('complementary', { name: 'Line' })
 
   test('More opens the line in a panel 40rem wide, its payments a table of their own', async ({ page }) => {
+    // Wide enough that half the table's area is over 40rem.
+    await page.setViewportSize({ width: 1600, height: 900 })
     await page.goto(PANEL)
     await expect(panel(page)).toHaveCount(0)
     await page.getByRole('button', { name: 'More about Fitting' }).click()
@@ -239,12 +241,17 @@ test.describe('the wide detail panel', () => {
     await expect(page.getByTestId('open-line')).toHaveText('None open')
   })
 
-  test('the panel never takes more than half a narrower screen', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 800 })
-    await page.goto(PANEL)
-    await page.getByRole('button', { name: 'More about Valves' }).click()
-    expect((await panel(page).boundingBox())!.width).toBeLessThanOrEqual(512)
-  })
+  // Half its area after the 1rem gap; in a card narrower than the
+  // screen, e2e/related-table-widths.spec.ts.
+  for (const width of [1024, 1280]) {
+    test(`the panel never takes more than half the table's area (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(PANEL)
+      await page.getByRole('button', { name: 'More about Valves' }).click()
+      const area = (await page.locator('section').first().boundingBox())!.width
+      expect((await panel(page).boundingBox())!.width).toBeLessThanOrEqual((area - 16) / 2 + 1)
+    })
+  }
 
   for (const theme of ['light', 'dark'] as const) {
     test(`is accessible open (${theme})`, async ({ page }) => {

@@ -175,6 +175,28 @@ Additive, no migration, and an app must do nothing; `fill` and
 6. Optional: `pwa({ shareTarget })` to be offered in Android's share
    sheet.
 7. `npm run verify`.
+## Unreleased — The wide detail panel in a narrow card, and a phone add row's day
+
+Fixes in the npm package only. No migration, and an app must do nothing.
+
+- **`detailWidth="wide"` is at most half of the table's area, not half
+  the screen.** In a card narrower than the screen (a 620px section at
+  1280px), the panel took up to 40rem and left the table nothing; now it
+  takes at most half the area after the gap, so the table keeps at least
+  the panel's width, and its 18rem wherever the area is 37rem or wider.
+  Narrower than that, the two share the area evenly. The panel is 40rem
+  once the area is about 81rem wide; on a laptop with a sidebar it is
+  now a little narrower than before.
+- **A `DateField` in a table's `add` row shows its whole day.** Its box
+  shrank rather than widening its column, cutting the year on a phone
+  ("Dec 12, 20"); in the add row it's now never narrower than its day.
+  On a phone, in a table that folds a column (`meta.phoneUnder`), the add
+  row's fields are one line across the row, each as wide as it is,
+  wrapping when they don't fit, rather than each under its column: a
+  phone's table had no room for a whole day, an amount and the actions
+  side by side. The button stays on its own line under them. Other
+  fields keep their widths.
+
 ## 6.43.0 — DateChoices icon rows, a folded month and foot actions; a first page by its own name; one count on a bar button
 
 npm package and `ui-foundation-backend` 6.43.0; the change is in the npm

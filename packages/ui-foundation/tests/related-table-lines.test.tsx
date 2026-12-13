@@ -134,7 +134,12 @@ describe('RelatedTable', () => {
     const panel = (line: Line) => <p>More about {line.what}</p>
     const wide = render({ detailPanel: panel, detailRow: '3', detailWidth: 'wide', detailLabel: 'Line' })
     expect(wide).toMatch(/<aside aria-label="Line"[^>]*>.*More about Valves/)
-    expect(wide).toMatch(/data-detail-width="wide"[^>]*class="[^"]*min\(40rem,50vw\)/)
+    // Half the area, not the screen: of `@container/data-table` while the
+    // table fits its columns, of the grid itself at the full width.
+    expect(wide).toMatch(/data-detail-width="wide"[^>]*class="[^"]*min\(40rem,calc\(50cqw-/)
+    const full = render({ detailPanel: panel, detailRow: '3', detailWidth: 'wide', width: 'full' })
+    expect(full).toMatch(/data-detail-width="wide"[^>]*class="[^"]*min\(40rem,calc\(50%-/)
+    expect(wide + full).not.toContain('50vw')
     const narrow = render({ detailPanel: panel, detailRow: '3' })
     expect(narrow).toMatch(/data-detail-width="default"[^>]*class="[^"]*minmax\(18rem,26rem\)/)
     expect(render({ detailPanel: panel, detailRow: null })).not.toContain('<aside')

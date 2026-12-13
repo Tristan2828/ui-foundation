@@ -1,6 +1,7 @@
 // A column's `meta.phoneUnder`: under 48rem its header isn't drawn and its
 // value is a muted second line under the named column's, in the same row,
-// with its add-row field and totals value under that column's too; at a
+// with its totals value under that column's too and the add row's fields
+// one line across the row; at a
 // laptop's width the table is as without it. The width is useIsPhone's
 // answer, set here; e2e/related-table.spec.ts measures it in a browser.
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy'
@@ -94,15 +95,18 @@ describe('a column folded under another on a phone', () => {
     }
   })
 
-  it("on a phone, puts the add row's field under the named column's, and the button on a line of its own", () => {
+  it("on a phone, puts the add row's fields on one line across the row, a folded one after its column's, and the button on a line of its own", () => {
     width.phone = true
     for (const html of [renderTable({ add: ADD }), renderRelated({ add: ADD })]) {
       const [fieldsRow, buttonRow] = [...tag(html, 'tfoot').matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, inner]) => inner)
       const addCells = cells(fieldsRow)
-      expect(addCells).toHaveLength(2)
-      expect(addCells[0]).toContain('data-slot="table-add-folded"')
-      expect(addCells[0].indexOf('New balance: day')).toBeLessThan(addCells[0].indexOf('New balance: source'))
-      expect(addCells[1]).toContain('New balance: amount')
+      expect(addCells).toHaveLength(1)
+      expect(fieldsRow).toMatch(/<td [^>]*colSpan="2"/)
+      const order = ['New balance: day', 'New balance: source', 'New balance: amount'].map((name) => addCells[0].indexOf(name))
+      expect(order.every((at) => at >= 0)).toBe(true)
+      expect(order).toEqual([...order].sort((a, b) => a - b))
+      // The amount's column is right-aligned: its field ends the line.
+      expect(addCells[0]).toMatch(/<div data-slot="table-add-field" class="[^"]*ms-auto[^"]*"><input aria-label="New balance: amount"/)
       expect(fieldsRow).not.toContain('Add Balance')
       expect(buttonRow).toMatch(/<td [^>]*colSpan="2"[^>]*>.*Add Balance/)
     }
@@ -113,7 +117,7 @@ describe('a column folded under another on a phone', () => {
     expect(addCells).toHaveLength(3)
     expect(addCells[2]).toContain('New balance: source')
     expect(addCells[2]).toContain('Add Balance')
-    expect(addCells.join('')).not.toContain('table-add-folded')
+    expect(addCells.join('')).not.toContain('table-add-fields')
   })
 
   it("on a phone, puts a totals value under the named column's", () => {
