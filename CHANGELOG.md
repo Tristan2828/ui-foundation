@@ -74,6 +74,45 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased — A list's filters make their own chips, Clear and Clear All (#619)
+
+npm package only. Additive; an app may delete its hand-written chips. No
+migration, and an app must do nothing: a FilterBar given `primaryActive`,
+`active`, `onClear` or `onClearAll` behaves exactly as before.
+
+- **The filters report themselves to FilterBar.** A `FilterSelect`,
+  `FilterDate` or `MultiChoice` with a `label` inside the bar tells it the
+  words it shows ("Status: Active"; a multi-choice's chip lists every
+  pick) and how to clear itself. With no `primaryActive` or `active`, the
+  bar draws those chips, at the page's width and on a phone, and its
+  Clear and Clear All take each filter off in one update. A chip always
+  says what its control says. The filters behind the Filters button stay
+  mounted, hidden, while it's closed, so they report too.
+- **`FilterMultiChoice`**, FilterSelect's sibling: "Any Rooms" while off,
+  "Rooms: Hall +1" with picks, named "Rooms". In place of `MultiChoice`
+  with `label`, `placeholder` and `aria-label`, and of an app's own
+  `multiChip(...)` helper.
+- **`useFilterChip(words, clear)`** for a control the bar doesn't know (a
+  `MultiReference`): its chip's words, `null` while it's off.
+- **`SecondaryFilters`'** `active` and `onClear` are optional: without
+  them it counts and chips what its filters report. New `keepMounted`.
+- The four props stay and win when given: either chip prop and the bar
+  draws exactly the chips passed; `onClear` and `onClearAll` win over the
+  filters' own clears.
+- `useTableUrlState`: its setters called in one Clear All write one URL
+  update (they used to lose all but the last under a memory router or at
+  a default view). Without the `chips` option, `filterBar.primaryActive`
+  and `filterBar.active` are `undefined` (they were `[]`), so spreading
+  `{...list.filterBar}` leaves the chips to the filters.
+- `PopoverContent` and `SheetContent` pass `keepMounted` to their portal.
+- The template's Widgets list is on FilterBar: no captions, no
+  hand-written chips. Its filters read "Any Status" (was "All Statuses")
+  and "Stock: Out of Stock"; Tags shows "Tags: Bulky +1" in place of a chip
+  per tag; on a phone Status and Tags are in the Filters sheet.
+- Conventions: cell pattern 25 and the playbook's list step build the
+  toolbar this way (`docs/consuming.md` "A list's filters make their own
+  chips").
+
 ## 6.41.0 — Entity scaffolding, part 4: the query hooks every entity repeated
 
 npm package and `ui-foundation-backend` 6.41.0; the change is in the npm

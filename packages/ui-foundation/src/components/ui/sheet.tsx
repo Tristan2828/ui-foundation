@@ -36,18 +36,24 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
   )
 }
 
+// `keepMounted` is this repo's patch to the upstream primitive: the
+// portal's own prop, so a closed sheet's content stays mounted, hidden
+// (SecondaryFilters' filters reporting their chips). Re-running `shadcn add
+// sheet` here would overwrite it.
 function SheetContent({
   className,
   children,
   side = "right",
   showCloseButton = true,
+  keepMounted,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  keepMounted?: boolean
 }) {
   return (
-    <SheetPortal>
+    <SheetPortal keepMounted={keepMounted}>
       <SheetOverlay />
       <SheetPrimitive.Popup
         data-slot="sheet-content"

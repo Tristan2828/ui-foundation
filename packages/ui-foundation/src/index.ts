@@ -255,12 +255,15 @@ export { PillFilter, type PillFilterOption, type PillFilterProps } from '@/compo
 export { SecondaryFilters, type ActiveFilter, type SecondaryFiltersProps } from '@/components/app/secondary-filters'
 export {
   FilterBar,
+  FilterMultiChoice,
   FilterSelect,
   type FilterBarProps,
   type FilterBarSearch,
+  type FilterMultiChoiceProps,
   type FilterSelectOption,
   type FilterSelectProps,
 } from '@/components/app/filter-bar'
+export { useFilterChip } from '@/components/app/filter-chips'
 export { FilterDate, type FilterDateProps } from '@/components/app/filter-date'
 export { FactList, FactListItem, type FactListItemProps, type FactListProps } from '@/components/app/fact-list'
 export {

@@ -4,25 +4,17 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
-  type ActiveFilter,
   type TableView,
   DataTable,
+  FilterBar,
+  FilterMultiChoice,
+  FilterSelect,
   ListHeader,
-  MultiChoice,
   MultiReference,
-  SecondaryFilters,
+  useFilterChip,
   useTableUrlState,
 } from '@tristan2828/ui-foundation'
 import { Button } from '@tristan2828/ui-foundation/ui/button'
-import type { components } from '@/api/schema'
-import { Input } from '@tristan2828/ui-foundation/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@tristan2828/ui-foundation/ui/select'
 import {
   CHECKLIST_STATE_LABELS,
   CHECKLIST_STATES,
@@ -35,49 +27,19 @@ import { buildWidgetsColumns } from './widgets-columns'
 import { useWidgetCategoriesByIdsQuery, useWidgetCategoriesQuery, widgetCategoryNames } from './use-widget-categories'
 import { useRestoreWidgetMutation, useWidgetsQuery } from './use-widgets'
 
-type WidgetStatus = components['schemas']['WidgetStatus']
-
-// A visual-only caption above each toolbar filter, so the field stays
-// identifiable once a value is picked and the control shows that value
-// instead of its placeholder. The control's own aria-label remains its
-// accessible name — this is decorative, hence aria-hidden, not a second
-// label. Every entity's toolbar is copied from this file, so new filters
-// should follow the same shape.
-function FilterLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <span aria-hidden="true" className="text-xs font-medium text-muted-foreground">
-      {children}
-    </span>
-  )
-}
-
 const PAGE_SIZE = 10
-const STATUS_FILTER_ALL = 'all'
-// The "no filter" option's label. Needed twice — as the <SelectItem>'s
-// text and in the <SelectValue> children function below — so it is defined
-// once here rather than typed in both places.
-//
-// That children function is not optional. Base UI's <SelectValue> renders
-// the raw *value*, not the chosen item's label, and its `placeholder` only
-// applies when the value is null — which it never is here, because "no
-// filter" is the STATUS_FILTER_ALL sentinel, a real value. Without it this
-// trigger reads the literal "all" in its default, unfiltered state. Every
-// entity's toolbar is copied from this file (docs/foundation/add-an-entity.md), so
-// keep this shape when adding a filter: a label constant, the children
-// function, and a test that asserts the *unset* display.
-const STATUS_FILTER_ALL_LABEL = 'All Statuses'
-// A yes/no filter is a three-way choice: either (no filter), yes or no.
-// The URL holds 'true'/'false' ('' for either), the same strings the API
-// takes; the labels say what each one means for this field.
-const IN_STOCK_FILTER_ALL = 'all'
-const IN_STOCK_FILTER_LABELS: Record<string, string> = {
-  [IN_STOCK_FILTER_ALL]: 'Any Stock',
-  true: 'In Stock',
-  false: 'Out of Stock',
-}
+// The toolbar's filters (FilterBar): each names itself ("Any Status" while
+// off, "Status: Active" with a value) and reports its own chip, so the
+// list writes no chips, Clear or Clear All. A yes/no filter is a
+// three-way choice: either (no filter), yes or no. The URL holds
+// 'true'/'false' ('' for either), the same strings the API takes; the
+// options say what each one means for this field.
+const STOCK_OPTIONS = [
+  { value: 'true', label: 'In Stock' },
+  { value: 'false', label: 'Out of Stock' },
+]
 // A computed field filters like any single choice: the server evaluates it.
-const PROGRESS_FILTER_ALL = 'all'
-const PROGRESS_FILTER_ALL_LABEL = 'Any Progress'
+const PROGRESS_OPTIONS = CHECKLIST_STATES.map((state) => ({ value: state, label: CHECKLIST_STATE_LABELS[state] }))
 // `deleted`: 'true' lists only the deleted widgets, each with Restore
 // (useTableUrlState's `deletedFilter`: "Show Deleted" in the header's ⋯);
 // anything else, the live ones.
@@ -112,7 +74,6 @@ export function WidgetsTableRoute() {
     setSorting,
     filters,
     setFilter,
-    setFilters,
     multiFilters,
     setMultiFilter,
     activeView,
@@ -121,6 +82,7 @@ export function WidgetsTableRoute() {
     clearFilters,
     deleted,
     query,
+    search,
   } = useTableUrlState(FILTERS, MULTI_FILTERS, VIEWS, {
     deletedFilter: 'deleted',
     pageSizes: [PAGE_SIZE],
@@ -129,7 +91,7 @@ export function WidgetsTableRoute() {
     // sent to the API.
     choices: { tags: WIDGET_TAGS, inStock: ['true', 'false'], checklistState: CHECKLIST_STATES },
     // The query's term is the search box's once typing pauses (`searchTerm`).
-    search: { filter: 'search' },
+    search: { filter: 'search', placeholder: 'Search by name', label: 'Search widgets' },
     // The API's filters from the URL's. The returned `query` keeps its
     // identity while its value is the same, so no useMemo is needed.
     query: ({ filters, multiFilters, searchTerm, deletedShown }) => ({
@@ -142,14 +104,9 @@ export function WidgetsTableRoute() {
       deleted: deletedShown || undefined,
     }),
   })
-  const search = filters.search
   // Whether the deleted widgets are what the list shows, and the switch
   // (ListHeader's Show Deleted, DataTable's Restore and empty state).
   const showDeleted = deleted?.shown ?? false
-  const statusFilter = filters.status || STATUS_FILTER_ALL
-  const progressFilter = filters.checklistState || PROGRESS_FILTER_ALL
-  const inStockFilter = filters.inStock || IN_STOCK_FILTER_ALL
-  const tagsFilter = multiFilters.tags
   // Multi-reference filter: the query's ids (the same array while they
   // don't change).
   const extraCategoryFilter = query.filters?.extraCategoryIds as number[]
@@ -181,33 +138,6 @@ export function WidgetsTableRoute() {
   // Restore, a deleted row's one action (DataTable's `deleted`): the
   // table says "Restored <name>", or why it was refused.
   const restoreWidget = useRestoreWidgetMutation()
-
-  // The filters behind the toolbar's Filters button that are on, each a
-  // chip beside it (SecondaryFilters): search, status and tags, used most,
-  // stay in the toolbar itself.
-  const activeSecondaryFilters: ActiveFilter[] = [
-    ...(extraCategoryFilter.length > 0
-      ? [
-          {
-            id: 'extraCategoryIds',
-            label: `Extra Categories: ${extraCategoryFilter.map((id) => names.get(id) ?? '…').join(', ')}`,
-            onRemove: () => setMultiFilter('extraCategoryIds', []),
-          },
-        ]
-      : []),
-    ...(progressFilter !== PROGRESS_FILTER_ALL
-      ? [
-          {
-            id: 'checklistState',
-            label: `Progress: ${CHECKLIST_STATE_LABELS[progressFilter as keyof typeof CHECKLIST_STATE_LABELS]}`,
-            onRemove: () => setFilter('checklistState', ''),
-          },
-        ]
-      : []),
-    ...(inStockFilter !== IN_STOCK_FILTER_ALL
-      ? [{ id: 'inStock', label: IN_STOCK_FILTER_LABELS[inStockFilter], onRemove: () => setFilter('inStock', '') }]
-      : []),
-  ]
 
   return (
     <div className="flex flex-col gap-6">
@@ -270,129 +200,52 @@ export function WidgetsTableRoute() {
               ))}
             </div>
             )}
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="flex flex-col gap-1">
-                <FilterLabel>Search</FilterLabel>
-                <Input
-                  value={search}
-                  onChange={(event) => setFilter('search', event.target.value)}
-                  placeholder="Search by name"
-                  aria-label="Search widgets"
-                  className="max-w-64"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-              <FilterLabel>Status</FilterLabel>
-              <Select
-                value={statusFilter}
-                onValueChange={(value) =>
-                  setFilter('status', value === STATUS_FILTER_ALL ? '' : (value as string))
-                }
-              >
-                <SelectTrigger aria-label="Filter by status" className="w-36">
-                  <SelectValue>
-                    {(value) =>
-                      value === STATUS_FILTER_ALL
-                        ? STATUS_FILTER_ALL_LABEL
-                        : WIDGET_STATUS.labelOf(value as WidgetStatus)
-                    }
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={STATUS_FILTER_ALL}>{STATUS_FILTER_ALL_LABEL}</SelectItem>
-                  {WIDGET_STATUS.options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              </div>
-              <div className="flex flex-col gap-1">
-                <FilterLabel>Tags</FilterLabel>
-                <MultiChoice
-                  options={WIDGET_TAGS}
-                  getLabel={(tag) => WIDGET_TAG_LABELS[tag]}
-                  value={tagsFilter}
-                  onValueChange={(tags) => setMultiFilter('tags', tags)}
-                  placeholder="Any tag"
-                  aria-label="Filter by tags"
-                  className="w-56"
-                />
-              </div>
-              <SecondaryFilters
-                active={activeSecondaryFilters}
-                onClear={() => setFilters({ checklistState: '', inStock: '', extraCategoryIds: [] })}
-              >
-                <div className="flex flex-col gap-1">
-                  <FilterLabel>Extra Categories</FilterLabel>
-                  <MultiReference
-                    options={(extraCategoryOptionsQuery.data ?? []).map((category) => ({
-                      id: category.id,
-                      label: category.name,
-                    }))}
+            {/* Search, Status and Tags, used most, in the bar; the rest
+                behind its Filters button. */}
+            <FilterBar
+              search={search}
+              primary={
+                <>
+                  <FilterSelect
+                    label="Status"
+                    options={WIDGET_STATUS.options}
+                    value={filters.status}
+                    onValueChange={(value) => setFilter('status', value)}
+                  />
+                  <FilterMultiChoice
+                    label="Tags"
+                    options={WIDGET_TAGS}
+                    getLabel={(tag) => WIDGET_TAG_LABELS[tag]}
+                    value={multiFilters.tags}
+                    onValueChange={(tags) => setMultiFilter('tags', tags)}
+                  />
+                </>
+              }
+              secondary={
+                <>
+                  <ExtraCategoriesFilter
                     value={extraCategoryFilter}
                     onValueChange={(ids) => setMultiFilter('extraCategoryIds', ids.map(String))}
-                    getLabel={(id) => names.get(id)}
+                    names={names}
+                    options={extraCategoryOptionsQuery.data ?? []}
                     onSearchChange={setExtraCategorySearch}
                     searching={extraCategoryOptionsQuery.isPlaceholderData}
-                    placeholder="Any category"
-                    emptyText="No categories found."
-                    aria-label="Filter by extra categories"
-                    className="w-56"
                   />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <FilterLabel>Progress</FilterLabel>
-                  <Select
-                    value={progressFilter}
-                    onValueChange={(value) =>
-                      setFilter('checklistState', value === PROGRESS_FILTER_ALL ? '' : (value as string))
-                    }
-                  >
-                    <SelectTrigger aria-label="Filter by progress" className="w-36">
-                      <SelectValue>
-                        {(value) =>
-                          value === PROGRESS_FILTER_ALL
-                            ? PROGRESS_FILTER_ALL_LABEL
-                            : CHECKLIST_STATE_LABELS[value as keyof typeof CHECKLIST_STATE_LABELS]
-                        }
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={PROGRESS_FILTER_ALL}>{PROGRESS_FILTER_ALL_LABEL}</SelectItem>
-                      {CHECKLIST_STATES.map((state) => (
-                        <SelectItem key={state} value={state}>
-                          {CHECKLIST_STATE_LABELS[state]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <FilterLabel>In Stock</FilterLabel>
-                  <Select
-                    value={inStockFilter}
-                    onValueChange={(value) =>
-                      setFilter('inStock', value === IN_STOCK_FILTER_ALL ? '' : (value as string))
-                    }
-                  >
-                    <SelectTrigger aria-label="Filter by stock" className="w-36">
-                      {/* Same reason as Status: without the children function the
-                          trigger shows the raw value ('all', 'true'). */}
-                      <SelectValue>{(value) => IN_STOCK_FILTER_LABELS[value as string] ?? value}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[IN_STOCK_FILTER_ALL, 'true', 'false'].map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {IN_STOCK_FILTER_LABELS[value]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </SecondaryFilters>
-            </div>
+                  <FilterSelect
+                    label="Progress"
+                    options={PROGRESS_OPTIONS}
+                    value={filters.checklistState}
+                    onValueChange={(value) => setFilter('checklistState', value)}
+                  />
+                  <FilterSelect
+                    label="Stock"
+                    options={STOCK_OPTIONS}
+                    value={filters.inStock}
+                    onValueChange={(value) => setFilter('inStock', value)}
+                  />
+                </>
+              }
+            />
             </>
           }
           visibleColumns={activeView ? VIEWS[activeView].columns : undefined}
@@ -402,5 +255,43 @@ export function WidgetsTableRoute() {
         />
       </CategoryNamesContext.Provider>
     </div>
+  )
+}
+
+// The Extra Categories filter: a MultiReference, which FilterBar doesn't
+// know, so it reports its own chip ("Extra Categories: Stationery") with
+// useFilterChip. Its options are a search, its picks' names a lookup by id.
+function ExtraCategoriesFilter({
+  value,
+  onValueChange,
+  names,
+  options,
+  onSearchChange,
+  searching,
+}: {
+  value: number[]
+  onValueChange: (ids: number[]) => void
+  names: ReadonlyMap<number, string>
+  options: readonly { id: number; name: string }[]
+  onSearchChange: (search: string) => void
+  searching: boolean
+}) {
+  useFilterChip(
+    value.length > 0 ? `Extra Categories: ${value.map((id) => names.get(id) ?? '…').join(', ')}` : null,
+    () => onValueChange([]),
+  )
+  return (
+    <MultiReference
+      options={options.map((category) => ({ id: category.id, label: category.name }))}
+      value={value}
+      onValueChange={onValueChange}
+      getLabel={(id) => names.get(id)}
+      onSearchChange={onSearchChange}
+      searching={searching}
+      placeholder="Any Extra Category"
+      emptyText="No categories found."
+      aria-label="Extra Categories"
+      className="w-56"
+    />
   )
 }

@@ -287,14 +287,30 @@ This is the only place a question for the developer goes, never a PR
     I7 half, `stickyToolbar`, is built.
 - **FilterBar improvements: what the group left** (the FilterBar
   review, [`reviews/2026-12-09-filter-bar-improvements.md`](reviews/2026-12-09-filter-bar-improvements.md)).
-  - Blocked: #619's other half (filters make their own chips, Clear and
-    Clear All) needs its approach settled on a homebase list first, as
-    the issue says. Where the chips go is picked and built: every chip on
-    a line under the bar, then Clear All. Two questions a prototype answers that the package can't: on a
-    phone every filter sits in the Filters sheet, which isn't mounted
-    while closed, so controls that register their chips there have none
-    to show until it's opened (rendering each control a second time,
-    hidden, only to register is one way round); and a Clear built from
-    each control's own clear is one URL update per filter, which a
-    memory router drops all but the last of (`useTableUrlState`'s
-    one-update rule), so the bar would need the list's `setFilters`.
+  - #619 (filters make their own chips, Clear and Clear All) is built,
+    in the package, the template and the harness, not prototyped on a
+    homebase list first. Decisions to check:
+    - Went ahead with keeping the Filters panel's controls mounted,
+      hidden, while it's closed (Base UI's `keepMounted`), so they report
+      their chips. Rendering each control a second time only to report
+      would mean two copies of each control's state (FilterDate's half
+      picked range).
+    - Went ahead with batching inside `useTableUrlState`: while the bar's
+      Clear runs, its setters queue and write one URL update. The bar
+      taking the list's `setFilters` instead would mean an app prop to
+      pass and a filter-name map, which is the wiring the issue removes.
+    - Went ahead with "either chip prop given, the bar draws exactly the
+      chips passed" (per bar, not per prop); `onClear`/`onClearAll` win
+      one by one. Per prop would mean a list passing only `active`
+      suddenly gains its primary filters' chips.
+    - Went ahead with mount order for the chips: a filter mounted later
+      (shown on a condition) puts its chip last. Sorting by place on the
+      page would mean each control handing the bar its element.
+    - Went ahead with `filterBar.primaryActive`/`active` being `undefined`
+      without the `chips` option (were `[]`), so a spread doesn't switch
+      the filters' own chips off. An app reading `.length` on them would
+      need `?? []`.
+    - Went ahead with new words in the template: "Any Status" (was "All
+      Statuses"), the yes/no filter labelled "Stock" ("Stock: Out of
+      Stock"), "Any Extra Category", and the filters named by their label
+      ("Status", "Tags") in place of "Filter by …".

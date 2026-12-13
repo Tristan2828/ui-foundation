@@ -5,56 +5,56 @@
 
 - [The reference files](#the-reference-files) · lines 75–110
 - [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 112–155
-- [The steps](#the-steps) · lines 157–583
+- [The steps](#the-steps) · lines 157–592
   - Step 1: Add `<Entity>` to `openapi.yaml` · lines 159–165
   - Step 2: `npm run gen:api` · lines 166–169
   - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 170–178
   - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 179–184
   - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 185–226
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 227–407
-  - Step 7: Register routes · lines 408–424
-  - Step 8: Add Playwright specs for all three screens · lines 425–527
-  - Step 9: Register the nav entry and route names · lines 528–541
-  - Step 10: Build the backend side · lines 542–578
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 579–583
-- [Step 6 in detail](#step-6-in-detail) · lines 585–1292
-  - [A `reference`](#a-reference) · lines 590–595
-  - [A `single choice`](#a-single-choice) · lines 597–606
-  - [A `date-time`](#a-date-time) · lines 608–614
-  - [A `yes/no`](#a-yesno) · lines 616–623
-  - [A `multi choice`](#a-multi-choice) · lines 625–632
-  - [A `multi reference`](#a-multi-reference) · lines 634–646
-  - [Sub-records](#sub-records) · lines 648–697
-  - [A `computed` field](#a-computed-field) · lines 699–708
-  - [A `date`](#a-date) · lines 710–739
-  - [A `month-day`](#a-month-day) · lines 741–761
-  - [A `recurrence`](#a-recurrence) · lines 763–784
-  - [An image on a record](#an-image-on-a-record) · lines 786–873
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 875–934
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 936–951
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 953–965
-  - [The view](#the-view) · lines 967–1106
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1108–1174
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1176–1243
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1245–1257
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1259–1276
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1278–1292
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1294–1888
-  - [The record view](#the-record-view) · lines 1454–1656
-  - [Forms](#forms) · lines 1658–1768
-  - [Dialogs](#dialogs) · lines 1770–1813
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1815–1888
-- [What not to copy](#what-not-to-copy) · lines 1890–1917
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1919–1936
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1938–2005
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2007–2048
-- [Deleting](#deleting) · lines 2050–2099
-- [Names that must be unique](#names-that-must-be-unique) · lines 2101–2128
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2130–2149
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2151–2160
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2163–2182
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2185–2245
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2247–2280
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 227–416
+  - Step 7: Register routes · lines 417–433
+  - Step 8: Add Playwright specs for all three screens · lines 434–536
+  - Step 9: Register the nav entry and route names · lines 537–550
+  - Step 10: Build the backend side · lines 551–587
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 588–592
+- [Step 6 in detail](#step-6-in-detail) · lines 594–1306
+  - [A `reference`](#a-reference) · lines 599–604
+  - [A `single choice`](#a-single-choice) · lines 606–615
+  - [A `date-time`](#a-date-time) · lines 617–623
+  - [A `yes/no`](#a-yesno) · lines 625–635
+  - [A `multi choice`](#a-multi-choice) · lines 637–645
+  - [A `multi reference`](#a-multi-reference) · lines 647–660
+  - [Sub-records](#sub-records) · lines 662–711
+  - [A `computed` field](#a-computed-field) · lines 713–722
+  - [A `date`](#a-date) · lines 724–753
+  - [A `month-day`](#a-month-day) · lines 755–775
+  - [A `recurrence`](#a-recurrence) · lines 777–798
+  - [An image on a record](#an-image-on-a-record) · lines 800–887
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 889–948
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 950–965
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 967–979
+  - [The view](#the-view) · lines 981–1120
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1122–1188
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1190–1257
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1259–1271
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1273–1290
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1292–1306
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1308–1902
+  - [The record view](#the-record-view) · lines 1468–1670
+  - [Forms](#forms) · lines 1672–1782
+  - [Dialogs](#dialogs) · lines 1784–1827
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1829–1902
+- [What not to copy](#what-not-to-copy) · lines 1904–1931
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1933–1950
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1952–2019
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2021–2062
+- [Deleting](#deleting) · lines 2064–2113
+- [Names that must be unique](#names-that-must-be-unique) · lines 2115–2142
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2144–2163
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2165–2174
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2177–2196
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2199–2259
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2261–2294
 
 <!-- /index -->
 
@@ -292,10 +292,13 @@ is a filled-in example while the Widgets demo is still here).
      foundation's `<DataTable>`. Swap the type, columns, and toolbar
      filters. **Wire the list through `useTableUrlState`'s returns, never
      by hand**: give it the sort the list opens in (`defaultSort`), its
-     `search`, each fixed filter's `choices`, a `query` that turns the
-     URL's filters into the API's, and each filter's `chips` entry, then
-     spread what it returns. `query` needs no `useMemo`: it keeps its
-     identity while its value is the same.
+     `search`, each fixed filter's `choices` and a `query` that turns the
+     URL's filters into the API's, then spread what it returns. `query`
+     needs no `useMemo`: it keeps its identity while its value is the
+     same. The toolbar is `FilterBar` with the filters that name
+     themselves (`FilterSelect`, `FilterMultiChoice`, `FilterDate`), which
+     make their own chips, Clear and Clear All: write no chips and no
+     clears.
 
      ```tsx
      const list = useTableUrlState(FILTERS, MULTI_FILTERS, VIEWS, {
@@ -310,35 +313,41 @@ is a filled-in example while the Widgets demo is still here).
          categoryId: /^\d+$/.test(filters.category) ? Number(filters.category) : undefined,
          deleted: deletedShown || undefined,
        }),
-       chips: {
-         status: { label: 'Status', of: STATUS_OPTIONS },
-         tags: { label: 'Tags', of: TAG_OPTIONS },
-         category: { label: 'Category', of: categoryName, secondary: true },
-       },
      })
      const <entities> = use<Entities>Query(list.query)
+     const { filters, multiFilters, setFilter, setMultiFilter } = list
 
      <DataTable
        {...list.table}
        empty={{ ...list.empty, noun: '<entities>', description: 'Add …', newAction: <AddButton /> }}
-       toolbar={<FilterBar {...list.filterBar} primary={<StatusAndTags />} secondary={<CategorySelect />} />}
+       toolbar={
+         <FilterBar
+           search={list.search}
+           primary={<>
+             <FilterSelect label="Status" options={STATUS_OPTIONS} value={filters.status}
+               onValueChange={(value) => setFilter('status', value)} />
+             <FilterMultiChoice label="Tags" options={TAGS} getLabel={(tag) => TAG_LABELS[tag]}
+               value={multiFilters.tags} onValueChange={(tags) => setMultiFilter('tags', tags)} />
+           </>}
+           secondary={<FilterSelect label="Category" options={CATEGORY_OPTIONS} value={filters.category}
+             onValueChange={(value) => setFilter('category', value)} />}
+         />
+       }
        …
      />
      ```
 
-     `table` is the paging, sort, views and grouping props; `filterBar`
-     is the search, each filter's chip and the clears; `empty` is
-     `filtered` and Clear Filters. A filter whose "any" is a value of its
-     own (`'any'`, beside a default view that sets it) takes `clearTo`.
-     More than three filters (search, saved views aside): keep
-     the most used in the toolbar and put the rest inside
-     `<SecondaryFilters>`, as the template does with Extra Categories,
-     Progress and In Stock. Pass it each filter that's on as an
-     `ActiveFilter` (its chip text and how to take it off) and an
-     `onClear` that clears them all in one `setFilters` call. A list on
-     the list page standard uses `FilterBar` for all of it, with
-     `views`, `columnsMenu`, `rowActions` and `phoneRow` on the
-     DataTable (cell-patterns.md 25).
+     `table` is the paging, sort, views and grouping props; `search` is
+     the bar's search box; `empty` is `filtered` and Clear Filters. Each
+     filter names itself ("Any Status", "Status: Active"), so there are no
+     captions over the controls. More than three filters (search, saved
+     views aside): keep the most used in `primary` and put the rest in
+     `secondary`, behind the bar's Filters button, as the template does
+     with Extra Categories, Progress and Stock. A control the bar doesn't
+     know (a `MultiReference`) reports its chip with `useFilterChip`, as
+     the template's `ExtraCategoriesFilter` does. A list on the list page
+     standard adds `views`, `columnsMenu`, `rowActions` and `phoneRow` on
+     the DataTable (cell-patterns.md 25).
 
      **The table takes its query** (`query={widgetsQuery}`), never
      `data`, `total`, `isLoading`, `error` and `onRetry` wired from it by
@@ -618,23 +627,28 @@ below).
 A `yes/no` copies In Stock — a `Switch`
 (`@tristan2828/ui-foundation/ui/switch`) in a horizontal `Field` with its
 label beside it on the form, cell pattern 12 (the word Yes/No) in the table,
-and a three-way toolbar `Select` (either / yes / no) whose URL value is
-`'true'`/`'false'` and whose `filters` value is a real boolean, so `false`
-reaches the wire.
+and a three-way toolbar `FilterSelect` whose URL value is
+`'true'`/`'false'` ('' for either) and whose `filters` value is a real
+boolean, so `false` reaches the wire. Name it by the field's noun and let
+its options say what each value means (`label="Stock"`, options In Stock
+and Out of Stock: "Stock: Out of Stock"), never `label="Active"` with
+options Active and Inactive ("Active: Inactive").
 
 ### A `multi choice`
 
 A `multi choice` copies Tags — the `<MultiChoice>` control from the
-foundation on the form and as a toolbar filter via `useTableUrlState`'s
-multi filters, badges in the table, and a `filters` array the gateway sends
-as a repeated parameter; each option shows its label, never its wire value
-(`quick_win` reads "Quick win"): one `Record<value, label>`
-(`WIDGET_TAG_LABELS`) feeds `MultiChoice`'s `getLabel` and the badges.
+foundation on the form, `<FilterMultiChoice>` as a toolbar filter via
+`useTableUrlState`'s multi filters, badges in the table, and a `filters`
+array the gateway sends as a repeated parameter; each option shows its
+label, never its wire value (`quick_win` reads "Quick win"): one
+`Record<value, label>` (`WIDGET_TAG_LABELS`) feeds the `getLabel` of both
+and the badges.
 
 ### A `multi reference`
 
 A `multi reference` copies Extra Categories: the `<MultiReference>` control
-on the form and as a toolbar filter, an array of ids on the wire, a repeated
+on the form and as a toolbar filter (reporting its chip with
+`useFilterChip`, `ExtraCategoriesFilter`), an array of ids on the wire, a repeated
 any-of list filter, and names from a **lookup by id** on the referenced
 entity (`GET /widget-categories?ids=1&ids=3`, `getWidgetCategoriesByIds`,
 `useWidgetCategoriesByIdsQuery`), and `searching` from the search query's

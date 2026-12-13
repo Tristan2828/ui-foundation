@@ -14,6 +14,9 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
 // no trigger of its own, placed at a point (the rich-text editor's link
 // box, at the caret). A local patch: re-running `shadcn add popover` here
 // would overwrite it. Diff against upstream before taking a new version.
+// `keepMounted` is the same kind of patch: the portal's own prop, so a
+// closed popover's content stays mounted, hidden (SecondaryFilters' filters
+// reporting their chips).
 function PopoverContent({
   className,
   align = "center",
@@ -21,14 +24,16 @@ function PopoverContent({
   side = "bottom",
   sideOffset = 4,
   anchor,
+  keepMounted,
   ...props
 }: PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
-  >) {
+  > &
+  Pick<PopoverPrimitive.Portal.Props, "keepMounted">) {
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal keepMounted={keepMounted}>
       <PopoverPrimitive.Positioner
         anchor={anchor}
         align={align}

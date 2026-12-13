@@ -9,20 +9,42 @@ import {
 } from '@tristan2828/ui-foundation/testing'
 import { WIRELESS_MOUSE } from './wireless-mouse'
 
-// Extra Categories, Progress and In Stock sit behind the toolbar's Filters
-// button (SecondaryFilters): open it to reach them. A popover on a wide
-// screen, a sheet on a phone.
+// The toolbar is FilterBar. Extra Categories, Progress and Stock sit
+// behind its Filters button: open it to reach them. A popover on a wide
+// screen, a sheet on a phone, where Status and Tags are in the sheet too.
+// Each filter names itself ("Any Status", "Status: Active") and reports
+// its own chip.
 async function openFilters(page: Page) {
   await page.getByRole('button', { name: /^Filters/ }).click()
   await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible()
 }
 
-// Opens the Filters panel, picks `option` in the select labelled `label`,
-// and closes the panel with Done, so what's checked next is the table
-// (a phone's sheet is modal: the table is hidden from it while it's open).
+// A filter select by what it filters: named "Status" while off, "Status:
+// Active" with a value.
+const filterSelect = (page: Page, label: string) =>
+  page.getByRole('combobox', { name: new RegExp(`^${label}(:|$)`) })
+
+// Status and Tags: in the bar at the page's width, in the Filters sheet on
+// a phone. Opens the sheet there.
+async function reachPrimary(page: Page, isMobile: boolean) {
+  if (isMobile) await openFilters(page)
+}
+
+// Closes the phone's sheet with Done (a modal: the table is hidden while
+// it's open); nothing to do at the page's width.
+async function leavePrimary(page: Page, isMobile: boolean) {
+  if (!isMobile) return
+  await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('dialog', { name: 'Filters' })).toHaveCount(0)
+}
+
+// Opens the Filters panel, picks `option` in the filter select for
+// `label`, and closes the panel with Done, so what's checked next is the
+// table (a phone's sheet is modal: the table is hidden from it while it's
+// open).
 async function pickFilter(page: Page, label: string, option: string) {
   await openFilters(page)
-  await page.getByLabel(label).click()
+  await filterSelect(page, label).click()
   await page.getByRole('option', { name: option, exact: true }).click()
   await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('dialog', { name: 'Filters' })).toHaveCount(0)
@@ -116,31 +138,25 @@ test.describe('widgets table', () => {
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
   })
 
-  test('an unset filter shows its label, not the sentinel value', async ({ page }) => {
-    // Regression: the Status trigger read the literal "all". Base UI's
-    // <SelectValue> renders the raw value, and STATUS_FILTER_ALL is a real
-    // value, so `placeholder` never applied. Every entity's toolbar is
-    // copied from widgets-table.tsx (docs/foundation/add-an-entity.md), so this
-    // shipped to every consuming app.
-    //
-    // Note what this asserts that the filter tests above do not: the
-    // *unset* state. Asserting only after a value is picked passes either
-    // way, because WIDGET_STATUSES' values are their own labels.
+  test('an unset filter shows its label, not the sentinel value', async ({ page, isMobile }) => {
+    // The *unset* state shows its words, not a raw value: asserting only
+    // after a value is picked passes either way.
     await page.goto('/widgets')
-    await expect(page.getByLabel('Filter by status')).toContainText('All Statuses')
-    await expect(page.getByLabel('Filter by status')).not.toHaveText(/^all/)
+    await reachPrimary(page, isMobile)
+    const status = filterSelect(page, 'Status')
+    await expect(status).toContainText('Any Status')
+    await expect(status).not.toHaveText(/^all/)
 
-    // A picked value still shows itself, and clearing returns to the
-    // label rather than falling back to the sentinel.
-    await page.getByLabel('Filter by status').click()
-    // Options and the trigger show the label; the URL carries the wire value.
+    // A picked value names the filter and shows its label; the URL carries
+    // the wire value. Clearing returns to "Any Status".
+    await status.click()
     await page.getByRole('option', { name: 'Active', exact: true }).click()
-    await expect(page.getByLabel('Filter by status')).toContainText('Active')
+    await expect(status).toContainText('Status: Active')
     await expect(page).toHaveURL(/[?&]status=active(&|$)/)
 
-    await page.getByLabel('Filter by status').click()
-    await page.getByRole('option', { name: 'All Statuses' }).click()
-    await expect(page.getByLabel('Filter by status')).toContainText('All Statuses')
+    await status.click()
+    await page.getByRole('option', { name: 'Any Status' }).click()
+    await expect(status).toContainText('Any Status')
   })
 
   test('search sends one request once typing pauses, not one per keystroke', async ({ page }) => {
@@ -172,48 +188,49 @@ test.describe('widgets table', () => {
 
   test('multi choice filter: picking tags filters to widgets with any of them, via the URL', async ({
     page,
+    isMobile,
   }) => {
     await page.goto('/widgets')
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
 
-    await page.getByLabel('Filter by tags').click()
+    await reachPrimary(page, isMobile)
+    await page.getByRole('combobox', { name: 'Tags' }).click()
     // The option shows the tag's label; the URL and the wire carry its value.
     await page.getByRole('option', { name: 'Bulky', exact: true }).click()
     await page.keyboard.press('Escape')
+    await leavePrimary(page, isMobile)
 
     await expect(page).toHaveURL(/[?&]tags=bulky/)
     await expect(page.getByRole('cell', { name: 'Standing Desk', exact: true })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toHaveCount(0)
 
-    // A shared or reloaded link restores the same filter.
+    // A shared or reloaded link restores the same filter, and its chip.
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Remove Bulky' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Remove filter: Tags: Bulky' })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toHaveCount(0)
   })
 
-  // chips that fit on one line keep the control one line high,
-  // level with the Selects beside it; its text box no longer wraps onto an
-  // empty line of its own.
-  test('multi choice filter: chips that fit keep it as tall as the selects beside it', async ({ page }, testInfo) => {
+  // Picks keep the control one line high ("Tags: Fragile +1"), level with
+  // the select beside it.
+  test('multi choice filter: picks keep it as tall as the selects beside it', async ({ page, isMobile }, testInfo) => {
     await page.goto('/widgets')
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
-    await page.getByLabel('Filter by tags').click()
-    // Two chips that fit the 14rem control with under 4rem to spare: the
-    // input's old minimum pushed it onto a second line.
+    await reachPrimary(page, isMobile)
+    await page.getByRole('combobox', { name: 'Tags' }).click()
     for (const name of ['Fragile', 'Featured']) await page.getByRole('option', { name, exact: true }).click()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('button', { name: 'Remove Featured' })).toBeVisible()
+    await expect(page.locator('[data-slot=multi-choice-summary]')).toHaveText('Tags: Fragile +1')
     // At rest: focus elsewhere, as a toolbar is mostly seen.
-    await page.getByLabel('Search widgets').focus()
-    const chips = page.locator('[data-slot=combobox-chips]').filter({ has: page.getByLabel('Filter by tags') })
-    const status = page.getByLabel('Filter by status')
+    const status = filterSelect(page, 'Status')
+    await status.focus()
+    const chips = page.locator('[data-slot=combobox-chips]').filter({ has: page.getByRole('combobox', { name: 'Tags' }) })
     const [chipsBox, statusBox] = [(await chips.boundingBox())!, (await status.boundingBox())!]
     expect(chipsBox.height).toBe(statusBox.height)
     // Side by side (a phone stacks the filters), the two line up.
     if (testInfo.project.name !== 'mobile-chrome') expect(chipsBox.y).toBe(statusBox.y)
     // Focused, it still takes typing (wrapping if it must) and filters.
-    await page.getByLabel('Filter by tags').fill('x')
-    await expect(page.getByLabel('Filter by tags')).toHaveValue('x')
+    await page.getByRole('combobox', { name: 'Tags' }).fill('x')
+    await expect(page.getByRole('combobox', { name: 'Tags' })).toHaveValue('x')
   })
 
   test('yes/no filter: either by default, then in or out of stock, via the URL', async ({ page }) => {
@@ -221,17 +238,17 @@ test.describe('widgets table', () => {
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
     await openFilters(page)
     // The unset state shows its label, not the 'all' sentinel.
-    await expect(page.getByLabel('Filter by stock')).toContainText('Any Stock')
-    await expect(page.getByLabel('Filter by stock')).not.toHaveText(/^all/)
+    await expect(filterSelect(page, 'Stock')).toContainText('Any Stock')
+    await expect(filterSelect(page, 'Stock')).not.toHaveText(/^all/)
     await page.keyboard.press('Escape')
 
     // false is a real filter value, not "no filter".
-    await pickFilter(page, 'Filter by stock', 'Out of Stock')
+    await pickFilter(page, 'Stock', 'Out of Stock')
     await expect(page).toHaveURL(/[?&]inStock=false/)
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toHaveCount(0)
 
-    await pickFilter(page, 'Filter by stock', 'In Stock')
+    await pickFilter(page, 'Stock', 'In Stock')
     await expect(page).toHaveURL(/[?&]inStock=true/)
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toHaveCount(0)
@@ -241,16 +258,16 @@ test.describe('widgets table', () => {
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toHaveCount(0)
     await openFilters(page)
-    await expect(page.getByLabel('Filter by stock')).toContainText('In Stock')
+    await expect(filterSelect(page, 'Stock')).toContainText('Stock: In Stock')
     await page.keyboard.press('Escape')
 
-    await pickFilter(page, 'Filter by stock', 'Any Stock')
+    await pickFilter(page, 'Stock', 'Any Stock')
     await expect(page).not.toHaveURL(/inStock=/)
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toBeVisible()
   })
 
   // the less-used filters sit behind a Filters button, so the
-  // table starts near the top; what's on still shows, as chips beside it.
+  // table starts near the top; what's on still shows, as chips under it.
   test.describe('filters behind the Filters button', () => {
     // With every filter in the toolbar the table started 198px under the
     // title (378px on a phone); with three behind the button, 138 (258).
@@ -266,7 +283,7 @@ test.describe('widgets table', () => {
       const button = page.getByRole('button', { name: /^Filters/ })
       await page.goto('/widgets?inStock=false&checklistState=open')
       await expect(button).toHaveAccessibleName('Filters, 2 active')
-      await expect(page.getByRole('button', { name: 'Remove filter: Out of Stock' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Remove filter: Stock: Out of Stock' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Remove filter: Progress: In progress' })).toBeVisible()
 
       // A chip's remove takes that filter off, and only it.
@@ -282,7 +299,7 @@ test.describe('widgets table', () => {
       await expect(page.locator('[data-slot=secondary-filter-chip]')).toHaveCount(0)
       await views.getByRole('button', { name: 'Restock' }).click()
       await expect(button).toHaveAccessibleName('Filters, 1 active')
-      await expect(page.getByRole('button', { name: 'Remove filter: Out of Stock' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Remove filter: Stock: Out of Stock' })).toBeVisible()
 
       // Clear filters (in the panel) takes every one of them off; the
       // primary filters (search) stay as they are.
@@ -309,7 +326,7 @@ test.describe('widgets table', () => {
       // A phone's sheet is modal: the button is hidden from the tree while it's open.
       if (!isMobile) await expect(button).toHaveAttribute('aria-expanded', 'true')
 
-      const categories = page.getByLabel('Filter by extra categories')
+      const categories = page.getByRole('combobox', { name: 'Extra Categories' })
       await categories.fill('stat')
       await expect(categories).toHaveAttribute('aria-expanded', 'true')
       await page.keyboard.press('Escape')
@@ -340,7 +357,7 @@ test.describe('widgets table', () => {
     await expect(desk.getByText('Stationery', { exact: true })).toBeVisible()
 
     await openFilters(page)
-    await page.getByLabel('Filter by extra categories').fill('stat')
+    await page.getByRole('combobox', { name: 'Extra Categories' }).fill('stat')
     await page.getByRole('option', { name: 'Stationery', exact: true }).click()
     await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click()
 
@@ -349,8 +366,8 @@ test.describe('widgets table', () => {
     await expect(page.getByRole('cell', { name: 'Standing Desk', exact: true })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Fountain Pen', exact: true })).toHaveCount(0)
 
-    // A reloaded link names its pick without any search typed: on the
-    // chip beside the Filters button, and in the filter itself.
+    // A reloaded link names its pick without any search typed: on its
+    // chip, and in the filter itself.
     await page.reload()
     await expect(page.getByRole('button', { name: 'Remove filter: Extra categories: Stationery' })).toBeVisible()
     await openFilters(page)
@@ -372,14 +389,14 @@ test.describe('widgets table', () => {
     const desk = page.getByRole('row').filter({ hasText: 'Standing Desk' })
     await expect(desk.getByText('No checklist', { exact: true })).toBeVisible()
     await openFilters(page)
-    await expect(page.getByLabel('Filter by progress')).toContainText('Any Progress')
+    await expect(filterSelect(page, 'Progress')).toContainText('Any Progress')
     await page.keyboard.press('Escape')
 
-    await pickFilter(page, 'Filter by progress', 'In progress')
+    await pickFilter(page, 'Progress', 'In progress')
     await expect(page).toHaveURL(/[?&]checklistState=open/)
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Standing Desk', exact: true })).toHaveCount(0)
-    await pickFilter(page, 'Filter by progress', 'Any Progress')
+    await pickFilter(page, 'Progress', 'Any Progress')
 
     // Descending: In progress (open) before the No checklist rows, the
     // enum's order rather than the alphabet's.

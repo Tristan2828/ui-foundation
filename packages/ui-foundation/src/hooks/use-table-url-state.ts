@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useHref, useLocation, useSearchParams } from 'react-router'
 import type { SortingState } from '@/components/app/data-table'
 import type { QuerySpec } from '@/api/contracts'
 import type { FilterBarSearch } from '@/components/app/filter-bar'
 import type { ActiveFilter } from '@/components/app/secondary-filters'
+import { queueFilterChanges } from '@/lib/filter-batch'
 import { useDebouncedValue } from './use-debounced-value'
 import {
   activeViewOf,
@@ -143,7 +144,9 @@ export type TableUrlStateViewOptions<
    * Each filter's chip on FilterBar's chip line, by filter name
    * (`{ status: { label: 'Status', of: STATUS_OPTIONS }, room: { label: 'Room', of: roomName, secondary: true } }`).
    * The hook returns them in `filterBar`, with the clears. A filter left
-   * out has no chip: the search and the deleted switch never do.
+   * out has no chip: the search and the deleted switch never do. Not
+   * needed when the bar's filters are FilterSelect, FilterDate and
+   * FilterMultiChoice: they report their own chips to FilterBar.
    */
   chips?: Partial<Record<F | M, FilterChipDef>>
 }
@@ -250,8 +253,14 @@ export function useTableUrlState<
   const activeView = activeViewOf(views, state.filters, state.multiFilters)
   const ruleNames = ruleFilterNames<F, M>(views)
   // The reader changing filters by hand: see filterChanges.
-  const changeFilters = (changes: Readonly<Record<string, string | string[] | undefined>>) =>
+  // Inside a clear-all (FilterBar's Clear All, each filter clearing
+  // itself), the changes queue and are written once (lib/filter-batch.ts).
+  const batchKey = useRef({}).current
+  const writeFilters = (changes: Readonly<Record<string, string | string[] | undefined>>) =>
     update({ ...keptSort, ...filterChanges(state, changes, ruleNames, fallback !== undefined) })
+  const changeFilters = (changes: Readonly<Record<string, string | string[] | undefined>>) => {
+    if (!queueFilterChanges(batchKey, writeFilters, changes)) writeFilters(changes)
+  }
 
   // From the address bar, not setParams' `previous`: react-router hands
   // that the params of the last render, so a second update before the
@@ -346,12 +355,13 @@ export function useTableUrlState<
      * `chips` option) and its clears, to spread:
      * `<FilterBar {...list.filterBar} primary={...} secondary={...} />`.
      * `onClear` takes every secondary chip's filter off, `onClearAll`
-     * every chip's, each in one update.
+     * every chip's, each in one update. Without the `chips` option the
+     * chips and clears are left out, and the bar's filters report their own.
      */
     filterBar: {
       search,
-      primaryActive: chips.filter((chip) => !chip.secondary).map(asActive),
-      active: chips.filter((chip) => chip.secondary).map(asActive),
+      primaryActive: chipDefs ? chips.filter((chip) => !chip.secondary).map(asActive) : undefined,
+      active: chipDefs ? chips.filter((chip) => chip.secondary).map(asActive) : undefined,
       onClear: chipDefs && hasSecondaryChips ? () => changeFilters(chipsClear(chipDefs, multiFilterNames, true)) : undefined,
       onClearAll: chipDefs ? () => changeFilters(chipsClear(chipDefs, multiFilterNames, false)) : undefined,
     },

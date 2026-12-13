@@ -121,7 +121,7 @@ app's first entities moved onto it are the trial the plan measures.
 | [AI chats print a sub-record item's reference as its id](deferred/ai-chats-print-a-sub-record-items-reference-as-its-id.md) |
 | [Reordering columns](deferred/reordering-columns.md) |
 | [The framed list is opt-in](deferred/the-framed-list-is-opt-in.md) |
-| [The template's Widgets list still draws its own toolbar](deferred/the-templates-widgets-list-still-draws-its-own-toolbar.md) |
+| [The template's Widgets list still draws its own views row](deferred/the-templates-widgets-list-still-draws-its-own-toolbar.md) |
 | [A record's own rows too wide to fold scroll sideways on a phone](deferred/a-records-own-rows-scroll-sideways-on-a-phone.md) |
 | [DataTable's groupings group one page's rows](deferred/datatables-groupings-group-one-pages-rows.md) |
 | [EntityView's tabs hold a name and a count only](deferred/entityviews-tabs-hold-a-name-and-a-count-only.md) |
