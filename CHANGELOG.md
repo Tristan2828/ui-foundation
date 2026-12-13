@@ -118,6 +118,19 @@ app must do nothing.
   shown (the toolbar's and the slash menu's hint, `aria-keyshortcuts`);
   Ctrl+Shift+4 still makes one where the browser passes it (Brave takes
   it for itself).
+- **A picture can be resized.** A selected picture's bar has Small,
+  Medium, Large (240, 480, 720 px) and Original beside Description (the
+  keyboard's and the phone's way; the arrow keys move along the bar), and
+  with a mouse its right edge drags, catching on the three sizes, the
+  width in a label, never wider than the picture's own pixels or the
+  column. Each is one undo step. The width is kept as a comment straight
+  after the picture: `![Fuse box](/api/files/12/content)<!-- image width: 320 -->`.
+  `<Markdown>` and the editor draw it at that width or the column's,
+  whichever is less (a phone and print too); GitHub shows the picture
+  alone. No comment is the picture's own size; any other comment, or one
+  after no picture, stays its characters. The merge compares the comment
+  by its width. An app that names a note from its first line leaves the
+  comment out of the name.
 
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 

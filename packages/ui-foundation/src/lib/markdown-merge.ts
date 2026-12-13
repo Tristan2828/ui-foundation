@@ -28,6 +28,9 @@
 // - A table and the comment after it that keeps its column widths
 //   (markdown-table-widths.ts) are one block: a width changed in the editor
 //   is an edit to the table, and an unchanged one keeps the comment as written.
+// - A picture's width comment straight after it (markdown-image-widths.ts)
+//   is compared by its width, so one written by hand with other spacing
+//   still matches the editor's and is kept as written.
 // - A code fence's info string after the language (`title="app.js"`,
 //   `{1,3}`) is something the editor can't hold: it loads only the
 //   language. `meaning` leaves it out, so an untouched fence still matches
@@ -43,6 +46,7 @@ import { GFM_OPTIONS } from './markdown-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { widthsAfterTable } from './markdown-table-widths'
+import { formatImageWidth, parseImageWidth } from './markdown-image-widths'
 
 type MdNode = {
   type: string
@@ -160,6 +164,10 @@ function withoutEndSpaces(children: Record<string, unknown>[]) {
 
 function finish(md: MdNode, out: Record<string, unknown>): unknown {
   if ((md.type === 'link' || md.type === 'image') && out.title === undefined) out.title = null
+  if (md.type === 'html' && typeof out.value === 'string') {
+    const width = parseImageWidth(out.value)
+    if (width !== null) out.value = formatImageWidth(width)
+  }
   if (md.type === 'table') {
     const rows = out.children as { children: unknown[] }[]
     const width = Math.max(0, ...rows.map((row) => row.children.length))

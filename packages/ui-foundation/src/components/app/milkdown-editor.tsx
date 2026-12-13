@@ -61,7 +61,9 @@
 //   (rich-text-image-upload.ts); a refusal or a failed upload is a toast.
 //   A selected image gets its description (its alt text) from a small box
 //   (rich-text-image-box.tsx, rich-text-image-select.ts): its Description
-//   button, or Enter.
+//   button, or Enter. The same bar sizes it (Small, Medium, Large,
+//   Original), and with a mouse its right edge drags; the width is kept as
+//   a comment after the picture (imageWithWidth below).
 //   What's uploading is read from a live region named "Uploads"
 //   (`role="status"`, empty while nothing uploads).
 // - `foldKey`: the text folds by its toggle headings, as <Markdown> does
@@ -97,6 +99,7 @@ import { history } from '@milkdown/kit/plugin/history'
 import {
   commands,
   headingSchema,
+  imageSchema,
   paragraphSchema,
   keymap,
   plugins,
@@ -129,6 +132,7 @@ import { escapePassedThrough, passEscapeThrough } from './escape-passthrough'
 import { GFM_OPTIONS, textKeepingLoneTilde } from '@/lib/markdown-gfm'
 import { calloutHandler, remarkCalloutNodes, type CalloutKind } from '@/lib/markdown-callout'
 import { formatTableWidths, remarkTableWidths } from '@/lib/markdown-table-widths'
+import { formatImageWidth, remarkImageWidths } from '@/lib/markdown-image-widths'
 import { DEFAULT_HIGHLIGHT, highlightHandler, isHighlightColor, remarkHighlightNodes, type HighlightColor } from '@/lib/markdown-highlight'
 import { textTopHeading } from '@/lib/markdown-top-heading'
 import { MarkdownMergeError, markdownStyle, mergeEdit } from '@/lib/markdown-merge'
@@ -145,7 +149,7 @@ import { applyLink, followLink, holdFollowPress, linkTarget, notePress } from '.
 import { anchorAt } from './rich-text-box-anchor'
 import { LinkForm, type LinkBox } from './rich-text-link-box'
 import { ImageDescriptionForm, RichTextImageButton, type ImageBox } from './rich-text-image-box'
-import { imageAnchor, selectedImage, selectTappedImage, setImageDescription } from './rich-text-image-select'
+import { imageAnchor, selectedImage, selectTappedImage, setImageDescription, setImageWidth } from './rich-text-image-select'
 import { PageForm, type PageBox } from './rich-text-page-box'
 import { RichTextFloatingToolbar } from './rich-text-floating-toolbar'
 import { formatOn, tableAt, toggleFormat, type FormatId } from './rich-text-formats'
@@ -318,6 +322,59 @@ function emptyImageTitles(node: MdImage) {
 }
 const imageTitles = $remark('imageTitles', () => () => (tree: unknown) => emptyImageTitles(tree as MdImage))
 
+// A picture's width: read from the comment after it
+// (src/lib/markdown-image-widths.ts, remarkImageWidths), drawn as the
+// picture's `width` (the field's `max-w-full` and `h-auto` keep it inside
+// the column), and written back as that comment straight after it. Only
+// the editor's own `data-width` is read from pasted HTML: a web page's
+// picture brings no width.
+const imageWidthsRemark = $remark('remarkImageWidths', () => remarkImageWidths)
+const imageWithWidth = imageSchema.extendSchema((previous) => (ctx) => {
+  const base = previous(ctx)
+  return {
+    ...base,
+    attrs: { ...base.attrs, width: { default: null } },
+    parseDOM: [
+      {
+        tag: 'img[src]',
+        getAttrs: (dom) => {
+          if (!(dom instanceof HTMLElement)) return false
+          const width = Number(dom.dataset.width)
+          return {
+            src: dom.getAttribute('src') || '',
+            alt: dom.getAttribute('alt') || '',
+            title: dom.getAttribute('title') || dom.getAttribute('alt') || '',
+            width: Number.isFinite(width) && width > 0 ? width : null,
+          }
+        },
+      },
+    ],
+    toDOM: (node) => {
+      const [tag, attrs] = base.toDOM!(node) as [string, Record<string, unknown>]
+      const { width, ...rest } = attrs
+      return [tag, typeof width === 'number' ? { ...rest, width, 'data-width': String(width) } : rest]
+    },
+    parseMarkdown: {
+      match: base.parseMarkdown.match,
+      runner: (state, node, type) => {
+        state.addNode(type, {
+          src: node.url as string,
+          alt: (node.alt as string | null) ?? '',
+          title: (node.title as string | null) ?? '',
+          width: typeof node.width === 'number' ? node.width : null,
+        })
+      },
+    },
+    toMarkdown: {
+      match: base.toMarkdown.match,
+      runner: (state, node) => {
+        base.toMarkdown.runner(state, node)
+        if (typeof node.attrs.width === 'number') state.addNode('html', undefined, formatImageWidth(node.attrs.width))
+      },
+    },
+  }
+})
+
 // What the field says when the merge refuses an edit (markdown-merge.ts):
 // to the app's `onProblem`, and in the field itself.
 // How long typing has to stop before the edit is turned back into
@@ -337,8 +394,9 @@ const SHOWN_FORMATS: FormatId[] = [
 function shownKey(state: EditorState): string {
   const { selection } = state
   const parts: (string | number)[] = [selection.empty ? 'caret' : `${selection.from}-${selection.to}`]
-  // A selected image's description is its button's label.
-  if (selection instanceof NodeSelection) parts.push(selection.node.type.name === 'image' ? `node:alt=${String(selection.node.attrs.alt)}` : 'node')
+  // A selected image's description is its button's label, and its width the size pressed.
+  if (selection instanceof NodeSelection)
+    parts.push(selection.node.type.name === 'image' ? `node:alt=${String(selection.node.attrs.alt)}:width=${String(selection.node.attrs.width)}` : 'node')
   if (selection.$from.parent.type.spec.code) parts.push('code')
   if (!selection.empty && selection.$from.sameParent(selection.$to)) parts.push('one-block')
   parts.push(SHOWN_FORMATS.filter((id) => formatOn(state, id)).join(','))
@@ -1042,6 +1100,8 @@ export default function MilkdownEditor({
       .use(cellWithWidth)
       .use(headerWithWidth)
       .use(imageTitles)
+      .use(imageWidthsRemark)
+      .use(imageWithWidth)
       .use(history)
       .use(changes)
       .use(slashing)
@@ -1748,6 +1808,7 @@ export default function MilkdownEditor({
             image={imageSelected}
             field={field}
             onOpen={() => openImageRef.current(editorView)}
+            onWidth={(width) => setImageWidth(editorView, imageSelected.pos, width)}
             onReturn={returnToText}
             onBlur={(event) => {
               const next = event.relatedTarget as Node | null

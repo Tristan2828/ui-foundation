@@ -1338,7 +1338,14 @@ const price = editInPlace({
   an Add Description button on it; it, Enter, or Alt+F10 then Enter opens
   a small box for the image's description, its alt text, saved as
   `![description](url)` in one undo step. An empty description stays
-  `![](url)`: the picture only decorates.
+  `![](url)`: the picture only decorates. Beside it, Small, Medium, Large
+  and Original size the picture, and with a mouse its right edge drags
+  (catching on the three sizes, never wider than the picture's own
+  pixels), each one undo step. The width is kept as a comment straight
+  after the picture, `![](url)<!-- image width: 480 -->`, which
+  `<Markdown>` and the editor read and GitHub hides; it's drawn at that
+  width or the column's, whichever is less. An app that reads a note's
+  first line for its name leaves that comment out.
 - **The save is the single-field save** (`useRecordUpdate` with
   `optimistic: false, toastOnError: false`, the entity's
   `useEdit<Entity>Field`), `mutateAsync` of one field's PATCH.

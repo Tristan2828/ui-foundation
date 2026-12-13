@@ -1593,7 +1593,7 @@ test.describe('image upload', () => {
 test.describe('image descriptions', () => {
   const DESCRIBED = 'A desk by a window'
   const photos = (page: Page) => editor(page, 'described').locator('img[src]')
-  const button = (page: Page) => page.locator('[data-fixture="described"] [data-slot=rich-text-image-button]').getByRole('button')
+  const button = (page: Page) => page.locator('[data-fixture="described"] [data-slot=rich-text-image-button]').getByRole('button', { name: /Description$/ })
 
   test.beforeEach(async ({ page }) => {
     await page.goto(IMAGE_UPLOADS)
