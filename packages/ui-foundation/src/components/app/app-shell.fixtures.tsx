@@ -761,6 +761,27 @@ export const BottomBarSpoken: Story = {
     ),
   },
 }
+// A bar area's count from one entry (`countFrom`): Every day shows Tasks'
+// 3 alone, not the sum with News' 7; Collections, counting from Books,
+// which has none, shows nothing beside Videos' 120.
+// e2e/app-shell-phone-counts.spec.ts.
+export const BottomBarCountFrom: Story = {
+  args: {
+    nav: STANDARD_TILES_COUNTS.map((entry) =>
+      'items' in entry
+        ? { ...entry, items: entry.items.map((item) => (item.to === '/tasks' ? { ...item, count: 3, countLabel: 'to do' } : item)) }
+        : entry,
+    ),
+    path: '/finance/accounts/3',
+    navLook: 'tiles',
+    bottomBar: [
+      { to: '/', label: 'Home', icon: HouseIcon },
+      { group: 'Every day', icon: SunIcon, countFrom: '/tasks' },
+      { group: 'Collections', icon: LibraryIcon, countFrom: '/books' },
+      { group: 'Home and money', label: 'Household', icon: WalletIcon },
+    ],
+  },
+}
 export const StandardCountsList: Story = {
   args: {
     nav: STANDARD_TILES_COUNTS,

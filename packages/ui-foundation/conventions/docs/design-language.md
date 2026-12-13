@@ -2609,6 +2609,21 @@ menu's arrows never reach it.
 - **DateField's popup shares its parts:** its quick picks are the same
   rows, its month the same calendar. A field still opens on the day, with
   its picks before it; a picker opens on its first choice.
+- **Several kinds of choice** go in `groups`, in place of `choices`, each
+  under its own heading ("Day", "Block"): a line apiece, or one row of
+  icon-only buttons (`look: 'icons'`) when the choices are few and their
+  icons say them. Each icon button is named and tooltipped for its label
+  and value ("Tomorrow, Thu, Nov 26"; "Tomorrow · Thu, Nov 26"), and its
+  icon takes a category slot (`tint: 1` to `12`, never a class), dropped
+  when it's disabled. A choice's `icon` sits before its words in a line.
+- **The month folded or left out** (`calendar`): `'folded'` hides it
+  behind a calendar button at the end of the first icons group
+  (`calendarLabel`, "Pick a Day"), opening under that group; with no
+  icons group the button is a line under the groups. `'none'` draws no
+  month, and `onPick` isn't needed.
+- **Commands that aren't a place** (Skip) go in `actions`: lines at the
+  popup's foot, under a rule, each its icon, label and value, keeping
+  their words. Tab reaches them last.
 
 ## A month calendar
 
@@ -2749,6 +2764,11 @@ const navCounts: NavCounts = { '/news': { count: unread, countLabel: 'unread' } 
   module's page under another entry included, matched on the path as the
   current entry is; the bar's area badges sum them. An entry's own `count`
   still works and the map wins over it.
+- **One count on an area's button** (`countFrom` on a bottom bar group,
+  an entry's `to`): when a sum of the section's counts would mean nothing
+  (unread articles plus things left to do), the button shows that one
+  entry's count and `countLabel`, and nothing when it has none. The
+  sheet's entries keep their own counts.
 - **Walking the nav** (an app's own list of its pages): `isNavSection`,
   `isNavItemGroup`, `NavChild` and `NavItemGroup` come from the package,
   with `navItems` and `navPathname`. Don't type your own.
@@ -2770,7 +2790,10 @@ const navCounts: NavCounts = { '/news': { count: unread, countLabel: 'unread' } 
 - **The trail in the bar** (`usePageTrail`, `EntityView`'s
   `back.trail`): from 48rem up; a page that names none shows its nav
   entry's ("Finance › Accounts" for one of Finance's pages, "Home" on
-  the hub). It replaces a page's own back link; the bar sits outside
+  the hub). A module that lists its first page again under itself (a
+  child with the entry's `to` and `end: true`) by another name reads
+  "To-Do › Today" on that page, and the browser tab says "Today"; with
+  the same name, or on a page below it, it reads as the entry. It replaces a page's own back link; the bar sits outside
   `<main>`, so the page's links are still the only ones in it.
 - **A page's padding on a phone** (`usePagePadding('compact')`): the
   shell pads every page 24px at a phone's sides; a page whose rows want

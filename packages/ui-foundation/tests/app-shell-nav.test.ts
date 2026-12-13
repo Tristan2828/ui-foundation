@@ -361,6 +361,39 @@ describe('navTrail', () => {
     expect(navTrail(nav, '/finance')).toEqual([{ label: 'Finance' }])
   })
 
+  // A module that lists its first page again as a child, by that page's own name.
+  const todo: NavItem = {
+    to: '/todo',
+    label: 'To-Do',
+    icon: ListIcon,
+    children: [
+      { to: '/todo', label: 'Today', icon: ListIcon, end: true },
+      { to: '/todo/upcoming', label: 'Upcoming', icon: ListIcon },
+    ],
+  }
+  const sameName: NavItem = {
+    ...tasks,
+    children: [{ ...tasks, end: true }, categories],
+  }
+
+  it("names an entry's first page by its own name when its entry lists it again under another label", () => {
+    expect(navTrail([home, todo], '/todo')).toEqual([{ label: 'To-Do', href: '/todo' }, { label: 'Today' }])
+    expect(navTrail([home, todo], '/todo/')).toEqual([{ label: 'To-Do', href: '/todo' }, { label: 'Today' }])
+    expect(navPageLabel([home, todo], '/todo')).toBe('Today')
+    // Deeper, and on its other pages, as before.
+    expect(navTrail([home, todo], '/todo/3')).toEqual([{ label: 'To-Do' }])
+    expect(navPageLabel([home, todo], '/todo/3')).toBe('To-Do')
+    expect(navTrail([home, todo], '/todo/upcoming')).toEqual([{ label: 'To-Do', href: '/todo' }, { label: 'Upcoming' }])
+    // The phone keeps its menu button there.
+    expect(navBackTarget([home, todo], '/todo')).toBeUndefined()
+    expect(activeNavTo([home, todo], '/todo')).toBe('/todo')
+  })
+
+  it('answers as before when the listed first page has the entry\'s own label', () => {
+    expect(navTrail([home, sameName], '/tasks')).toEqual([{ label: 'Tasks' }])
+    expect(navPageLabel([home, sameName], '/tasks')).toBe('Tasks')
+  })
+
   it('is Home on the hub, and nothing off the nav', () => {
     expect(navTrail(nav, '/')).toEqual([{ label: 'Home' }])
     expect(navTrail([tasks], '/reading')).toEqual([])
@@ -469,6 +502,16 @@ describe('counts (drawn the same in the sidebar, the bottom bar and its sheets)'
     expect(bottomBarCount({ group: 'Mixed', icon: ListIcon }, nav)).toEqual({ count: 9, countLabel: undefined })
     expect(bottomBarCount({ group: 'Quiet', icon: ListIcon }, nav)).toEqual({})
     expect(bottomBarCount({ group: 'Missing', icon: ListIcon }, nav)).toEqual({})
+  })
+
+  it("gives a bar section with countFrom that one entry's count alone, and nothing when it has none", () => {
+    expect(bottomBarCount({ group: 'Mixed', icon: ListIcon, countFrom: '/inbox' }, nav)).toEqual({ count: 2, countLabel: 'unread' })
+    // An entry's page, matched on its path.
+    expect(bottomBarCount({ group: 'Daily', icon: ListIcon, countFrom: '/videos?kind=short' }, nav)).toEqual({ count: 3, countLabel: 'new' })
+    expect(bottomBarCount({ group: 'Daily', icon: ListIcon, countFrom: '/idle' }, nav)).toEqual({})
+    expect(bottomBarCount({ group: 'Daily', icon: ListIcon, countFrom: '/media' }, nav)).toEqual({})
+    // Not in the section: nothing, whatever the others count.
+    expect(bottomBarCount({ group: 'Mixed', icon: ListIcon, countFrom: '/videos' }, nav)).toEqual({})
   })
 })
 
