@@ -7,14 +7,14 @@ import { Schema } from '@milkdown/kit/prose/model'
 import { history, undo } from '@milkdown/kit/prose/history'
 import { EditorState, NodeSelection, TextSelection, type Transaction } from '@milkdown/kit/prose/state'
 import { describe, expect, it } from 'vitest'
-import { selectedImage, setImageDescription } from '../src/components/app/rich-text-image-select'
+import { selectedImage, setImageDescription, setImageWidth } from '../src/components/app/rich-text-image-select'
 
 const schema = new Schema({
   nodes: {
     doc: { content: 'block+' },
     paragraph: { group: 'block', content: 'inline*' },
     text: { group: 'inline' },
-    image: { group: 'inline', inline: true, atom: true, attrs: { src: { default: '' }, alt: { default: '' }, title: { default: '' } } },
+    image: { group: 'inline', inline: true, atom: true, attrs: { src: { default: '' }, alt: { default: '' }, title: { default: '' }, width: { default: null } } },
   },
 })
 
@@ -36,8 +36,8 @@ const image = (target: ReturnType<typeof view>) => target.state.doc.nodeAt(3)!
 
 describe('selectedImage', () => {
   it('is the image a node selection is, with its description', () => {
-    expect(selectedImage(view('A chart').state)).toEqual({ pos: 3, alt: 'A chart' })
-    expect(selectedImage(view('').state)).toEqual({ pos: 3, alt: '' })
+    expect(selectedImage(view('A chart').state)).toEqual({ pos: 3, alt: 'A chart', width: null })
+    expect(selectedImage(view('').state)).toEqual({ pos: 3, alt: '', width: null })
   })
 
   it('is nothing for a caret or selected words', () => {
@@ -53,8 +53,8 @@ describe('setImageDescription', () => {
   it('sets the description, the image (its address and title) otherwise kept and still selected', () => {
     const target = view('')
     expect(setImageDescription(target, 3, 'A desk by a window')).toBe(true)
-    expect(image(target).attrs).toEqual({ src: '/a.png', alt: 'A desk by a window', title: 'T' })
-    expect(selectedImage(target.state)).toEqual({ pos: 3, alt: 'A desk by a window' })
+    expect(image(target).attrs).toEqual({ src: '/a.png', alt: 'A desk by a window', title: 'T', width: null })
+    expect(selectedImage(target.state)).toEqual({ pos: 3, alt: 'A desk by a window', width: null })
   })
 
   it('is one undo step', () => {
@@ -79,5 +79,29 @@ describe('setImageDescription', () => {
     expect(target.state).toBe(before)
     expect(setImageDescription(target, 1, 'x')).toBe(false)
     expect(target.state).toBe(before)
+  })
+})
+
+describe('setImageWidth', () => {
+  it('sets the width in one step that one undo takes back, apart from the typing before it, the image still selected', () => {
+    const target = view('A chart')
+    target.dispatch(target.state.tr.insertText('x', 1))
+    setImageWidth(target, 4, 480)
+    expect(target.state.doc.nodeAt(4)!.attrs.width).toBe(480)
+    expect(selectedImage(target.state)).toEqual({ pos: 4, alt: 'A chart', width: 480 })
+    undo(target.state, target.dispatch)
+    expect(target.state.doc.nodeAt(4)!.attrs.width).toBeNull()
+    expect(target.state.doc.textContent).toContain('x')
+  })
+
+  it('null puts it back to its own size; the same width, or no image there, changes nothing', () => {
+    const target = view('A chart')
+    setImageWidth(target, 3, 240)
+    setImageWidth(target, 3, null)
+    expect(image(target).attrs.width).toBeNull()
+    const before = target.state
+    expect(setImageWidth(target, 3, null)).toBe(true)
+    expect(target.state).toBe(before)
+    expect(setImageWidth(target, 1, 240)).toBe(false)
   })
 })

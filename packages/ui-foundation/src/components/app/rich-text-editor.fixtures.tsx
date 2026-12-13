@@ -13,7 +13,7 @@ import { NotesOutline } from './notes-outline'
 import { RichTextEditor, type RichTextEditorProps } from './rich-text-editor'
 import { holdKeysForNextEditor } from './rich-text-hold-keys'
 import { MARKDOWN_FIXTURES } from './rich-text-editor.fixtures'
-import { delayedUpload, failingUpload, SAVED_PHOTO } from './image-upload.fixtures'
+import { delayedUpload, failingUpload, SAVED_PHOTO, WIDE_PHOTO } from './image-upload.fixtures'
 import { longNote, sectionsNote } from './rich-text-long-note.fixtures'
 
 const LONG_NOTE = longNote()
@@ -301,6 +301,20 @@ export const Features: StoryObj<typeof RichTextEditor> = {
 // A refusal is a toast (e2e/rich-text-editor.spec.ts "image upload").
 // "described" holds two saved photos, one described and one not, for a
 // selected image's description box ("image descriptions").
+// A picture's width (e2e/rich-text-image-width.spec.ts): "sized" holds a
+// 640px photo kept at 240px by the comment after it, and one at its own
+// size; below it, the same read by <Markdown>, and a 2400px photo kept at
+// 720px in a column narrower than that.
+const SIZED_NOTE = `A small photo:
+
+![A desk by a window](${SAVED_PHOTO})<!-- image width: 240 -->
+
+![](${SAVED_PHOTO})
+
+After the photos.
+`
+const NARROW_NOTE = `![A long shelf](${WIDE_PHOTO})<!-- image width: 720 -->
+`
 const DESCRIBED_NOTE = `Two photos:
 
 ![A desk by a window](${SAVED_PHOTO})
@@ -319,6 +333,23 @@ export const ImageUploads: StoryObj<typeof RichTextEditor> = {
       <Labelled label="floating" markdown={'No bar above: paste, drop or the Image button upload.\n'} upload={delayedUpload(300)} toolbar="floating" />
       <Labelled label="noUpload" markdown={'No upload: files are ignored.\n'} />
       <Labelled label="described" markdown={DESCRIBED_NOTE} upload={delayedUpload(300)} />
+      <Toaster />
+    </div>
+  ),
+}
+
+export const ImageWidths: StoryObj<typeof RichTextEditor> = {
+  render: () => (
+    <div className="flex max-w-xl flex-col gap-6">
+      <Labelled label="sized" markdown={SIZED_NOTE} upload={delayedUpload(300)} />
+      <section className="flex flex-col gap-2" data-fixture="sizedRead">
+        <h2 className="type-label">sizedRead</h2>
+        <Markdown>{SIZED_NOTE}</Markdown>
+      </section>
+      <section className="flex max-w-60 flex-col gap-2" data-fixture="narrowRead">
+        <h2 className="type-label">narrowRead</h2>
+        <Markdown>{NARROW_NOTE}</Markdown>
+      </section>
       <Toaster />
     </div>
   ),
@@ -794,7 +825,9 @@ export const FocusAgain: StoryObj<typeof RichTextEditor> = { render: () => <Focu
 // can tell whether a held textarea sits inside the page's landmarks.
 // With `&start` in its address it holds the keys as an app's start does,
 // before anything (its <main> included) has rendered, and its note comes
-// 1.5 s later.
+// 1.5 s later. "current" is the note in front: Alt+N in it holds the keys
+// from inside it (`fromText`), the new note coming 600 ms later; Alt+Shift+N
+// is a New Note whose request fails at 600 ms, letting go.
 function NextEditorStory() {
   const [note, setNote] = useState(0)
   useState(() => {
@@ -816,6 +849,19 @@ function NextEditorStory() {
     setPresses((count) => count + 1)
     setTimeout(() => setNote((count) => count + 1), timeout ? 1500 : 600)
   }
+  // Alt+N from anywhere, the note in front included; Alt+Shift+N fails.
+  useLayoutEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.code !== 'KeyN') return
+      event.preventDefault()
+      const letGo = holdKeysForNextEditor({ fromText: true })
+      setPresses((count) => count + 1)
+      if (event.shiftKey) setTimeout(letGo, 600)
+      else setTimeout(() => setNote((count) => count + 1), 600)
+    }
+    document.addEventListener('keydown', shortcut)
+    return () => document.removeEventListener('keydown', shortcut)
+  }, [])
   const button = 'rounded-md border border-border px-2 py-1'
   return (
     <main className="flex max-w-xl flex-col gap-4">
@@ -834,6 +880,7 @@ function NextEditorStory() {
       <p className="type-caption text-muted-foreground">
         Presses: <span data-testid="presses">{presses}</span>, keys on the page: <span data-testid="page-keys">{pageKeys}</span>
       </p>
+      <Labelled label="current" markdown={'The note in front.\n'} />
       {note > 0 && <Labelled key={note} label="next" markdown="" placeholder="Write something" autoFocus />}
     </main>
   )

@@ -557,7 +557,11 @@ why inside the field; the template's form binds `onProblem` to the
 field's error and refuses submit while it stands (add-an-entity.md).
 
 **Images (4.28)** show in the editor as `<Markdown>` shows them, at most
-the field's width.
+the field's width. A picture's width is kept as a comment straight after
+it (`<!-- image width: 480 -->`, `src/lib/markdown-image-widths.ts`), the
+same pattern as a table's widths: a remark plugin lifts it onto the
+picture in both readers, the editor writes it back, and the merge
+compares it by its width.
 With the app's `upload` (`RichTextEditor`'s prop; the package knows no
 endpoint), an image pasted, dropped or picked with the toolbar's Image
 button is uploaded and inserted as `![](url)`

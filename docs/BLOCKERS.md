@@ -10,6 +10,29 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Quick Jot's editor items (6.43.0): went ahead with these where the
+  plans left a detail open.** Each is in the "6.43.0" entry of
+  `CHANGELOG.md` and its story in the harness.
+  - `fill` (a note's text taking its pane's height): the save's status
+    line (a refusal, Keep Mine / Show Saved) sits under the filled field,
+    at the pane's bottom, not straight under the last line of text
+    (app/EditInPlaceScope "Filled Note"). Keeping it under the text would
+    mean the editor drawing the empty space itself instead of growing.
+  - A code block's copy button on a block with no language floats over
+    the code's top right corner, so it can cover the end of a long first
+    line while it shows (as GitHub's does); a refused clipboard is a
+    toast. The read code block's button is one more Tab stop per block.
+  - Table menus: the row grip's menu had no table items, so it gained
+    Delete Table along with Copy Table and Duplicate Table (all three
+    menus now end in the same three). Copy Table says "Table copied" in a
+    toast.
+  - A picture's sizes: Small, Medium and Large are 240, 480 and 720 px
+    (`IMAGE_SIZES` in `src/lib/markdown-image-widths.ts`, a constant, not a
+    token); a size wider than the picture's own pixels is disabled rather
+    than clamped; the dragged edge is a mouse's only (a touch screen uses
+    the bar's sizes).
+  - The key hold's option is `holdKeysForNextEditor({ fromText: true })`.
+
 - **`entityQueries`' types: went ahead with reading them from the
   gateway, not the plan's type parameters.** The call takes no type
   parameters (`entityQueries({ key, gateway, name, withVersion })`): the

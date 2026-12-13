@@ -66,7 +66,7 @@ export const FORMAT_GROUPS: FormatItem[][] = [
     { id: 'toggleHeading', label: 'Toggle Heading', icon: ListCollapseIcon, hint: 'folds what is under it; or type >## , or > and a space at a heading’s start' },
   ],
   [
-    { id: 'tasks', label: 'Task List', icon: ListChecksIcon, keys: 'Block+4', hint: 'tick an item: Mod+Shift+Enter' },
+    { id: 'tasks', label: 'Task List', icon: ListChecksIcon, keys: 'Block+7', hint: 'tick an item: Mod+Shift+Enter' },
     { id: 'bullets', label: 'Bulleted List', icon: ListIcon, keys: 'Block+5' },
     { id: 'numbers', label: 'Numbered List', icon: ListOrderedIcon, keys: 'Block+6' },
     { id: 'outdent', label: 'Outdent', icon: IndentDecreaseIcon, hint: 'a list item, one level out', action: true, touch: true },
@@ -117,7 +117,12 @@ export const HIGHLIGHT_VARIANTS: FormatItem[] = HIGHLIGHT_COLORS.map((color) => 
   icon: HighlighterIcon,
 }))
 
-/** Notion's block keys: the digit after Ctrl+Shift (Cmd+Option on a Mac), and its format. */
+/**
+ * Notion's block keys: the digit after Ctrl+Shift (Cmd+Option on a Mac),
+ * and its format. Tasks have two: 7, the one shown (an item's `keys`), and
+ * 4, Notion's, kept for a browser that passes it (Brave takes Ctrl+Shift+4
+ * for itself).
+ */
 export const BLOCK_KEYS: Record<string, FormatId> = {
   '0': 'text',
   '1': 'heading1',
@@ -126,5 +131,6 @@ export const BLOCK_KEYS: Record<string, FormatId> = {
   '4': 'tasks',
   '5': 'bullets',
   '6': 'numbers',
+  '7': 'tasks',
   '8': 'codeBlock',
 }

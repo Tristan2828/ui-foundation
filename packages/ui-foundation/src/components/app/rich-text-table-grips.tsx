@@ -2,7 +2,8 @@
 // is over a cell, or the caret is in one, a grip sits on the top edge of
 // its column and another on the left edge of its row. Each opens that
 // column's or that row's menu: insert, move and delete, the column's
-// alignment and sort, the header column, and colours (rich-text-table.ts).
+// alignment and sort, the header column, colours, and the whole table
+// copied, duplicated or deleted (rich-text-table.ts).
 // A right-click in a cell, or Shift+F10 (or the menu key) with the caret
 // in one, opens the cell's menu: its colour, then its row's and its
 // column's items. The grips are mouse shortcuts, out of the tab order;
@@ -40,6 +41,8 @@ import {
   ChevronsLeftRightIcon,
   ChevronsRightLeftIcon,
   Columns3Icon,
+  CopyIcon,
+  CopyPlusIcon,
   GripHorizontalIcon,
   GripVerticalIcon,
   MoveHorizontalIcon,
@@ -135,6 +138,8 @@ export interface TableGripsProps {
   readOnly: boolean
   /** Runs a table action on a cell (the caret put there first), focus back in the text. */
   onAction: (cell: TableCell, action: TableAction) => void
+  /** Copy Table, from the menu opened on `cell`. */
+  onCopy: (cell: TableCell) => void
   /** Colours a cell, its row or its column (null: no colour). */
   onColor: (cell: TableCell, scope: TableColorScope, color: HighlightColor | null) => void
   /** Sets a column's width (null: automatic), or every column automatic (`'all'`). */
@@ -186,7 +191,7 @@ function edgeAt(table: HTMLTableElement, box: HTMLElement, x: number, y: number)
   return best
 }
 
-export function TableGrips({ view, caret, getPos, frame, box, table, readOnly, onAction, onColor, onWidth, onPreviewWidth, text }: TableGripsProps) {
+export function TableGrips({ view, caret, getPos, frame, box, table, readOnly, onAction, onCopy, onColor, onWidth, onPreviewWidth, text }: TableGripsProps) {
   const [hover, setHover] = useState<TableCell | null>(null)
   const [open, setOpen] = useState<Menu | null>(null)
   const [target, setTarget] = useState<TableCell | null>(null)
@@ -419,6 +424,24 @@ export function TableGrips({ view, caret, getPos, frame, box, table, readOnly, o
     later(() => onWidth(column, width))
   }
 
+  // The whole table's items, last in every menu.
+  const tableItems = (
+    <DropdownMenuGroup>
+      <DropdownMenuItem onClick={() => menuCell && later(() => onCopy(menuCell))}>
+        <CopyIcon aria-hidden="true" />
+        Copy Table
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => run('duplicateTable')}>
+        <CopyPlusIcon aria-hidden="true" />
+        Duplicate Table
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => run('deleteTable')}>
+        <Trash2Icon aria-hidden="true" />
+        Delete Table
+      </DropdownMenuItem>
+    </DropdownMenuGroup>
+  )
+
   const columnItems = (withColor: boolean, label?: string) => (
     <>
       <DropdownMenuGroup>
@@ -490,10 +513,7 @@ export function TableGrips({ view, caret, getPos, frame, box, table, readOnly, o
         </>
       )}
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={() => run('deleteTable')}>
-        <Trash2Icon aria-hidden="true" />
-        Delete Table
-      </DropdownMenuItem>
+      {tableItems}
     </>
   )
 
@@ -575,6 +595,8 @@ export function TableGrips({ view, caret, getPos, frame, box, table, readOnly, o
               {colorGroup('row', 'Colour Row')}
             </>
           )}
+          <DropdownMenuSeparator />
+          {tableItems}
         </DropdownMenuContent>
       </DropdownMenu>
     </>

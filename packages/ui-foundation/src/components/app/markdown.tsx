@@ -103,6 +103,7 @@ import { rehypeRanges } from '@/lib/markdown-ranges'
 import { isHighlightColor, remarkHighlights } from '@/lib/markdown-highlight'
 import { rehypeTables } from '@/lib/markdown-table'
 import { remarkTableWidths } from '@/lib/markdown-table-widths'
+import { remarkImageWidths } from '@/lib/markdown-image-widths'
 import { remarkToggleHeadings } from '@/lib/markdown-toggle'
 import { toggleTaskAt } from '@/lib/markdown-tasks'
 import type { PageLinkResolver } from '@/lib/page-link'
@@ -127,7 +128,7 @@ import { PageLinkView } from './page-link'
 import { usePrinting } from './print-context'
 import { headerTexts, TABLE_SCROLL_FOCUS, watchTableScroll } from './prose-table-scroll'
 
-const REMARK_PLUGINS: PluggableList = [remarkGfmPlugin, remarkCallouts, remarkHighlights, remarkToggleHeadings, remarkTableWidths]
+const REMARK_PLUGINS: PluggableList = [remarkGfmPlugin, remarkCallouts, remarkHighlights, remarkToggleHeadings, remarkTableWidths, remarkImageWidths]
 
 const HIGHLIGHT_WASH = {
   amber: 'bg-highlight-amber',

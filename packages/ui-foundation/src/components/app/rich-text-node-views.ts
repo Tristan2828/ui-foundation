@@ -111,9 +111,10 @@ export function calloutView(node: ProseNode, getPos: () => number | undefined, r
 
 /**
  * A code block: its text in a `pre` (the contentDOM is its `code`), with a
- * slot above it, at its top right, for its language (a widget: the
- * picker, or the language's name read-only). The slot is empty, and
- * takes no room, when there's nothing to show (plain text, read-only).
+ * slot above it, at its top right, for its language and copy button (a
+ * widget: the picker, or the language's name read-only, then the button).
+ * With only the button to show (plain text, read-only), the slot floats
+ * over the code's corner and takes no room (CODE_LANGUAGE_ROW).
  *
  * A line wider than the text scrolls the code sideways. Editable, the
  * caret scrolls it, and the `pre` says it's the text's (contenteditable,
@@ -130,7 +131,7 @@ export function codeBlockView(node: ProseNode, view: EditorView, getPos: () => n
   // language shown, the text starts closer under it. Its text stays
   // --foreground read-only too, as <Markdown>'s does: read-only text's
   // muted colour fails contrast on --muted (4.34:1).
-  dom.className = 'flex flex-col rounded-lg bg-muted text-foreground [&:has(>[data-slot=code-language]:not(:empty))>pre]:pt-1'
+  dom.className = 'group/code relative flex flex-col rounded-lg bg-muted text-foreground [&:has(>[data-slot=code-language]>:not([data-slot=code-copy]))>pre]:pt-1'
   const language = slot(cn(CODE_LANGUAGE_ROW, 'empty:hidden'))
   language.dataset.slot = 'code-language'
   const pre = document.createElement('pre')

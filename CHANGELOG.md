@@ -18,6 +18,7 @@ app's chain, renumbered, and run before the new version serves.
 | Version | Migration | What else an app must do |
 |---|---|---|
 | 6.43.0 | None | Nothing; optional: `DateChoices`' `groups` (icon rows), `calendar` and `actions`; `countFrom` on a bottom bar group |
+| 6.43.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note |
 | 6.42.0 | None | Nothing; optional: delete a list's hand-written chips, `multiChip` helper and Clear All, letting FilterBar draw them (`docs/consuming.md`) |
 | 6.41.0 | None | Nothing; optional: `entityQueries` for an entity's query hooks (`docs/consuming.md`) |
 | 6.40.0 | None | Nothing; optional: `entityGateway` (and `listQueryParams`) from `/gateway` for an entity's gateway module |
@@ -108,6 +109,89 @@ before, and a nav or bar that doesn't use the new shapes answers as before.
   has none, in place of the section's sum.
 - Conventions: design-language.md "A few choices, then the month" and
   "The sidebar and the phone's bar" describe them.
+## 6.43.0 — The editor's rough edges: code blocks, tables, tasks, pictures, the key hold
+
+npm package and `ui-foundation-backend` 6.43.0; the change is in the npm
+package only. The rich-text editor's rough edges a notes app met daily.
+Additive, no migration, and an app must do nothing; `fill` and
+`fromText` are opt-in.
+
+- **Typing carries on under a code block.** Enter at a code block's end
+  on its second blank line in a row leaves it: the two blank lines go,
+  the caret is on a new line under the block (inside the list item or
+  quote that holds it), one step to undo. One blank last line is still
+  code. Down Arrow and Ctrl+Enter work as before.
+- **`RichTextEditor`'s `fill`**: the field takes the height its parent
+  column gives, so a press anywhere under a short note is the editor's
+  (a new line under a last code block, table, quote or divider; the end
+  of a last plain line). In place, give the EditableValue around it
+  `className="flex-1"` too (cell pattern 18, "An editor that is the
+  page").
+- **A code block has a copy button**, at its top right beside the
+  language, in `<Markdown>` and in the editor. It shows while the
+  pointer is over the block, focus is in it or the editor's caret is in
+  it, and always on a touch screen; never printed. It copies the code
+  alone (no fence, no language), turns to a tick and says "Copied"; a
+  clipboard the browser keeps closed is said in a toast. Read, it's a tab
+  stop (one more per code block); edited, it's out of the tab order and a
+  press keeps the caret. A block with no language floats it over its
+  corner, so the block's height never changes. A test that counts Tab
+  stops through a read code block meets one more.
+- **A table copies whole and duplicates.** A table's three menus (a
+  column's grip, a row's, and a cell's right-click or Shift+F10) end in
+  Copy Table, Duplicate Table and Delete Table; the row grip's menu had
+  no table items before. Duplicate Table puts a copy straight under the
+  table, widths, alignment, colours and header column with it, the caret
+  in its first cell, one undo step. Copy Table puts the whole table on
+  the clipboard as HTML (it pastes back into a note as the same table,
+  widths kept, and into Docs or Word as a table) and as text, its
+  Markdown with the widths comment; a toast says it's copied, or that the
+  browser kept the clipboard closed. Cells dragged over and copied are
+  still their words apart by tabs. A phone shows none of the table's
+  menus, so neither.
+- **Ctrl+Shift+7 makes a task** (Cmd+Option+7 on a Mac), and on a task
+  makes it a plain line, as the Task List button does. 7 is the key
+  shown (the toolbar's and the slash menu's hint, `aria-keyshortcuts`);
+  Ctrl+Shift+4 still makes one where the browser passes it (Brave takes
+  it for itself).
+- **A picture can be resized.** A selected picture's bar has Small,
+  Medium, Large (240, 480, 720 px) and Original beside Description (the
+  keyboard's and the phone's way; the arrow keys move along the bar), and
+  with a mouse its right edge drags, catching on the three sizes, the
+  width in a label, never wider than the picture's own pixels or the
+  column. Each is one undo step. The width is kept as a comment straight
+  after the picture: `![Fuse box](/api/files/12/content)<!-- image width: 320 -->`.
+  `<Markdown>` and the editor draw it at that width or the column's,
+  whichever is less (a phone and print too); GitHub shows the picture
+  alone. No comment is the picture's own size; any other comment, or one
+  after no picture, stays its characters. The merge compares the comment
+  by its width. An app that names a note from its first line leaves the
+  comment out of the name.
+- **`holdKeysForNextEditor({ fromText: true })`** holds the keys even
+  when focus is in editable text, for New Note pressed from inside a note
+  (Alt+N with the caret in it): nothing typed after the press lands in
+  the old note, all of it goes into the new one. Letting go (the
+  request failed, Esc, the timeout) gives focus back to the old note, as
+  it was. Without the option nothing changes: a hold asked for from an
+  input or editable text still holds nothing.
+- Tests: `rich-text-load`'s cold-import tests have 30 s (they ran past
+  vitest's 5 s with every file's tests at once).
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. A test that counts Tab stops through a read code block meets one more
+   (its Copy Code button), and one that names Task List's shortcut reads
+   7 (Ctrl+Shift+4 still works).
+3. Optional, a note that is the page: `fill` on its `RichTextEditor` and
+   `className="flex-1"` on the `EditableValue` around it, in a pane laid
+   out as a column down to the window's bottom, so a press under a short
+   note is the editor's.
+4. Optional, New Note pressed from inside a note: pass
+   `{ fromText: true }` to `holdKeysForNextEditor`.
+5. An app that names a note from its first line leaves out a picture's
+   `<!-- image width: N -->` comment.
+6. `npm run verify`.
 
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 
