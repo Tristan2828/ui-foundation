@@ -49,13 +49,13 @@
 - [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2507–2526
 - [A quick add line](#a-quick-add-line) · lines 2528–2556
 - [A date field's quick picks](#a-date-fields-quick-picks) · lines 2558–2583
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2585–2611
-- [A month calendar](#a-month-calendar) · lines 2613–2646
-- [A settings page](#a-settings-page) · lines 2648–2706
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2708–2799
-- [A bare shell](#a-bare-shell) · lines 2801–2835
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2837–2903
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2869–2903
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2585–2626
+- [A month calendar](#a-month-calendar) · lines 2628–2661
+- [A settings page](#a-settings-page) · lines 2663–2721
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2723–2822
+- [A bare shell](#a-bare-shell) · lines 2824–2858
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2860–2926
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2892–2926
 
 <!-- /index -->
 
