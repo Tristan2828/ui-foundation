@@ -73,6 +73,47 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased — Entity scaffolding, part 4: the query hooks every entity repeated
+
+The change is in the npm package only. No migration, and an app must do
+nothing: PR 5 of
+[`docs/plans/entity-scaffolding.md`](docs/plans/entity-scaffolding.md),
+the last, all additive.
+
+- **`entityQueries` in `@tristan2828/ui-foundation`**: an entity's query
+  hooks from its gateway functions (`entityQueries({ key: 'widgets',
+  gateway: { list, get, create, update, remove, restore }, name,
+  withVersion })`). `useList` (the previous page stays while the next
+  loads), `useOne`, and for each write the gateway has, its hook:
+  `useCreate` and `useRestore` put the record in its detail cache,
+  `useDelete` drops it, and each invalidates every query of the entity;
+  `useSaveField` and `useEditField` are `useRecordUpdate` (optimistic
+  with a toast, and in place without either), with `name` for the toast
+  and `withVersion` adding `baseUpdatedAt`. The keys are `[key, 'list',
+  query]` and `[key, 'detail', id]`, the template's, in `keys` for a hook
+  of the entity's own. It takes no type parameters: the record, create
+  and update types come from the gateway's functions, and a mutation hook
+  exists only when its function is given (`tsc` refuses `useRestore` on
+  an entity without `restore`). The main entry still makes no request
+  and imports nothing from `/gateway`.
+- The template's `src/routes/widgets/use-widgets.ts` is one
+  `entityQueries` call and exports the same names, so no route changed,
+  and its Playwright suite passes unedited. `use-widget-categories.ts`
+  stays hand-written, the shape for an entity's other requests.
+- `add-an-entity.md` builds an entity on all three helpers
+  (`entityGateway` in step 5, `entityQueries` in step 6,
+  `defineStateSuite` in step 8), each with when not to use it.
+  `docs/consuming.md` gains "Moving an entity onto the scaffolding".
+
+### How an app adopts it
+
+1. Bump both packages, then `npx ui-foundation sync`.
+2. Optional, per entity: replace the hooks file's list, record and
+   mutation hooks with one `entityQueries` call, exporting each hook
+   under its old name. No route file should change, and the entity's
+   Playwright specs pass unedited.
+3. `npm run verify`.
+
 ## 6.40.0 — Entity scaffolding, part 3: the gateway every entity repeated
 
 npm package and `ui-foundation-backend` 6.40.0; the change is in the npm

@@ -10,6 +10,21 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **`entityQueries`' types: went ahead with reading them from the
+  gateway, not the plan's type parameters.** The call takes no type
+  parameters (`entityQueries({ key, gateway, name, withVersion })`): the
+  record comes from `gateway.get`, the create and update bodies from
+  `create` and `update`, and a mutation hook exists only when its
+  function is given, which `tsc` checks (`tests/entity-queries.test-d.ts`).
+  The plan's `entityQueries<Widget, WidgetCreate, WidgetUpdate>(...)`
+  would mean every hook always exists and one whose function is missing
+  throws when it's called: TypeScript can't infer the gateway's shape
+  while the other type parameters are given by hand. Also, the plan said
+  `msw-leave-after-save.spec.ts` depends on the detail-cache seeding; it
+  covers the field save's list refetch instead, and passes with the
+  seeding removed, as does the whole widget suite with the detail key
+  misspelt (every hook moves with it). The package's unit test is what
+  pins the keys and the seeding.
 - **A group's sums and a second totals row: went ahead with the
   heading's own line and the totals' look** (`groupTotals`, a list of
   `totals`; the "Unreleased" entry in `CHANGELOG.md`; see
