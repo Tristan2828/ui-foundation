@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.41.0 | None | Nothing; optional: `entityQueries` for an entity's query hooks (`docs/consuming.md`) |
 | 6.40.0 | None | Nothing; optional: `entityGateway` (and `listQueryParams`) from `/gateway` for an entity's gateway module |
 | 6.39.0 | None | Nothing; optional: `scoped`, `live_or_deleted`, `page` and `sort_pattern` from `foundation_backend.crud` for an entity's list |
 | 6.38.0 | None | Nothing; optional: `defineStateSuite` for a screen's state tests, `foundation_backend.crud` for an entity's router |
@@ -73,9 +74,10 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased — Entity scaffolding, part 4: the query hooks every entity repeated
+## 6.41.0 — Entity scaffolding, part 4: the query hooks every entity repeated
 
-The change is in the npm package only. No migration, and an app must do
+npm package and `ui-foundation-backend` 6.41.0; the change is in the npm
+package only. No migration, and an app must do
 nothing: PR 5 of
 [`docs/plans/entity-scaffolding.md`](docs/plans/entity-scaffolding.md),
 the last, all additive.
