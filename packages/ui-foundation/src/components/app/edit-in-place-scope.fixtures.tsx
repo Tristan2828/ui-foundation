@@ -23,10 +23,14 @@ import { useSaveStatusPlace } from './save-status-place'
 // and `onLostEdit`'s calls are listed under the notes. "Placed status" is
 // a note taller than the screen whose routine "Saving…" and "Saved" show on
 // its top line (`saveStatusPlace` and <SaveStatus>), not pinned under it.
+// "Filled note" is two short notes whose text fills a pane taller than
+// they are (`fill`, and the EditableValue's `flex-1`), one ending in a
+// code block and one in a plain line: a press anywhere under the text is
+// the editor's.
 
 type NoteSeed = { id: string; title: string; body: string }
 
-function useSavedNote(initial: NoteSeed) {
+function useSavedNote(initial: NoteSeed, fill = false) {
   const [saved, setSaved] = useState(initial.body)
   const [saves, setSaves] = useState(0)
   const edit = editInPlace<string>({
@@ -54,6 +58,7 @@ function useSavedNote(initial: NoteSeed) {
         onProblem={props.onProblem}
         readOnly={props.disabled}
         inline={props.inline}
+        fill={fill}
         toolbar="floating"
         aria-invalid={props.invalid || undefined}
         aria-label={props.label}
@@ -161,6 +166,33 @@ function PlacedStatusPage() {
       </header>
       <EditInPlaceScope>
         <EditableValue label="Long Note" edit={note.edit} saveStatusPlace={place} />
+      </EditInPlaceScope>
+      <Toaster />
+    </div>
+  )
+}
+
+const ENDS_IN_CODE: NoteSeed = { id: 'code', title: 'Ends in Code', body: 'Run this:\n\n```sh\nnpm run dev\n```\n' }
+const ENDS_IN_LINE: NoteSeed = { id: 'line', title: 'Ends in a Line', body: 'Pack the shared shelves first.\n' }
+
+function FilledNotePane({ note }: { note: NoteSeed }) {
+  const state = useSavedNote(note, true)
+  return (
+    <section aria-label={`${note.title} pane`} data-testid={`${note.id}-pane`} className="flex h-72 flex-col rounded-md border border-border p-3">
+      <EditableValue label={note.title} edit={state.edit} className="flex-1" />
+      <p className="sr-only" data-testid={`${note.id}-saved`}>
+        {state.saved}
+      </p>
+    </section>
+  )
+}
+
+function FilledNotePage() {
+  return (
+    <div className="grid max-w-3xl gap-6 p-6 sm:grid-cols-2">
+      <EditInPlaceScope>
+        <FilledNotePane note={ENDS_IN_CODE} />
+        <FilledNotePane note={ENDS_IN_LINE} />
       </EditInPlaceScope>
       <Toaster />
     </div>
@@ -320,6 +352,8 @@ export const Note: StoryObj = { render: () => <InRouter page={OneNotePage} /> }
 export const TwoNotes: StoryObj = { render: () => <InRouter page={TwoNotesPage} /> }
 
 export const PlacedStatus: StoryObj = { render: () => <InRouter page={PlacedStatusPage} /> }
+
+export const FilledNote: StoryObj = { render: () => <InRouter page={FilledNotePage} /> }
 
 function NoteTabsRouter() {
   const [router] = useState(() =>

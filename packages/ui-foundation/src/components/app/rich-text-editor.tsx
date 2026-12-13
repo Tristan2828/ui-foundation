@@ -157,6 +157,17 @@ export type RichTextEditorProps = {
    */
   inline?: boolean
   /**
+   * Takes the height it's given: the field grows to fill a parent that
+   * lays its children out in a column (`flex flex-col`), so a press
+   * anywhere under the text is the editor's, and puts the caret on a new
+   * line under a last block that isn't a plain line, or at the end of one
+   * that is. For an editor that is the page (a note's text down to the
+   * window's bottom); in place, give the EditableValue around it
+   * `className="flex-1"` too. Default `false`: as tall as its text (an
+   * `inline` one) or its box.
+   */
+  fill?: boolean
+  /**
    * Images uploaded into the text: pasted, dropped, or picked with an
    * Image button (on the fixed toolbar; with `toolbar="floating"`, on the
    * "Editor Tools" strip shown while the field has focus; on a phone, in
@@ -366,7 +377,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
           <div
             data-slot="rich-text-editor"
             data-state="loading"
-            className={cn('flex w-full flex-col', !props.inline && 'rounded-lg border border-input', props.className)}
+            className={cn('flex w-full flex-col', !props.inline && 'rounded-lg border border-input', props.fill && 'flex-1', props.className)}
           >
             {/* The toolbar's height, so nothing moves when it arrives (none on
                 a touch screen, whose toolbar is pinned to the keyboard). */}
@@ -379,6 +390,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
               aria-busy="true"
               className={cn(
                 'flex flex-col gap-2',
+                props.fill && 'flex-1',
                 props.inline ? 'py-0.5' : 'min-h-24 px-2.5 py-2',
                 // The room of the add-row bar the editor draws under a table.
                 !props.readOnly && '[&_table]:mb-5',

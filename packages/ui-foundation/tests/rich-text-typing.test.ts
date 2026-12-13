@@ -173,6 +173,55 @@ describe('Backspace and Tab (F17, the review’s Tab row)', () => {
   })
 })
 
+describe('Enter at the end of a code block', () => {
+  const code = (text: string) => schema.node('code_block', null, text ? [schema.text(text)] : [])
+  // A state with the caret at the end of the code block holding `text`.
+  function atCodeEnd(blocks: ProseNode[], text: string) {
+    const doc = schema.node('doc', null, blocks)
+    let pos = -1
+    doc.descendants((node, nodePos) => {
+      if (pos < 0 && node.type.name === 'code_block' && node.textContent === text) pos = nodePos + 1 + node.content.size
+    })
+    return EditorState.create({ doc, selection: TextSelection.create(doc, pos), plugins: [history()] })
+  }
+  const enter = (state: EditorState) => run(state, (s, d) => handleEditingKey(s, d, key('Enter')))
+
+  it('on a second blank line in a row leaves the block: the blank lines gone, the caret on a line under it', () => {
+    const { ran, state } = enter(atCodeEnd([code('a = 1\n\n'), p('after')], 'a = 1\n\n'))
+    expect(ran).toBe(true)
+    expect(state.doc.children.map(shape)).toEqual(['code_block:a = 1', 'paragraph:', 'paragraph:after'])
+    expect(state.selection.$from.parent.type.name).toBe('paragraph')
+    expect(state.selection.$from.index(0)).toBe(1)
+  })
+
+  it('one blank last line is still code, and Enter mid-block is the editor’s', () => {
+    expect(enter(atCodeEnd([code('a = 1\n')], 'a = 1\n')).ran).toBe(false)
+    expect(enter(atCodeEnd([code('a = 1')], 'a = 1')).ran).toBe(false)
+    const doc = schema.node('doc', null, [code('a\n\nb')])
+    expect(enter(EditorState.create({ doc, selection: TextSelection.create(doc, 3) })).ran).toBe(false)
+  })
+
+  it('between two other code blocks, the line goes between them', () => {
+    const { state } = enter(atCodeEnd([code('one'), code('two\n\n'), code('three')], 'two\n\n'))
+    expect(state.doc.children.map(shape)).toEqual(['code_block:one', 'code_block:two', 'paragraph:', 'code_block:three'])
+  })
+
+  it('in a list item, the line stays in the item', () => {
+    const { state } = enter(atCodeEnd([bullets(item('one', code('x\n\n')))], 'x\n\n'))
+    expect(state.doc.children.map(shape)).toEqual([{ bullet_list: [{ list_item: ['paragraph:one', 'code_block:x', 'paragraph:'] }] }])
+    expect(state.selection.$from.node(-1).type.name).toBe('list_item')
+  })
+
+  it('one undo puts the blank lines back, apart from the typing before it', () => {
+    let state = atCodeEnd([code('a')], 'a')
+    state = state.apply(state.tr.insertText('\n\n'))
+    state = enter(state).state
+    expect(state.doc.children.map(shape)).toEqual(['code_block:a', 'paragraph:'])
+    state = run(state, (s, d) => handleEditingKey(s, d, key('z', { code: 'KeyZ', ctrlKey: true }))).state
+    expect(state.doc.children.map(shape)).toEqual(['code_block:a\n\n'])
+  })
+})
+
 describe('the slash menu where it is open (F18)', () => {
   const ids = (state: EditorState, from: number) => slashItems('', { at: { state, span: { from, to: from + 1, query: '' } } }).map((one) => one.id)
 

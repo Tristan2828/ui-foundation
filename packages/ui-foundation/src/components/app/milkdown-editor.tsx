@@ -52,7 +52,10 @@
 //   when it shows, else the fixed one.
 //   The slash menu (rich-text-slash.ts) goes with them.
 // - `inline`: the field drawn as the text it edits (no border, no box),
-//   for notes that are always editable where they're read.
+//   for notes that are always editable where they're read. `fill`: the
+//   field and its text's frame grow to the height their parent gives, so
+//   the edges' press under the last block (rich-text-edges.ts) reaches the
+//   whole space under a short note.
 // - Images show at most the field's width. With `upload`, an image pasted,
 //   dropped or picked is uploaded through it and goes in as `![](url)`
 //   (rich-text-image-upload.ts); a refusal or a failed upload is a toast.
@@ -394,6 +397,7 @@ export default function MilkdownEditor({
   maxLength,
   toolbar = true,
   inline = false,
+  fill = false,
   upload,
   imageAccept,
   imageMaxSize,
@@ -1495,6 +1499,7 @@ export default function MilkdownEditor({
         className={cn(
           fullScreen ? 'fixed inset-0 z-50 h-dvh rounded-none! border-0! bg-background! ring-0!' : 'relative',
           'flex w-full min-w-0 flex-col bg-transparent type-body text-foreground break-words',
+          fill && !fullScreen && 'flex-1',
           // Inline, it's the text itself: the caret shows where it's
           // edited, and a refusal's reason under it says what's wrong.
           !inline &&
@@ -1539,6 +1544,7 @@ export default function MilkdownEditor({
           data-fold-scope={foldKey}
           className={cn(
             !inline && 'min-h-24 px-2.5 py-2',
+            fill && 'flex-1',
             // Full screen: the text scrolls under the toolbar, in a column to read.
             fullScreen && 'min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-8 [&_.ProseMirror]:mx-auto [&_.ProseMirror]:w-full [&_.ProseMirror]:max-w-3xl',
             // Read-only text is muted; the toolbar's buttons say so by being disabled.

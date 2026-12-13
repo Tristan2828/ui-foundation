@@ -1682,7 +1682,11 @@ const body = editInPlace<string>({
   `autoFocus="end"`, the caret after its last words, in view, and
   `tabStaysInText`: Tab on a plain line stays in the text (Esc, then
   Tab, moves on, which the field tells and shows), so a Tab typed out of
-  habit doesn't land on the next control and a Space press it.
+  habit doesn't land on the next control and a Space press it. Give it
+  `fill` and its EditableValue `className="flex-1"`, in a pane laid out
+  as a column down to the window's bottom (`flex flex-col`), and a press
+  anywhere under a short note puts the caret on a line under its last
+  block (at the end of a last plain line), not on the page.
 - **Tabs that are URLs** (`/notes/1`, `/notes/2`, the one in front
   being the route) pass `staysOnPage`, given the next location (and the
   current one), true for a move that only brings another of the scope's

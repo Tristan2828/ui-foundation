@@ -75,6 +75,23 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+The rich-text editor's rough edges a notes app met daily. Additive: an
+app must do nothing.
+
+- **Typing carries on under a code block.** Enter at a code block's end
+  on its second blank line in a row leaves it: the two blank lines go,
+  the caret is on a new line under the block (inside the list item or
+  quote that holds it), one step to undo. One blank last line is still
+  code. Down Arrow and Ctrl+Enter work as before.
+- **`RichTextEditor`'s `fill`**: the field takes the height its parent
+  column gives, so a press anywhere under a short note is the editor's
+  (a new line under a last code block, table, quote or divider; the end
+  of a last plain line). In place, give the EditableValue around it
+  `className="flex-1"` too (cell pattern 18, "An editor that is the
+  page").
+
 ## 6.42.0 — A list's filters make their own chips, Clear and Clear All (#619)
 
 npm package and `ui-foundation-backend` 6.42.0; the change is in the npm
