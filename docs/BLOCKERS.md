@@ -10,6 +10,20 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **A table pasted into a table cell: went ahead with prosemirror-tables'
+  cell-wise paste (the cells fill from the caret, the table grows to
+  fit); placing the pasted table after the current one instead would
+  mean a second table under the first, the same as pasting on the line
+  below it.** Cell-wise is what pasting copied cells already did, what a
+  spreadsheet does, and the only paste that can put words into an
+  existing table; a table under the table is one Enter away. The pasted
+  header row's words land as ordinary cells when the caret is under the
+  header row, and a pasted cell takes its column's alignment and width
+  where the table already had that column (`rich-text-table.ts`
+  `pasteCells`). Keeping the pasted cells' own alignment and width
+  instead would mean one column with cells of different widths, which
+  the widths comment (read from the header row) can't store.
+
 - **Quick Jot's editor items (6.44.0): went ahead with these where the
   plans left a detail open.** Each is in the "6.44.0" entry of
   `CHANGELOG.md` and its story in the harness.

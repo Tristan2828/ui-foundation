@@ -323,6 +323,53 @@ test.describe('copy and duplicate a table', () => {
     await expect(saved(page, 'plain')).toContainText('<!-- table widths: Item=200, Note=320 -->')
   })
 
+  // Pasted with the caret in a cell, a table fills the cells from there
+  // (rich-text-table.ts pasteCells): its header row's words land in a body
+  // row as body cells, the table grows by the rows it needs, the columns
+  // keep their own widths, and Ctrl+Z takes it all away. The page-errors
+  // fixture fails the test on an uncaught error.
+  test('Copy Table pasted into a cell of another table fills its cells from there and grows it', async ({ page }) => {
+    await cell(page, 'sized', 2, 0).hover()
+    await fixture(page, 'sized').locator('[data-slot=rich-text-table-row-grip]').click()
+    await item(page, 'Copy Table').click()
+    await expect.poll(() => copied(page)).not.toBeNull()
+    const { 'text/plain': text, 'text/html': html } = (await copied(page))!
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await cell(page, 'plain', 2, 0).click()
+    await expect(editor(page, 'plain')).toBeFocused()
+    await expect
+      .poll(() =>
+        editor(page, 'plain').evaluate((element) => {
+          const node = document.getSelection()?.anchorNode
+          const at = node instanceof Element ? node : node?.parentElement
+          return !!at && element.contains(at) && at.closest('td')?.textContent === 'Rice'
+        }),
+      )
+      .toBe(true)
+    await editor(page, 'plain').evaluate(
+      (element, data) => {
+        const transfer = new DataTransfer()
+        transfer.setData('text/html', data.html)
+        transfer.setData('text/plain', data.text)
+        element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }))
+      },
+      { html, text },
+    )
+    const rows = table(page, 'plain').locator('tr')
+    await expect(table(page, 'plain')).toHaveCount(1)
+    await expect(rows).toHaveCount(5)
+    await expect(rows.nth(0).locator('th')).toHaveText(['Item', 'Store', 'Size', 'Note'])
+    await expect(rows.nth(2).locator('td')).toHaveText(['Item', 'Cost', 'Note', 'Store brand'])
+    await expect(rows.nth(3).locator('td')).toHaveText(['Olive oil', '$12.49', /^Keeps for months/, ''])
+    await expect(rows.nth(4).locator('td')).toHaveText(['Rice', '$8.99', 'Rinse it first', ''])
+    await expect(saved(page, 'plain')).toContainText(/\| Rice +\| \$8\.99 +\| Rinse it first +\| +\|/)
+    // The plain table's columns had no widths, and still have none.
+    await expect(saved(page, 'plain')).not.toContainText('table widths')
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(rows).toHaveCount(3)
+    await expect(rows.nth(2).locator('td')).toHaveText(['Rice', 'Market', '2 kg', 'Store brand'])
+  })
+
   test('cells dragged over and copied are still their words apart by tabs', async ({ page }) => {
     await cell(page, 'sized', 1, 0).click()
     await page.keyboard.down('Shift')
