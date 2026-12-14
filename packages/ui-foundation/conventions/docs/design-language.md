@@ -129,13 +129,35 @@ uses no raw colours:
   in light ([Depth ramps](#depth-ramps)). Every heat and depth fill
   takes white text.
 
-**Where it lives.** `styles/theme.css`: the shared greys as primitives
-(`--palette-graphite-*`), each palette's main colour as five more
-(`--palette-<name>-*`), with ratios beside them. One block,
-`.dark[data-palette^="graphite-"]`, maps them onto the tokens; each
-palette's own block, `.dark[data-palette="<name>"]`, only names its main
-colour. `[data-palette="palm-lcd"]`, on top of `:root`, is Palm LCD's. `data-palette` goes on `<html>`, so popups
-portaled to `<body>` wear it too. An installed app's colours follow it with
+**Where it lives.** `styles/palettes/`, a file for each palette.
+`graphite.css` holds the shared greys as primitives
+(`--palette-graphite-*`) and the shared status text shades, with ratios
+beside them, and one block, `.dark[data-palette^="graphite-"]`, that
+maps them onto the tokens. Each graphite palette's own file,
+`graphite-<hue>.css`, holds its main colour as five more primitives
+(`--palette-<name>-*`) and a block, `.dark[data-palette="<name>"]`, that
+only names that colour. `palm-lcd.css` is Palm LCD's primitives and its
+block, `[data-palette="palm-lcd"]` on top of `:root`. `data-palette` goes
+on `<html>`, so popups portaled to `<body>` wear it too.
+
+**Loading one palette.** `styles.css` is `styles/core.css` (every token
+and style but the palettes) and every palette's file, so an app that
+imports it can name any palette. An app with one palette and no picker
+can import `core.css` and its palette's files instead, and leave the
+others' colours out of its CSS. After Tailwind, for a graphite palette:
+
+```css
+@import "tailwindcss";
+@import "@tristan2828/ui-foundation/styles/core.css";
+@import "@tristan2828/ui-foundation/styles/palettes/graphite.css";
+@import "@tristan2828/ui-foundation/styles/palettes/graphite-silver.css";
+```
+
+For Palm LCD, `core.css` and `palettes/palm-lcd.css`. An app with
+`palettePicker` imports every palette the picker offers (the four
+graphite hues and `graphite.css`), or `styles.css`. In development, a
+palette on `<html>` whose files weren't imported warns once on the
+console, naming them. An installed app's colours follow it with
 `pwa({ palette })`. For Palm LCD that is the ink and the green.
 
 **The accent is never small text.** It fails 4.5:1 as small text on
@@ -917,7 +939,7 @@ of the words around it, so the underline is what tells it apart). Alone
 on its line it's a page line, a row that tints `--muted` on hover. A
 removed page is muted and struck through, "Page removed" beside it in
 the caption size, with an outline `xs` Restore button. Both renderers
-draw it from the same CSS (styles/index.css "Page links in written
+draw it from the same CSS (styles/core.css "Page links in written
 text"). The trail back from a page, `PageTrail`, is shadcn's Breadcrumb:
 crumbs in `--muted-foreground`, the page itself in `--foreground`, on
 one line, the middle folded into a "…" menu when it doesn't fit.
@@ -1018,7 +1040,7 @@ set, not a `DataTable` prop:
   redefine Tailwind's own scale (`--spacing`, `--text-*`, `--radius`), the `--type-*`
   roles and `--control-text-sm` (the small Button and Toggle). The
   selectors are in `styles/theme.css`. A composite reaches `compact` with
-  the `density-compact:` variant (`styles/index.css`: any ancestor with
+  the `density-compact:` variant (`styles/core.css`: any ancestor with
   `data-density="compact"`), the way `WidgetCard` and `ModuleCard` do; an
   app's own card can use it too.
 

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.47.0 | None | Nothing; optional: an app with one palette imports `styles/core.css` and its palette's files instead of `styles.css` (`docs/consuming.md`) |
 | 6.46.0 | None | Nothing; a `crud.page` list sorted by a timestamp, descending, breaks its ties newest id first; optional: `page(then=...)`, `entityQueries`' `alsoInvalidates`, a state screen's `api.query` |
 | 6.45.0 | None | Nothing; an unlabelled sideways table's scroll box is a `group`, not a `region`; a phone add row in a `phoneUnder` table is one wrapping line |
 | 6.44.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note, `pwa({ shareTarget })` to be offered in Android's share sheet |
@@ -78,6 +79,30 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.47.0 — A palette's CSS on its own: core.css and a file per palette
+
+npm package and `ui-foundation-backend` 6.47.0. No migration, and an app
+must do nothing: `styles.css` declares exactly what it did.
+
+- **`styles/core.css` and `styles/palettes/<name>.css`, exported.** The
+  palettes' primitives and blocks moved out of `theme.css` into
+  `styles/palettes/`: `graphite.css` (the shared greys, status text
+  shades and mapping block), `graphite-periwinkle.css`,
+  `graphite-amber.css`, `graphite-silver.css`, `graphite-green.css` and
+  `palm-lcd.css`. `core.css` is everything else. `styles.css` imports
+  `core.css` and every palette, so an app that imports it gets every
+  palette as before. An app with one palette and no picker can import
+  `core.css`, `palettes/graphite.css` and its hue's file (or
+  `palettes/palm-lcd.css`) instead, which leaves about 16 KB (2 KB
+  compressed) of other palettes' colours out of its CSS
+  (design-language.md "Palettes").
+- **A palette named but not loaded warns, in development.** When the
+  palette on `<html>` has files the page didn't load,
+  `FoundationProviders` says so once on the console, naming the imports.
+- **`pwa()` reads its colours from the palette files** (`vite/theme-css.js`
+  folds them into `theme.css`'s shape), so `pwa({ palette })` works
+  whichever CSS the app imports.
 
 ## 6.46.0 — Entity helpers: ties ordered before the id, extra keys a write refreshes, a state test's one request
 

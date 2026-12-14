@@ -2,7 +2,7 @@
 //
 // - Each icon in its tone's `*-text` shade (a green check, a red octagon,
 //   an amber triangle, a blue i), through `--toast-icon-*` (styles/
-//   index.css: sonner shadows the tokens' own names inside the toaster),
+//   core.css: sonner shadows the tokens' own names inside the toaster),
 //   which clears 3:1 on the popover surface
 //   in every theme and palette, so a success and an error are told apart
 //   at a glance. The words stay in the popover's foreground.
@@ -10,7 +10,7 @@
 //   bars at the bottom; at the bottom on a phone, in thumb reach, above
 //   whatever is pinned there: `--toast-bottom-offset` (EntityForm's stuck
 //   bar sets it on <html>) or else AppShell's bottom bar
-//   (`--toast-bottom-base`, styles/index.css).
+//   (`--toast-bottom-base`, styles/core.css).
 // - Toasts last 4 seconds, Undo too. An error from `notify.failed` stays
 //   until it's closed.
 //

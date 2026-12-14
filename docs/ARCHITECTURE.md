@@ -58,7 +58,7 @@ What it costs, and how the cost is kept small:
 ```
 packages/ui-foundation/     the npm package
   src/                      components/{ui,app}, lib/, auth/, api/, gateway.ts, hooks/, error-reporting/, mocks/, testing/, fixtures/, routes/ (login, register)
-  styles/                   theme.css (tokens) + index.css (what apps import)
+  styles/                   theme.css (tokens), core.css (no palette), palettes/ + index.css (styles.css: core and every palette)
   eslint/                   the shared flat config
   vite/                     buildInfo(): dist/build-info.json and the build's commit/PR
   bin/ui-foundation.mjs     sync | check-contract | check-deps | check-lint-disables
@@ -596,7 +596,7 @@ repeated) kept in localStorage under the key, so the Markdown and the
 merge never see it.
 
 **Tables (3.21; grips and looks 4.62)** (`rich-text-table.ts`,
-`rich-text-table-grips.tsx`, `src/lib/markdown-table.ts`, styles/index.css
+`rich-text-table-grips.tsx`, `src/lib/markdown-table.ts`, styles/core.css
 "Tables in written text").
 What GFM can't store isn't offered: the header row can't be deleted,
 moved or have a row put above it, and there are no line breaks inside a

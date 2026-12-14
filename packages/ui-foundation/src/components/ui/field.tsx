@@ -18,7 +18,7 @@ import { fieldRows, type FieldKind, type FieldSize } from "@/lib/field-rows"
 //   a Field inside the app's own component still counts.
 // - Compact: 14px between fields and 32px controls (40px under 48rem or
 //   on a touch screen), from `--control-height`, which FieldGroup sets
-//   and the inputs, selects and buttons read (styles/index.css).
+//   and the inputs, selects and buttons read (styles/core.css).
 // - `<FieldLabel required>`: an asterisk in the destructive text tone,
 //   hidden from screen readers, and `aria-required` on the control it
 //   names, which says it instead.

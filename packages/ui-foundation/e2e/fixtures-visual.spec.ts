@@ -1455,7 +1455,7 @@ test.describe('a picked chip stands out from an unpicked one', () => {
 
 // The categorical slots: each resolves to its own colour on both surfaces,
 // in both themes and each palette. A slot whose token is missing (in one theme, or from
-// index.css's Tailwind colours) leaves its glyph the label's colour, which
+// core.css's Tailwind colours) leaves its glyph the label's colour, which
 // the glyph check above would pass.
 test.describe('categorical slots', () => {
   for (const theme of ['light', 'dark', ...PALETTES] as const) {

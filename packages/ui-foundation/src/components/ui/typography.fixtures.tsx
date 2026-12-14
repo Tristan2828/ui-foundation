@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
 
 // Not a component: the six typography roles (styles/theme.css, the type-*
-// utilities in styles/index.css), and the three for headings inside
+// utilities in styles/core.css), and the three for headings inside
 // written text, each on screen in the colour it's usually paired with, so
 // axe checks their contrast in both themes.
 const ROLES = [

@@ -359,7 +359,7 @@ export function colorTableCells(state: EditorState, dispatch: Dispatch, scope: T
 // The decorations that draw what the Markdown keeps: a coloured cell's
 // wash (`data-color`), a header column's first cells (`data-row-header`)
 // and a column's width (`data-column-width`, or the width it's being
-// dragged to), styled in styles/index.css ("Tables in written text").
+// dragged to), styled in styles/core.css ("Tables in written text").
 function tableDecorations(doc: ProseNode, drag: ColumnDrag | null): DecorationSet {
   const decorations: Decoration[] = []
   doc.descendants((node, pos) => {

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readThemeCss } from '../vite/theme-css.js'
 import { contrast, deltaE, DEUTERANOPIA, hexToLinear, linearRgb, type Oklch, PROTANOPIA, type Rgb, simulate } from './colour-measure'
 
 // The depth ramps (theme.css, design-language.md "Depth ramps"), measured from
@@ -15,8 +16,8 @@ import { contrast, deltaE, DEUTERANOPIA, hexToLinear, linearRgb, type Oklch, PRO
 // the page, a card and every palette. Five steps of one hue that each clear
 // 3:1 on the card have a narrow band of lightness to share (theme.css says
 // why), so the floors are lower than the heat scale's.
-const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')
-const tailwind = readFileSync(new URL('../styles/index.css', import.meta.url), 'utf-8')
+const css = readThemeCss()
+const tailwind = readFileSync(new URL('../styles/core.css', import.meta.url), 'utf-8')
 
 const SLOTS = Array.from({ length: 12 }, (_, i) => i + 1)
 const STEPS = [1, 2, 3, 4, 5]

@@ -3,10 +3,10 @@
 // the screen at the wrong size, and nothing else checks it. What they do to
 // a real layout is measured in a browser (e2e/density.spec.ts,
 // e2e/fixtures-visual.spec.ts).
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readThemeCss } from '../vite/theme-css.js'
 
-const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')
+const css = readThemeCss()
 
 function tokens(density: string) {
   const start = css.indexOf(`[data-density="${density}"] {`)
