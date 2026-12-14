@@ -5,56 +5,56 @@
 
 - [The reference files](#the-reference-files) · lines 75–110
 - [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 112–155
-- [The steps](#the-steps) · lines 157–592
+- [The steps](#the-steps) · lines 157–605
   - Step 1: Add `<Entity>` to `openapi.yaml` · lines 159–165
   - Step 2: `npm run gen:api` · lines 166–169
   - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 170–178
   - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 179–184
   - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 185–226
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 227–416
-  - Step 7: Register routes · lines 417–433
-  - Step 8: Add Playwright specs for all three screens · lines 434–536
-  - Step 9: Register the nav entry and route names · lines 537–550
-  - Step 10: Build the backend side · lines 551–587
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 588–592
-- [Step 6 in detail](#step-6-in-detail) · lines 594–1306
-  - [A `reference`](#a-reference) · lines 599–604
-  - [A `single choice`](#a-single-choice) · lines 606–615
-  - [A `date-time`](#a-date-time) · lines 617–623
-  - [A `yes/no`](#a-yesno) · lines 625–635
-  - [A `multi choice`](#a-multi-choice) · lines 637–645
-  - [A `multi reference`](#a-multi-reference) · lines 647–660
-  - [Sub-records](#sub-records) · lines 662–711
-  - [A `computed` field](#a-computed-field) · lines 713–722
-  - [A `date`](#a-date) · lines 724–753
-  - [A `month-day`](#a-month-day) · lines 755–775
-  - [A `recurrence`](#a-recurrence) · lines 777–798
-  - [An image on a record](#an-image-on-a-record) · lines 800–887
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 889–948
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 950–965
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 967–979
-  - [The view](#the-view) · lines 981–1120
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1122–1188
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1190–1257
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1259–1271
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1273–1290
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1292–1306
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1308–1902
-  - [The record view](#the-record-view) · lines 1468–1670
-  - [Forms](#forms) · lines 1672–1782
-  - [Dialogs](#dialogs) · lines 1784–1827
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1829–1902
-- [What not to copy](#what-not-to-copy) · lines 1904–1931
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1933–1950
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1952–2019
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2021–2062
-- [Deleting](#deleting) · lines 2064–2113
-- [Names that must be unique](#names-that-must-be-unique) · lines 2115–2142
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2144–2163
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2165–2174
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2177–2196
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2199–2259
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2261–2294
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 227–420
+  - Step 7: Register routes · lines 421–437
+  - Step 8: Add Playwright specs for all three screens · lines 438–544
+  - Step 9: Register the nav entry and route names · lines 545–558
+  - Step 10: Build the backend side · lines 559–600
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 601–605
+- [Step 6 in detail](#step-6-in-detail) · lines 607–1319
+  - [A `reference`](#a-reference) · lines 612–617
+  - [A `single choice`](#a-single-choice) · lines 619–628
+  - [A `date-time`](#a-date-time) · lines 630–636
+  - [A `yes/no`](#a-yesno) · lines 638–648
+  - [A `multi choice`](#a-multi-choice) · lines 650–658
+  - [A `multi reference`](#a-multi-reference) · lines 660–673
+  - [Sub-records](#sub-records) · lines 675–724
+  - [A `computed` field](#a-computed-field) · lines 726–735
+  - [A `date`](#a-date) · lines 737–766
+  - [A `month-day`](#a-month-day) · lines 768–788
+  - [A `recurrence`](#a-recurrence) · lines 790–811
+  - [An image on a record](#an-image-on-a-record) · lines 813–900
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 902–961
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 963–978
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 980–992
+  - [The view](#the-view) · lines 994–1133
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1135–1201
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1203–1270
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1272–1284
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1286–1303
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1305–1319
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1321–1915
+  - [The record view](#the-record-view) · lines 1481–1683
+  - [Forms](#forms) · lines 1685–1795
+  - [Dialogs](#dialogs) · lines 1797–1840
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1842–1915
+- [What not to copy](#what-not-to-copy) · lines 1917–1944
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1946–1963
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1965–2032
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2034–2075
+- [Deleting](#deleting) · lines 2077–2126
+- [Names that must be unique](#names-that-must-be-unique) · lines 2128–2155
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2157–2176
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2178–2187
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2190–2209
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2212–2272
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2274–2307
 
 <!-- /index -->
 
