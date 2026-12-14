@@ -7,7 +7,9 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/componen
 import { Input } from '@/components/ui/input'
 import { EntityForm } from './entity-form'
 import { useListRows } from '@/hooks/use-list-rows'
-import { ListEditor } from './list-editor'
+import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { Button } from '@/components/ui/button'
+import { ListEditor, ListEditorMarks, type ListEditorMark } from './list-editor'
 
 // ListEditor on the package's form layer (EntityForm, react-hook-form's
 // useFieldArray, zod), each form showing the value it would save.
@@ -18,6 +20,14 @@ import { ListEditor } from './list-editor'
 //   an item in right after it. An item the save refuses opens to show why.
 // - Controlled: a list held as plain state, not a field array, through
 //   useListRows, its rows named by `itemNoun="link"`.
+// - Draft: a list saved as one draft. A removed row stays, struck
+//   through with Undo, until Save Changes; rows carry the draft's marks
+//   (placed after the name by ListEditorMarks), a two-group row menu, one
+//   ⋯ at every width (`menu="always"`), column names (`header`) and a
+//   question under one row (`below`).
+// - DraftButtons: the same draft with the row buttons beside each row
+//   from md up, the row menu in a ⋯ after them, and the marks at the
+//   row's end.
 // e2e/list-editor.spec.ts drives them all.
 
 const checklistSchema = z.object({
@@ -233,3 +243,146 @@ function ControlledLinks() {
 }
 
 export const Controlled: StoryObj<typeof ListEditor> = { render: () => <ControlledLinks /> }
+
+// Made-up data: a week of garden jobs, edited as one draft. Each job is
+// saved or new; a saved one can be edited, removed until the save, or
+// changed elsewhere since the draft began.
+type Job = {
+  id: string
+  name: string
+  amount: string
+  when: string
+  added?: boolean
+  edited?: boolean
+  removed?: boolean
+  stale?: boolean
+}
+
+const gardenJobs: Job[] = [
+  { id: 'water', name: 'Water the beds', amount: '20 minutes', when: 'Daily, morning' },
+  { id: 'weed', name: 'Weed the path', amount: '1 bucket', when: 'Monday', edited: true },
+  { id: 'mow', name: 'Mow the lawn', amount: 'Front and back', when: 'Saturday', removed: true },
+  { id: 'prune', name: 'Prune the roses', amount: '6 bushes', when: 'Wednesday', stale: true },
+  { id: 'compost', name: 'Turn the compost', amount: '1 heap', when: 'Friday' },
+  { id: 'seed', name: 'Sow the lettuce', amount: '2 rows', when: 'Sunday', added: true },
+]
+
+const jobColumns = 'flex min-w-0 flex-1 flex-col gap-0.5 md:grid md:grid-cols-[minmax(9rem,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] md:gap-x-4'
+
+function marksOf(job: Job): ListEditorMark[] {
+  const marks: ListEditorMark[] = []
+  if (job.added) marks.push('new')
+  else if (job.edited) marks.push('changed')
+  if (job.stale) marks.push('conflict')
+  return marks
+}
+
+function GardenDraft({ always }: { always: boolean }) {
+  const [jobs, setJobs] = useState(gardenJobs)
+  const [asked, setAsked] = useState<string | null>('mow')
+  const [lastAction, setLastAction] = useState('none')
+  const remove = (index: number) =>
+    setJobs((current) =>
+      // A new job goes at once; a saved one stays, marked, until the save.
+      current[index]!.added ? current.filter((_, at) => at !== index) : current.map((job, at) => (at === index ? { ...job, removed: true } : job)),
+    )
+  const restore = (index: number) => setJobs((current) => current.map((job, at) => (at === index ? { ...job, removed: false } : job)))
+  const move = (from: number, to: number) =>
+    setJobs((current) => {
+      const next = [...current]
+      const [job] = next.splice(from, 1)
+      next.splice(to, 0, job!)
+      return next
+    })
+  const save = () => {
+    setJobs((current) => current.filter((job) => !job.removed).map(({ id, name, amount, when }) => ({ id, name, amount, when })))
+    setAsked(null)
+  }
+  const name = (index: number) => jobs[index]?.name ?? 'job'
+  return (
+    <div className="flex max-w-3xl flex-col gap-3 p-6">
+      <h1 className="type-page-title text-foreground">{always ? 'Garden week' : 'Garden week, row buttons'}</h1>
+      <ListEditor
+        aria-label="Jobs"
+        items={jobs}
+        itemName={name}
+        addLabel="Add Job"
+        onAdd={() => setJobs((current) => [...current, { id: `new-${current.length}`, name: 'New job', amount: '', when: '', added: true }])}
+        onRemove={remove}
+        onRestore={restore}
+        onMove={move}
+        removed={(index) => !!jobs[index]?.removed}
+        marks={(index) => marksOf(jobs[index]!)}
+        menu={always ? 'always' : 'phone'}
+        header={
+          always ? (
+            <div className={jobColumns}>
+              <span>Job</span>
+              <span>How Much</span>
+              <span>When</span>
+            </div>
+          ) : undefined
+        }
+        rowMenu={(index) => (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Edit</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setLastAction(`Rename ${name(index)}`)}>Rename</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLastAction(`Change how much of ${name(index)}`)}>Change How Much</DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Move To</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setLastAction(`Move ${name(index)} to next week`)}>Next Week</DropdownMenuItem>
+            </DropdownMenuGroup>
+          </>
+        )}
+        below={(index) =>
+          asked === jobs[index]?.id ? (
+            <div className="flex flex-wrap items-center gap-2 type-caption text-muted-foreground">
+              <span>Remove it:</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => setAsked(null)}>
+                This Week Only
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setAsked(null)}>
+                Every Week
+              </Button>
+            </div>
+          ) : null
+        }
+        renderItem={(index) => {
+          const job = jobs[index]!
+          return always ? (
+            <div className={jobColumns}>
+              <span className="flex flex-wrap items-center gap-1.5 type-body text-foreground">
+                {job.name}
+                <ListEditorMarks />
+              </span>
+              <span className="type-body">{job.amount}</span>
+              <span className="type-body">{job.when}</span>
+            </div>
+          ) : (
+            <span className="min-w-0 type-body">
+              {job.name} · {job.when}
+            </span>
+          )
+        }}
+      />
+      <div>
+        <Button type="button" onClick={save}>
+          Save Changes
+        </Button>
+      </div>
+      <p className="type-caption text-muted-foreground">
+        Draft: <output data-testid="draft">{jobs.map((job) => `${job.id}${job.removed ? ' (removed)' : ''}`).join(', ')}</output>
+      </p>
+      <p className="type-caption text-muted-foreground">
+        Last action: <output data-testid="last-action">{lastAction}</output>
+      </p>
+    </div>
+  )
+}
+
+export const Draft: StoryObj<typeof ListEditor> = { render: () => <GardenDraft always /> }
+
+export const DraftButtons: StoryObj<typeof ListEditor> = { render: () => <GardenDraft always={false} /> }

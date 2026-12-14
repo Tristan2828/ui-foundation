@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { followOpenItem, isItemOpen } from '@/components/app/list-editor-rows'
+import { followOpenItem, isItemOpen, liveNeighbour } from '@/components/app/list-editor-rows'
 
 // ListEditor's summary lines: the open item is held by id, follows
 // moves, closes on remove, and an add or a duplicate opens what it made.
@@ -46,5 +46,33 @@ describe('isItemOpen', () => {
   it('is any item with an error, beside the open one', () => {
     expect(isItemOpen({ id: 'b', open: 'a', invalid: true })).toBe(true)
     expect(isItemOpen({ id: 'b', open: null, invalid: true })).toBe(true)
+  })
+})
+
+// A draft's removed items stay listed; a move passes over them.
+describe('liveNeighbour', () => {
+  it('is the next item either way when nothing is removed', () => {
+    expect(liveNeighbour([false, false, false], 1, -1)).toBe(0)
+    expect(liveNeighbour([false, false, false], 1, 1)).toBe(2)
+  })
+
+  it('passes over one removed item', () => {
+    expect(liveNeighbour([false, true, false], 0, 1)).toBe(2)
+    expect(liveNeighbour([false, true, false], 2, -1)).toBe(0)
+  })
+
+  it('passes over two removed items', () => {
+    expect(liveNeighbour([false, true, true, false], 0, 1)).toBe(3)
+    expect(liveNeighbour([false, true, true, false], 3, -1)).toBe(0)
+  })
+
+  it('is null at either end', () => {
+    expect(liveNeighbour([false, false], 0, -1)).toBeNull()
+    expect(liveNeighbour([false, false], 1, 1)).toBeNull()
+  })
+
+  it('is null when only removed items lie that way', () => {
+    expect(liveNeighbour([true, false, true], 1, -1)).toBeNull()
+    expect(liveNeighbour([true, false, true], 1, 1)).toBeNull()
   })
 })

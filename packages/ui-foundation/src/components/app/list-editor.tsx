@@ -30,13 +30,83 @@
 // the row that takes the removed one's place (its Remove, or its ⋯ on a
 // phone), else the row before, else Add. `itemNoun` names the rows
 // ("link 2") and Add ("Add link") from one word.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronRightIcon, CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+//
+// A list saved as one draft (its own Save Changes) keeps a removed item
+// listed, struck through with Undo, until the save (`removed`); moves pass
+// over it. Its rows can carry the draft's marks (New, Edited, Changed
+// Elsewhere), a menu of their own actions (`rowMenu`, or every button in
+// one ⋯ with `menu="always"`), a question under the row (`below`) and
+// column names above the list (`header`). The row buttons' room is one
+// width on every row and the header (a subgrid), so columns an app draws
+// inside `renderItem` line up down the list.
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronRightIcon, CopyIcon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
+import { cn } from 'cn'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { followOpenItem, isItemOpen } from './list-editor-rows'
+import { followOpenItem, isItemOpen, liveNeighbour } from './list-editor-rows'
 import { RowOrder } from './row-order'
+
+/** An item's state in an app's draft: New, Edited, or Changed Elsewhere (saved by someone else since the draft began). */
+export type ListEditorMark = 'new' | 'changed' | 'conflict'
+
+// The row's marks, for ListEditorMarks inside the row's renderItem.
+const RowMarks = createContext<{ marks: readonly ListEditorMark[]; removed: boolean } | null>(null)
+
+/**
+ * Where an item's marks go, inside its `renderItem` (after its name). An
+ * item that doesn't render it has its marks at the row's end. Outside a
+ * ListEditor row it draws nothing.
+ */
+export function ListEditorMarks() {
+  const row = useContext(RowMarks)
+  if (!row) return null
+  return <MarkBadges marks={row.marks} removed={row.removed} placed />
+}
+
+// New and Edited, then Removed, then Changed Elsewhere. A removed item
+// shows Removed in place of New and Edited; a delete can still conflict.
+// The badges are inline-flex, so a removed row's strike doesn't cross them.
+function MarkBadges({ marks, removed, placed }: { marks: readonly ListEditorMark[]; removed: boolean; placed: boolean }) {
+  const badges = [
+    !removed && marks.includes('new') && (
+      <Badge key="new" variant="outline-info">
+        New
+      </Badge>
+    ),
+    !removed && marks.includes('changed') && (
+      <Badge key="changed" variant="outline-info">
+        Edited
+      </Badge>
+    ),
+    removed && (
+      <Badge key="removed" variant="outline-destructive">
+        Removed
+      </Badge>
+    ),
+    marks.includes('conflict') && (
+      <Badge key="conflict" variant="outline-warning">
+        Changed Elsewhere
+      </Badge>
+    ),
+  ].filter(Boolean)
+  if (badges.length === 0) return null
+  return (
+    <span
+      data-slot="list-editor-marks"
+      data-marks-placed={placed ? '' : undefined}
+      className={cn(
+        'inline-flex flex-wrap items-center gap-1',
+        // At the row's end only when the item didn't place them itself.
+        !placed && 'ml-auto shrink-0 self-center group-has-[[data-marks-placed]]/row:hidden',
+      )}
+    >
+      {badges}
+    </span>
+  )
+}
 
 // The rows' names: from a noun ("link" gives "link 2" and "Add link"), or
 // written out, `itemName` and `addLabel` together.
@@ -81,6 +151,13 @@ export function ListEditor({
   max,
   add,
   disabled = false,
+  removed,
+  onRestore,
+  rowMenu,
+  menu,
+  marks,
+  below,
+  header,
   'aria-label': ariaLabel,
 }: ListEditorProps) {
   const itemName = ownItemName ?? ((index: number) => `${itemNoun} ${index + 1}`)
@@ -88,6 +165,7 @@ export function ListEditor({
   return (
     <ListEditorBody
       {...{ items, renderItem, summary, invalid, onAdd, onRemove, onMove, onDuplicate, itemName, addLabel, emptyText, max, add, disabled }}
+      {...{ removed, onRestore, rowMenu, menu, marks, below, header }}
       aria-label={ariaLabel}
     />
   )
@@ -133,6 +211,54 @@ type ListEditorBase = {
   disabled?: boolean
   /** Names the list (e.g. the field's label). */
   'aria-label'?: string
+  /**
+   * A draft's removed item: the item at this index is removed but stays
+   * in `items` until the app's draft is saved. It's drawn muted and
+   * struck through, marked Removed, never opens, and its only button is
+   * Undo ("Undo removing <name>"), which calls `onRestore`. Moves pass
+   * over it, and it doesn't count toward `max`. With `removed`, Remove
+   * calls `onRemove` and the app marks the item; the focus goes to its
+   * Undo, and from Undo back to the row's ⋯ (or its Remove from md up).
+   */
+  removed?: (index: number) => boolean
+  /** Undo for a removed item. Needed with `removed`. */
+  onRestore?: (index: number) => void
+  /**
+   * The row's own actions, first in its ⋯ menu, before Move Up:
+   * DropdownMenuItem, or a DropdownMenuGroup with a DropdownMenuLabel,
+   * DropdownMenuSeparator between groups. From md up, without
+   * `menu="always"`, a ⋯ after the row buttons holds them.
+   */
+  rowMenu?: (index: number) => ReactNode
+  /**
+   * Where the row's buttons are. 'phone' (the default): beside the row
+   * from md up, one ⋯ below md. 'always': one ⋯ at every width, holding
+   * `rowMenu`, Move Up, Move Down, Duplicate and Remove, for rows that
+   * read as text. Below md that ⋯ is 44px.
+   */
+  menu?: 'phone' | 'always'
+  /**
+   * The item's state in an app's draft, each a badge: 'new' (New) and
+   * 'changed' (Edited) tint the row; 'conflict' (Changed Elsewhere) is a
+   * warning, saved elsewhere since the draft began. The badges go where
+   * the item puts `<ListEditorMarks />`, else at the row's end, before
+   * its buttons (after the summary, with `summary`). A removed item
+   * shows Removed in place of New and Edited.
+   */
+  marks?: (index: number) => readonly ListEditorMark[]
+  /**
+   * A line under the item, across the row and its buttons, never struck
+   * through: a question the row asks before it can be saved.
+   */
+  below?: (index: number) => ReactNode
+  /**
+   * A line above the items, laid out as an item's content is (the
+   * column names of a list whose items are columns), with the row
+   * buttons' room kept empty so its columns line up with the items'.
+   * Shown from md up; hidden from screen readers, as each item's values
+   * read for themselves.
+   */
+  header?: ReactNode
 }
 
 function ListEditorBody({
@@ -150,9 +276,22 @@ function ListEditorBody({
   max,
   add,
   disabled = false,
+  removed,
+  onRestore,
+  rowMenu,
+  menu = 'phone',
+  marks,
+  below,
+  header,
   'aria-label': ariaLabel,
 }: ListEditorBase & { itemName: (index: number) => string; addLabel: string; emptyText: string }) {
-  const atMax = max !== undefined && items.length >= max
+  // A draft's removed items stay listed; the rest are the live ones, which
+  // the moves, the "2 of 5" and `max` count.
+  const gone = items.map((_, index) => removed?.(index) ?? false)
+  const goneKey = gone.map((flag) => (flag ? '1' : '0')).join('')
+  const liveCount = gone.filter((flag) => !flag).length
+  const livePlace = (index: number) => gone.slice(0, index).filter((flag) => !flag).length
+  const atMax = max !== undefined && liveCount >= max
 
   // The open item, by id. When the ids change (an add, a move, a remove),
   // it follows them here, in the render that shows the change, so a new
@@ -180,54 +319,71 @@ function ListEditorBody({
 
   // Remove takes the row away with its button: the focus goes to the row
   // now in its place (its Remove, or its ⋯ on a phone), else the row
-  // before, else Add, once the list has re-rendered without it.
+  // before, else Add, once the list has re-rendered without it. A draft's
+  // removed row stays, so the focus goes to its Undo; Undo gives it back
+  // to the row's Remove (or its ⋯).
   const list = useRef<HTMLUListElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
-  const removedAt = useRef<number | null>(null)
+  const removedAt = useRef<{ at: number; targets: string } | null>(null)
   // A move is said once the list shows it ("link 1, 1 of 3"), by one live
   // region beside the list: one in each row would be read as its text.
   // A list that saves first (editing in place) re-orders later: it's said
-  // once the ids are no longer the ones the move was asked from.
-  const movedTo = useRef<{ to: number; from: string } | null>(null)
+  // once the ids are no longer the ones the move was asked from. The place
+  // and count are among the live items.
+  const movedTo = useRef<{ to: number; id: string; from: string } | null>(null)
   const said = useRef<HTMLDivElement>(null)
   const idsNow = ids.join('\n')
   useLayoutEffect(() => {
     const move = movedTo.current
     if (move === null || move.from === idsNow || !said.current) return
     movedTo.current = null
-    said.current.textContent = `${itemName(move.to)}, ${move.to + 1} of ${items.length}`
-  }, [idsNow, itemName, items.length])
+    const now = idsNow.split('\n')
+    const at = now.includes(move.id) ? now.indexOf(move.id) : move.to
+    const flags = [...goneKey].map((flag) => flag === '1')
+    const place = flags.slice(0, at).filter((flag) => !flag).length
+    const count = flags.filter((flag) => !flag).length
+    said.current.textContent = `${itemName(at)}, ${place + 1} of ${count}`
+  }, [idsNow, goneKey, itemName])
   useLayoutEffect(() => {
-    const at = removedAt.current
-    if (at === null) return
+    const focus = removedAt.current
+    if (focus === null) return
     removedAt.current = null
     const rows = [...(list.current?.children ?? [])]
-    const row = rows[Math.min(at, rows.length - 1)]
-    const target = [...(row?.querySelectorAll<HTMLElement>('[data-remove], [data-slot="list-editor-row-menu"]') ?? [])].find((element) =>
-      element.checkVisibility(),
-    )
+    const row = rows[Math.min(focus.at, rows.length - 1)]
+    const target = [...(row?.querySelectorAll<HTMLElement>(focus.targets) ?? [])].find((element) => element.checkVisibility())
     ;(target ?? addButton.current)?.focus()
-  }, [items])
+  }, [items, goneKey])
   const remove = (index: number) => {
-    removedAt.current = index
+    removedAt.current = { at: index, targets: '[data-undo], [data-remove], [data-slot="list-editor-row-menu"]' }
+    // A removed row never opens.
+    if (removed) setOpen((current) => (current === items[index]?.id ? null : current))
     onRemove(index)
+  }
+  const restore = (index: number) => {
+    removedAt.current = { at: index, targets: '[data-remove], [data-slot="list-editor-row-menu"]' }
+    onRestore?.(index)
   }
 
   // The row's buttons: RowOrder's Up and Down, then Duplicate and Remove,
   // beside the item from md up, all in one ⋯ menu on a phone. Both are
   // drawn and CSS shows one, so nothing jumps while the width is found;
   // the hidden one is out of the accessibility tree too.
+  // RowOrder counts the live rows; a move goes to the next live item.
   const rowButtons = (index: number, name: string) => (
     <RowOrder
-      index={index}
-      count={items.length}
+      index={livePlace(index)}
+      count={liveCount}
       name={name}
       onMove={(from, to) => {
-        movedTo.current = { to, from: idsNow }
-        onMove(from, to)
+        const target = liveNeighbour(gone, index, to > from ? 1 : -1)
+        if (target === null) return
+        movedTo.current = { to: target, id: items[index]!.id, from: idsNow }
+        onMove(index, target)
       }}
       announce={false}
       disabled={disabled}
+      menuOnly={menu === 'always'}
+      menuItemsBefore={rowMenu?.(index)}
       slots={{ buttons: 'list-editor-row-buttons', menu: 'list-editor-row-menu' }}
       buttons={
         <>
@@ -276,57 +432,134 @@ function ListEditorBody({
     />
   )
 
+  // A removed row's only button.
+  const undoButton = (index: number, name: string) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      data-undo=""
+      aria-label={`Undo removing ${name}`}
+      disabled={disabled}
+      focusableWhenDisabled
+      onClick={() => restore(index)}
+      className={cn(menu === 'always' && 'max-md:h-11')}
+    >
+      <Undo2Icon aria-hidden="true" />
+      Undo
+    </Button>
+  )
+
+  // The list is a two-column grid (the items, then the row buttons' room)
+  // that the header, the list and each row share as a subgrid, so the
+  // buttons' room is as wide as the widest row's on every row.
   return (
     <div className="flex flex-col gap-2">
       {items.length === 0 ? (
         <p className="type-caption text-muted-foreground">{emptyText}</p>
       ) : (
-        <ul ref={list} aria-label={ariaLabel} className="flex flex-col gap-2">
-          {items.map((item, index) => {
-            const name = itemName(index)
-            if (!summary) {
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-1 gap-y-1">
+          {header != null && (
+            <div
+              aria-hidden="true"
+              data-slot="list-editor-header"
+              className="col-span-2 grid grid-cols-subgrid type-caption text-muted-foreground max-md:hidden"
+            >
+              <div className="flex min-w-0 items-start gap-2">{header}</div>
+            </div>
+          )}
+          <ul ref={list} aria-label={ariaLabel} className="col-span-2 grid grid-cols-subgrid gap-y-2">
+            {items.map((item, index) => {
+              const name = itemName(index)
+              const isRemoved = gone[index]!
+              const rowMarks = marks?.(index) ?? []
+              const tint = isRemoved ? undefined : rowMarks.includes('new') ? 'new' : rowMarks.includes('changed') ? 'changed' : undefined
+              const endMarks = marks && <MarkBadges marks={rowMarks} removed={isRemoved} placed={false} />
+              const trailing = (
+                <div className="flex items-start justify-end gap-1">{isRemoved ? undoButton(index, name) : rowButtons(index, name)}</div>
+              )
+              const underneath = below?.(index)
+              const rowProps = {
+                'data-removed': isRemoved ? '' : undefined,
+                'data-mark': tint,
+                'data-conflict': rowMarks.includes('conflict') ? '' : undefined,
+                className: cn(
+                  'group/row col-span-2 grid grid-cols-subgrid items-start gap-y-2',
+                  // New and Edited rows are tinted; the ring carries the
+                  // tint past the content's edge without moving it.
+                  tint && 'rounded-sm bg-muted/50 ring-4 ring-muted/50',
+                  isRemoved && 'text-muted-foreground',
+                ),
+              }
+              const line = underneath != null && underneath !== false && <div className="col-span-2 min-w-0">{underneath}</div>
+              if (!summary) {
+                return (
+                  <li key={item.id} {...rowProps}>
+                    <RowMarks.Provider value={{ marks: rowMarks, removed: isRemoved }}>
+                      <div className={cn('flex min-w-0 items-start gap-2', isRemoved && 'line-through')}>
+                        {renderItem(index)}
+                        {endMarks}
+                      </div>
+                      {trailing}
+                      {line}
+                    </RowMarks.Provider>
+                  </li>
+                )
+              }
+              // A summary line: the whole line is the button (named by the
+              // item's name, then its summary), the row buttons beside it,
+              // and the fields under it while it's open. Clicking the line
+              // again closes it; an item with an error stays open. Going into
+              // an item's fields makes it the open one, so one opened by its
+              // error doesn't close under the caret once the error clears.
+              // A removed item's line is plain text: it never opens.
+              const summaryText = (
+                <>
+                  <span className="sr-only">{name}: </span>
+                  <span className="min-w-0 flex-1 truncate">{summary(index)}</span>
+                  {endMarks}
+                </>
+              )
               return (
-                <li key={item.id} className="flex items-start gap-1">
-                  <div className="flex min-w-0 flex-1 items-start gap-2">{renderItem(index)}</div>
-                  {rowButtons(index, name)}
+                <li key={item.id} {...rowProps}>
+                  <RowMarks.Provider value={{ marks: rowMarks, removed: isRemoved }}>
+                    {isRemoved ? (
+                      <>
+                        <div className="flex min-h-7 min-w-0 items-center gap-1.5 px-1.5 py-1 type-body line-through">
+                          <ChevronRightIcon aria-hidden="true" className="invisible size-4 shrink-0" />
+                          {summaryText}
+                        </div>
+                        {trailing}
+                      </>
+                    ) : (
+                      <Collapsible
+                        open={isItemOpen({ id: item.id, open, invalid: invalid?.(index) ?? false })}
+                        onOpenChange={(next) => setOpen((current) => (next ? item.id : current === item.id ? null : current))}
+                        className="col-span-2 grid grid-cols-subgrid items-start gap-y-2"
+                      >
+                        <CollapsibleTrigger className="group/summary flex min-h-7 min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left type-body text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
+                          <ChevronRightIcon
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/summary:rotate-90 motion-reduce:transition-none"
+                          />
+                          {summaryText}
+                        </CollapsibleTrigger>
+                        {trailing}
+                        <CollapsibleContent
+                          className="col-span-2 flex min-w-0 items-start gap-2 pl-7"
+                          onFocus={() => setOpen(item.id)}
+                        >
+                          {renderItem(index)}
+                        </CollapsibleContent>
+                      </Collapsible>
+                    )}
+                    {line}
+                  </RowMarks.Provider>
                 </li>
               )
-            }
-            // A summary line: the whole line is the button (named by the
-            // item's name, then its summary), the row buttons beside it,
-            // and the fields under it while it's open. Clicking the line
-            // again closes it; an item with an error stays open. Going into
-            // an item's fields makes it the open one, so one opened by its
-            // error doesn't close under the caret once the error clears.
-            return (
-              <li key={item.id}>
-                <Collapsible
-                  open={isItemOpen({ id: item.id, open, invalid: invalid?.(index) ?? false })}
-                  onOpenChange={(next) => setOpen((current) => (next ? item.id : current === item.id ? null : current))}
-                  className="flex flex-col gap-2"
-                >
-                  <div className="flex items-start gap-1">
-                    <CollapsibleTrigger className="group/summary flex min-h-7 min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left type-body text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
-                      <ChevronRightIcon
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/summary:rotate-90 motion-reduce:transition-none"
-                      />
-                      <span className="sr-only">{name}: </span>
-                      <span className="min-w-0 flex-1 truncate">{summary(index)}</span>
-                    </CollapsibleTrigger>
-                    {rowButtons(index, name)}
-                  </div>
-                  <CollapsibleContent
-                    className="flex min-w-0 items-start gap-2 pl-7"
-                    onFocus={() => setOpen(item.id)}
-                  >
-                    {renderItem(index)}
-                  </CollapsibleContent>
-                </Collapsible>
-              </li>
-            )
-          })}
-        </ul>
+            })}
+          </ul>
+        </div>
       )}
       <div ref={said} aria-live="polite" className="sr-only" />
       {add ?? (

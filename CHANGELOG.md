@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.48.0 | None | Nothing; RowOrder's ⋯ menu grows to its longest item (at least as wide as before); optional: `ListEditor`'s draft props (`removed`, `onRestore`, `rowMenu`, `menu`, `marks`, `below`, `header`), `ListEditorMarks`, `RowOrder`'s `menuItemsBefore` and `menuOnly` |
 | 6.46.0 | None | Nothing; a `crud.page` list sorted by a timestamp, descending, breaks its ties newest id first; optional: `page(then=...)`, `entityQueries`' `alsoInvalidates`, a state screen's `api.query` |
 | 6.45.0 | None | Nothing; an unlabelled sideways table's scroll box is a `group`, not a `region`; a phone add row in a `phoneUnder` table is one wrapping line |
 | 6.44.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note, `pwa({ shareTarget })` to be offered in Android's share sheet |
@@ -78,6 +79,42 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.48.0 — ListEditor's draft rows: removed until saved, a row menu, marks, a line under, a header
+
+npm package and `ui-foundation-backend` 6.48.0. No migration, and an app
+must do nothing: every new prop is optional, and a list that sets none
+draws as before. For a record's own rows edited as one draft and saved by
+the page's Save Changes, which cell pattern 26 puts on `ListEditor`, not a
+hand-built `Table` (`docs/foundation/cell-patterns.md`, "A draft's rows"
+under pattern 18).
+
+- **`removed` and `onRestore`: a removed item stays until the save.** It's
+  muted, struck through, marked Removed, never opens, and its only button
+  is Undo ("Undo removing <name>"). Remove puts the focus on its Undo, and
+  Undo back on the row's Remove (or ⋯). Moves pass over removed items:
+  Up and Down, "2 of 5" and `max` count only the others, and `onMove`
+  gets the next live item's index.
+- **`marks` and `ListEditorMarks`: the draft's state, as badges.** `'new'`
+  (New) and `'changed'` (Edited) tint the row (`data-mark`), `'conflict'`
+  (Changed Elsewhere, `data-conflict`) warns. They go where the item
+  renders `<ListEditorMarks />`, else at the row's end. A removed item
+  shows Removed in place of New and Edited. `ListEditorMark` is the type.
+- **`rowMenu`: the row's own actions, first in its ⋯.** Before Move Up,
+  in groups with labels. Without `menu="always"`, a ⋯ follows the row
+  buttons from md up to hold them.
+- **`menu="always"`: one ⋯ at every width** for rows that read as text,
+  holding `rowMenu`, Move Up, Move Down, Duplicate and Remove; 44px on a
+  phone.
+- **`below`: a line under a row**, across it and its buttons, never struck
+  through (a question the row asks before the save).
+- **`header`: column names above the items**, laid out as an item is,
+  from md up, hidden from screen readers. The row buttons' room is now one
+  width on every row and the header (the list is a subgrid), so columns
+  inside `renderItem` line up down the list, a removed row included.
+- **`RowOrder`: `menuItemsBefore` and `menuOnly`.** Items before Move Up
+  (the ⋯ then shows at every width), and one ⋯ with no buttons. Its menu is
+  `min-w-44` and grows to its longest item rather than wrapping it.
 
 ## 6.46.0 — Entity helpers: ties ordered before the id, extra keys a write refreshes, a state test's one request
 
