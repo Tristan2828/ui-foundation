@@ -66,9 +66,37 @@ export function ListEditorMarks() {
   return <MarkBadges marks={row.marks} removed={row.removed} placed />
 }
 
+// Badges a removed row's strike doesn't cross. A line-through reaches every
+// in-flow box under the one that sets it, flex items included (a badge in a
+// flex row is one, however inline-flex it is), but not into an atomic
+// inline. So the badges sit in an inline-flex box inside a plain block: a
+// flex item itself, the block is struck, but holds no text of its own to
+// draw the line through. A zero line height keeps the block as tall as the
+// badges.
+function Unstruck({ className, children, ...rest }: { className?: string; children: ReactNode; 'data-slot': string; 'data-marks-placed'?: string }) {
+  return (
+    <span {...rest} className={cn('inline-block leading-[0]', className)}>
+      <span className="inline-flex flex-wrap items-center gap-1 align-top leading-normal">{children}</span>
+    </span>
+  )
+}
+
+/**
+ * An app's own badges in a ListEditor row (a status, a range), inside its
+ * `renderItem`: a removed row strikes its text through but never these.
+ * A badge put straight into a flex row would be struck with it.
+ */
+export function ListEditorBadges({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <Unstruck data-slot="list-editor-badges" className={className}>
+      {children}
+    </Unstruck>
+  )
+}
+
 // New and Edited, then Removed, then Changed Elsewhere. A removed item
 // shows Removed in place of New and Edited; a delete can still conflict.
-// The badges are inline-flex, so a removed row's strike doesn't cross them.
+// Unstruck, so a removed row's strike doesn't cross them.
 function MarkBadges({ marks, removed, placed }: { marks: readonly ListEditorMark[]; removed: boolean; placed: boolean }) {
   const badges = [
     !removed && marks.includes('new') && (
@@ -94,17 +122,14 @@ function MarkBadges({ marks, removed, placed }: { marks: readonly ListEditorMark
   ].filter(Boolean)
   if (badges.length === 0) return null
   return (
-    <span
+    <Unstruck
       data-slot="list-editor-marks"
       data-marks-placed={placed ? '' : undefined}
-      className={cn(
-        'inline-flex flex-wrap items-center gap-1',
-        // At the row's end only when the item didn't place them itself.
-        !placed && 'ml-auto shrink-0 self-center group-has-[[data-marks-placed]]/row:hidden',
-      )}
+      // At the row's end only when the item didn't place them itself.
+      className={cn(!placed && 'ml-auto shrink-0 self-center group-has-[[data-marks-placed]]/row:hidden')}
     >
       {badges}
-    </span>
+    </Unstruck>
   )
 }
 

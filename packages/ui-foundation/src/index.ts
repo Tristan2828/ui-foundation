@@ -239,7 +239,7 @@ export { MultiChoice, type MultiChoiceOption, type MultiChoiceProps } from '@/co
 export { MultiPick, type MultiPickOption, type MultiPickProps } from '@/components/app/multi-pick'
 export { MultiReference } from '@/components/app/multi-reference'
 export { usePickerCreate, type PickerCreate } from '@/hooks/use-picker-create'
-export { ListEditor, ListEditorMarks, type ListEditorMark, type ListEditorProps } from '@/components/app/list-editor'
+export { ListEditor, ListEditorBadges, ListEditorMarks, type ListEditorMark, type ListEditorProps } from '@/components/app/list-editor'
 export { RowOrder, type RowOrderProps } from '@/components/app/row-order'
 export { useListRows, type ListRows, type ListRowsOptions } from '@/hooks/use-list-rows'
 export { PasswordInput } from '@/components/app/password-input'

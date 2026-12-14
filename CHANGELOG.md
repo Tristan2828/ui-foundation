@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.49.0 | None | Nothing; a removed `ListEditor` row no longer strikes its marks; optional: `ListEditorBadges` for an item's own badges |
 | 6.48.0 | None | Nothing; RowOrder's ⋯ menu grows to its longest item (at least as wide as before); optional: `ListEditor`'s draft props (`removed`, `onRestore`, `rowMenu`, `menu`, `marks`, `below`, `header`), `ListEditorMarks`, `RowOrder`'s `menuItemsBefore` and `menuOnly` |
 | 6.47.0 | None | Nothing; optional: `GuidePage`, `guideCoverage`/`guideSectionPaths`, `GuidePointer`/`useGuideFirstVisit` for an app's guide page; an app with one palette imports `styles/core.css` and its palette's files instead of `styles.css` (`docs/consuming.md`) |
 | 6.46.0 | None | Nothing; a `crud.page` list sorted by a timestamp, descending, breaks its ties newest id first; optional: `page(then=...)`, `entityQueries`' `alsoInvalidates`, a state screen's `api.query` |
@@ -80,6 +81,24 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.49.0 — EntityView's tabs stay mounted when the facts rail arrives; a removed row's badges aren't struck
+
+npm package and `ui-foundation-backend` 6.49.0. No migration, and an app
+must do nothing.
+
+- **An `EntityView` with `factsRail` no longer remounts its tabs when the
+  rail comes in.** It renders narrow first and measures its room after;
+  the rail's arrival used to move the tab panels into a new wrapper, so a
+  field opened in that moment (a notes editor) was rebuilt and lost its
+  focus. The wrappers are now always there, with no box while there's no
+  rail.
+- **A removed `ListEditor` row strikes its text, never its marks.** New,
+  Edited and Removed sit clear of the row's line-through.
+- **`ListEditorBadges`: an item's own badges, clear of the strike too.**
+  Put a status or a range in it inside `renderItem`; a badge put straight
+  into a flex row is struck with the row (`docs/foundation/cell-patterns.md`,
+  "A list of sub-items").
 
 ## 6.48.0 — ListEditor's draft rows: removed until saved, a row menu, marks, a line under, a header
 

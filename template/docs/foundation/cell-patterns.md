@@ -26,27 +26,27 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 639–718
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 720–769
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 771–843
-- [18. Editable value](#18-editable-value) · lines 845–1884
+- [18. Editable value](#18-editable-value) · lines 845–1887
   - [Presets: one line per field](#presets-one-line-per-field) · lines 1358–1431
   - [Several fields edited as one](#several-fields-edited-as-one) · lines 1433–1469
   - [A link and its label](#a-link-and-its-label) · lines 1471–1495
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1497–1676
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1678–1794
-  - [In a table's rows](#in-a-tables-rows) · lines 1796–1876
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1878–1884
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1886–1957
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1959–2022
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2024–2114
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2116–2147
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2149–2182
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2184–2235
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2237–2311
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2257–2311
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2313–2618
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2557–2618
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2620–2759
-  - [A record's own rows](#a-records-own-rows) · lines 2653–2759
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2761–2808
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1497–1679
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1681–1797
+  - [In a table's rows](#in-a-tables-rows) · lines 1799–1879
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1881–1887
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1889–1960
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1962–2025
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2027–2117
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2119–2150
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2152–2185
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2187–2238
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2240–2314
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2260–2314
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2316–2621
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2560–2621
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2623–2762
+  - [A record's own rows](#a-records-own-rows) · lines 2656–2762
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2764–2811
 
 <!-- /index -->
 
@@ -1641,7 +1641,10 @@ above.
   its only button. Remove calls `onRemove` and the app marks the item
   (a new one it can drop at once); the focus goes to Undo, and from Undo
   back to the row's Remove or ⋯. Moves pass over a removed row, and
-  "2 of 5" and `max` count only the others.
+  "2 of 5" and `max` count only the others. The strike crosses the row's
+  text, never its marks; an item's own badges (a status, a range) go in
+  `<ListEditorBadges>` to stay clear of it too. A badge put straight
+  into a flex row is struck with the row.
 - **The draft's marks** (`marks`): `'new'` (New) and `'changed'` (Edited)
   tint the row, `'conflict'` (Changed Elsewhere) warns that it was saved
   elsewhere since the draft began. They go where the item renders
@@ -1664,7 +1667,7 @@ above.
   addLabel="Add Exercise"
   menu="always"
   header={<ItemColumns><span>Exercise</span><span>Dose</span><span>Schedule</span></ItemColumns>}
-  renderItem={(index) => <ItemRow row={rows[index]} />}   // its name, then <ListEditorMarks />
+  renderItem={(index) => <ItemRow row={rows[index]} />}   // its name, then <ListEditorMarks />; its badges in <ListEditorBadges>
   removed={(index) => rows[index].removed}
   onRemove={(index) => draft.remove(rows[index].key)}
   onRestore={(index) => draft.restore(rows[index].key)}

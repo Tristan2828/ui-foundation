@@ -9,7 +9,8 @@ import { EntityForm } from './entity-form'
 import { useListRows } from '@/hooks/use-list-rows'
 import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
-import { ListEditor, ListEditorMarks, type ListEditorMark } from './list-editor'
+import { Badge } from '@/components/ui/badge'
+import { ListEditor, ListEditorBadges, ListEditorMarks, type ListEditorMark } from './list-editor'
 
 // ListEditor on the package's form layer (EntityForm, react-hook-form's
 // useFieldArray, zod), each form showing the value it would save.
@@ -24,7 +25,8 @@ import { ListEditor, ListEditorMarks, type ListEditorMark } from './list-editor'
 //   through with Undo, until Save Changes; rows carry the draft's marks
 //   (placed after the name by ListEditorMarks), a two-group row menu, one
 //   ⋯ at every width (`menu="always"`), column names (`header`) and a
-//   question under one row (`below`).
+//   question under one row (`below`), and a badge of the app's own
+//   (ListEditorBadges) that a removed row's strike doesn't cross.
 // - DraftButtons: the same draft with the row buttons beside each row
 //   from md up, the row menu in a ⋯ after them, and the marks at the
 //   row's end.
@@ -255,13 +257,15 @@ type Job = {
   added?: boolean
   edited?: boolean
   removed?: boolean
+  /** A badge of the app's own (ListEditorBadges), on Mow the lawn: not struck when it's removed. */
+  weekly?: boolean
   stale?: boolean
 }
 
 const gardenJobs: Job[] = [
   { id: 'water', name: 'Water the beds', amount: '20 minutes', when: 'Daily, morning' },
   { id: 'weed', name: 'Weed the path', amount: '1 bucket', when: 'Monday', edited: true },
-  { id: 'mow', name: 'Mow the lawn', amount: 'Front and back', when: 'Saturday', removed: true },
+  { id: 'mow', name: 'Mow the lawn', amount: 'Front and back', when: 'Saturday', removed: true, weekly: true },
   { id: 'prune', name: 'Prune the roses', amount: '6 bushes', when: 'Wednesday', stale: true },
   { id: 'compost', name: 'Turn the compost', amount: '1 heap', when: 'Friday' },
   { id: 'seed', name: 'Sow the lettuce', amount: '2 rows', when: 'Sunday', added: true },
@@ -359,7 +363,14 @@ function GardenDraft({ always }: { always: boolean }) {
                 <ListEditorMarks />
               </span>
               <span className="type-body">{job.amount}</span>
-              <span className="type-body">{job.when}</span>
+              <span className="flex flex-wrap items-center gap-1.5 type-body">
+                {job.when}
+                {job.weekly && (
+                  <ListEditorBadges>
+                    <Badge variant="outline">Weekly</Badge>
+                  </ListEditorBadges>
+                )}
+              </span>
             </div>
           ) : (
             <span className="min-w-0 type-body">
