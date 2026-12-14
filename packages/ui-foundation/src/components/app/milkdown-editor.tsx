@@ -165,7 +165,7 @@ import { gfmTyped, typedInputRules } from './rich-text-input-rules'
 import { edges } from './rich-text-edges'
 import { withEmptyParagraphChildren } from './rich-text-empty-paragraph'
 import { toggleHeadingInputRule, toggleHeadingRemark, withToggle } from './rich-text-toggle-heading'
-import { addRowAtEnd, colorTableCells, copyTable, fitAllColumns, handleTableKey, pasteCells, previewColumnWidth, runTableAction, setColumnWidth, tableCellsText, tableLook as tableLookPlugin, tableWidthsOf, type TableAction, type TableColorScope } from './rich-text-table'
+import { addRowAtEnd, colorTableCells, copyTable, fitAllColumns, handleTableKey, pasteCells, pasteTextOverCells, previewColumnWidth, runTableAction, setColumnWidth, tableCellsText, tableLook as tableLookPlugin, tableWidthsOf, type TableAction, type TableColorScope } from './rich-text-table'
 import { TABLE_MENU_EVENT, TableGrips, type TableCell } from './rich-text-table-grips'
 import {
   applySlash,
@@ -1018,11 +1018,13 @@ export default function MilkdownEditor({
           // Lines pasted into a table cell: one line, before the table's
           // own paste spreads them over the row (rich-text-paste.ts).
           // Cells or a table pasted into a table fill its cells, each the
-          // kind its row holds (rich-text-table.ts pasteCells).
+          // kind its row holds, and plain text over chosen cells fills each
+          // of them (rich-text-table.ts pasteCells, pasteTextOverCells).
           handlePaste: (view, event, slice) => {
             if (!view.editable) return false
             const data = event.clipboardData
-            if (data && !data.getData('text/html') && pasteLinesIntoCell(view, data.getData('text/plain'))) return true
+            const text = data && !data.getData('text/html') ? data.getData('text/plain') : null
+            if (text !== null && (pasteTextOverCells(view, text) || pasteLinesIntoCell(view, text))) return true
             return pasteCells(view, slice)
           },
           // The slash menu's keys, the editor's own shortcuts and its table

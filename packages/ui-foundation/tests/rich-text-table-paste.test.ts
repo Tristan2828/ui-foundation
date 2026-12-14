@@ -7,7 +7,8 @@ import { Fragment, Schema, Slice, type Node as ProseNode } from '@milkdown/kit/p
 import { EditorState, TextSelection, type Transaction } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { describe, expect, it } from 'vitest'
-import { pasteCells } from '../src/components/app/rich-text-table'
+import { CellSelection } from '@milkdown/kit/prose/tables'
+import { pasteCells, pasteTextOverCells } from '../src/components/app/rich-text-table'
 
 const cellAttrs = { alignment: { default: null }, colwidth: { default: null }, colspan: { default: 1 }, rowspan: { default: 1 } }
 const schema = new Schema({
@@ -32,14 +33,22 @@ function table(columns: number, rows: number, p: string, attrs: Record<string, u
   return schema.node('table', null, [row(true, words('h'), attrs), ...Array.from({ length: rows }, (_, r) => row(false, words(String(r)), attrs))])
 }
 
-// Pastes `slice` with the caret in the cell holding `at`; the document after.
-function paste(doc: ProseNode, at: string, slice: Slice): { handled: boolean; doc: ProseNode } {
+// Where the line reading `words` starts.
+function lineAt(doc: ProseNode, words: string): number {
   let pos = -1
   doc.descendants((node, offset) => {
-    if (pos < 0 && node.isTextblock && node.textContent === at) pos = offset + 1
+    if (pos < 0 && node.isTextblock && node.textContent === words) pos = offset
     return pos < 0
   })
-  const state = EditorState.create({ doc, selection: TextSelection.create(doc, pos) })
+  return pos
+}
+
+// Pastes `slice` with the caret in the cell holding `at`, or over the cells
+// from `at` to `to` when `to` is given; the document after.
+function paste(doc: ProseNode, at: string, slice: Slice, to?: string): { handled: boolean; doc: ProseNode } {
+  // A cell starts just before its line.
+  const selection = to === undefined ? TextSelection.create(doc, lineAt(doc, at) + 1) : CellSelection.create(doc, lineAt(doc, at) - 1, lineAt(doc, to) - 1)
+  const state = EditorState.create({ doc, selection })
   let after = state
   const view = { state, dispatch: (tr: Transaction) => (after = state.apply(tr)) } as unknown as EditorView
   const handled = pasteCells(view, slice)
@@ -91,5 +100,90 @@ describe('a table pasted into a table cell', () => {
   it('words that are not cells are not this paste', () => {
     const { handled } = paste(schema.node('doc', null, [table(2, 1, 'p')]), 'p00', new Slice(Fragment.from(line('words')), 0, 0))
     expect(handled).toBe(false)
+  })
+})
+
+// Words that aren't cells pasted over chosen cells fill each of them, as
+// prosemirror-tables' paste does; over the header row, its cells stay headers.
+describe('words pasted over chosen cells', () => {
+  const words = (...lines: string[]) => new Slice(Fragment.fromArray(lines.map(line)), 1, 1)
+  const into = () => schema.node('doc', null, [table(2, 2, 'p')])
+
+  it('fill every chosen cell, from the header row down, the header row still headers', () => {
+    const { handled, doc } = paste(into(), 'ph0', words('x'), 'p01')
+    expect(handled).toBe(true)
+    expect(doc.check()).toBeUndefined()
+    expect(grid(doc.firstChild!)).toEqual([
+      ['H:x', 'H:x'],
+      ['x', 'x'],
+      ['p10', 'p11'],
+    ])
+  })
+
+  it('chosen from a body cell up into the header row', () => {
+    const { doc } = paste(into(), 'p11', words('x'), 'ph1')
+    expect(doc.check()).toBeUndefined()
+    expect(grid(doc.firstChild!)).toEqual([
+      ['H:ph0', 'H:x'],
+      ['p00', 'x'],
+      ['p10', 'x'],
+    ])
+  })
+
+  it('in the header row alone', () => {
+    const { doc } = paste(into(), 'ph0', words('x'), 'ph1')
+    expect(grid(doc.firstChild!)).toEqual([
+      ['H:x', 'H:x'],
+      ['p00', 'p01'],
+      ['p10', 'p11'],
+    ])
+  })
+
+  it('a line with tabs in it goes in each cell as it is', () => {
+    const { doc } = paste(into(), 'ph0', words('x\ty'), 'p00')
+    expect(doc.check()).toBeUndefined()
+    expect(grid(doc.firstChild!)).toEqual([
+      ['H:x\ty', 'H:ph1'],
+      ['x\ty', 'p01'],
+      ['p10', 'p11'],
+    ])
+  })
+
+  it('lines go in each cell as one line', () => {
+    const { doc } = paste(into(), 'ph0', words('x', 'y'), 'p01')
+    expect(doc.check()).toBeUndefined()
+    expect(grid(doc.firstChild!)).toEqual([
+      ['H:x y', 'H:x y'],
+      ['x y', 'x y'],
+      ['p10', 'p11'],
+    ])
+  })
+
+  it('plain text over chosen cells: its lines one line in each of them', () => {
+    const doc = into()
+    const state = EditorState.create({ doc, selection: CellSelection.create(doc, lineAt(doc, 'ph0') - 1, lineAt(doc, 'p01') - 1) })
+    let after = state
+    const view = { state, dispatch: (tr: Transaction) => (after = state.apply(tr)) } as unknown as EditorView
+    expect(pasteTextOverCells(view, 'x\r\n  y\n')).toBe(true)
+    expect(grid(after.doc.firstChild!)).toEqual([
+      ['H:x y', 'H:x y'],
+      ['x y', 'x y'],
+      ['p10', 'p11'],
+    ])
+  })
+
+  it('plain text with the caret in a cell is not this paste', () => {
+    const doc = into()
+    const view = { state: EditorState.create({ doc, selection: TextSelection.create(doc, lineAt(doc, 'p00') + 1) }) } as unknown as EditorView
+    expect(pasteTextOverCells(view, 'x')).toBe(false)
+  })
+
+  it('in body rows, body cells', () => {
+    const { doc } = paste(into(), 'p00', words('x'), 'p11')
+    expect(grid(doc.firstChild!)).toEqual([
+      ['H:ph0', 'H:ph1'],
+      ['x', 'x'],
+      ['x', 'x'],
+    ])
   })
 })

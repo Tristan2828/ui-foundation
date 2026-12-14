@@ -370,6 +370,38 @@ test.describe('copy and duplicate a table', () => {
     await expect(rows.nth(2).locator('td')).toHaveText(['Rice', 'Market', '2 kg', 'Store brand'])
   })
 
+  // Plain words pasted over chosen cells that take in the header row fill
+  // each chosen cell (rich-text-table.ts pasteCells): the header row's
+  // cells stay headers, a line with tabs goes in whole, lines as one line.
+  // The page-errors fixture fails the test on an uncaught error.
+  test('plain words pasted over cells chosen from the header row fill them, the header row still headers', async ({ page }) => {
+    await cell(page, 'plain', 0, 0).click()
+    await page.keyboard.down('Shift')
+    await cell(page, 'plain', 1, 1).click()
+    await page.keyboard.up('Shift')
+    await expect(editor(page, 'plain').locator('.selectedCell')).toHaveCount(4)
+    const pastePlain = (text: string) =>
+      editor(page, 'plain').evaluate((element, words) => {
+        const transfer = new DataTransfer()
+        transfer.setData('text/plain', words)
+        element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }))
+      }, text)
+    const rows = table(page, 'plain').locator('tr')
+    for (const [text, each] of [
+      ['Pasta', 'Pasta'],
+      ['Pasta\tShelf', 'Pasta\tShelf'],
+      ['Pasta\nShelf', 'Pasta Shelf'],
+    ]) {
+      await pastePlain(text)
+      await expect(rows).toHaveCount(3)
+      await expect(rows.nth(0).locator('th')).toHaveText([each, each, 'Size', 'Note'])
+      await expect(rows.nth(0).locator('td')).toHaveCount(0)
+      await expect(rows.nth(1).locator('td')).toHaveText([each, each, '1 L', /^Keeps for months/])
+      await expect(rows.nth(2).locator('td')).toHaveText(['Rice', 'Market', '2 kg', 'Store brand'])
+    }
+    await expect(saved(page, 'plain')).toContainText(/\| Pasta Shelf +\| Pasta Shelf +\| Size +\| Note +\|/)
+  })
+
   test('cells dragged over and copied are still their words apart by tabs', async ({ page }) => {
     await cell(page, 'sized', 1, 0).click()
     await page.keyboard.down('Shift')
