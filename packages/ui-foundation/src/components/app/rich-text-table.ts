@@ -39,13 +39,16 @@
 // every other row's are not), and in a column the table had takes that
 // column's alignment and width: Milkdown's schema has a row type of its
 // own for the header row, which prosemirror-tables' paste doesn't know.
+// Words that aren't cells, pasted over chosen cells, fill each of them as
+// one line (lines pasted into a cell are one line too), a header cell in
+// the header row.
 //
 // Keys (handleTableKey), on top of Milkdown's Tab/Shift+Tab between cells:
 // Tab in the last cell adds a row; Enter goes to the cell below, and out
 // of the table from its last row; Shift+Enter does nothing (a line break
 // can't be stored inside a cell).
 import { closeHistory } from '@milkdown/kit/prose/history'
-import { Fragment, Slice, type Node as ProseNode } from '@milkdown/kit/prose/model'
+import { Fragment, Slice, type Node as ProseNode, type NodeType } from '@milkdown/kit/prose/model'
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@milkdown/kit/prose/state'
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view'
 import { isHighlightColor, type HighlightColor } from '@/lib/markdown-highlight'
@@ -578,17 +581,37 @@ export function addRowAtEnd(state: EditorState, dispatch: Dispatch): boolean {
   return isInTable(state) && addRow(state, dispatch, 'end')
 }
 
+// Words that aren't cells as one cell of `type`, its lines one line.
+function cellOfWords(type: NodeType, slice: Slice): ProseNode {
+  const { schema } = type
+  const inline: ProseNode[] = []
+  const add = (node: ProseNode) => {
+    if (inline.length && node.childCount) inline.push(schema.text(' '))
+    node.forEach((child) => inline.push(child))
+  }
+  if (slice.content.firstChild?.isInline) add(schema.nodes.paragraph.create(null, slice.content))
+  else
+    slice.content.descendants((node) => {
+      if (!node.isTextblock) return true
+      add(node)
+      return false
+    })
+  return type.createAndFill(null, schema.nodes.paragraph.create(null, inline)) as ProseNode
+}
+
 /**
  * Cells or a table pasted into a table (see the file's opening): the
  * table's own cell-wise paste, each pasted cell made the kind its row
- * holds. False when the caret isn't in a table or the paste isn't cells.
+ * holds. Words that aren't cells, pasted over chosen cells, fill each of
+ * them. False when the caret isn't in a table, or the paste isn't cells
+ * and no cells are chosen.
  */
 export function pasteCells(view: EditorView, slice: Slice): boolean {
   const { state } = view
   if (!isInTable(state)) return false
-  const pasted = pastedCells(slice)
-  if (!pasted) return false
   const selection = state.selection
+  const pasted = pastedCells(slice) ?? (selection instanceof CellSelection ? { width: 1, height: 1, rows: [Fragment.from(cellOfWords(state.schema.nodes.table_cell, slice))] } : null)
+  if (!pasted) return false
   const $cell = selection instanceof CellSelection ? selection.$anchorCell : selectionCell(state)
   const table = $cell.node(-1)
   const tableStart = $cell.start(-1)
@@ -620,6 +643,19 @@ export function pasteCells(view: EditorView, slice: Slice): boolean {
   })
   insertCells(state, view.dispatch, tableStart, rect, { ...cells, rows })
   return true
+}
+
+/**
+ * Plain text pasted over chosen cells: each of them filled with it, its
+ * lines one line, as lines pasted into a cell are (rich-text-paste.ts
+ * pasteLinesIntoCell). Before ProseMirror's own reading of the text, which
+ * makes each line a cell of a row. False when no cells are chosen.
+ */
+export function pasteTextOverCells(view: EditorView, text: string): boolean {
+  if (!(view.state.selection instanceof CellSelection) || !text) return false
+  const { schema } = view.state
+  const line = text.replace(/\s*\r?\n\s*/g, ' ').trim()
+  return pasteCells(view, new Slice(Fragment.from(schema.nodes.paragraph.create(null, line ? schema.text(line) : null)), 1, 1))
 }
 
 const ROWS = new Set(['table_row', 'table_header_row'])
