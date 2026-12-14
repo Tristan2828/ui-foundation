@@ -134,7 +134,7 @@ const CURRENT_ENTRY = 'bg-primary/15 shadow-[inset_3px_0_0_0_var(--primary)]'
 type Entry = { id: string; title: string }
 
 // The section an address's hash names; nothing for one that isn't
-// decodable ("#100%").
+// decodable (a stray percent sign).
 function sectionName(hash: string): string {
   try {
     return decodeURIComponent(hash.replace(/^#/, ''))
