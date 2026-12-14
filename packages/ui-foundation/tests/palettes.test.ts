@@ -2,8 +2,8 @@
 // storage: read back only when it names a palette, kept in memory when
 // storage throws, and a change from another tab replaces what this page
 // held. The shell's picker in a browser is e2e/palettes.spec.ts.
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readThemeCss } from '../vite/theme-css.js'
 import {
   createPaletteStore,
   isLightPaletteName,
@@ -106,7 +106,7 @@ describe('the palettes', () => {
   // block; each palette's own block sets that main colour, the same five
   // names, from primitives that exist. A palette missing one would show
   // .dark's grey in its place, and a misspelt primitive would paint nothing.
-  const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')
+  const css = readThemeCss()
   // A block whose selector list starts with `selector` (the shared block
   // also matches a .dark subtree inside a palette).
   const block = (selector: string) => {
@@ -153,7 +153,7 @@ describe('the palettes', () => {
 // (so nothing falls back to white or grey), plus its own glyphs and fills,
 // and reads only its own primitives.
 describe('the light palette', () => {
-  const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8').replaceAll('\r\n', '\n')
+  const css = readThemeCss()
   const tokens = (text: string) => [...text.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1])
   const block = (selector: string) => {
     const at = [`${selector} {`, `${selector},`].map((head) => css.indexOf(head)).filter((index) => index !== -1)

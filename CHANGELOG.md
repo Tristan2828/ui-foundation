@@ -17,7 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.47.0 | None | Nothing; RowOrder's ⋯ menu grows to its longest item (at least as wide as before); optional: `ListEditor`'s draft props (`removed`, `onRestore`, `rowMenu`, `menu`, `marks`, `below`, `header`), `ListEditorMarks`, `RowOrder`'s `menuItemsBefore` and `menuOnly` |
+| 6.48.0 | None | Nothing; RowOrder's ⋯ menu grows to its longest item (at least as wide as before); optional: `ListEditor`'s draft props (`removed`, `onRestore`, `rowMenu`, `menu`, `marks`, `below`, `header`), `ListEditorMarks`, `RowOrder`'s `menuItemsBefore` and `menuOnly` |
+| 6.47.0 | None | Nothing; optional: `GuidePage`, `guideCoverage`/`guideSectionPaths`, `GuidePointer`/`useGuideFirstVisit` for an app's guide page; an app with one palette imports `styles/core.css` and its palette's files instead of `styles.css` (`docs/consuming.md`) |
 | 6.46.0 | None | Nothing; a `crud.page` list sorted by a timestamp, descending, breaks its ties newest id first; optional: `page(then=...)`, `entityQueries`' `alsoInvalidates`, a state screen's `api.query` |
 | 6.45.0 | None | Nothing; an unlabelled sideways table's scroll box is a `group`, not a `region`; a phone add row in a `phoneUnder` table is one wrapping line |
 | 6.44.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note, `pwa({ shareTarget })` to be offered in Android's share sheet |
@@ -80,9 +81,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.47.0 — ListEditor's draft rows: removed until saved, a row menu, marks, a line under, a header
+## 6.48.0 — ListEditor's draft rows: removed until saved, a row menu, marks, a line under, a header
 
-npm package and `ui-foundation-backend` 6.47.0. No migration, and an app
+npm package and `ui-foundation-backend` 6.48.0. No migration, and an app
 must do nothing: every new prop is optional, and a list that sets none
 draws as before. For a record's own rows edited as one draft and saved by
 the page's Save Changes, which cell pattern 26 puts on `ListEditor`, not a
@@ -115,6 +116,61 @@ under pattern 18).
 - **`RowOrder`: `menuItemsBefore` and `menuOnly`.** Items before Move Up
   (the ⋯ then shows at every width), and one ⋯ with no buttons. Its menu is
   `min-w-44` and grows to its longest item rather than wrapping it.
+
+## 6.47.0 — A guide page; a palette's CSS on its own
+
+npm package and `ui-foundation-backend` 6.47.0; new parts in the npm
+package only. No migration, and an app must do nothing.
+
+### A guide page
+
+An app shared with a few people can explain itself on one page instead of
+its owner explaining it to each new person (design-language.md "A guide
+page"). An app must do nothing; all of it is new and optional.
+
+- **`GuidePage`:** the title (h1) and an intro, Start Here's numbered
+  steps (`start`), then `groups` of sections, each an h2 with its nav
+  icon, a picture, the app's own words (plain `<p>`, `<ul>`, `<table>`,
+  `<strong>`, styled by the package, or `<Markdown appLinks>`) and a link
+  to its screen. On This Page lists them beside the text from 48rem of the
+  page's width, marking the section in view, and folded above it below
+  that; a named `navigation` landmark. `/guide#<id>` lands on its section
+  on the first load, and a contents link moves the address so Back works.
+  A picture keeps its space while it loads lazily, shows `phoneSrc` on a
+  phone and opens in `ImageViewer`.
+- **`guideCoverage(nav, paths, { leftOut })`** and
+  **`guideSectionPaths(groups)`:** the nav entries no section covers, for
+  an app's unit test, so a screen added without its section fails it; a
+  `leftOut` path the nav no longer has is reported too.
+- **`GuidePointer`** and **`useGuideFirstVisit(app)`:** "New here? The
+  guide shows what it does." on an overview, until this device opens the
+  guide (`GuidePage`'s `seenKey`) or dismisses it, kept in `localStorage`
+  as `<app>:guide.seen`.
+- **The pictures recipe:** a Playwright spec that takes each section's
+  picture from the app's mocks at 1280 and 390 with the clock fixed.
+
+### A palette's CSS on its own
+
+An app that imports `styles.css` gets exactly what it did before.
+
+- **`styles/core.css` and `styles/palettes/<name>.css`, exported.** The
+  palettes' primitives and blocks moved out of `theme.css` into
+  `styles/palettes/`: `graphite.css` (the shared greys, status text
+  shades and mapping block), `graphite-periwinkle.css`,
+  `graphite-amber.css`, `graphite-silver.css`, `graphite-green.css` and
+  `palm-lcd.css`. `core.css` is everything else. `styles.css` imports
+  `core.css` and every palette, so an app that imports it gets every
+  palette as before. An app with one palette and no picker can import
+  `core.css`, `palettes/graphite.css` and its hue's file (or
+  `palettes/palm-lcd.css`) instead, which leaves about 16 KB (2 KB
+  compressed) of other palettes' colours out of its CSS
+  (design-language.md "Palettes").
+- **A palette named but not loaded warns, in development.** When the
+  palette on `<html>` has files the page didn't load,
+  `FoundationProviders` says so once on the console, naming the imports.
+- **`pwa()` reads its colours from the palette files** (`vite/theme-css.js`
+  folds them into `theme.css`'s shape), so `pwa({ palette })` works
+  whichever CSS the app imports.
 
 ## 6.46.0 — Entity helpers: ties ordered before the id, extra keys a write refreshes, a state test's one request
 

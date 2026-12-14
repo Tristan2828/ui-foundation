@@ -503,6 +503,17 @@ export {
   type WidgetListItemProps,
 } from '@/components/app/widget-card'
 export { OverviewPage, type OverviewLink, type OverviewPageProps, type OverviewPart } from '@/components/app/overview-page'
+export {
+  GuidePage,
+  type GuideGroup,
+  type GuidePageProps,
+  type GuidePicture,
+  type GuideSection,
+  type GuideStep,
+} from '@/components/app/guide-page'
+export { GuidePointer, type GuidePointerProps } from '@/components/app/guide-pointer'
+export { guideSeenKey, useGuideFirstVisit, type GuideFirstVisit } from '@/hooks/use-guide-first-visit'
+export { guideCoverage, guideSectionPaths, type GuideCoverage, type GuideCoverageOptions } from '@/lib/guide-coverage'
 export { compactMoney, type CompactMoney } from '@/lib/compact-money'
 export type { QueryState } from '@/components/app/query-state'
 export { WidgetLayoutSheet, type WidgetLayoutSheetProps } from '@/components/app/widget-layout-sheet'

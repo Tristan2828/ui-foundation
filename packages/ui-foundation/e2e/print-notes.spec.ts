@@ -165,7 +165,7 @@ test.describe('from a menu', () => {
         const copy = document.querySelector('[data-print-notes]')
         const others = [...document.body.children].filter((el) => el !== copy)
         w.atPrint = {
-          // styles/index.css: on paper, <body>'s other children aren't shown.
+          // styles/core.css: on paper, <body>'s other children aren't shown.
           othersOff: others.every((el) => el.matches('body:has(> [data-print-notes]) > :not([data-print-notes])')),
           copyInBody: copy?.parentElement === document.body,
           focusInCopy: !!copy && copy.contains(document.activeElement),

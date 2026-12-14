@@ -3,7 +3,7 @@
 // (through the router when there is one), or, for a page the app reports
 // removed, "Page removed" and a Restore button. A paragraph that holds
 // only a page link is a page line, a row of its own (markdown.tsx marks
-// it). The look: styles/index.css "Page links in written text".
+// it). The look: styles/core.css "Page links in written text".
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useInRouterContext } from 'react-router'
 import { Button } from '@/components/ui/button'

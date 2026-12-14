@@ -7,6 +7,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import { pwa } from '../vite/index.js'
+import { readThemeCss } from '../vite/theme-css.js'
 import { letterSvg, oklchToHex, pngSize, pwaFiles, solidPng, themeToken } from '../vite/pwa.js'
 
 type Built = ReturnType<typeof pwaFiles>
@@ -41,7 +42,7 @@ afterEach(() => {
 
 describe('colours', () => {
   it('follows the theme tokens to oklch, and converts them to hex', () => {
-    const css = fs.readFileSync(path.join(import.meta.dirname, '../styles/theme.css'), 'utf8')
+    const css = readThemeCss()
     expect(themeToken(css, 'primary')).toBe('oklch(0.205 0 0)')
     expect(oklchToHex('oklch(0.205 0 0)')).toBe('#171717')
     expect(oklchToHex('oklch(1 0 0)')).toBe('#ffffff')

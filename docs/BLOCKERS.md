@@ -10,6 +10,30 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The guide page (#775): went ahead with these where the issue left a
+  choice.** (1) A group's label is a small label over its sections (a
+  `role="group"` named by it), not a heading, so every section is an h2
+  as the issue asks; the label as an h2 with sections as h3 instead would
+  mean a deeper outline and sections that no longer match the screens'
+  own h2 level. (2) On This Page goes beside the text from 48rem of the
+  page's own width (a container query, as `SettingsPage` does), so a
+  1024px laptop with the sidebar open gets it folded; the window's width
+  instead would mean a squeezed text column there. (3) `GuidePicture`
+  takes optional `phoneWidth`/`phoneHeight` beyond the issue's shape, so
+  a tall phone screenshot keeps its own space; without them a phone
+  picture would jump when it loads. A picture is capped at 70% of the
+  window's height. (4) The section's way to its screen and the pointer's
+  Open the Guide are links styled as outline buttons, not `Button`s
+  rendering a link (which gives them `role="button"`). (5) The pictures
+  are a recipe in design-language.md, not a `/testing` helper: the shots,
+  paths and mocks are each app's, and a helper instead would mean an API
+  for one call to `page.screenshot`. (6) The coverage helper returns
+  `{ uncovered, staleLeftOut }` and matches paths exactly (a path covers
+  its own entry, not the pages under it); a prefix match instead would
+  let one section silently cover a module's every page. (7) `GuidePage`'s
+  `seenKey` marks the guide seen when it opens, so opening it from the
+  sidebar also stops the pointer.
+
 - **The entity helpers' three gaps (6.46.0): went ahead with these where
   the plan left a choice.** (1) A state screen's request narrowed by its
   query parameters (`api.query`, `MswOverride.query`), not a `times` count

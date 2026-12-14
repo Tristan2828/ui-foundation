@@ -18,7 +18,7 @@
 // and the third on the next, and a choice beside a date starts a row of
 // its own. Two choices side by side stay that way on a phone
 // while both fit, and go one per row when they don't (`phoneFit`, a width
-// the browser works out from the buttons, styles/index.css).
+// the browser works out from the buttons, styles/core.css).
 
 export type FieldSize = 's' | 'm' | 'l' | 'full'
 

@@ -6,7 +6,7 @@
 // link is an ordinary Markdown link, `[Getting Started](/notes/12/pages/3)`.
 //
 // Drawn by <Markdown> (markdown.tsx) and the rich-text editor
-// (rich-text-page-links.ts), in the same look (styles/index.css "Page
+// (rich-text-page-links.ts), in the same look (styles/core.css "Page
 // links in written text").
 
 /** What the app knows about a page a link points to. */

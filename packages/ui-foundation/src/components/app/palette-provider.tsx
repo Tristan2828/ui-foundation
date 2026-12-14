@@ -1,6 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { PaletteContext, type PaletteState } from '@/hooks/use-palette'
-import { browserPaletteStore, isLightPaletteName, subscribeToBrowserPaletteStore, type AppPaletteName, type PaletteStore } from '@/lib/palettes'
+import { browserPaletteStore, isLightPaletteName, subscribeToBrowserPaletteStore, warnIfPaletteNotLoaded, type AppPaletteName, type PaletteStore } from '@/lib/palettes'
+
+const DEV = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV)
 
 /**
  * Puts the palette on <html>. FoundationProviders renders it; an app
@@ -33,6 +35,12 @@ export function PaletteProvider({
     const root = document.documentElement
     if (palette) root.dataset.palette = palette
     else delete root.dataset.palette
+    // In development, a palette whose files the app didn't import (it
+    // imports core.css rather than styles.css) says so.
+    if (palette && DEV) {
+      const style = getComputedStyle(root)
+      warnIfPaletteNotLoaded(palette, (property) => style.getPropertyValue(property))
+    }
     return () => {
       delete root.dataset.palette
     }

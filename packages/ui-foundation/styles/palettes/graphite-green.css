@@ -1,0 +1,22 @@
+/*
+ * Graphite and Green's main colour (design-language.md "Palettes"): its
+ * five values, and the block that names them --palette-main-* for
+ * graphite.css's shared block. Needs core.css and palettes/graphite.css
+ * before it; the ratios are beside the greys in graphite.css.
+ */
+
+:root {
+  --palette-graphite-green-accent: #06a54c;
+  --palette-graphite-green-accent-light: #a2d6ab;
+  --palette-graphite-green-accent-deep: #017332;
+  --palette-graphite-green-on-accent: #001204;
+  --palette-graphite-green-second: #9d9d09;
+}
+
+.dark[data-palette="graphite-green"] {
+  --palette-main-accent: var(--palette-graphite-green-accent);
+  --palette-main-accent-light: var(--palette-graphite-green-accent-light);
+  --palette-main-accent-deep: var(--palette-graphite-green-accent-deep);
+  --palette-main-on-accent: var(--palette-graphite-green-on-accent);
+  --palette-main-second: var(--palette-graphite-green-second);
+}
