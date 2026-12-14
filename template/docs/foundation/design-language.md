@@ -3,59 +3,59 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 68–180
-- [Glow](#glow) · lines 182–201
-- [Semantic tones](#semantic-tones) · lines 203–231
-- [The three badge styles](#the-three-badge-styles) · lines 233–250
-- [Status marks](#status-marks) · lines 252–348
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 350–380
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 382–393
-- [Logos and brand marks](#logos-and-brand-marks) · lines 395–435
-- [Emoji](#emoji) · lines 437–480
-- [Categorical colour](#categorical-colour) · lines 482–547
-- [Heat scale](#heat-scale) · lines 549–601
-- [Depth ramps](#depth-ramps) · lines 603–670
-- [A stored colour](#a-stored-colour) · lines 672–719
-- [Shapes and sizes](#shapes-and-sizes) · lines 721–742
-- [Typography](#typography) · lines 744–950
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 778–810
-  - [Written text (notes)](#written-text-notes) · lines 812–950
-- [Density](#density) · lines 952–1081
-  - [Rows on this device](#rows-on-this-device) · lines 1025–1053
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1055–1081
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1083–1212
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1214–1286
-- [Error states](#error-states) · lines 1288–1325
-- [Notices](#notices) · lines 1327–1367
-- [Which chart](#which-chart) · lines 1369–1381
-- [A value over time](#a-value-over-time) · lines 1383–1541
-  - [Several values over time](#several-values-over-time) · lines 1454–1495
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1497–1541
-- [A list as a board](#a-list-as-a-board) · lines 1543–1665
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1608–1665
-- [A list as cards](#a-list-as-cards) · lines 1667–1714
-- [Images full screen](#images-full-screen) · lines 1716–1764
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1766–1816
-- [A value against named marks](#a-value-against-named-marks) · lines 1818–1867
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1869–1919
-- [A record's dated history](#a-records-dated-history) · lines 1921–1980
-- [A few equal things](#a-few-equal-things) · lines 1982–2097
-- [An overview page](#an-overview-page) · lines 2099–2172
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2174–2238
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2240–2336
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2338–2403
-- [Picking at random](#picking-at-random) · lines 2405–2436
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2438–2505
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2507–2526
-- [A quick add line](#a-quick-add-line) · lines 2528–2556
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2558–2583
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2585–2626
-- [A month calendar](#a-month-calendar) · lines 2628–2661
-- [A settings page](#a-settings-page) · lines 2663–2721
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2723–2822
-- [A bare shell](#a-bare-shell) · lines 2824–2858
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2860–2926
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2892–2926
+- [Palettes](#palettes) · lines 68–202
+- [Glow](#glow) · lines 204–223
+- [Semantic tones](#semantic-tones) · lines 225–253
+- [The three badge styles](#the-three-badge-styles) · lines 255–272
+- [Status marks](#status-marks) · lines 274–370
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 372–402
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 404–415
+- [Logos and brand marks](#logos-and-brand-marks) · lines 417–457
+- [Emoji](#emoji) · lines 459–502
+- [Categorical colour](#categorical-colour) · lines 504–569
+- [Heat scale](#heat-scale) · lines 571–623
+- [Depth ramps](#depth-ramps) · lines 625–692
+- [A stored colour](#a-stored-colour) · lines 694–741
+- [Shapes and sizes](#shapes-and-sizes) · lines 743–764
+- [Typography](#typography) · lines 766–972
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 800–832
+  - [Written text (notes)](#written-text-notes) · lines 834–972
+- [Density](#density) · lines 974–1103
+  - [Rows on this device](#rows-on-this-device) · lines 1047–1075
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1077–1103
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1105–1234
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1236–1308
+- [Error states](#error-states) · lines 1310–1347
+- [Notices](#notices) · lines 1349–1389
+- [Which chart](#which-chart) · lines 1391–1403
+- [A value over time](#a-value-over-time) · lines 1405–1563
+  - [Several values over time](#several-values-over-time) · lines 1476–1517
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1519–1563
+- [A list as a board](#a-list-as-a-board) · lines 1565–1687
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1630–1687
+- [A list as cards](#a-list-as-cards) · lines 1689–1736
+- [Images full screen](#images-full-screen) · lines 1738–1786
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1788–1838
+- [A value against named marks](#a-value-against-named-marks) · lines 1840–1889
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1891–1941
+- [A record's dated history](#a-records-dated-history) · lines 1943–2002
+- [A few equal things](#a-few-equal-things) · lines 2004–2119
+- [An overview page](#an-overview-page) · lines 2121–2194
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2196–2260
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2262–2358
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2360–2425
+- [Picking at random](#picking-at-random) · lines 2427–2458
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2460–2527
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2529–2548
+- [A quick add line](#a-quick-add-line) · lines 2550–2578
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2580–2605
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2607–2648
+- [A month calendar](#a-month-calendar) · lines 2650–2683
+- [A settings page](#a-settings-page) · lines 2685–2743
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2745–2844
+- [A bare shell](#a-bare-shell) · lines 2846–2880
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2882–2948
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2914–2948
 
 <!-- /index -->
 
