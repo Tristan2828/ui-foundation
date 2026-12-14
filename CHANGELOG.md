@@ -17,7 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.48.0 | None | Nothing; RowOrder's ⋯ menu grows to its longest item (at least as wide as before); optional: `ListEditor`'s draft props (`removed`, `onRestore`, `rowMenu`, `menu`, `marks`, `below`, `header`), `ListEditorMarks`, `RowOrder`'s `menuItemsBefore` and `menuOnly` |
+| 6.47.0 | None | Nothing; RowOrder's ⋯ menu grows to its longest item (at least as wide as before); optional: `ListEditor`'s draft props (`removed`, `onRestore`, `rowMenu`, `menu`, `marks`, `below`, `header`), `ListEditorMarks`, `RowOrder`'s `menuItemsBefore` and `menuOnly` |
 | 6.46.0 | None | Nothing; a `crud.page` list sorted by a timestamp, descending, breaks its ties newest id first; optional: `page(then=...)`, `entityQueries`' `alsoInvalidates`, a state screen's `api.query` |
 | 6.45.0 | None | Nothing; an unlabelled sideways table's scroll box is a `group`, not a `region`; a phone add row in a `phoneUnder` table is one wrapping line |
 | 6.44.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note, `pwa({ shareTarget })` to be offered in Android's share sheet |
@@ -80,9 +80,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.48.0 — ListEditor's draft rows: removed until saved, a row menu, marks, a line under, a header
+## 6.47.0 — ListEditor's draft rows: removed until saved, a row menu, marks, a line under, a header
 
-npm package and `ui-foundation-backend` 6.48.0. No migration, and an app
+npm package and `ui-foundation-backend` 6.47.0. No migration, and an app
 must do nothing: every new prop is optional, and a list that sets none
 draws as before. For a record's own rows edited as one draft and saved by
 the page's Save Changes, which cell pattern 26 puts on `ListEditor`, not a
