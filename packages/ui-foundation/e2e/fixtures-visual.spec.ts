@@ -71,6 +71,12 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-settingspage--below-rows', mustShow: 'Up to five, in this order.' },
   { id: 'app-settingspage--with-table', mustShow: 'Suggest Labels' },
   { id: 'app-settingspage--no-picker', mustShow: 'Text Size' },
+  // A guide page: the opening steps, groups, pictures, a table, On This
+  // Page beside the text, and "New here?" on an overview.
+  { id: 'app-guidepage--default', mustShow: 'Make a List' },
+  { id: 'app-guidepage--no-pictures', mustShow: 'Skip Recent' },
+  { id: 'app-guidepage--groups-only', mustShow: 'Sharing a List' },
+  { id: 'app-guidepage--pointer', mustShow: 'New here? The guide shows what it does.' },
   { id: 'app-markdown--default', mustShow: 'Measure twice, cut once.' },
   // One-line values (`inline`) in a table's cells and a card's lines.
   { id: 'app-markdown--inline', mustShow: 'Waiting on the landlord' },

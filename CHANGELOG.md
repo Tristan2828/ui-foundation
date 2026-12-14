@@ -79,6 +79,35 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+### A guide page
+
+An app shared with a few people can explain itself on one page instead of
+its owner explaining it to each new person (design-language.md "A guide
+page"). An app must do nothing; all of it is new and optional.
+
+- **`GuidePage`:** the title (h1) and an intro, Start Here's numbered
+  steps (`start`), then `groups` of sections, each an h2 with its nav
+  icon, a picture, the app's own words (plain `<p>`, `<ul>`, `<table>`,
+  `<strong>`, styled by the package, or `<Markdown appLinks>`) and a link
+  to its screen. On This Page lists them beside the text from 48rem of the
+  page's width, marking the section in view, and folded above it below
+  that; a named `navigation` landmark. `/guide#<id>` lands on its section
+  on the first load, and a contents link moves the address so Back works.
+  A picture keeps its space while it loads lazily, shows `phoneSrc` on a
+  phone and opens in `ImageViewer`.
+- **`guideCoverage(nav, paths, { leftOut })`** and
+  **`guideSectionPaths(groups)`:** the nav entries no section covers, for
+  an app's unit test, so a screen added without its section fails it; a
+  `leftOut` path the nav no longer has is reported too.
+- **`GuidePointer`** and **`useGuideFirstVisit(app)`:** "New here? The
+  guide shows what it does." on an overview, until this device opens the
+  guide (`GuidePage`'s `seenKey`) or dismisses it, kept in `localStorage`
+  as `<app>:guide.seen`.
+- **The pictures recipe:** a Playwright spec that takes each section's
+  picture from the app's mocks at 1280 and 390 with the clock fixed.
+
 ## 6.46.0 — Entity helpers: ties ordered before the id, extra keys a write refreshes, a state test's one request
 
 npm package and `ui-foundation-backend` 6.46.0. No migration, and an app
