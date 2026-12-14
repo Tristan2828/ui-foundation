@@ -28,7 +28,7 @@
 //
 // A table's columns fit their words (a cell wraps at 18rem; a right-aligned
 // column never wraps), in one of two looks (`tableLook`, as on
-// RichTextEditor: styles/index.css "Tables in written text"). A cell whose
+// RichTextEditor: styles/core.css "Tables in written text"). A cell whose
 // whole text is one highlight is painted in it, and a first column of bold
 // cells is row headers (src/lib/markdown-table.ts). Column widths the
 // rich-text editor set are read from the comment after the table
@@ -162,7 +162,7 @@ function NotesTable({ hidden, 'data-fold-in': foldIn, ...props }: ComponentProps
     return () => region.destroy()
   })
   return (
-    // Folded away, the box goes with the table. Its look: styles/index.css.
+    // Folded away, the box goes with the table. Its look: styles/core.css.
     <div ref={boxRef} data-slot="table-container" hidden={hidden} data-fold-in={foldIn} className={cn('prose-table', TABLE_SCROLL_FOCUS)}>
       <table {...props} />
     </div>
@@ -484,7 +484,7 @@ const COMPONENTS: Components = {
     const { alt, ...rest } = omitNode(props)
     return <img {...rest} alt={alt ?? ''} loading="lazy" className="h-auto max-w-full rounded-md" />
   },
-  // GFM tables: drawn by styles/index.css "Tables in written text"
+  // GFM tables: drawn by styles/core.css "Tables in written text"
   // (rehypeTables marks coloured cells and row headers).
   table: (props) => <NotesTable {...omitNode(props)} />,
 }

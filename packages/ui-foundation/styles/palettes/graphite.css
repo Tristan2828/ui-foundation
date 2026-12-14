@@ -1,0 +1,145 @@
+/*
+ * The graphite palettes' shared part (design-language.md "Palettes"): the
+ * greys, the status text shades and the block that maps them, with a
+ * palette's main colour, onto the tokens components use. A graphite
+ * palette is this file and its hue's (graphite-<hue>.css), after core.css:
+ *
+ *   @import "@tristan2828/ui-foundation/styles/core.css";
+ *   @import "@tristan2828/ui-foundation/styles/palettes/graphite.css";
+ *   @import "@tristan2828/ui-foundation/styles/palettes/graphite-silver.css";
+ */
+
+:root {
+  /*
+   * Palette primitives (design-language.md "Palettes"). A palette is an
+   * app's own look. The four dark ones are graphite: they share one set
+   * of neutral greys (--palette-graphite-*) and each has its own main
+   * colour, five values (--palette-graphite-<hue>-*). The semantic block
+   * under `.dark[data-palette^="graphite-"]`, in this file,
+   * maps them onto the tokens components use. Ratios are against the
+   * greys' background (bg), card and raised surfaces (WCAG 2.x, sRGB).
+   *
+   * The greys, every graphite palette:
+   *   text           on bg 15.0, on card 13.4
+   *   dim            on bg 7.54, on raised 5.79
+   *   strong-border  on bg 2.89: under 3:1, kept as designed (axe does
+   *                  not check borders)
+   *
+   * Each main colour, listed Periwinkle / Amber / Silver / Green:
+   *   accent         on bg 4.87 / 4.99 / 10.8 / 5.54, on card 4.32 / 4.43 /
+   *                  9.61 / 4.92: never small text; the ring and fills only
+   *   on-accent      on accent 5.28 / 5.43 / 10.8 / 5.97
+   *   accent-light   on bg 10.4 / 10.4 / 16.4 / 10.9, on card 9.19 / 9.23 /
+   *                  14.6 / 9.65, on raised 7.95 at the least: links
+   *   accent-deep    a chart's third series, never text
+   *   second         on card 5.08 / 5.07 / 5.31 / 5.50
+   * Amber and Green are Periwinkle's lightness and strength in OKLCH, at
+   * their own hue. Silver is the neutral one, no hue: its links and
+   * picked states are near-white, so they need a cue besides colour
+   * (the accent alone can't mark them), and its chart series are greys.
+   */
+  --palette-graphite-background: #171717;
+  --palette-graphite-panel: #222222;
+  --palette-graphite-raised: #2d2d2d;
+  --palette-graphite-border: #424242;
+  --palette-graphite-strong-border: #616161;
+  --palette-graphite-text: #ebebeb;
+  --palette-graphite-dim: #a8a8a8;
+
+  /*
+   * The status colours every palette shares, as TEXT shades (--*-text):
+   * soft badges, icons, coloured words. Never fills: white on the success
+   * shade measures 1.80, so solid fills keep the deeper -500/-700 shades
+   * above, with white text. On bg / card / raised, the lowest palette:
+   *   success 9.95 / 8.83 / 7.64, warning 9.03 / 8.02 / 6.94,
+   *   danger 6.12 / 5.44 / 4.70.
+   * Danger is a shade lighter than the guide's #dc726a, which measured
+   * 4.37 on Graphite's raised surface and 4.46 on an outline button's fill.
+   */
+  --palette-success: #66d69a;
+  --palette-warning: #e0b152;
+  --palette-danger: #df7a72;
+  /* Done (a teal) and ended (a quiet plum, apart from danger's red), the
+     stopped status kinds. On bg / card / raised, the lowest palette:
+     done 8.86 / 7.86 / 6.80, ended 6.90 / 6.12 / 5.30. */
+  --palette-done: #56c6cf;
+  --palette-ended: #cf8cb8;
+}
+
+/*
+ * Palettes (design-language.md "Palettes"): an app's own dark look.
+ * FoundationProviders' `palette` puts data-palette on <html> and forces
+ * the dark theme (Palm LCD, the light one, has its own file, palm-lcd.css),
+ * so the block below always sits on top of .dark and sets only what
+ * differs from it. Every dark palette is graphite: one block maps the
+ * shared greys and the palette's main colour, read through five
+ * --palette-main-* names that each palette's own small block sets. The
+ * solid fills (--destructive, --success, --warning, --info, each with
+ * white -foreground), --info-text, the highlight washes, code's syntax
+ * colours, the categorical slots, the heat scale and the depth ramps stay
+ * .dark's.
+ *
+ *   --ring is the accent (4.87 to 5.54 on the page), not accent deep
+ *     (2.50 to 2.99, under the 3:1 a focus ring needs).
+ *   --link is accent light: the accent fails 4.5 as small text on cards.
+ *   --*-text are the shared status shades; the fills are unchanged.
+ *   --sidebar-accent, the active and hovered item, is a soft accent tint
+ *     on the panel (16%): text on it 10.8 at the least, dim 5.41.
+ *   Derived in .dark and resolved with these values, since both blocks
+ *     apply to <html>: --table-stripe, --table-highlight, --heading-band.
+ *   --rule is the strong border (2.89; .dark's was 2.54).
+ *
+ * Printed notes still print light: core.css's print override is more
+ * specific than this block (tests: entity-view-print.spec.ts,
+ * print-notes.spec.ts).
+ *
+ * A subtree that turns dark itself (SessionView's `dark`, ImageViewer's
+ * stage) re-declares .dark's tokens on its own element, so the block also
+ * matches a .dark inside a palette: the palette's colours, not .dark's.
+ * The palette's own --palette-main-* are inherited from <html>.
+ */
+
+.dark[data-palette^="graphite-"],
+[data-palette^="graphite-"] .dark {
+  --background: var(--palette-graphite-background);
+  --foreground: var(--palette-graphite-text);
+  --card: var(--palette-graphite-panel);
+  --card-foreground: var(--palette-graphite-text);
+  --popover: var(--palette-graphite-panel);
+  --popover-foreground: var(--palette-graphite-text);
+  --primary: var(--palette-main-accent);
+  --primary-foreground: var(--palette-main-on-accent);
+  --secondary: var(--palette-graphite-raised);
+  --secondary-foreground: var(--palette-graphite-text);
+  --muted: var(--palette-graphite-raised);
+  --muted-foreground: var(--palette-graphite-dim);
+  --accent: var(--palette-graphite-raised);
+  --accent-foreground: var(--palette-graphite-text);
+  --accent-second: var(--palette-main-second);
+  --destructive-text: var(--palette-danger);
+  --success-text: var(--palette-success);
+  --warning-text: var(--palette-warning);
+  --status-done-text: var(--palette-done);
+  --status-ended-text: var(--palette-ended);
+  --link: var(--palette-main-accent-light);
+  --primary-text: var(--palette-main-accent-light);
+  --heading-bar: var(--palette-main-accent-light);
+  --rule: var(--palette-graphite-strong-border);
+  --table-highlight-muted-foreground: var(--palette-graphite-dim);
+  --border: var(--palette-graphite-border);
+  --input: var(--palette-graphite-strong-border);
+  --ring: var(--palette-main-accent);
+  --chart-1: var(--palette-main-accent-light);
+  --chart-2: var(--palette-main-accent);
+  --chart-3: var(--palette-main-accent-deep);
+  --chart-4: var(--palette-main-second);
+  --chart-5: var(--palette-graphite-border);
+  --sidebar: var(--palette-graphite-panel);
+  --sidebar-foreground: var(--palette-graphite-text);
+  --sidebar-primary: var(--palette-main-accent);
+  --sidebar-primary-foreground: var(--palette-main-on-accent);
+  --sidebar-accent: color-mix(in srgb, var(--palette-main-accent) 16%, var(--palette-graphite-panel));
+  --sidebar-accent-foreground: var(--palette-graphite-text);
+  --sidebar-border: var(--palette-graphite-border);
+  --sidebar-ring: var(--palette-main-accent);
+}

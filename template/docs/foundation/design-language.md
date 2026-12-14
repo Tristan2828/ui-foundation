@@ -3,61 +3,61 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 70–182
-- [Glow](#glow) · lines 184–203
-- [Semantic tones](#semantic-tones) · lines 205–233
-- [The three badge styles](#the-three-badge-styles) · lines 235–252
-- [Status marks](#status-marks) · lines 254–350
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 352–382
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 384–395
-- [Logos and brand marks](#logos-and-brand-marks) · lines 397–437
-- [Emoji](#emoji) · lines 439–482
-- [Categorical colour](#categorical-colour) · lines 484–549
-- [Heat scale](#heat-scale) · lines 551–603
-- [Depth ramps](#depth-ramps) · lines 605–672
-- [A stored colour](#a-stored-colour) · lines 674–721
-- [Shapes and sizes](#shapes-and-sizes) · lines 723–744
-- [Typography](#typography) · lines 746–952
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 780–812
-  - [Written text (notes)](#written-text-notes) · lines 814–952
-- [Density](#density) · lines 954–1083
-  - [Rows on this device](#rows-on-this-device) · lines 1027–1055
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1057–1083
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1085–1214
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1216–1288
-- [Error states](#error-states) · lines 1290–1327
-- [Notices](#notices) · lines 1329–1369
-- [Which chart](#which-chart) · lines 1371–1383
-- [A value over time](#a-value-over-time) · lines 1385–1543
-  - [Several values over time](#several-values-over-time) · lines 1456–1497
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1499–1543
-- [A list as a board](#a-list-as-a-board) · lines 1545–1667
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1610–1667
-- [A list as cards](#a-list-as-cards) · lines 1669–1716
-- [Images full screen](#images-full-screen) · lines 1718–1766
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1768–1818
-- [A value against named marks](#a-value-against-named-marks) · lines 1820–1869
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1871–1922
-- [A record's dated history](#a-records-dated-history) · lines 1924–1983
-- [A few equal things](#a-few-equal-things) · lines 1985–2100
-- [An overview page](#an-overview-page) · lines 2102–2175
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2177–2241
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2243–2339
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2341–2406
-- [Picking at random](#picking-at-random) · lines 2408–2439
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2441–2508
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2510–2529
-- [A quick add line](#a-quick-add-line) · lines 2531–2559
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2561–2586
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2588–2629
-- [A month calendar](#a-month-calendar) · lines 2631–2664
-- [A settings page](#a-settings-page) · lines 2666–2724
-- [A guide page](#a-guide-page) · lines 2726–2873
-  - [The pictures](#the-pictures) · lines 2829–2873
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2875–2974
-- [A bare shell](#a-bare-shell) · lines 2976–3010
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3012–3078
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3044–3078
+- [Palettes](#palettes) · lines 70–204
+- [Glow](#glow) · lines 206–225
+- [Semantic tones](#semantic-tones) · lines 227–255
+- [The three badge styles](#the-three-badge-styles) · lines 257–274
+- [Status marks](#status-marks) · lines 276–372
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 374–404
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 406–417
+- [Logos and brand marks](#logos-and-brand-marks) · lines 419–459
+- [Emoji](#emoji) · lines 461–504
+- [Categorical colour](#categorical-colour) · lines 506–571
+- [Heat scale](#heat-scale) · lines 573–625
+- [Depth ramps](#depth-ramps) · lines 627–694
+- [A stored colour](#a-stored-colour) · lines 696–743
+- [Shapes and sizes](#shapes-and-sizes) · lines 745–766
+- [Typography](#typography) · lines 768–974
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 802–834
+  - [Written text (notes)](#written-text-notes) · lines 836–974
+- [Density](#density) · lines 976–1105
+  - [Rows on this device](#rows-on-this-device) · lines 1049–1077
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1079–1105
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1107–1236
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1238–1310
+- [Error states](#error-states) · lines 1312–1349
+- [Notices](#notices) · lines 1351–1391
+- [Which chart](#which-chart) · lines 1393–1405
+- [A value over time](#a-value-over-time) · lines 1407–1565
+  - [Several values over time](#several-values-over-time) · lines 1478–1519
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1521–1565
+- [A list as a board](#a-list-as-a-board) · lines 1567–1689
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1632–1689
+- [A list as cards](#a-list-as-cards) · lines 1691–1738
+- [Images full screen](#images-full-screen) · lines 1740–1788
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1790–1840
+- [A value against named marks](#a-value-against-named-marks) · lines 1842–1891
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1893–1944
+- [A record's dated history](#a-records-dated-history) · lines 1946–2005
+- [A few equal things](#a-few-equal-things) · lines 2007–2122
+- [An overview page](#an-overview-page) · lines 2124–2197
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2199–2263
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2265–2361
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2363–2428
+- [Picking at random](#picking-at-random) · lines 2430–2461
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2463–2530
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2532–2551
+- [A quick add line](#a-quick-add-line) · lines 2553–2581
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2583–2608
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2610–2651
+- [A month calendar](#a-month-calendar) · lines 2653–2686
+- [A settings page](#a-settings-page) · lines 2688–2746
+- [A guide page](#a-guide-page) · lines 2748–2895
+  - [The pictures](#the-pictures) · lines 2851–2895
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2897–2996
+- [A bare shell](#a-bare-shell) · lines 2998–3032
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3034–3100
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3066–3100
 
 <!-- /index -->
 
@@ -131,13 +131,35 @@ uses no raw colours:
   in light ([Depth ramps](#depth-ramps)). Every heat and depth fill
   takes white text.
 
-**Where it lives.** `styles/theme.css`: the shared greys as primitives
-(`--palette-graphite-*`), each palette's main colour as five more
-(`--palette-<name>-*`), with ratios beside them. One block,
-`.dark[data-palette^="graphite-"]`, maps them onto the tokens; each
-palette's own block, `.dark[data-palette="<name>"]`, only names its main
-colour. `[data-palette="palm-lcd"]`, on top of `:root`, is Palm LCD's. `data-palette` goes on `<html>`, so popups
-portaled to `<body>` wear it too. An installed app's colours follow it with
+**Where it lives.** `styles/palettes/`, a file for each palette.
+`graphite.css` holds the shared greys as primitives
+(`--palette-graphite-*`) and the shared status text shades, with ratios
+beside them, and one block, `.dark[data-palette^="graphite-"]`, that
+maps them onto the tokens. Each graphite palette's own file,
+`graphite-<hue>.css`, holds its main colour as five more primitives
+(`--palette-<name>-*`) and a block, `.dark[data-palette="<name>"]`, that
+only names that colour. `palm-lcd.css` is Palm LCD's primitives and its
+block, `[data-palette="palm-lcd"]` on top of `:root`. `data-palette` goes
+on `<html>`, so popups portaled to `<body>` wear it too.
+
+**Loading one palette.** `styles.css` is `styles/core.css` (every token
+and style but the palettes) and every palette's file, so an app that
+imports it can name any palette. An app with one palette and no picker
+can import `core.css` and its palette's files instead, and leave the
+others' colours out of its CSS. After Tailwind, for a graphite palette:
+
+```css
+@import "tailwindcss";
+@import "@tristan2828/ui-foundation/styles/core.css";
+@import "@tristan2828/ui-foundation/styles/palettes/graphite.css";
+@import "@tristan2828/ui-foundation/styles/palettes/graphite-silver.css";
+```
+
+For Palm LCD, `core.css` and `palettes/palm-lcd.css`. An app with
+`palettePicker` imports every palette the picker offers (the four
+graphite hues and `graphite.css`), or `styles.css`. In development, a
+palette on `<html>` whose files weren't imported warns once on the
+console, naming them. An installed app's colours follow it with
 `pwa({ palette })`. For Palm LCD that is the ink and the green.
 
 **The accent is never small text.** It fails 4.5:1 as small text on
@@ -919,7 +941,7 @@ of the words around it, so the underline is what tells it apart). Alone
 on its line it's a page line, a row that tints `--muted` on hover. A
 removed page is muted and struck through, "Page removed" beside it in
 the caption size, with an outline `xs` Restore button. Both renderers
-draw it from the same CSS (styles/index.css "Page links in written
+draw it from the same CSS (styles/core.css "Page links in written
 text"). The trail back from a page, `PageTrail`, is shadcn's Breadcrumb:
 crumbs in `--muted-foreground`, the page itself in `--foreground`, on
 one line, the middle folded into a "…" menu when it doesn't fit.
@@ -1020,7 +1042,7 @@ set, not a `DataTable` prop:
   redefine Tailwind's own scale (`--spacing`, `--text-*`, `--radius`), the `--type-*`
   roles and `--control-text-sm` (the small Button and Toggle). The
   selectors are in `styles/theme.css`. A composite reaches `compact` with
-  the `density-compact:` variant (`styles/index.css`: any ancestor with
+  the `density-compact:` variant (`styles/core.css`: any ancestor with
   `data-density="compact"`), the way `WidgetCard` and `ModuleCard` do; an
   app's own card can use it too.
 

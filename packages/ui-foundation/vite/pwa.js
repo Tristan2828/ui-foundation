@@ -19,7 +19,8 @@
 // And adds the manifest, theme-color and apple-touch-icon tags to
 // index.html. Registering the worker is usePushPermission's, on a click.
 //
-// Colours default to the package's tokens (styles/theme.css: --primary,
+// Colours default to the package's tokens (styles/theme.css and
+// styles/palettes/, read through ./theme-css.js: --primary,
 // --primary-foreground, --background), converted to hex as a manifest
 // needs, or to its palette's with `palette` (the one FoundationProviders
 // names). An app that changed its tokens passes its own.
@@ -28,15 +29,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import zlib from 'node:zlib'
+import { readThemeCss } from './theme-css.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const THEME_CSS = path.join(HERE, '..', 'styles', 'theme.css')
 const WORKER_SOURCE = path.join(HERE, 'push-sw.js')
 const HEX = /^#[0-9a-f]{6}$/i
 
 // ------------------------------------------------------------- colours
 
-/** The value of `--name` in theme.css's :root block, var() followed. */
+/** The value of `--name` in the theme's :root block (readThemeCss), var() followed. */
 export function themeToken(css, name, seen = new Set()) {
   // The first :root block, to its closing brace: a comment inside it may
   // name other selectors (.dark, a palette's), so it can't end at one.
@@ -78,9 +79,9 @@ export function oklchToHex(value) {
   return `#${linear.map((x) => toByte(x).toString(16).padStart(2, '0')).join('')}`
 }
 
-// A palette's own colours for each token pwa() reads (styles/theme.css's
-// --palette-<name>-* primitives, already #rrggbb). A graphite palette's
-// greys are shared, as --palette-graphite-*.
+// A palette's own colours for each token pwa() reads (styles/palettes/:
+// each palette's --palette-<name>-* primitives, already #rrggbb). A
+// graphite palette's greys are shared, as --palette-graphite-*.
 const PALETTE_PARTS = { primary: 'accent', 'primary-foreground': 'on-accent', background: 'background' }
 const GRAPHITE_GREYS = new Set(['background'])
 
@@ -93,7 +94,7 @@ function colour(value, token, palette) {
     if (!HEX.test(value)) throw new Error(`pwa: ${token} must be #rrggbb, not ${value}.`)
     return value.toLowerCase()
   }
-  const css = fs.readFileSync(THEME_CSS, 'utf8')
+  const css = readThemeCss()
   if (palette !== undefined) {
     const hex = themeToken(css, palettePrimitive(palette, PALETTE_PARTS[token]))
     if (!HEX.test(hex)) throw new Error(`pwa: no palette "${palette}" in the theme.`)

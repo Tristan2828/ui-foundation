@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readThemeCss } from '../vite/theme-css.js'
 import { contrast, deltaE, DEUTERANOPIA, hexToLinear, linearRgb, PROTANOPIA, type Rgb, simulate } from './colour-measure'
 
 // The ended status kind (stopped, nothing wrong) and attention (needs a
@@ -11,7 +11,7 @@ import { contrast, deltaE, DEUTERANOPIA, hexToLinear, linearRgb, PROTANOPIA, typ
 // the glyph check (e2e/fixtures-visual.spec.ts, app-statusmark--all-kinds
 // in both themes and every palette); the floors here are its 4.5:1 for
 // the word on the page, a card and a raised surface.
-const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')
+const css = readThemeCss()
 
 // A rose and a red ten degrees of hue apart measured 14 in Graphite: they
 // read as one colour beside each other. The plum clears 19 there.

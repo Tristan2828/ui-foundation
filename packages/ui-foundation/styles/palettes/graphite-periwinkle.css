@@ -1,0 +1,22 @@
+/*
+ * Graphite and Periwinkle's main colour (design-language.md "Palettes"): its
+ * five values, and the block that names them --palette-main-* for
+ * graphite.css's shared block. Needs core.css and palettes/graphite.css
+ * before it; the ratios are beside the greys in graphite.css.
+ */
+
+:root {
+  --palette-graphite-periwinkle-accent: #7f75f0;
+  --palette-graphite-periwinkle-accent-light: #c3bff8;
+  --palette-graphite-periwinkle-accent-deep: #4435e9;
+  --palette-graphite-periwinkle-on-accent: #0b0925;
+  --palette-graphite-periwinkle-second: #a97bea;
+}
+
+.dark[data-palette="graphite-periwinkle"] {
+  --palette-main-accent: var(--palette-graphite-periwinkle-accent);
+  --palette-main-accent-light: var(--palette-graphite-periwinkle-accent-light);
+  --palette-main-accent-deep: var(--palette-graphite-periwinkle-accent-deep);
+  --palette-main-on-accent: var(--palette-graphite-periwinkle-on-accent);
+  --palette-main-second: var(--palette-graphite-periwinkle-second);
+}

@@ -112,6 +112,32 @@ owner nor shared (a team, a parent record's owner), a delete that does
 more than mark the row, or a mutation with cache handling of its own.
 Only that piece stays hand-written; the others still apply.
 
+## Loading only the app's palette (6.47)
+
+`styles.css` carries every palette's colours. An app with one palette
+and no `palettePicker` can load only its own: in the app's CSS entry,
+replace
+
+```css
+@import "@tristan2828/ui-foundation/styles.css";
+```
+
+with `core.css` and the palette's files, after Tailwind as before. For
+Graphite and Silver:
+
+```css
+@import "@tristan2828/ui-foundation/styles/core.css";
+@import "@tristan2828/ui-foundation/styles/palettes/graphite.css";
+@import "@tristan2828/ui-foundation/styles/palettes/graphite-silver.css";
+```
+
+Another graphite palette swaps the last line for its own
+(`graphite-periwinkle.css`, `graphite-amber.css`, `graphite-green.css`);
+Palm LCD is `core.css` and `palettes/palm-lcd.css`. Keep `styles.css`
+with `palettePicker`, or import every palette it offers. The app looks
+as it did; in development, a palette whose files are missing warns on
+the console, naming them. Optional: nothing else changes.
+
 ## A list through useTableUrlState's returns (6.32)
 
 Optional, one list at a time. In place of the hand wiring:

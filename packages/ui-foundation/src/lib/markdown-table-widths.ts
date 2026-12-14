@@ -25,7 +25,7 @@
 // Widths are pixels. In the editor they sit on the cells (ProseMirror's
 // `colwidth`), so a column moved, added or deleted there, and a row added
 // or sorted there, keeps them right; the comment is written from the
-// cells on each save. Styled in styles/index.css ("Tables in written
+// cells on each save. Styled in styles/core.css ("Tables in written
 // text"): a phone keeps fitting columns to their words.
 
 export const MIN_COLUMN_WIDTH = 56

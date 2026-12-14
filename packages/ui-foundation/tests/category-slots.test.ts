@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readThemeCss } from '../vite/theme-css.js'
 import { deltaE, DEUTERANOPIA, linearRgb, type Oklch, PROTANOPIA, type Rgb, simulate } from './colour-measure'
 
 // The categorical slots (theme.css "Categorical slots") are only worth
@@ -7,8 +8,8 @@ import { deltaE, DEUTERANOPIA, linearRgb, type Oklch, PROTANOPIA, type Rgb, simu
 // in e2e/fixtures-visual.spec.ts (the glyph check); this measures distinctness, which nothing
 // in a browser does: the perceived difference (CIEDE2000 ΔE) between every
 // pair of slots, in each theme, from the values theme.css declares.
-const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')
-const tailwind = readFileSync(new URL('../styles/index.css', import.meta.url), 'utf-8')
+const css = readThemeCss()
+const tailwind = readFileSync(new URL('../styles/core.css', import.meta.url), 'utf-8')
 
 // The closest pair is 17.9. The hue-spaced slots before them got to
 // 8.8, two blues 25° apart, which users couldn't tell apart in a table: a

@@ -58,6 +58,14 @@
       "style": "./styles/index.css",
       "default": "./styles/index.css"
     },
+    "./styles/core.css": {
+      "style": "./styles/core.css",
+      "default": "./styles/core.css"
+    },
+    "./styles/palettes/*.css": {
+      "style": "./styles/palettes/*.css",
+      "default": "./styles/palettes/*.css"
+    },
     "./openapi.yaml": "./openapi/foundation.yaml",
     "./package.json": "./package.json"
   },

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readThemeCss } from '../vite/theme-css.js'
 import { contrast, deltaE, DEUTERANOPIA, hexToLinear, linearRgb, type Oklch, PROTANOPIA, type Rgb, simulate } from './colour-measure'
 
 // The heat scale (theme.css, design-language.md "Heat scale") is measured
@@ -7,8 +8,8 @@ import { contrast, deltaE, DEUTERANOPIA, hexToLinear, linearRgb, type Oklch, PRO
 // (how far apart the steps look, with and without colour blindness) and every
 // step against every card. fixtures-visual.spec.ts re-measures the rendered
 // fills and runs axe over the text on them.
-const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8')
-const tailwind = readFileSync(new URL('../styles/index.css', import.meta.url), 'utf-8')
+const css = readThemeCss()
+const tailwind = readFileSync(new URL('../styles/core.css', import.meta.url), 'utf-8')
 
 const STEPS = [1, 2, 3, 4, 5]
 const MIN_DELTA_E = 15
