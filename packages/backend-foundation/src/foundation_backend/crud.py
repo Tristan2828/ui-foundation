@@ -20,8 +20,8 @@ between them that every entity copied:
   `restore` refuses with a 409 when a live record has taken one of its
   unique values since.
 - `scoped`, `live_or_deleted`, `page`, `sort_pattern`: a list's owner
-  scope, its live or deleted rows, and its count, sort, unique tiebreak
-  and page. The entity's own filters go between `live_or_deleted` and
+  scope, its live or deleted rows, and its count, sort, order for ties,
+  unique tiebreak and page. The entity's own filters go between `live_or_deleted` and
   `page`; `sort_pattern` is the `sort` query's `pattern`.
 
 Who may see a row is always named: `Owned(user)` (the row's owner column is
@@ -57,7 +57,7 @@ from typing import Any, TypeVar
 
 from fastapi import HTTPException
 from fastapi.exceptions import RequestValidationError
-from sqlalchemy import ColumnElement, Select, func, inspect, literal
+from sqlalchemy import ColumnElement, DateTime, Select, func, inspect, literal
 from sqlmodel import SQLModel, select
 from sqlmodel.sql.expression import SelectOfScalar
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -399,6 +399,7 @@ async def page(
     sort: str | None,
     sort_columns: Mapping[str, Any],
     tiebreak: Any,
+    then: Sequence[Any] = (),
 ) -> tuple[list[M], int]:
     """One page of `stmt` and the count of all its rows: `(items, total)`,
     which the router puts in its own `Page`.
@@ -406,10 +407,15 @@ async def page(
     `total` counts the statement as given, so the scope, the deleted filter
     and every filter count. `sort` is `"name:direction"`, a key of
     `sort_columns` (a column or SQL expression; `sort_pattern` refuses any
-    other at the query). `tiebreak` (`col(Widget.id)`) is a unique column,
-    always the last order and always ascending: without it, rows that tie
-    (or every row, with no sort) come back in whatever order the database
-    likes, and paging could show a row twice or skip it."""
+    other at the query). `then` is the order for rows the sort ties, in
+    turn, before the tiebreak: `then=[func.lower(Widget.name)]`, or
+    `[col(Widget.name).desc()]` for a direction (a bare term is ascending).
+    `tiebreak` (`col(Widget.id)`) is a unique column, always the last
+    order: without it, rows that tie (or every row, with no sort) come back
+    in whatever order the database likes, and paging could show a row twice
+    or skip it. It is ascending, except under a descending sort on a
+    timestamp column, where it descends too: rows saved in the same clock
+    tick then come newest first, as the sort asks."""
     total = (await session.exec(select(func.count()).select_from(stmt.subquery()))).one()
     if sort is not None:
         name, _, direction = sort.rpartition(":")
@@ -417,7 +423,10 @@ async def page(
             raise ValueError(f"unknown sort {sort!r}: give the sort query pattern=sort_pattern(...)")
         column = sort_columns[name]
         stmt = stmt.order_by(column.desc() if direction == "desc" else column.asc())
-    stmt = stmt.order_by(tiebreak.asc()).offset(offset).limit(limit)
+        descending = direction == "desc" and isinstance(getattr(column, "type", None), DateTime)
+    else:
+        descending = False
+    stmt = stmt.order_by(*then, tiebreak.desc() if descending else tiebreak.asc()).offset(offset).limit(limit)
     return list((await session.exec(stmt)).all()), total
 
 

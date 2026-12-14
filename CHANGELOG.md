@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.46.0 | None | Nothing; a `crud.page` list sorted by a timestamp, descending, breaks its ties newest id first; optional: `page(then=...)`, `entityQueries`' `alsoInvalidates`, a state screen's `api.query` |
 | 6.45.0 | None | Nothing; an unlabelled sideways table's scroll box is a `group`, not a `region`; a phone add row in a `phoneUnder` table is one wrapping line |
 | 6.44.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note, `pwa({ shareTarget })` to be offered in Android's share sheet |
 | 6.43.0 | None | Nothing; optional: `DateChoices`' `groups` (icon rows), `calendar` and `actions`; `countFrom` on a bottom bar group |
@@ -77,6 +78,36 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.46.0 — Entity helpers: ties ordered before the id, extra keys a write refreshes, a state test's one request
+
+npm package and `ui-foundation-backend` 6.46.0. No migration, and an app
+must do nothing. The three gaps an app's first trial of the entity helpers
+found, each kept hand-written there until now.
+
+- **`crud.page` breaks a descending timestamp sort's ties newest first.**
+  The id tiebreak was always ascending, so rows saved in the same clock
+  tick came oldest first under "newest first". Under a descending sort on
+  a `DateTime` column the tiebreak now descends too; every other sort
+  keeps it ascending. A list sorted that way may show tied rows in the
+  other order; nothing else changes.
+- **`crud.page(then=[...])`: the order for the sort's ties, before the
+  tiebreak.** A list that orders ties by a name before the id (or, with no
+  sort, orders by several terms) gives them in turn:
+  `then=[func.lower(Widget.name)]`, or `col(Widget.name).desc()` for the
+  other way. Without it, `page` orders as before.
+- **`entityQueries({ alsoInvalidates })`: other query keys a write
+  changes.** A hub's `['hub', 'widgets']`, or a related list that shows
+  the records. Each is invalidated after every accepted create, delete,
+  restore and field save (`useSaveField`, `useEditField`), besides the
+  entity's own keys. A refused write invalidates none of them.
+- **A state screen's `api.query`, and `MswOverride.query`.** When the page
+  reads the same path for something else first (the app shell's own read
+  of the list, with other query parameters), the error test's one 500 went
+  to that request and the screen never showed the error. `api: { path,
+  query: { sort: 'name:asc' } }` gives each state's answer only to the
+  requests with those parameters; the others reach the normal mocks. An
+  override's `once` now counts only the requests it matches.
 
 ## 6.45.0 — Sideways tables alike pass axe; the wide panel in a narrow card; a phone add row's whole day; a table pasted into a cell
 

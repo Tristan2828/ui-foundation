@@ -16,6 +16,7 @@ import {
   useQuery,
   useQueryClient,
   type QueryClient,
+  type QueryKey,
   type UseMutationOptions,
   type UseMutationResult,
   type UseQueryOptions,
@@ -76,6 +77,13 @@ export type EntityQueriesOptions<G extends EntityQueriesGateway> = {
    * (docs/foundation/add-an-entity.md "Saves that don't overwrite").
    */
   withVersion?: (update: UpdateOf<G>, record: EntityRecordOf<G>) => UpdateOf<G>
+  /**
+   * Other queries a write changes: a hub's `['hub', 'widgets']`, or a
+   * related list that shows these records. Each is invalidated (a prefix,
+   * as `invalidateQueries` matches) after every accepted create, delete,
+   * restore and field save, besides the entity's own keys.
+   */
+  alsoInvalidates?: readonly QueryKey[]
 }
 
 type ReadHooks<G> = {
@@ -144,8 +152,9 @@ function entityQueryParts(options: {
   gateway: LooseGateway
   name: (record: Rec) => string
   withVersion?: (update: Partial<Rec>, record: Rec) => Partial<Rec>
+  alsoInvalidates?: readonly QueryKey[]
 }) {
-  const { key, gateway, name, withVersion } = options
+  const { key, gateway, name, withVersion, alsoInvalidates = [] } = options
   const all = [key] as const
   const keys = {
     all,
@@ -153,6 +162,15 @@ function entityQueryParts(options: {
     detail: (id: RecordId) => [key, 'detail', id] as const,
   }
   const listsKey = [key, 'list'] as const
+
+  // The other queries an accepted write changes, as the app named them.
+  const invalidateOthers = (queryClient: QueryClient) => {
+    for (const queryKey of alsoInvalidates) void queryClient.invalidateQueries({ queryKey })
+  }
+  const invalidateAll = (queryClient: QueryClient) => {
+    void queryClient.invalidateQueries({ queryKey: all })
+    invalidateOthers(queryClient)
+  }
 
   const list = (query: QuerySpec): UseQueryOptions<Page<Rec>, AppError> => ({
     queryKey: keys.list(query),
@@ -174,7 +192,7 @@ function entityQueryParts(options: {
   // once, rather than an older copy until a refetch lands.
   const seedDetail = (queryClient: QueryClient, record: Rec) => {
     queryClient.setQueryData(keys.detail(record.id), record)
-    void queryClient.invalidateQueries({ queryKey: all })
+    invalidateAll(queryClient)
   }
 
   const create = (queryClient: QueryClient, write: (input: unknown) => Promise<Rec>): UseMutationOptions<Rec, AppError, unknown> => ({
@@ -188,7 +206,7 @@ function entityQueryParts(options: {
       // Dropped, not refetched: the view still on screen would otherwise
       // fetch the deleted record and flash "Not found" while it leaves.
       queryClient.removeQueries({ queryKey: keys.detail(id) })
-      void queryClient.invalidateQueries({ queryKey: all })
+      invalidateAll(queryClient)
     },
   })
 
@@ -198,6 +216,7 @@ function entityQueryParts(options: {
   })
 
   const save = (
+    queryClient: QueryClient,
     id: RecordId,
     update: (id: RecordId, input: Partial<Rec>) => Promise<Rec>,
     editInPlace: boolean,
@@ -208,6 +227,8 @@ function entityQueryParts(options: {
     update,
     name,
     withVersion,
+    // useRecordUpdate refreshes the detail and the lists itself.
+    ...(alsoInvalidates.length > 0 ? { onSuccess: () => invalidateOthers(queryClient) } : {}),
     // Editing in place: the value changes only once the server agrees, and
     // a refusal comes back to the field instead of a toast.
     ...(editInPlace ? { optimistic: false, toastOnError: false } : {}),
@@ -236,7 +257,8 @@ function entityQueryParts(options: {
  * `useRecordUpdate` and an app's own invalidations rely on that shape.
  * `useList` keeps the previous page while the next loads. Create and
  * restore put the returned record in its detail cache, delete drops it,
- * and every mutation invalidates `[key]`. `useSaveField` and
+ * and every mutation invalidates `[key]`, and each of `alsoInvalidates`
+ * once it is accepted (field saves too). `useSaveField` and
  * `useEditField` are `useRecordUpdate` (optimistic with a toast, and in
  * place without either), with `name` for the toast and `withVersion` for
  * the version check.
@@ -258,6 +280,7 @@ export function entityQueries<G extends EntityQueriesGateway>(options: EntityQue
     gateway,
     name: options.name as (record: Rec) => string,
     withVersion: options.withVersion as ((update: Partial<Rec>, record: Rec) => Partial<Rec>) | undefined,
+    alsoInvalidates: options.alsoInvalidates,
   })
 
   function useList(query: QuerySpec) {
@@ -286,10 +309,10 @@ export function entityQueries<G extends EntityQueriesGateway>(options: EntityQue
   }
   if (update) {
     hooks.useSaveField = function useSaveField(id: RecordId) {
-      return useRecordUpdate(parts.save(id, update, false))
+      return useRecordUpdate(parts.save(useQueryClient(), id, update, false))
     }
     hooks.useEditField = function useEditField(id: RecordId) {
-      return useRecordUpdate(parts.save(id, update, true))
+      return useRecordUpdate(parts.save(useQueryClient(), id, update, true))
     }
   }
   // The conditional return type can't be narrowed from which functions

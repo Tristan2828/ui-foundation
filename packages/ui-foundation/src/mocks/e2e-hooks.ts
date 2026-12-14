@@ -22,8 +22,16 @@ export function exposeMswForE2E(worker: SetupWorker): void {
       window.__E2E_MSW_RELEASED__ = true
       for (const go of held.splice(0)) go()
     }
+    // Counted here, not with MSW's own `once`, which is spent by the first
+    // request on the path even when its query doesn't match.
+    let answered = false
     worker.use(
-      http[override.method](override.path, async () => {
+      http[override.method](override.path, async ({ request }) => {
+        // Returning nothing hands the request to the next handler: the app's
+        // normal mocks.
+        if (override.query && !hasQuery(new URL(request.url).searchParams, override.query)) return undefined
+        if (override.once && answered) return undefined
+        answered = true
         if (override.hold && !window.__E2E_MSW_RELEASED__) await new Promise<void>((go) => held.push(go))
         if (override.delayMs) await delay(override.delayMs)
         if (override.bodyBase64 !== undefined) {
@@ -34,7 +42,11 @@ export function exposeMswForE2E(worker: SetupWorker): void {
           })
         }
         return HttpResponse.json(override.body ?? {}, { status: override.status ?? 200, headers: override.headers })
-      }, { once: override.once ?? false }),
+      }),
     )
   }
+}
+
+function hasQuery(params: URLSearchParams, query: Record<string, string>): boolean {
+  return Object.entries(query).every(([name, value]) => params.getAll(name).includes(value))
 }

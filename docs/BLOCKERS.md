@@ -10,6 +10,23 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The entity helpers' three gaps (6.46.0): went ahead with these where
+  the plan left a choice.** (1) A state screen's request narrowed by its
+  query parameters (`api.query`, `MswOverride.query`), not a `times` count
+  on the override: a count depends on how many requests the shell makes
+  first, which changes with the app; `times` instead would mean a number
+  each screen must keep in step with its shell. (2) `entityQueries`'
+  `alsoInvalidates: QueryKey[]`, not an `onWrite(client)` callback: a list
+  of keys covers both cases the trial had (a hub, a related list), and a
+  callback can be added later beside it; `onWrite` instead would mean any
+  cache handling, which is what the hand-written hooks are for. (3) The
+  tiebreak follows the sort's direction only for a `DateTime` column
+  (where the id order is the save order), and `then=` terms keep the
+  direction they are given (a bare term ascends) rather than following the
+  sort. A tiebreak that follows every sort instead would reorder ties in
+  every descending list. Nulls-last and the trial's other asks are a
+  `DEFERRED.md` row, not built.
+
 - **A table pasted into a table cell: went ahead with prosemirror-tables'
   cell-wise paste (the cells fill from the caret, the table grows to
   fit); placing the pasted table after the current one instead would
