@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.47.0 | None | Nothing; optional: `GuidePage`, `guideCoverage`/`guideSectionPaths`, `GuidePointer`/`useGuideFirstVisit` for an app's guide page |
 | 6.46.0 | None | Nothing; a `crud.page` list sorted by a timestamp, descending, breaks its ties newest id first; optional: `page(then=...)`, `entityQueries`' `alsoInvalidates`, a state screen's `api.query` |
 | 6.45.0 | None | Nothing; an unlabelled sideways table's scroll box is a `group`, not a `region`; a phone add row in a `phoneUnder` table is one wrapping line |
 | 6.44.0 | None | Nothing; a read code block has one more Tab stop and Task List's shortcut shows 7; optional: `fill` for a note that is the page, `holdKeysForNextEditor({ fromText: true })` for New Note from inside a note, `pwa({ shareTarget })` to be offered in Android's share sheet |
@@ -79,9 +80,10 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.47.0 — A guide page
 
-### A guide page
+npm package and `ui-foundation-backend` 6.47.0; new parts in the npm
+package only. No migration.
 
 An app shared with a few people can explain itself on one page instead of
 its owner explaining it to each new person (design-language.md "A guide
