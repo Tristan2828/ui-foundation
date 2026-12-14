@@ -9,11 +9,22 @@
 // focusable (`aria-disabled`), and after a move that re-orders the rows
 // the focus goes back to it. A polite live region says where the row went
 // ("link 1, 1 of 3"); `announce={false}` when the list says it itself.
+//
+// A row with actions of its own puts them first in the ⋯ menu
+// (`menuItemsBefore`), and that ⋯ then shows at every width, after the
+// buttons. A row that reads as text has no buttons at all (`menuOnly`):
+// one ⋯ at every width, 44px on a phone.
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, EllipsisIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 export type RowOrderProps = {
   /** The row's place in the list. */
@@ -30,6 +41,14 @@ export type RowOrderProps = {
   buttons?: ReactNode
   /** More items in the phone's ⋯ menu, after Move Up and Move Down (DropdownMenuItem, a separator). */
   menuItems?: ReactNode
+  /**
+   * The row's own actions, first in the ⋯ menu, then a separator and Move
+   * Up (DropdownMenuItem, or a DropdownMenuGroup with its label). The ⋯
+   * then shows at every width, after the buttons from md up.
+   */
+  menuItemsBefore?: ReactNode
+  /** One ⋯ at every width and no buttons (`buttons` isn't drawn): for rows that read as text. Below md the ⋯ is 44px. */
+  menuOnly?: boolean
   /** `false`: Up and Down at every width, no ⋯ menu (a sheet that has the room). */
   phoneMenu?: boolean
   /** `false`: no live region of its own, when the list announces a move itself. */
@@ -47,6 +66,8 @@ export function RowOrder({
   disabled = false,
   buttons,
   menuItems,
+  menuItemsBefore,
+  menuOnly = false,
   phoneMenu = true,
   announce = true,
   slots,
@@ -77,38 +98,44 @@ export function RowOrder({
     onMove(index, to)
   }
 
+  const hasMenu = phoneMenu || menuOnly || menuItemsBefore != null
+  // The ⋯ shows beside the buttons from md up when it holds more than they do.
+  const menuEverywhere = menuOnly || menuItemsBefore != null
+
   return (
     <>
-      <div data-slot={slots?.buttons ?? 'row-order'} className={cn('flex items-start gap-1', phoneMenu && 'max-md:hidden', className)}>
-        <Button
-          ref={up}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          data-move="-1"
-          aria-label={`Move ${name} up`}
-          disabled={disabled || first}
-          focusableWhenDisabled
-          onClick={() => move(-1)}
-        >
-          <ArrowUpIcon aria-hidden="true" />
-        </Button>
-        <Button
-          ref={down}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          data-move="1"
-          aria-label={`Move ${name} down`}
-          disabled={disabled || last}
-          focusableWhenDisabled
-          onClick={() => move(1)}
-        >
-          <ArrowDownIcon aria-hidden="true" />
-        </Button>
-        {buttons}
-      </div>
-      {phoneMenu && (
+      {!menuOnly && (
+        <div data-slot={slots?.buttons ?? 'row-order'} className={cn('flex items-start gap-1', phoneMenu && 'max-md:hidden', className)}>
+          <Button
+            ref={up}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            data-move="-1"
+            aria-label={`Move ${name} up`}
+            disabled={disabled || first}
+            focusableWhenDisabled
+            onClick={() => move(-1)}
+          >
+            <ArrowUpIcon aria-hidden="true" />
+          </Button>
+          <Button
+            ref={down}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            data-move="1"
+            aria-label={`Move ${name} down`}
+            disabled={disabled || last}
+            focusableWhenDisabled
+            onClick={() => move(1)}
+          >
+            <ArrowDownIcon aria-hidden="true" />
+          </Button>
+          {buttons}
+        </div>
+      )}
+      {hasMenu && (
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -121,13 +148,19 @@ export function RowOrder({
                 disabled={disabled}
                 focusableWhenDisabled
                 data-slot={slots?.menu ?? 'row-order-menu'}
-                className="md:hidden"
+                className={cn(!menuEverywhere && 'md:hidden', menuOnly && 'max-md:size-11')}
               />
             }
           >
             <EllipsisIcon aria-hidden="true" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuContent align="end" className="w-max min-w-44">
+            {menuItemsBefore != null && (
+              <>
+                {menuItemsBefore}
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem disabled={first} onClick={() => move(-1)}>
               <ArrowUpIcon aria-hidden="true" />
               Move Up

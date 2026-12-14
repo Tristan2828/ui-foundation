@@ -7,6 +7,8 @@ const stories = {
   default: 'http://localhost:6180/story.html?id=app-listeditor--default',
   rows: 'http://localhost:6180/story.html?id=app-listeditor--rows-that-open',
   controlled: 'http://localhost:6180/story.html?id=app-listeditor--controlled',
+  draft: 'http://localhost:6180/story.html?id=app-listeditor--draft',
+  draftButtons: 'http://localhost:6180/story.html?id=app-listeditor--draft-buttons',
 }
 
 async function open(page: Page, story: keyof typeof stories, heading: string) {
@@ -265,5 +267,203 @@ test.describe('a controlled list (useListRows, itemNoun)', () => {
     await page.getByRole('menuitem', { name: 'Remove' }).click()
     await expect(value(page)).toHaveText('["docs.example.com","status.example.com"]')
     await expect.poll(() => focused(page)).toBe('Actions for link 2')
+  })
+})
+
+// A list saved as one draft (Draft: `menu="always"`, a header, the marks
+// placed after the name; DraftButtons: the row buttons beside each row from
+// md up, the marks at the row's end). Mow the lawn starts removed, with a
+// question under it; Weed the path is edited, Sow the lettuce new, and
+// Prune the roses changed elsewhere.
+test.describe('a draft list', () => {
+  async function draft(page: Page, story: 'draft' | 'draftButtons', width = 1280) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(stories[story])
+    await expect(page.getByRole('heading', { level: 1, name: /^Garden week/ })).toBeVisible()
+  }
+  const jobs = (page: Page) => page.getByRole('list', { name: 'Jobs' })
+  const row = (page: Page, text: string) => jobs(page).getByRole('listitem').filter({ hasText: text })
+  const value = (page: Page) => page.getByTestId('draft')
+  const focused = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? null)
+  // Whether the element, or anything around it inside its row, strikes its text through.
+  const struck = (locator: ReturnType<Page['locator']>) =>
+    locator.evaluate((element) => {
+      for (let at: Element | null = element; at && at.tagName !== 'LI'; at = at.parentElement) {
+        if (getComputedStyle(at).textDecorationLine.includes('line-through')) return true
+      }
+      return false
+    })
+  const menuItems = (page: Page) => page.getByRole('menuitem').allTextContents()
+
+  for (const story of ['draft', 'draftButtons'] as const) {
+    test(`${story}: a removed item is struck through, marked Removed, and has only Undo`, async ({ page }) => {
+      await draft(page, story)
+      const mow = row(page, 'Mow the lawn')
+      await expect(mow).toHaveAttribute('data-removed', '')
+      expect(await struck(mow.getByText('Mow the lawn'))).toBe(true)
+      await expect(mow.getByText('Removed', { exact: true }).locator('visible=true')).toHaveCount(1)
+      await expect(mow.getByRole('button', { name: /^(Move|Remove|Duplicate|Actions)/ })).toHaveCount(0)
+      await expect(mow.getByRole('button', { name: 'Undo removing Mow the lawn', exact: true })).toBeVisible()
+
+      await mow.getByRole('button', { name: 'Undo removing Mow the lawn', exact: true }).click()
+      await expect(value(page)).toHaveText('water, weed, mow, prune, compost, seed')
+      await expect(mow).not.toHaveAttribute('data-removed')
+      expect(await struck(mow.getByText('Mow the lawn'))).toBe(false)
+      await expect(mow.getByRole('button', { name: 'Actions for Mow the lawn', exact: true })).toBeVisible()
+    })
+
+    test(`${story}: the question under a removed row isn't struck through`, async ({ page }) => {
+      await draft(page, story)
+      const question = row(page, 'Mow the lawn').getByText('Remove it:')
+      await expect(question).toBeVisible()
+      expect(await struck(question)).toBe(false)
+      expect(await struck(row(page, 'Mow the lawn').getByRole('button', { name: 'Every Week' }))).toBe(false)
+    })
+  }
+
+  test('Remove puts the focus on Undo, and Undo puts it back on the ⋯ (menu="always")', async ({ page }) => {
+    await draft(page, 'draft')
+    await page.getByRole('button', { name: 'Actions for Water the beds', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Remove' }).click()
+    await expect(value(page)).toHaveText('water (removed), weed, mow (removed), prune, compost, seed')
+    await expect.poll(() => focused(page)).toBe('Undo removing Water the beds')
+    await page.keyboard.press('Enter')
+    await expect(value(page)).toHaveText('water, weed, mow (removed), prune, compost, seed')
+    await expect.poll(() => focused(page)).toBe('Actions for Water the beds')
+  })
+
+  test('Remove puts the focus on Undo, and Undo puts it back on Remove (row buttons)', async ({ page }) => {
+    await draft(page, 'draftButtons')
+    await page.getByRole('button', { name: 'Remove Turn the compost', exact: true }).click()
+    await expect(value(page)).toHaveText('water, weed, mow (removed), prune, compost (removed), seed')
+    expect(await focused(page)).toBe('Undo removing Turn the compost')
+    await page.keyboard.press('Enter')
+    expect(await focused(page)).toBe('Remove Turn the compost')
+    // A new item isn't kept removed: the app drops it, and the focus goes to the row now in its place, else the one before.
+    await page.getByRole('button', { name: 'Remove Sow the lettuce', exact: true }).click()
+    await expect(value(page)).toHaveText('water, weed, mow (removed), prune, compost')
+    expect(await focused(page)).toBe('Remove Turn the compost')
+  })
+
+  test('moves pass over a removed item, and the announcement counts live rows', async ({ page }) => {
+    await draft(page, 'draftButtons')
+    await expect(page.getByRole('button', { name: 'Move Water the beds up', exact: true })).toHaveAttribute('aria-disabled', 'true')
+    await expect(page.getByRole('button', { name: 'Move Sow the lettuce down', exact: true })).toHaveAttribute('aria-disabled', 'true')
+
+    // Weed the path is above the removed Mow the lawn: Down swaps it with Prune the roses.
+    await page.getByRole('button', { name: 'Move Weed the path down', exact: true }).click()
+    await expect(value(page)).toHaveText('water, mow (removed), prune, weed, compost, seed')
+    await expect(page.locator('[aria-live="polite"]').filter({ hasText: 'Weed the path, 3 of 5' })).toHaveCount(1)
+    expect(await focused(page)).toBe('Move Weed the path down')
+
+    // And Up from Prune the roses passes over it to the top.
+    await page.getByRole('button', { name: 'Move Prune the roses up', exact: true }).click()
+    await expect(value(page)).toHaveText('prune, water, mow (removed), weed, compost, seed')
+    await expect(page.locator('[aria-live="polite"]').filter({ hasText: 'Prune the roses, 1 of 5' })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Move Prune the roses up', exact: true })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  for (const width of [390, 1280]) {
+    test(`${width}px: the row menu's items come first in the ⋯ (menu="always")`, async ({ page }) => {
+      await draft(page, 'draft', width)
+      await page.getByRole('button', { name: 'Actions for Weed the path', exact: true }).click()
+      expect(await menuItems(page)).toEqual(['Rename', 'Change How Much', 'Next Week', 'Move Up', 'Move Down', 'Remove'])
+      await expect(page.getByRole('menu').getByText('Edit', { exact: true })).toBeVisible()
+      await page.getByRole('menuitem', { name: 'Rename' }).click()
+      await expect(page.getByTestId('last-action')).toHaveText('Rename Weed the path')
+    })
+
+    test(`${width}px: the row menu's items come first in the ⋯ (row buttons)`, async ({ page }) => {
+      await draft(page, 'draftButtons', width)
+      await page.getByRole('button', { name: 'Actions for Weed the path', exact: true }).click()
+      expect(await menuItems(page)).toEqual(['Rename', 'Change How Much', 'Next Week', 'Move Up', 'Move Down', 'Remove'])
+      await page.getByRole('menuitem', { name: 'Next Week' }).click()
+      await expect(page.getByTestId('last-action')).toHaveText('Move Weed the path to next week')
+    })
+  }
+
+  test('1280px: with a row menu, a ⋯ follows the row buttons', async ({ page }) => {
+    await draft(page, 'draftButtons')
+    const weed = row(page, 'Weed the path')
+    const remove = (await weed.getByRole('button', { name: 'Remove Weed the path', exact: true }).boundingBox())!
+    const actions = (await weed.getByRole('button', { name: 'Actions for Weed the path', exact: true }).boundingBox())!
+    expect(actions.x).toBeGreaterThan(remove.x)
+  })
+
+  test('menu="always": no row buttons at 1280px, and a 44px ⋯ at 390px', async ({ page }) => {
+    await draft(page, 'draft')
+    await expect(jobs(page).getByRole('button', { name: /^(Move|Remove|Duplicate) / })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Actions for Water the beds', exact: true })).toBeVisible()
+
+    await draft(page, 'draft', 390)
+    const box = (await page.getByRole('button', { name: 'Actions for Water the beds', exact: true }).boundingBox())!
+    expect(box.width).toBe(44)
+    expect(box.height).toBe(44)
+    await expect(jobs(page).getByRole('button', { name: /^(Move|Remove|Duplicate) / })).toHaveCount(0)
+  })
+
+  test('the marks show where ListEditorMarks puts them, and New and Edited rows carry data-mark', async ({ page }) => {
+    await draft(page, 'draft')
+    const weed = row(page, 'Weed the path')
+    await expect(weed).toHaveAttribute('data-mark', 'changed')
+    await expect(row(page, 'Sow the lettuce')).toHaveAttribute('data-mark', 'new')
+    await expect(row(page, 'Prune the roses')).toHaveAttribute('data-conflict', '')
+    await expect(row(page, 'Prune the roses')).not.toHaveAttribute('data-mark')
+    await expect(row(page, 'Mow the lawn')).not.toHaveAttribute('data-mark')
+    await expect(row(page, 'Water the beds')).not.toHaveAttribute('data-mark')
+    // Placed after the name, inside the item's first column; the row's own end has none showing.
+    await expect(weed.locator('[data-marks-placed]')).toHaveText('Edited')
+    await expect(weed.getByText('Edited', { exact: true })).toHaveCount(2)
+    await expect(weed.getByText('Edited', { exact: true }).locator('visible=true')).toHaveCount(1)
+    const name = (await weed.getByText('Weed the path').boundingBox())!
+    const badge = (await weed.locator('[data-marks-placed]').boundingBox())!
+    expect(badge.x).toBeGreaterThan(name.x)
+    expect(badge.x).toBeLessThan((await weed.getByText('1 bucket').boundingBox())!.x)
+    await expect(row(page, 'Prune the roses').locator('[data-marks-placed]')).toHaveText('Changed Elsewhere')
+    await expect(row(page, 'Sow the lettuce').locator('[data-marks-placed]')).toHaveText('New')
+
+    // Save Changes: the removed row goes, and the marks with it.
+    await page.getByRole('button', { name: 'Save Changes' }).click()
+    await expect(value(page)).toHaveText('water, weed, prune, compost, seed')
+    await expect(jobs(page).locator('[data-mark], [data-removed]')).toHaveCount(0)
+    await expect(jobs(page).locator('[data-slot="list-editor-marks"]')).toHaveCount(0)
+  })
+
+  test('without ListEditorMarks, the marks are at the row\'s end, before its buttons', async ({ page }) => {
+    await draft(page, 'draftButtons')
+    const weed = row(page, 'Weed the path')
+    const marks = weed.locator('[data-slot="list-editor-marks"]')
+    await expect(marks).toHaveText('Edited')
+    await expect(marks).not.toHaveAttribute('data-marks-placed')
+    const badge = (await marks.boundingBox())!
+    const up = (await weed.getByRole('button', { name: 'Move Weed the path up', exact: true }).boundingBox())!
+    expect(badge.x + badge.width).toBeLessThanOrEqual(up.x)
+    expect(up.x - (badge.x + badge.width)).toBeLessThan(16)
+    await expect(row(page, 'Mow the lawn').locator('[data-slot="list-editor-marks"]')).toHaveText('Removed')
+  })
+
+  test('the header shows from md up, lined up with the rows, and hides on a phone', async ({ page }) => {
+    await draft(page, 'draft')
+    const header = page.locator('[data-slot="list-editor-header"]')
+    await expect(header).toBeVisible()
+    await expect(header).toHaveAttribute('aria-hidden', 'true')
+    for (const [column, cell] of [
+      ['Job', 'Water the beds'],
+      ['How Much', '20 minutes'],
+      ['When', 'Daily, morning'],
+    ] as const) {
+      const name = (await header.getByText(column, { exact: true }).boundingBox())!
+      for (const text of [cell]) {
+        const value = (await jobs(page).getByText(text, { exact: true }).boundingBox())!
+        expect(Math.abs(name.x - value.x)).toBeLessThanOrEqual(1)
+      }
+    }
+    // The removed row's columns line up too: its Undo is no wider than the ⋯'s room.
+    const amount = (await row(page, 'Mow the lawn').getByText('Front and back').boundingBox())!
+    const other = (await row(page, 'Turn the compost').getByText('1 heap').boundingBox())!
+    expect(Math.abs(amount.x - other.x)).toBeLessThanOrEqual(1)
+
+    await draft(page, 'draft', 390)
+    await expect(header).toBeHidden()
   })
 })
