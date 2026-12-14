@@ -9,6 +9,14 @@ import type { delay, http, HttpResponse } from 'msw'
 export type MswOverride = {
   method: 'get' | 'post' | 'patch' | 'delete'
   path: string
+  /**
+   * Answers only requests whose URL has each of these query parameters
+   * with this value (others it doesn't mention may be there too); the rest
+   * reach the normal mocks. For a screen whose request shares its path
+   * with another one the page makes first (the app shell's own read of the
+   * same list, with other parameters): `{ sort: 'name:asc' }`.
+   */
+  query?: Record<string, string>
   status?: number
   body?: unknown
   delayMs?: number
@@ -19,8 +27,8 @@ export type MswOverride = {
    */
   hold?: boolean
   /**
-   * Answers only the first matching request of each page load; later ones
-   * reach the normal mocks. A failed load whose retry succeeds: a 500 once,
+   * Answers only the first matching request of each page load (matching
+   * `query` too, when given); later ones reach the normal mocks. A failed load whose retry succeeds: a 500 once,
    * then Try Again loads the screen. Without it the override answers every
    * matching request.
    */

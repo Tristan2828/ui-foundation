@@ -257,7 +257,11 @@ is a filled-in example while the Widgets demo is still here).
      has, and export only the hooks the screens use: no `useSaveField`
      without quick actions, no `useEditField` without editing in place,
      no `useRestore` for a hard-deleted entity. Leave `withVersion` out
-     unless the entity's update body has `baseUpdatedAt`. A hook exists only for a function given (no `restore`, no
+     unless the entity's update body has `baseUpdatedAt`. When a write
+     changes other queries too (a hub's `['hub', 'widgets']`, a related
+     list that shows these records), list their keys in
+     `alsoInvalidates`: each is invalidated after every accepted write,
+     the field saves included. A hook exists only for a function given (no `restore`, no
      `useRestore`), and `tsc` refuses a call to one that doesn't. The
      keys are `[key, 'list', query]` and `[key, 'detail', id]`, and
      `widgets.keys` has them for a hook of the entity's own. Any other
@@ -441,7 +445,11 @@ is a filled-in example while the Widgets demo is still here).
    heading (for a list, a row's `text` too, since a list's heading shows
    while it loads), the empty body, text and Add button, `error` (`true`,
    or the detail to show), and for the view the not-found text and the way
-   back. It writes one test per state, named `<screen>: <state>`: loading
+   back. When the page reads the same path for something else first (the
+   app shell's own read of the list, with other query parameters), give
+   the screen's request its parameters as `api.query`
+   (`{ sort: 'name:asc' }`), so each state's answer, the error's one 500
+   included, goes to the screen's request alone. It writes one test per state, named `<screen>: <state>`: loading
    holds the request until the skeleton has shown, error answers a 500
    once so Try Again reaches the normal mocks and loads the screen, and
    not found checks there is no retry. A screen that needs a step first
@@ -571,6 +579,11 @@ is a filled-in example while the Widgets demo is still here).
     sort_columns=SORT_COLUMNS, tiebreak=col(Widget.id))`, which counts,
     sorts, adds the unique tiebreak (paging never repeats or skips a row
     that ties) and returns `(items, total)` for the router's `Page`; the
+    tiebreak descends under a descending timestamp sort, so rows saved
+    in one clock tick still come newest first. A list that orders ties
+    by something before the id (a name) gives those terms in turn as
+    `then=[func.lower(Widget.name)]` (a bare term ascends; `.desc()` for
+    the other way). The
     `sort` query's `pattern` is `sort_pattern(SORT_COLUMNS)`. Each names
     its scope: `Owned(user)` (the row's `owner_id`, or `column=`) or
     `Shared()` (a table every signed-in user reads, as `WidgetCategory`).

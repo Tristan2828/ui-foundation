@@ -808,8 +808,14 @@ export type StateScreen = {
   name: string
   /** The page to open: '/widgets', '/widgets/1'. */
   path: string
-  /** The one request the screen's first render waits on: '*\/api/widgets', '*\/api/widgets/1'. */
-  api: { method?: 'get'; path: string }
+  /**
+   * The one request the screen's first render waits on: '*\/api/widgets',
+   * '*\/api/widgets/1'. `query` narrows it to the requests with these query
+   * parameters, when the page reads the same path for something else too
+   * (the app shell's own read of the same list): only the screen's request
+   * gets each state's answer, the error's one 500 included.
+   */
+  api: { method?: 'get'; path: string; query?: Record<string, string> }
   /** Loading: this body is held, the skeleton is asserted, then released. */
   loaded: {
     body: unknown
@@ -837,7 +843,8 @@ export type StateScreen = {
 }
 
 function stateOverride(screen: StateScreen, response: Pick<MswOverride, 'status' | 'body' | 'once'>): MswOverride {
-  return { method: screen.api.method ?? 'get', path: screen.api.path, ...response }
+  const { method = 'get', path, query } = screen.api
+  return { method, path, ...(query ? { query } : {}), ...response }
 }
 
 const loadingState = (page: Page) => page.locator('[data-state="loading"]')

@@ -5,7 +5,7 @@ unknown to check_refs, free to check_unique, never in a list."""
 
 import json
 import re
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
@@ -48,6 +48,7 @@ class CrudNote(SQLModel, table=True):
     owner_id: int = Field(foreign_key="users.id", index=True)
     name: str
     rank: int = 0
+    saved_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
     deleted_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
 
 
@@ -353,7 +354,7 @@ async def test_restore_another_users_name_doesnt_block_it(db: AsyncSession) -> N
 
 # scoped, live_or_deleted, page, sort_pattern
 
-NOTE_SORTS: dict[str, Any] = {"name": CrudNote.name, "rank": CrudNote.rank}
+NOTE_SORTS: dict[str, Any] = {"name": CrudNote.name, "rank": CrudNote.rank, "savedAt": col(CrudNote.saved_at)}
 
 
 async def note_list(
@@ -365,13 +366,15 @@ async def note_list(
     offset: int = 0,
     limit: int = 20,
     name_has: str | None = None,
+    then: Sequence[Any] = (),
 ) -> tuple[list[int], int]:
     """A list route's body: scope, deleted, the entity's own filter, page."""
     stmt = live_or_deleted(scoped(select(CrudNote), CrudNote, scope), CrudNote, deleted)
     if name_has is not None:
         stmt = stmt.where(col(CrudNote.name).contains(name_has))
     items, total = await page(
-        db, stmt, offset=offset, limit=limit, sort=sort, sort_columns=NOTE_SORTS, tiebreak=col(CrudNote.id)
+        db, stmt, offset=offset, limit=limit, sort=sort, sort_columns=NOTE_SORTS, tiebreak=col(CrudNote.id),
+        then=then,
     )
     return [note.id or 0 for note in items], total
 
@@ -443,6 +446,32 @@ async def test_the_tiebreak_follows_the_sort(db: AsyncSession) -> None:
     me = Owned(await user(db))
     assert (await note_list(db, me, sort="rank:asc", name_has="Ranked"))[0] == [11, 13, 10, 12]
     assert (await note_list(db, me, sort="rank:desc", name_has="Ranked"))[0] == [10, 12, 11, 13]
+
+
+async def test_a_descending_timestamp_sort_breaks_its_ties_newest_id_first(db: AsyncSession) -> None:
+    # Rows saved in one clock tick share a timestamp: under "newest first"
+    # the later id is the newer row.
+    tick = datetime(2026, 3, 1, 12, tzinfo=timezone.utc)
+    for record_id, saved in [(10, tick), (11, tick), (12, DELETED), (13, tick)]:
+        db.add(CrudNote(id=record_id, owner_id=1, name="Saved", saved_at=saved))
+    await db.commit()
+    me = Owned(await user(db))
+    assert (await note_list(db, me, sort="savedAt:desc", name_has="Saved"))[0] == [13, 11, 10, 12]
+    assert (await note_list(db, me, sort="savedAt:asc", name_has="Saved"))[0] == [12, 10, 11, 13]
+    # Any other column keeps the ascending tiebreak in either direction.
+    assert (await note_list(db, me, sort="rank:desc", name_has="Saved"))[0] == [10, 11, 12, 13]
+
+
+async def test_then_orders_the_sorts_ties_before_the_tiebreak(db: AsyncSession) -> None:
+    for record_id, rank, name in [(10, 1, "b"), (11, 2, "a"), (12, 1, "a"), (13, 1, "c"), (14, 1, "a")]:
+        db.add(CrudNote(id=record_id, owner_id=1, name=f"Tie {name}", rank=rank))
+    await db.commit()
+    me = Owned(await user(db))
+    name = col(CrudNote.name)
+    assert (await note_list(db, me, sort="rank:asc", name_has="Tie", then=[name]))[0] == [12, 14, 10, 13, 11]
+    assert (await note_list(db, me, sort="rank:desc", name_has="Tie", then=[name.desc()]))[0] == [11, 13, 10, 12, 14]
+    # With no sort, `then` is the whole order before the tiebreak.
+    assert (await note_list(db, me, name_has="Tie", then=[col(CrudNote.rank).desc(), name]))[0] == [11, 12, 14, 10, 13]
 
 
 @pytest.mark.parametrize("sort", ["title:asc", "name:up", "name"])

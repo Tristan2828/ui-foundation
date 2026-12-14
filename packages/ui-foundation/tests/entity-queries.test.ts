@@ -164,6 +164,57 @@ describe('entityQueries mutations', () => {
   })
 })
 
+describe('entityQueries alsoInvalidates', () => {
+  const HUB = ['hub', 'things'] as const
+  const GROUPS = ['groups', 'list'] as const
+  function makeLinked(gateway = makeGateway()) {
+    return { gateway, things: entityQueries({ key: 'things', gateway, name: (thing) => thing.name, alsoInvalidates: [HUB, GROUPS] }) }
+  }
+  function seedOthers() {
+    seed([...HUB, 'summary'], { count: 1 })
+    seed([...GROUPS, QUERY], { items: [], total: 0 })
+    seed(['unrelated'], 1)
+  }
+  const othersInvalidated = () => [isInvalidated([...HUB, 'summary']), isInvalidated([...GROUPS, QUERY]), isInvalidated(['unrelated'])]
+
+  it.each([
+    ['create', (things: ReturnType<typeof makeLinked>['things']) => run(things.useCreate(), { name: 'Bookshelf' })],
+    ['delete', (things: ReturnType<typeof makeLinked>['things']) => run(things.useDelete(), 1)],
+    ['restore', (things: ReturnType<typeof makeLinked>['things']) => run(things.useRestore(), 1)],
+  ])('%s invalidates each extra key as well as the entity\'s', async (_name, write) => {
+    const { things } = makeLinked()
+    seed(['things', 'list', QUERY], { items: [ONE], total: 1 })
+    seedOthers()
+    await write(things)
+    expect(isInvalidated(['things', 'list', QUERY])).toBe(true)
+    expect(othersInvalidated()).toEqual([true, true, false])
+  })
+
+  it('a refused write invalidates none of them', async () => {
+    const { gateway, things } = makeLinked()
+    seedOthers()
+    gateway.create.mockRejectedValueOnce({ kind: 'validation', message: 'Name is required.' })
+    await expect(run(things.useCreate(), { name: '' })).rejects.toMatchObject({ kind: 'validation' })
+    expect(othersInvalidated()).toEqual([false, false, false])
+  })
+
+  it.each([['useSaveField'], ['useEditField']] as const)('%s invalidates each extra key once the save is accepted', async (hook) => {
+    const { things } = makeLinked()
+    seedOthers()
+    things[hook](1)
+    const options = savedWith()
+    expect(othersInvalidated()).toEqual([false, false, false])
+    await options.onSuccess!(ONE, { name: 'x' })
+    expect(othersInvalidated()).toEqual([true, true, false])
+  })
+
+  it('without it, a field save passes no onSuccess', () => {
+    const { things } = makeThings()
+    things.useSaveField(1)
+    expect(savedWith()).not.toHaveProperty('onSuccess')
+  })
+})
+
 describe('entityQueries field saves', () => {
   it('useSaveField is useRecordUpdate, optimistic with a toast, on the entity\'s keys', async () => {
     const { gateway, things } = makeThings()
