@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.49.1 | None | Nothing |
 | 6.49.0 | None | Nothing; a removed `ListEditor` row no longer strikes its marks; optional: `ListEditorBadges` for an item's own badges |
 | 6.48.0 | None | Nothing; RowOrder's ⋯ menu grows to its longest item (at least as wide as before); optional: `ListEditor`'s draft props (`removed`, `onRestore`, `rowMenu`, `menu`, `marks`, `below`, `header`), `ListEditorMarks`, `RowOrder`'s `menuItemsBefore` and `menuOnly` |
 | 6.47.0 | None | Nothing; optional: `GuidePage`, `guideCoverage`/`guideSectionPaths`, `GuidePointer`/`useGuideFirstVisit` for an app's guide page; an app with one palette imports `styles/core.css` and its palette's files instead of `styles.css` (`docs/consuming.md`) |
@@ -81,6 +82,16 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.49.1 — Plain text pasted over a table's header row
+
+npm package and `ui-foundation-backend` 6.49.1. No migration, and an app
+must do nothing.
+
+- **`RichTextEditor`: plain text pasted over chosen table cells that take
+  in the header row no longer throws.** Each chosen cell takes the text as
+  one line, as a caret in a cell already does, and the header row's cells
+  stay headers.
 
 ## 6.49.0 — EntityView's tabs stay mounted when the facts rail arrives; a removed row's badges aren't struck
 
