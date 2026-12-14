@@ -618,6 +618,80 @@ export const FactsRailNoTabs: StoryObj = {
   render: () => <FactsRailInRouter only untabbed />,
 }
 
+// --- The facts rail arriving after the first render ----------------
+// The view's room starts at 40rem and grows to the page's width 150ms
+// later, as a page whose column settles after load does: the rail comes
+// in after the record is already on screen. Notes open on a click with
+// `autoFocus`; one opened before the rail arrives stays open and focused.
+// Mounts counts how many times the open tab's sections mounted (the
+// rail's arrival remounts nothing). e2e/facts-rail-arrives.spec.ts.
+
+let factsRailMounts = 0
+
+function MountCount() {
+  useEffect(() => {
+    factsRailMounts += 1
+    document.body.dataset.panelMounts = String(factsRailMounts)
+  }, [])
+  return <p>Mounted with the tab.</p>
+}
+
+function FactsRailArrivesRecord() {
+  const [notes, setNotes] = useState('Book the lift for the second morning.')
+  const sections: EntityViewSection[] = [
+    {
+      title: 'Notes',
+      tab: 'Notes',
+      content: <Markdown>{notes}</Markdown>,
+      edit: editInPlace<string>({
+        kind: 'long-text',
+        value: notes,
+        save: async (text) => setNotes(text),
+        control: (props) => (
+          <RichTextEditor
+            id={props.id}
+            defaultValue={props.value}
+            onChange={props.onChange}
+            onProblem={props.onProblem}
+            readOnly={props.disabled}
+            autoFocus
+            toolbar={false}
+            aria-label={props.label}
+            aria-describedby={props.describedBy}
+          />
+        ),
+      }),
+    },
+    { title: 'Mounts', tab: 'Notes', content: <MountCount /> },
+    { title: 'Linked', tab: 'Linked', content: <Markdown>{'Nothing linked yet.'}</Markdown> },
+    {
+      title: 'Facts',
+      placement: 'rail',
+      facts: [
+        { label: 'Status', kind: 'status', status: 'active', word: 'Open' },
+        { label: 'Boxes', kind: 'text', text: 12 },
+      ],
+    },
+  ]
+  return <EntityView isLoading={false} back={{ to: '/', label: 'Projects' }} title="Office move" factsRail sections={sections} />
+}
+
+function FactsRailArrivesInRouter() {
+  const [roomy, setRoomy] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setRoomy(true), 150)
+    return () => clearTimeout(timer)
+  }, [])
+  const [router] = useState(() => createMemoryRouter([{ path: '*', element: <FactsRailArrivesRecord /> }]))
+  return (
+    <div data-testid="room" className={roomy ? undefined : 'max-w-[40rem]'}>
+      <RouterProvider router={router} />
+    </div>
+  )
+}
+
+export const FactsRailArrives: StoryObj = { name: 'Facts rail, arriving after load', render: () => <FactsRailArrivesInRouter /> }
+
 // --- The record's status in the rail -------------------------------
 // The status first at the top of the rail, whatever its place: Status is
 // listed last in its section, and its section after Schedule. It changes

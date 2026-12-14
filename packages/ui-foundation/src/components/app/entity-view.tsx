@@ -1015,14 +1015,16 @@ function MainTabs({
         </TabsList>
         </div>
       </div>
-      {aside === undefined ? (
-        panels
-      ) : (
-        <div data-slot="entity-view-with-facts" className={FACTS_RAIL.columns}>
-          {panels}
-          {aside}
-        </div>
-      )}
+      {/* One wrapper with the rail or without it (`contents`, no box), so
+          the panels never remount when the rail comes or goes: a field
+          opened in a panel keeps its focus and its state. */}
+      <div
+        data-slot={aside === undefined ? undefined : 'entity-view-with-facts'}
+        className={aside === undefined ? 'contents' : FACTS_RAIL.columns}
+      >
+        {panels}
+        {aside}
+      </div>
     </Tabs>
   )
 }
@@ -1232,17 +1234,21 @@ export function EntityView({
         {tabList}
       </>
     )
-    body =
-      factsAside !== false && !factsInTabs ? (
-        // The cards (and any tabs after them) on the left, the facts beside
-        // them from the first card.
-        <div data-slot="entity-view-with-facts" className={FACTS_RAIL.columns}>
-          <div className={cn(FACTS_RAIL.main, 'col-start-1 row-start-1')}>{column}</div>
-          {factsAside}
-        </div>
-      ) : (
-        column
-      )
+    // The cards (and any tabs after them) on the left, the facts beside
+    // them from the first card. Without the rail beside them the same two
+    // wrappers have no box (`contents`), so the rail coming or going
+    // (`wide`, measured after the first render) remounts nothing in the
+    // column.
+    const besideCards = factsAside !== false && !factsInTabs
+    body = (
+      <div
+        data-slot={besideCards ? 'entity-view-with-facts' : undefined}
+        className={besideCards ? FACTS_RAIL.columns : 'contents'}
+      >
+        <div className={besideCards ? cn(FACTS_RAIL.main, 'col-start-1 row-start-1') : 'contents'}>{column}</div>
+        {besideCards && factsAside}
+      </div>
+    )
   } else {
     body = (
       <>

@@ -319,6 +319,28 @@ test.describe('a draft list', () => {
       expect(await struck(question)).toBe(false)
       expect(await struck(row(page, 'Mow the lawn').getByRole('button', { name: 'Every Week' }))).toBe(false)
     })
+
+    // A line-through reaches flex items under the box that sets it, so the
+    // computed style can't say whether a badge is crossed: each badge is
+    // drawn with the row's strike and without it, and must look the same.
+    // The text, drawn the same way, must not (the strike is there to take).
+    test(`${story}: a removed row's strike crosses its text, never its badges`, async ({ page }) => {
+      await draft(page, story)
+      const mow = row(page, 'Mow the lawn')
+      const badges = [mow.getByText('Removed', { exact: true }).locator('visible=true')]
+      if (story === 'draft') badges.push(mow.getByText('Weekly', { exact: true }))
+      const text = story === 'draft' ? mow.getByText('Front and back', { exact: true }) : mow.getByText('Mow the lawn · Saturday')
+      for (const badge of badges) await expect(badge).toBeVisible()
+      const struckBadges = await Promise.all(badges.map((badge) => badge.screenshot()))
+      const struckText = await text.screenshot()
+      await mow.evaluate((li) => {
+        for (const element of [li, ...li.querySelectorAll<HTMLElement>('*')]) {
+          if (getComputedStyle(element).textDecorationLine.includes('line-through')) (element as HTMLElement).style.textDecorationLine = 'none'
+        }
+      })
+      expect((await text.screenshot()).equals(struckText)).toBe(false)
+      for (const [at, badge] of badges.entries()) expect((await badge.screenshot()).equals(struckBadges[at]!), `badge ${at}`).toBe(true)
+    })
   }
 
   test('Remove puts the focus on Undo, and Undo puts it back on the ⋯ (menu="always")', async ({ page }) => {
