@@ -1,0 +1,764 @@
+/* The foundation's styles without a palette: design tokens (theme.css),
+   the Tailwind theme mapping them to utilities, and base styles. styles.css
+   (index.css) is this and every palette. An app with one palette imports
+   this and its palette's files instead, after Tailwind (design-language.md
+   "Palettes"):
+
+     @import "tailwindcss";
+     @import "@tristan2828/ui-foundation/styles/core.css";
+     @import "@tristan2828/ui-foundation/styles/palettes/graphite.css";
+     @import "@tristan2828/ui-foundation/styles/palettes/graphite-silver.css";
+
+   @source points Tailwind at the package's compiled components, which it
+   would otherwise skip (it never scans node_modules on its own). */
+@import "tw-animate-css";
+@import "./shadcn.css";
+@import "@fontsource-variable/geist";
+@import "./theme.css";
+
+@source "../dist";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Compact density beyond tables (design-language.md "Density"): a
+   composite's own rows and padding tighten under data-density="compact"
+   on any ancestor, the way the table's tokens do. `density-compact:py-1`.
+   Text never shrinks under it. */
+/* Under a dark palette only (FoundationProviders' `palette`, data-palette
+   on <html>, with the dark theme it forces): the shared style guide's
+   glow, which an app without one never gets, and nor does Palm LCD, the
+   light palette. `palette:hover:shadow-(--primary-glow)`. */
+@custom-variant palette (&:where(.dark[data-palette] *));
+
+@custom-variant density-compact (&:where([data-density="compact"], [data-density="compact"] *));
+
+/* Page width: data-width="wide" on <html> (an app's own setting,
+   kept per browser as Text Size's data-density is) lifts a record page's
+   reading cap, so its column fills a wide screen; the facts rail keeps
+   its width. A record in a dialog keeps the dialog's size. `page-wide:max-w-none`. */
+@custom-variant page-wide (&:where([data-width="wide"] *):not(:where([role="dialog"] *, [role="alertdialog"] *)));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-destructive-text: var(--destructive-text);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-success-text: var(--success-text);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-warning-text: var(--warning-text);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-info-text: var(--info-text);
+    --color-status-done-text: var(--status-done-text);
+    --color-status-ended-text: var(--status-ended-text);
+    --color-link: var(--link);
+    --color-primary-text: var(--primary-text);
+    --color-card-header: var(--card-header);
+    --color-highlight-amber: var(--highlight-amber);
+    --color-highlight-yellow: var(--highlight-yellow);
+    --color-highlight-green: var(--highlight-green);
+    --color-highlight-red: var(--highlight-red);
+    --color-rule: var(--rule);
+    --color-syntax-keyword: var(--syntax-keyword);
+    --color-syntax-string: var(--syntax-string);
+    --color-syntax-comment: var(--syntax-comment);
+    --color-syntax-number: var(--syntax-number);
+    --color-syntax-function: var(--syntax-function);
+    --color-syntax-type: var(--syntax-type);
+    --color-syntax-attribute: var(--syntax-attribute);
+    --color-heading-band: var(--heading-band);
+    --color-heading-bar: var(--heading-bar);
+    --color-category-1: var(--category-1);
+    --color-category-2: var(--category-2);
+    --color-category-3: var(--category-3);
+    --color-category-4: var(--category-4);
+    --color-category-5: var(--category-5);
+    --color-category-6: var(--category-6);
+    --color-category-7: var(--category-7);
+    --color-category-8: var(--category-8);
+    --color-category-9: var(--category-9);
+    --color-category-10: var(--category-10);
+    --color-category-11: var(--category-11);
+    --color-category-12: var(--category-12);
+    --color-heat-1: var(--heat-1);
+    --color-heat-1-foreground: var(--heat-1-foreground);
+    --color-heat-2: var(--heat-2);
+    --color-heat-2-foreground: var(--heat-2-foreground);
+    --color-heat-3: var(--heat-3);
+    --color-heat-3-foreground: var(--heat-3-foreground);
+    --color-heat-4: var(--heat-4);
+    --color-heat-4-foreground: var(--heat-4-foreground);
+    --color-heat-5: var(--heat-5);
+    --color-heat-5-foreground: var(--heat-5-foreground);
+    --color-category-1-depth-1: var(--category-1-depth-1);
+    --color-category-1-depth-1-foreground: var(--category-1-depth-1-foreground);
+    --color-category-1-depth-2: var(--category-1-depth-2);
+    --color-category-1-depth-2-foreground: var(--category-1-depth-2-foreground);
+    --color-category-1-depth-3: var(--category-1-depth-3);
+    --color-category-1-depth-3-foreground: var(--category-1-depth-3-foreground);
+    --color-category-1-depth-4: var(--category-1-depth-4);
+    --color-category-1-depth-4-foreground: var(--category-1-depth-4-foreground);
+    --color-category-1-depth-5: var(--category-1-depth-5);
+    --color-category-1-depth-5-foreground: var(--category-1-depth-5-foreground);
+    --color-category-2-depth-1: var(--category-2-depth-1);
+    --color-category-2-depth-1-foreground: var(--category-2-depth-1-foreground);
+    --color-category-2-depth-2: var(--category-2-depth-2);
+    --color-category-2-depth-2-foreground: var(--category-2-depth-2-foreground);
+    --color-category-2-depth-3: var(--category-2-depth-3);
+    --color-category-2-depth-3-foreground: var(--category-2-depth-3-foreground);
+    --color-category-2-depth-4: var(--category-2-depth-4);
+    --color-category-2-depth-4-foreground: var(--category-2-depth-4-foreground);
+    --color-category-2-depth-5: var(--category-2-depth-5);
+    --color-category-2-depth-5-foreground: var(--category-2-depth-5-foreground);
+    --color-category-3-depth-1: var(--category-3-depth-1);
+    --color-category-3-depth-1-foreground: var(--category-3-depth-1-foreground);
+    --color-category-3-depth-2: var(--category-3-depth-2);
+    --color-category-3-depth-2-foreground: var(--category-3-depth-2-foreground);
+    --color-category-3-depth-3: var(--category-3-depth-3);
+    --color-category-3-depth-3-foreground: var(--category-3-depth-3-foreground);
+    --color-category-3-depth-4: var(--category-3-depth-4);
+    --color-category-3-depth-4-foreground: var(--category-3-depth-4-foreground);
+    --color-category-3-depth-5: var(--category-3-depth-5);
+    --color-category-3-depth-5-foreground: var(--category-3-depth-5-foreground);
+    --color-category-4-depth-1: var(--category-4-depth-1);
+    --color-category-4-depth-1-foreground: var(--category-4-depth-1-foreground);
+    --color-category-4-depth-2: var(--category-4-depth-2);
+    --color-category-4-depth-2-foreground: var(--category-4-depth-2-foreground);
+    --color-category-4-depth-3: var(--category-4-depth-3);
+    --color-category-4-depth-3-foreground: var(--category-4-depth-3-foreground);
+    --color-category-4-depth-4: var(--category-4-depth-4);
+    --color-category-4-depth-4-foreground: var(--category-4-depth-4-foreground);
+    --color-category-4-depth-5: var(--category-4-depth-5);
+    --color-category-4-depth-5-foreground: var(--category-4-depth-5-foreground);
+    --color-category-5-depth-1: var(--category-5-depth-1);
+    --color-category-5-depth-1-foreground: var(--category-5-depth-1-foreground);
+    --color-category-5-depth-2: var(--category-5-depth-2);
+    --color-category-5-depth-2-foreground: var(--category-5-depth-2-foreground);
+    --color-category-5-depth-3: var(--category-5-depth-3);
+    --color-category-5-depth-3-foreground: var(--category-5-depth-3-foreground);
+    --color-category-5-depth-4: var(--category-5-depth-4);
+    --color-category-5-depth-4-foreground: var(--category-5-depth-4-foreground);
+    --color-category-5-depth-5: var(--category-5-depth-5);
+    --color-category-5-depth-5-foreground: var(--category-5-depth-5-foreground);
+    --color-category-6-depth-1: var(--category-6-depth-1);
+    --color-category-6-depth-1-foreground: var(--category-6-depth-1-foreground);
+    --color-category-6-depth-2: var(--category-6-depth-2);
+    --color-category-6-depth-2-foreground: var(--category-6-depth-2-foreground);
+    --color-category-6-depth-3: var(--category-6-depth-3);
+    --color-category-6-depth-3-foreground: var(--category-6-depth-3-foreground);
+    --color-category-6-depth-4: var(--category-6-depth-4);
+    --color-category-6-depth-4-foreground: var(--category-6-depth-4-foreground);
+    --color-category-6-depth-5: var(--category-6-depth-5);
+    --color-category-6-depth-5-foreground: var(--category-6-depth-5-foreground);
+    --color-category-7-depth-1: var(--category-7-depth-1);
+    --color-category-7-depth-1-foreground: var(--category-7-depth-1-foreground);
+    --color-category-7-depth-2: var(--category-7-depth-2);
+    --color-category-7-depth-2-foreground: var(--category-7-depth-2-foreground);
+    --color-category-7-depth-3: var(--category-7-depth-3);
+    --color-category-7-depth-3-foreground: var(--category-7-depth-3-foreground);
+    --color-category-7-depth-4: var(--category-7-depth-4);
+    --color-category-7-depth-4-foreground: var(--category-7-depth-4-foreground);
+    --color-category-7-depth-5: var(--category-7-depth-5);
+    --color-category-7-depth-5-foreground: var(--category-7-depth-5-foreground);
+    --color-category-8-depth-1: var(--category-8-depth-1);
+    --color-category-8-depth-1-foreground: var(--category-8-depth-1-foreground);
+    --color-category-8-depth-2: var(--category-8-depth-2);
+    --color-category-8-depth-2-foreground: var(--category-8-depth-2-foreground);
+    --color-category-8-depth-3: var(--category-8-depth-3);
+    --color-category-8-depth-3-foreground: var(--category-8-depth-3-foreground);
+    --color-category-8-depth-4: var(--category-8-depth-4);
+    --color-category-8-depth-4-foreground: var(--category-8-depth-4-foreground);
+    --color-category-8-depth-5: var(--category-8-depth-5);
+    --color-category-8-depth-5-foreground: var(--category-8-depth-5-foreground);
+    --color-category-9-depth-1: var(--category-9-depth-1);
+    --color-category-9-depth-1-foreground: var(--category-9-depth-1-foreground);
+    --color-category-9-depth-2: var(--category-9-depth-2);
+    --color-category-9-depth-2-foreground: var(--category-9-depth-2-foreground);
+    --color-category-9-depth-3: var(--category-9-depth-3);
+    --color-category-9-depth-3-foreground: var(--category-9-depth-3-foreground);
+    --color-category-9-depth-4: var(--category-9-depth-4);
+    --color-category-9-depth-4-foreground: var(--category-9-depth-4-foreground);
+    --color-category-9-depth-5: var(--category-9-depth-5);
+    --color-category-9-depth-5-foreground: var(--category-9-depth-5-foreground);
+    --color-category-10-depth-1: var(--category-10-depth-1);
+    --color-category-10-depth-1-foreground: var(--category-10-depth-1-foreground);
+    --color-category-10-depth-2: var(--category-10-depth-2);
+    --color-category-10-depth-2-foreground: var(--category-10-depth-2-foreground);
+    --color-category-10-depth-3: var(--category-10-depth-3);
+    --color-category-10-depth-3-foreground: var(--category-10-depth-3-foreground);
+    --color-category-10-depth-4: var(--category-10-depth-4);
+    --color-category-10-depth-4-foreground: var(--category-10-depth-4-foreground);
+    --color-category-10-depth-5: var(--category-10-depth-5);
+    --color-category-10-depth-5-foreground: var(--category-10-depth-5-foreground);
+    --color-category-11-depth-1: var(--category-11-depth-1);
+    --color-category-11-depth-1-foreground: var(--category-11-depth-1-foreground);
+    --color-category-11-depth-2: var(--category-11-depth-2);
+    --color-category-11-depth-2-foreground: var(--category-11-depth-2-foreground);
+    --color-category-11-depth-3: var(--category-11-depth-3);
+    --color-category-11-depth-3-foreground: var(--category-11-depth-3-foreground);
+    --color-category-11-depth-4: var(--category-11-depth-4);
+    --color-category-11-depth-4-foreground: var(--category-11-depth-4-foreground);
+    --color-category-11-depth-5: var(--category-11-depth-5);
+    --color-category-11-depth-5-foreground: var(--category-11-depth-5-foreground);
+    --color-category-12-depth-1: var(--category-12-depth-1);
+    --color-category-12-depth-1-foreground: var(--category-12-depth-1-foreground);
+    --color-category-12-depth-2: var(--category-12-depth-2);
+    --color-category-12-depth-2-foreground: var(--category-12-depth-2-foreground);
+    --color-category-12-depth-3: var(--category-12-depth-3);
+    --color-category-12-depth-3-foreground: var(--category-12-depth-3-foreground);
+    --color-category-12-depth-4: var(--category-12-depth-4);
+    --color-category-12-depth-4-foreground: var(--category-12-depth-4-foreground);
+    --color-category-12-depth-5: var(--category-12-depth-5);
+    --color-category-12-depth-5-foreground: var(--category-12-depth-5-foreground);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+    /* Motion (the shared style guide): quick, standard easing, for every
+       transition-* utility that doesn't name its own duration. */
+    --default-transition-duration: 120ms;
+    --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Typography roles: one class sets size, line height and weight together,
+   from the --type-* tokens in theme.css. */
+@utility type-page-title {
+  font-size: var(--type-page-title-size);
+  line-height: var(--type-page-title-leading);
+  font-weight: var(--type-page-title-weight);
+  letter-spacing: var(--type-heading-tracking);
+}
+@utility type-section-title {
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-leading);
+  font-weight: var(--type-section-title-weight);
+  letter-spacing: var(--type-heading-tracking);
+}
+@utility type-body {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--type-body-weight);
+}
+@utility type-label {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-leading);
+  font-weight: var(--type-label-weight);
+}
+@utility type-caption {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--type-caption-weight);
+}
+/* Counts on a hub's cards: tabular figures, so numbers line up from card
+   to card and don't shift width as they change. */
+@utility type-numeric {
+  font-size: var(--type-numeric-size);
+  line-height: var(--type-numeric-leading);
+  font-weight: var(--type-numeric-weight);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-heading-1 {
+  font-size: var(--type-heading-1-size);
+  line-height: var(--type-heading-1-leading);
+  font-weight: var(--type-heading-1-weight);
+  letter-spacing: var(--type-heading-tracking);
+}
+@utility type-heading-2 {
+  font-size: var(--type-heading-2-size);
+  line-height: var(--type-heading-2-leading);
+  font-weight: var(--type-heading-2-weight);
+  letter-spacing: var(--type-heading-tracking);
+}
+@utility type-heading-3 {
+  font-size: var(--type-heading-3-size);
+  line-height: var(--type-heading-3-leading);
+  font-weight: var(--type-heading-3-weight);
+}
+
+/* A hovered hub tile, widget or card, under a dark palette: its edge turns the
+   accent and a soft halo of it shows (--edge-glow). On an element that
+   draws its edge with ring-1 and its shadow with shadow-* (Card does), it
+   recolours the ring and adds the halo to the shadow it already has.
+   ModuleCard, WidgetCard and Board's cards carry it; a DataTable card
+   layout's cards get it with `*:data-[slot=card]:glow-edge` on the
+   item. */
+@utility glow-edge {
+  transition-property: box-shadow;
+  transition-duration: var(--default-transition-duration);
+  transition-timing-function: var(--default-transition-timing-function);
+  &:where(.dark[data-palette] *):hover {
+    --tw-ring-color: color-mix(in srgb, var(--primary) 75%, var(--border));
+    --tw-shadow: var(--card-shadow, 0 0 #0000), var(--edge-glow);
+  }
+}
+
+/* A primary button's shine under a dark palette: a light band sweeping across
+   on hover (650ms), once. Not under reduced motion, and never on another
+   variant. In components, so a button's own position utility still wins. */
+@layer components {
+  .dark[data-palette] [data-slot="button"][data-variant="default"] {
+    position: relative;
+    overflow: hidden;
+  }
+  .dark[data-palette] [data-slot="button"][data-variant="default"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--white) 40%, transparent) 50%, transparent 65%);
+    transform: translateX(-130%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dark[data-palette] [data-slot="button"][data-variant="default"]:hover::after {
+      animation: button-shine 650ms ease-out;
+    }
+  }
+}
+
+@keyframes button-shine {
+  to {
+    transform: translateX(130%);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+/* A folded block in written text (<Markdown>'s `foldKey`, the editor's):
+   `hidden="until-found"`, so find in page still reaches it. Where the
+   browser has it, the block keeps a box (its content unpainted), so it is
+   drawn as nothing: no height, padding, border or fill, and a margin that
+   takes back the gap the text's column puts before it (`gap-3`, the gap
+   of both). Where the browser hasn't, it's `display: none`, as `hidden`.
+   A folded block always follows its heading, so never the first. */
+:is([data-slot="markdown"], .ProseMirror) > [hidden="until-found"] {
+  block-size: 0;
+  min-block-size: 0;
+  margin: calc(var(--spacing) * -3) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+
+/* Tables in written text (<Markdown> and the rich-text editor; each puts
+   its table in a `.prose-table` box that scrolls sideways). Columns fit
+   their content: the table is only as wide as its words, a cell wraps at
+   18rem, and a right-aligned column (numbers) never wraps and uses
+   tabular figures. Two looks, set by `tableLook` on either renderer
+   (`data-table-look` on an ancestor):
+   - compact, the default: a full grid of hairlines, tight cells, the
+     header row on the heading band;
+   - boxed: a rounded box, roomier cells, the header row on the muted
+     fill.
+   Both stripe their body rows (zebra, as DataTable's).
+   A column with a set width (src/lib/markdown-table-widths.ts) is exactly
+   that wide, its words wrapping inside it, from a phone's width up; on a
+   phone columns still fit their words. On paper the widths are only
+   preferences, so the table shrinks to the page rather than run off it.
+   Row headers (a header column: src/lib/markdown-table.ts) sit on the
+   muted fill, semibold. A coloured cell (its whole text one highlight)
+   is painted in that wash, its words' own wash dropped. Unlayered, so a
+   mark's utility classes inside don't outrank it. */
+.prose-table {
+  width: fit-content;
+  /* The space it's in, less its own margins (the text's inset beside a
+     heading band): 100% would push it past the text by them. */
+  max-width: 100%;
+  max-width: -webkit-fill-available;
+  max-width: stretch;
+  overflow-x: auto;
+  /* Holds what's absolutely placed inside (a link's screen-reader text),
+     so it scrolls with the table instead of widening the page. */
+  position: relative;
+}
+.prose-table > table {
+  width: auto;
+  border-collapse: collapse;
+}
+.prose-table :is(td, th) {
+  min-width: 3rem;
+  max-width: 18rem;
+  padding: 0.25rem var(--table-cell-px);
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+  border: 1px solid var(--border);
+  font-weight: var(--type-body-weight);
+}
+.prose-table th {
+  text-align: start;
+}
+/* The rich-text editor on a touch screen: rows 40px tall, so
+   a row grip's 40px tap area stays in its own row. */
+@media (pointer: coarse) {
+  [data-slot="rich-text-editor"] .prose-table :is(td, th) {
+    height: 2.5rem;
+  }
+}
+.prose-table :is(td, th):is([style*="right"], [align="right"]) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 768px) {
+  .prose-table :is(td, th)[data-column-width] {
+    box-sizing: border-box;
+    width: var(--column-width);
+    min-width: var(--column-width);
+    max-width: var(--column-width);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.prose-table th:not([scope="row"], [data-row-header]) {
+  background: var(--heading-band);
+  font-weight: 600;
+}
+.prose-table :is(th[scope="row"], [data-row-header]):not([data-color]) {
+  background: var(--muted);
+}
+.prose-table :is(th[scope="row"], [data-row-header]) {
+  font-weight: 600;
+}
+[data-table-look="boxed"] .prose-table {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+[data-table-look="boxed"] .prose-table :is(td, th) {
+  padding: var(--table-cell-py) 0.75rem;
+  border-width: 0 1px 1px 0;
+}
+[data-table-look="boxed"] .prose-table tr > :last-child {
+  border-right-width: 0;
+}
+[data-table-look="boxed"] .prose-table tr:last-child > * {
+  border-bottom-width: 0;
+}
+[data-table-look="boxed"] .prose-table th:not([scope="row"], [data-row-header]) {
+  background: var(--muted);
+  font-weight: var(--type-label-weight);
+}
+/* Zebra, in both looks: <Markdown>'s body rows (after its <thead>), or
+   the editor's, whose header row is its only <tbody>'s first. Until
+   4.67.1 only boxed striped, so a compact table (the default) had its
+   header row tinted and nothing else. A cell picked by dragging keeps its
+   highlight (below) on a striped row. */
+.prose-table :is(thead + tbody > tr:nth-child(even), tbody:only-child > tr:nth-child(odd):not(:first-child)) > :not([data-color], th[scope="row"], [data-row-header], .selectedCell) {
+  background: var(--table-stripe);
+}
+.prose-table :is(td, th)[data-color="amber"] { background: var(--highlight-amber); }
+.prose-table :is(td, th)[data-color="yellow"] { background: var(--highlight-yellow); }
+.prose-table :is(td, th)[data-color="green"] { background: var(--highlight-green); }
+.prose-table :is(td, th)[data-color="red"] { background: var(--highlight-red); }
+.prose-table [data-color] mark {
+  background: transparent;
+}
+/* Cells picked by dragging across them, in the editor. */
+.prose-table .selectedCell {
+  background: var(--table-highlight);
+}
+
+/* Printed notes (PrintNotes, usePrintNotes, EntityView's Print Notes: src/components/app/print-notes-copy.tsx).
+   While its copy is in <body>, paper shows that copy alone: the app beside
+   it (shell, header, rail, dialogs) is left off, and the copy is in the
+   light theme's colours even when the screen is dark. Its buttons (edit
+   pencils, move and remove) are left off too: paper has nothing to press.
+   Tables are ruled all round, never cut off at the scroll box's edge, and
+   their cells tall enough to write in; a heading stays with what follows
+   it; a section marked answerSpace leaves room under each numbered item. */
+@media print {
+  body:has(> [data-print-notes]) > :not([data-print-notes]) {
+    display: none !important;
+  }
+  :root:has(> body > [data-print-notes]) {
+    --background: var(--white);
+    --foreground: var(--black);
+    --card: var(--white);
+    --card-foreground: var(--black);
+    --popover: var(--white);
+    --popover-foreground: var(--black);
+    --primary: var(--gray-950);
+    --primary-foreground: var(--gray-50);
+    --secondary: var(--gray-100);
+    --secondary-foreground: var(--gray-950);
+    --muted: var(--gray-100);
+    --muted-foreground: var(--gray-500);
+    --accent: var(--gray-100);
+    --accent-foreground: var(--gray-950);
+    --destructive-text: var(--red-700);
+    --success-text: var(--green-800);
+    --warning-text: var(--amber-800);
+    --info-text: var(--blue-800);
+    --status-done-text: var(--teal-800);
+    --status-ended-text: var(--plum-700);
+    --link: var(--blue-700);
+    --primary-text: var(--gray-950);
+    --highlight-amber: oklch(0.9 0.1 75);
+    --highlight-yellow: oklch(0.94 0.13 100);
+    --highlight-green: oklch(0.9 0.1 150);
+    --highlight-red: oklch(0.89 0.07 25);
+    --syntax-keyword: oklch(0.5 0.2 355);
+    --syntax-string: oklch(0.48 0.13 145);
+    --syntax-comment: oklch(0.5 0 0);
+    --syntax-number: oklch(0.48 0.16 255);
+    --syntax-function: oklch(0.48 0.2 300);
+    --syntax-type: oklch(0.5 0.13 55);
+    --syntax-attribute: oklch(0.48 0.09 200);
+    --rule: var(--gray-400);
+    --heading-band: var(--gray-200);
+    --heading-bar: var(--blue-700);
+    --table-stripe: var(--white);
+    --border: var(--gray-400);
+    --input: var(--gray-200);
+    color-scheme: light;
+    background: var(--white);
+  }
+  [data-print-notes] button {
+    display: none !important;
+  }
+  [data-print-notes] :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+  [data-print-notes] [data-slot="table-container"] {
+    /* Not w-full: the text's inset margins would push its right edge
+       off the paper. */
+    width: auto;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+  [data-print-notes] table {
+    border-collapse: collapse;
+  }
+  /* Paper can't scroll: the widths are what the columns would like, and
+     the table takes the page's width when they add up to more. */
+  [data-print-notes] [data-slot="table-container"] > table {
+    max-width: 100%;
+  }
+  [data-print-notes] [data-slot="table-container"] :is(td, th)[data-column-width] {
+    box-sizing: border-box;
+    width: var(--column-width);
+    min-width: 0;
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-print-notes] tr {
+    break-inside: avoid;
+  }
+  [data-print-notes] :is(th, td) {
+    border: 1px solid var(--border);
+    background: var(--white);
+  }
+  [data-print-notes] td {
+    height: 2.5rem;
+  }
+  [data-print-notes] [data-answer-space] ol > li {
+    padding-bottom: 5rem;
+    break-inside: avoid;
+  }
+  [data-print-notes] [data-answer-space] li ol > li {
+    padding-bottom: 0;
+  }
+}
+
+/* Page links in written text (<Markdown> and the rich-text editor): a
+   link the app marks as one of its pages (`pageLink`,
+   src/lib/page-link.ts). The page icon, then the title in the text's own
+   colour, medium weight, still underlined (so it's told from the words
+   around it without colour: axe's link-in-text-block). A paragraph that
+   holds only one is a page line, a row that tints on hover. A removed
+   page is muted and struck through, "Page removed" beside it. <Markdown>
+   draws `.page-link` itself; in the editor the link is Milkdown's <a>,
+   its words wrapped in a `.page-link-text` decoration. Unlayered, so the
+   editor's utility classes on every <a> don't outrank it. */
+.page-link,
+.ProseMirror a:has(> .page-link-text) {
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: var(--muted-foreground);
+  text-underline-offset: 4px;
+}
+.page-link:hover,
+.ProseMirror a:has(> .page-link-text):hover {
+  text-decoration-color: currentColor;
+}
+.page-link-icon {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.25rem;
+  vertical-align: -0.1875rem;
+  color: var(--muted-foreground);
+}
+.page-line {
+  margin-inline: -0.375rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: calc(var(--radius) - 2px);
+}
+.page-line:hover {
+  background-color: var(--muted);
+}
+.page-link-removed,
+.ProseMirror a:has(> .page-link-text[data-removed]) {
+  color: var(--muted-foreground);
+  text-decoration-line: none;
+}
+.page-link-removed .page-link-title,
+.page-link-text[data-removed] {
+  text-decoration-line: line-through;
+}
+.page-removed-note {
+  margin-inline: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.page-removed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: 0.5rem;
+  vertical-align: middle;
+}
+.page-removed .page-removed-note {
+  margin-inline: 0;
+}
+
+/* Forms (the form standard; field.tsx and entity-form.tsx).
+   Compact: controls inside a FieldGroup and on a form's bar read
+   --control-height (Input, SelectTrigger, InputGroup, the combobox's chips
+   box and a default Button), 32px, or 40px under 48rem or on a touch
+   screen, for the finger. Anywhere else they keep their 36px. Each is a
+   calc of --spacing, resolved here, so the large and extra-large densities
+   grow it. */
+[data-slot="field-group"],
+[data-slot="entity-form-bar"],
+[data-slot="form-dialog-bar"] {
+  --control-height: calc(var(--spacing) * 8);
+}
+@media (width < 48rem), (pointer: coarse) {
+  [data-slot="field-group"],
+  [data-slot="entity-form-bar"],
+  [data-slot="form-dialog-bar"] {
+    --control-height: calc(var(--spacing) * 10);
+  }
+}
+
+/* Short fields side by side (FieldGroup's layOut sets --field-share and
+   --field-gaps on each field of a shared row; lib/field-rows.ts): its
+   share of what the row's gaps leave. A hair under, so rounding never
+   pushes the last one onto the next line. Under 48rem every field takes
+   the row but two dates or two numbers. */
+/* Everything else in a group takes the row, as it did when the group was
+   a column (a button, a fieldset, a line of text). In the base layer, so
+   a width utility on the child still wins. */
+@layer base {
+  [data-slot="field-group"] > * {
+    width: 100%;
+    min-width: 0;
+  }
+}
+[data-slot="field-group"] > [data-field-row] {
+  flex: 0 0 auto;
+  width: calc((100% - var(--field-gaps) * var(--spacing) * 3) * var(--field-share) - 0.05px);
+}
+@media (width < 48rem) {
+  [data-slot="field-group"] > [data-field-row] {
+    width: 100%;
+  }
+  [data-slot="field-group"] > [data-field-row][data-phone-pair] {
+    width: calc((100% - var(--spacing) * 3) / 2 - 0.05px);
+  }
+  /* Two choices (9C): each starts as wide as its buttons on one
+     line (up to the row), so two that fit share the row, growing into
+     what's left, and when they don't the second wraps under the first
+     and each grows to the row. */
+  [data-slot="field-group"] > [data-field-row][data-phone-fit] {
+    flex: 1 1 max-content;
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+/* EntityForm's bar, stuck to the bottom of the window while the form is
+   taller than it. Above the shell's bottom bar on a phone, which then
+   has the safe area under it already. */
+[data-slot="entity-form-bar"] {
+  bottom: var(--form-bar-bottom, 0px);
+  padding-bottom: calc(var(--spacing) * 3 + var(--form-bar-safe-area, env(safe-area-inset-bottom)));
+}
+@media (width < 48rem) {
+  :root:has([data-slot="app-shell-bottom-bar"]) {
+    --form-bar-bottom: calc(var(--spacing) * 16 + 1px + env(safe-area-inset-bottom));
+    --form-bar-safe-area: 0px;
+  }
+}
+
+/* Toasts on a phone sit at the bottom (ui/sonner.tsx), above
+   whatever is pinned there: EntityForm's stuck bar sets
+   --toast-bottom-offset itself; failing that, the shell's bottom bar is
+   the room to clear, or the phone's safe area. */
+:root {
+  --toast-bottom-base: env(safe-area-inset-bottom, 0px);
+  /* The tones' text shades, resolved here: sonner's toaster declares its
+     own --success-text, --info-text and --warning-text, which would win
+     inside it. A custom property's var() resolves where it's declared,
+     so these carry the theme's and the palette's values in. */
+  --toast-icon-success: var(--success-text);
+  --toast-icon-info: var(--info-text);
+  --toast-icon-warning: var(--warning-text);
+  --toast-icon-error: var(--destructive-text);
+}
+@media (width < 48rem) {
+  :root:has([data-slot="app-shell-bottom-bar"]) {
+    --toast-bottom-base: calc(var(--spacing) * 16 + 1px + env(safe-area-inset-bottom));
+  }
+}

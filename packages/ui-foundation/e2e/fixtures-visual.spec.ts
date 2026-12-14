@@ -71,6 +71,12 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-settingspage--below-rows', mustShow: 'Up to five, in this order.' },
   { id: 'app-settingspage--with-table', mustShow: 'Suggest Labels' },
   { id: 'app-settingspage--no-picker', mustShow: 'Text Size' },
+  // A guide page: the opening steps, groups, pictures, a table, On This
+  // Page beside the text, and "New here?" on an overview.
+  { id: 'app-guidepage--default', mustShow: 'Make a List' },
+  { id: 'app-guidepage--no-pictures', mustShow: 'Skip Recent' },
+  { id: 'app-guidepage--groups-only', mustShow: 'Sharing a List' },
+  { id: 'app-guidepage--pointer', mustShow: 'New here? The guide shows what it does.' },
   { id: 'app-markdown--default', mustShow: 'Measure twice, cut once.' },
   // One-line values (`inline`) in a table's cells and a card's lines.
   { id: 'app-markdown--inline', mustShow: 'Waiting on the landlord' },
@@ -1455,7 +1461,7 @@ test.describe('a picked chip stands out from an unpicked one', () => {
 
 // The categorical slots: each resolves to its own colour on both surfaces,
 // in both themes and each palette. A slot whose token is missing (in one theme, or from
-// index.css's Tailwind colours) leaves its glyph the label's colour, which
+// core.css's Tailwind colours) leaves its glyph the label's colour, which
 // the glyph check above would pass.
 test.describe('categorical slots', () => {
   for (const theme of ['light', 'dark', ...PALETTES] as const) {

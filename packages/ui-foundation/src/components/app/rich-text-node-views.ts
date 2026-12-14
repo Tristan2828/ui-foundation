@@ -247,7 +247,7 @@ export function tableView(
   // On a touch screen, room above for the column grip's tap area.
   dom.className = 'group/table relative grid w-fit max-w-full grid-cols-[minmax(0,auto)_auto] gap-1 pointer-coarse:pt-3'
   const scroll = document.createElement('div')
-  // Its look: styles/index.css "Tables in written text".
+  // Its look: styles/core.css "Tables in written text".
   scroll.className = cn('prose-table', TABLE_SCROLL_FOCUS)
   const table = document.createElement('table')
   const contentDOM = document.createElement('tbody')

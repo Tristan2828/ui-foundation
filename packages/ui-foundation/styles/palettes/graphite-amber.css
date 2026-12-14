@@ -1,0 +1,22 @@
+/*
+ * Graphite and Amber's main colour (design-language.md "Palettes"): its
+ * five values, and the block that names them --palette-main-* for
+ * graphite.css's shared block. Needs core.css and palettes/graphite.css
+ * before it; the ratios are beside the greys in graphite.css.
+ */
+
+:root {
+  --palette-graphite-amber-accent: #bd7801;
+  --palette-graphite-amber-accent-light: #e8be8e;
+  --palette-graphite-amber-accent-deep: #845200;
+  --palette-graphite-amber-on-accent: #160a00;
+  --palette-graphite-amber-second: #e86d40;
+}
+
+.dark[data-palette="graphite-amber"] {
+  --palette-main-accent: var(--palette-graphite-amber-accent);
+  --palette-main-accent-light: var(--palette-graphite-amber-accent-light);
+  --palette-main-accent-deep: var(--palette-graphite-amber-accent-deep);
+  --palette-main-on-accent: var(--palette-graphite-amber-on-accent);
+  --palette-main-second: var(--palette-graphite-amber-second);
+}

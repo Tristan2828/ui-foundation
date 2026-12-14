@@ -2,7 +2,7 @@
 // into <body> while printing (use-print-notes.tsx says when). Its content is
 // the sections' own markup, read-only (PrintingContext): <Markdown> prints
 // whole, unfolded, with tables ruled and room in their empty cells to write.
-// styles/index.css "Printed notes" hides everything else on paper and keeps
+// styles/core.css "Printed notes" hides everything else on paper and keeps
 // it light even in the dark theme and under a palette; on screen it never
 // shows.
 import type { ReactNode } from 'react'

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readThemeCss } from '../vite/theme-css.js'
 import { contrast, deltaE, hexToLinear, linearRgb, type Rgb } from './colour-measure'
 
 // The chart series tokens (--chart-1 to --chart-5) under each graphite
@@ -8,7 +8,7 @@ import { contrast, deltaE, hexToLinear, linearRgb, type Rgb } from './colour-mea
 // neutral, so its series are the categorical slots: each clears 3:1 on a
 // card and none is a grey. The other palettes keep their main colour's
 // steps.
-const css = readFileSync(new URL('../styles/theme.css', import.meta.url), 'utf-8').replaceAll('\r\n', '\n')
+const css = readThemeCss()
 
 // Every block whose selector list names one of `selectors`, in file order,
 // so a later declaration wins as it does in the browser.

@@ -3,59 +3,61 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 68–180
-- [Glow](#glow) · lines 182–201
-- [Semantic tones](#semantic-tones) · lines 203–231
-- [The three badge styles](#the-three-badge-styles) · lines 233–250
-- [Status marks](#status-marks) · lines 252–348
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 350–380
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 382–393
-- [Logos and brand marks](#logos-and-brand-marks) · lines 395–435
-- [Emoji](#emoji) · lines 437–480
-- [Categorical colour](#categorical-colour) · lines 482–547
-- [Heat scale](#heat-scale) · lines 549–601
-- [Depth ramps](#depth-ramps) · lines 603–670
-- [A stored colour](#a-stored-colour) · lines 672–719
-- [Shapes and sizes](#shapes-and-sizes) · lines 721–742
-- [Typography](#typography) · lines 744–950
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 778–810
-  - [Written text (notes)](#written-text-notes) · lines 812–950
-- [Density](#density) · lines 952–1081
-  - [Rows on this device](#rows-on-this-device) · lines 1025–1053
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1055–1081
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1083–1212
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1214–1286
-- [Error states](#error-states) · lines 1288–1325
-- [Notices](#notices) · lines 1327–1367
-- [Which chart](#which-chart) · lines 1369–1381
-- [A value over time](#a-value-over-time) · lines 1383–1541
-  - [Several values over time](#several-values-over-time) · lines 1454–1495
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1497–1541
-- [A list as a board](#a-list-as-a-board) · lines 1543–1665
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1608–1665
-- [A list as cards](#a-list-as-cards) · lines 1667–1714
-- [Images full screen](#images-full-screen) · lines 1716–1764
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1766–1816
-- [A value against named marks](#a-value-against-named-marks) · lines 1818–1867
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1869–1919
-- [A record's dated history](#a-records-dated-history) · lines 1921–1980
-- [A few equal things](#a-few-equal-things) · lines 1982–2097
-- [An overview page](#an-overview-page) · lines 2099–2172
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2174–2238
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2240–2336
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2338–2403
-- [Picking at random](#picking-at-random) · lines 2405–2436
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2438–2505
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2507–2526
-- [A quick add line](#a-quick-add-line) · lines 2528–2556
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2558–2583
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2585–2626
-- [A month calendar](#a-month-calendar) · lines 2628–2661
-- [A settings page](#a-settings-page) · lines 2663–2721
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2723–2822
-- [A bare shell](#a-bare-shell) · lines 2824–2858
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 2860–2926
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 2892–2926
+- [Palettes](#palettes) · lines 70–204
+- [Glow](#glow) · lines 206–225
+- [Semantic tones](#semantic-tones) · lines 227–255
+- [The three badge styles](#the-three-badge-styles) · lines 257–274
+- [Status marks](#status-marks) · lines 276–372
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 374–404
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 406–417
+- [Logos and brand marks](#logos-and-brand-marks) · lines 419–459
+- [Emoji](#emoji) · lines 461–504
+- [Categorical colour](#categorical-colour) · lines 506–571
+- [Heat scale](#heat-scale) · lines 573–625
+- [Depth ramps](#depth-ramps) · lines 627–694
+- [A stored colour](#a-stored-colour) · lines 696–743
+- [Shapes and sizes](#shapes-and-sizes) · lines 745–766
+- [Typography](#typography) · lines 768–974
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 802–834
+  - [Written text (notes)](#written-text-notes) · lines 836–974
+- [Density](#density) · lines 976–1105
+  - [Rows on this device](#rows-on-this-device) · lines 1049–1077
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1079–1105
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1107–1236
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1238–1310
+- [Error states](#error-states) · lines 1312–1349
+- [Notices](#notices) · lines 1351–1391
+- [Which chart](#which-chart) · lines 1393–1405
+- [A value over time](#a-value-over-time) · lines 1407–1565
+  - [Several values over time](#several-values-over-time) · lines 1478–1519
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1521–1565
+- [A list as a board](#a-list-as-a-board) · lines 1567–1689
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1632–1689
+- [A list as cards](#a-list-as-cards) · lines 1691–1738
+- [Images full screen](#images-full-screen) · lines 1740–1788
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1790–1840
+- [A value against named marks](#a-value-against-named-marks) · lines 1842–1891
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1893–1944
+- [A record's dated history](#a-records-dated-history) · lines 1946–2005
+- [A few equal things](#a-few-equal-things) · lines 2007–2122
+- [An overview page](#an-overview-page) · lines 2124–2197
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2199–2263
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2265–2361
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2363–2428
+- [Picking at random](#picking-at-random) · lines 2430–2461
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2463–2530
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2532–2551
+- [A quick add line](#a-quick-add-line) · lines 2553–2581
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2583–2608
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2610–2651
+- [A month calendar](#a-month-calendar) · lines 2653–2686
+- [A settings page](#a-settings-page) · lines 2688–2746
+- [A guide page](#a-guide-page) · lines 2748–2895
+  - [The pictures](#the-pictures) · lines 2851–2895
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2897–2996
+- [A bare shell](#a-bare-shell) · lines 2998–3032
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3034–3100
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3066–3100
 
 <!-- /index -->
 
@@ -129,13 +131,35 @@ uses no raw colours:
   in light ([Depth ramps](#depth-ramps)). Every heat and depth fill
   takes white text.
 
-**Where it lives.** `styles/theme.css`: the shared greys as primitives
-(`--palette-graphite-*`), each palette's main colour as five more
-(`--palette-<name>-*`), with ratios beside them. One block,
-`.dark[data-palette^="graphite-"]`, maps them onto the tokens; each
-palette's own block, `.dark[data-palette="<name>"]`, only names its main
-colour. `[data-palette="palm-lcd"]`, on top of `:root`, is Palm LCD's. `data-palette` goes on `<html>`, so popups
-portaled to `<body>` wear it too. An installed app's colours follow it with
+**Where it lives.** `styles/palettes/`, a file for each palette.
+`graphite.css` holds the shared greys as primitives
+(`--palette-graphite-*`) and the shared status text shades, with ratios
+beside them, and one block, `.dark[data-palette^="graphite-"]`, that
+maps them onto the tokens. Each graphite palette's own file,
+`graphite-<hue>.css`, holds its main colour as five more primitives
+(`--palette-<name>-*`) and a block, `.dark[data-palette="<name>"]`, that
+only names that colour. `palm-lcd.css` is Palm LCD's primitives and its
+block, `[data-palette="palm-lcd"]` on top of `:root`. `data-palette` goes
+on `<html>`, so popups portaled to `<body>` wear it too.
+
+**Loading one palette.** `styles.css` is `styles/core.css` (every token
+and style but the palettes) and every palette's file, so an app that
+imports it can name any palette. An app with one palette and no picker
+can import `core.css` and its palette's files instead, and leave the
+others' colours out of its CSS. After Tailwind, for a graphite palette:
+
+```css
+@import "tailwindcss";
+@import "@tristan2828/ui-foundation/styles/core.css";
+@import "@tristan2828/ui-foundation/styles/palettes/graphite.css";
+@import "@tristan2828/ui-foundation/styles/palettes/graphite-silver.css";
+```
+
+For Palm LCD, `core.css` and `palettes/palm-lcd.css`. An app with
+`palettePicker` imports every palette the picker offers (the four
+graphite hues and `graphite.css`), or `styles.css`. In development, a
+palette on `<html>` whose files weren't imported warns once on the
+console, naming them. An installed app's colours follow it with
 `pwa({ palette })`. For Palm LCD that is the ink and the green.
 
 **The accent is never small text.** It fails 4.5:1 as small text on
@@ -917,7 +941,7 @@ of the words around it, so the underline is what tells it apart). Alone
 on its line it's a page line, a row that tints `--muted` on hover. A
 removed page is muted and struck through, "Page removed" beside it in
 the caption size, with an outline `xs` Restore button. Both renderers
-draw it from the same CSS (styles/index.css "Page links in written
+draw it from the same CSS (styles/core.css "Page links in written
 text"). The trail back from a page, `PageTrail`, is shadcn's Breadcrumb:
 crumbs in `--muted-foreground`, the page itself in `--foreground`, on
 one line, the middle folded into a "…" menu when it doesn't fit.
@@ -1018,7 +1042,7 @@ set, not a `DataTable` prop:
   redefine Tailwind's own scale (`--spacing`, `--text-*`, `--radius`), the `--type-*`
   roles and `--control-text-sm` (the small Button and Toggle). The
   selectors are in `styles/theme.css`. A composite reaches `compact` with
-  the `density-compact:` variant (`styles/index.css`: any ancestor with
+  the `density-compact:` variant (`styles/core.css`: any ancestor with
   `data-density="compact"`), the way `WidgetCard` and `ModuleCard` do; an
   app's own card can use it too.
 
@@ -1891,7 +1915,8 @@ overview. Their props are in the type declarations.
   something about the whole page that belongs above its rows, such as a
   deals bar, "Allow Reminders" or a budget's totals. Never a bar put
   between a separate `ListHeader` and the table, which loses the shared
-  width. One sentence: anything longer belongs in a help page.
+  width. One sentence: anything longer belongs in the app's guide page
+  ("A guide page" below).
 - **`Timeline`: a record's dated history**, its `items` newest first
   ("A record's dated history" below).
 - **`ChangeHistory`: a record's changes**, from the write log, on a
@@ -2719,6 +2744,155 @@ const GROUPS = [
   out of the header. `palettePicker` and `rowsPicker` stay on: they say a
   device may choose, and its choice applies. Don't turn the menu off before
   the page has the two: a device that picked would have no way back.
+
+## A guide page
+
+One page where an app explains itself to a new person: what it is for,
+how to start, and what each screen does, so its owner doesn't explain it
+to everyone they share it with. `GuidePage` draws it; the words, the
+pictures and the route (`/guide`, in the nav) are the app's.
+
+```tsx
+<GuidePage
+  title="How Picker Works"
+  intro="Lists of things you choose between, and a wheel that chooses for you."
+  seenKey="picker"
+  start={[
+    { title: 'Make a List', text: 'Name it for what you keep choosing between.', to: '/lists' },
+    { title: 'Spin the Wheel', text: 'It lands on one, and you go with it.', to: '/spin' },
+  ]}
+  groups={[
+    {
+      label: 'Choosing',
+      sections: [
+        {
+          id: 'spin-the-wheel',
+          title: 'Spin the Wheel',
+          icon: ShuffleIcon,
+          picture: { src: '/guide/spin-laptop.png', phoneSrc: '/guide/spin-phone.png',
+            phoneWidth: 390, phoneHeight: 844, alt: 'The wheel with three slices', width: 1280, height: 800 },
+          to: { href: '/spin', label: 'Open Spin the Wheel' },
+          children: (
+            <>
+              <p>Pick a list and press <strong>Spin</strong>.</p>
+              <ul><li>Skip Recent leaves out last week's picks.</li></ul>
+            </>
+          ),
+        },
+      ],
+    },
+  ]}
+/>
+```
+
+- **Its roles:** the title is the page's h1 (`type-page-title`), the
+  intro one muted paragraph under it. Start Here (`start`, three to five
+  steps; `startTitle` renames it) and each section are an h2
+  (`type-section-title`), the section's nav icon before its title. A
+  group's `label` is a small label over its sections with a rule above
+  it, not a heading, so the outline is h1 then h2 with no level skipped.
+- **One reading width:** the text stops at 42rem. From 48rem of the
+  page's own width (a laptop, the sidebar open) On This Page sits beside
+  it, 14rem wide, follows the page down and marks the section you're
+  reading as the sidebar marks its entry. Below that it's folded at the
+  top, under the intro: a 40px button that opens the list, and a link
+  followed folds it again. Either way it's one `navigation` landmark
+  named by `contentsTitle` ("On This Page"), each entry a link.
+- **Each section has an address:** its `id`. `/guide#spin-the-wheel`
+  lands on the section once the page has drawn, 16px under the window's
+  top, and following a contents link moves the address, a new history
+  entry, so Back returns to where you were. Focus goes to the section's
+  heading, as an in-page link's does. A section near the page's foot that
+  can't scroll up to the top is still the one marked.
+- **The words are plain elements:** `<p>`, `<ul>`, `<ol>`, a small
+  `<table>`, `<strong>` and links (a `Link` into the app) read as the
+  package's body text; `<Markdown appLinks>` keeps its own look. A few
+  short paragraphs a section: what the screen is for, what to do there,
+  anything that surprises.
+- **Then the way there:** `to` (`{ href, label }`) is an outline link
+  after the words, "Open Spin the Wheel". A section about something that
+  isn't a screen (who sees what) has none.
+- **A picture** goes under the heading: a screenshot of the screen, its
+  own `width` and `height` given, so it keeps its space while it loads
+  lazily. `phoneSrc` (with `phoneWidth` and `phoneHeight` when its shape
+  differs) is shown below 48rem of the window. It's centred, never
+  taller than 70% of the window, and opens full screen in `ImageViewer`,
+  stepping through the page's pictures. `alt` says what it shows.
+- **When a guide, and when less:** a line of context on one list is its
+  `ListHeader` `description`; what one field means is its help
+  (`FieldDescription`, a settings row's `help`); a bar's one sentence is
+  `DataTable`'s `pageBar`. Anything that takes more than a sentence, or
+  is about how screens fit together, goes in the guide, under the
+  screen's section.
+- **The guide covers every screen.** An app's unit test runs
+  `guideCoverage` against its own nav, so a screen added without its
+  section fails the test. Entries left out on purpose are named, and one
+  the nav no longer has is reported, so the list can't rot:
+
+  ```ts
+  const { uncovered, staleLeftOut } = guideCoverage(NAV, guideSectionPaths(GUIDE_GROUPS), {
+    leftOut: ['/settings'],
+  })
+  expect(uncovered.map((item) => item.to)).toEqual([])
+  expect(staleLeftOut).toEqual([])
+  ```
+
+  It walks the nav as the sidebar does: sections, entries' pages and the
+  pages under their headings, each matched on its path alone. A path
+  covers its own entry, not the pages under it; add the paths a section
+  explains without linking to them to the list.
+- **"New here?" once per device:** `<GuidePointer app="picker" to="/guide" />`
+  on the overview is an info `Notice` ("New here? The guide shows what it
+  does.") with Open the Guide and Dismiss. It shows until this device
+  opens the guide (`GuidePage`'s `seenKey`, the same key) or dismisses it,
+  kept in `localStorage` as `<app>:guide.seen`. `useGuideFirstVisit(app)`
+  is the same yes/no for an app's own pointer.
+
+### The pictures
+
+Taken with Playwright from the app's mocks, not by hand, so a screen that
+changes gets a new picture by running one spec. Each section's picture at
+a laptop's width and a phone's, with the clock fixed so a re-run changes
+only the pictures whose screens changed:
+
+```ts
+// e2e/guide-pictures.spec.ts: run on its own (npx playwright test guide-pictures),
+// left out of the suite's testMatch; commit the pictures it writes.
+import { test } from '@playwright/test'
+
+const SHOTS = [
+  { id: 'lists', path: '/lists' },
+  { id: 'spin-the-wheel', path: '/spin' },
+]
+const WIDTHS = [
+  { name: 'laptop', viewport: { width: 1280, height: 800 } },
+  { name: 'phone', viewport: { width: 390, height: 844 } },
+]
+
+for (const { name, viewport } of WIDTHS) {
+  test.describe(name, () => {
+    test.use({ viewport, colorScheme: 'light', reducedMotion: 'reduce' })
+    for (const { id, path } of SHOTS) {
+      test(id, async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-06-15T10:00:00'))
+        await page.goto(path)
+        await page.getByRole('heading', { level: 1 }).waitFor()
+        await page.waitForLoadState('networkidle')
+        await page.screenshot({ path: `public/guide/${id}-${name}.png`, animations: 'disabled', caret: 'hide' })
+      })
+    }
+  })
+}
+```
+
+- **The mocks, not a server:** the app's dev server in mock mode, as its
+  e2e suite runs, so the data in every picture is the same made-up data.
+- **A fixed clock** (`page.clock.setFixedTime`): dates and "3 days ago"
+  stay the same, so an unchanged screen gives the same picture.
+- **The picture's size is the viewport's:** 1280 × 800 and 390 × 844, the
+  `width`, `height`, `phoneWidth` and `phoneHeight` a section gives.
+- **One look:** one theme and palette (the app's default), so the pictures
+  match each other, whatever the reader's own.
 
 ## The sidebar and the phone's bar
 
