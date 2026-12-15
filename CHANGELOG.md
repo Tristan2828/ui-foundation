@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.50.0 | None | Nothing; an outline's rows are finger-sized on a touch screen; optional: `NotesOutlineSheet` and `useOutlineHeadings` for a note's outline where there's no room beside it |
 | 6.49.1 | None | Nothing |
 | 6.49.0 | None | Nothing; a removed `ListEditor` row no longer strikes its marks; optional: `ListEditorBadges` for an item's own badges |
 | 6.48.0 | None | Nothing; RowOrder's ⋯ menu grows to its longest item (at least as wide as before); optional: `ListEditor`'s draft props (`removed`, `onRestore`, `rowMenu`, `menu`, `marks`, `below`, `header`), `ListEditorMarks`, `RowOrder`'s `menuItemsBefore` and `menuOnly` |
@@ -82,6 +83,38 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.50.0 — A note's outline in a sheet, where there's no room beside it
+
+npm package and `ui-foundation-backend` 6.50.0. No migration, and an app
+must do nothing.
+
+- **`NotesOutlineSheet`: the outline in a sheet, opened on demand.** For
+  a narrow window or a phone, where `NotesOutline` has no room beside
+  the note. It takes the outline's props (`foldKey`, `markdown`,
+  `depth`, `minHeadings`) and a sheet's (`open`, `onOpenChange`, `side`
+  `right` or `bottom`, `title`, "Headings" by default). Picking a heading
+  closes the sheet, then jumps to it as the outline does (its section
+  opened, brought into view, a toggle heading's fold button focused).
+  The order matters: a modal sheet's scroll lock puts the page back
+  where it was as it closes, and its focus trap holds the focus, so a
+  `NotesOutline` in a sheet of an app's own loses the jump.
+- **`useOutlineHeadings(foldKey, { markdown, depth, minHeadings })`: the
+  headings the outline lists**, current as the editor is edited, empty
+  when it would show nothing (under two). For a menu item that opens the
+  sheet only when there's an outline.
+- **An outline's headings are 44px rows on a touch screen**, in the
+  sheet and beside the note.
+
+### How an app adopts it
+
+Bump both packages to 6.50.0 and run `npx ui-foundation sync`. To offer
+a note's outline where it isn't drawn beside the note: an item in the
+note's menu, shown while `useOutlineHeadings(foldKey, { markdown })` has
+any, opens `<NotesOutlineSheet foldKey={foldKey} markdown={markdown}
+open={open} onOpenChange={setOpen} side={phone ? 'bottom' : 'right'} />`
+with the editor's `foldKey` (`docs/foundation/cell-patterns.md`, "The
+outline where there's no room beside the note").
 
 ## 6.49.1 — Plain text pasted over a table's header row
 

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sameHeadings } from '../src/components/app/rich-text-fold'
 import { NotesOutline } from '../src/components/app/notes-outline'
+import { useOutlineHeadings, type OutlineHeadingsOptions } from '../src/hooks/outline-headings'
 import { createHeadingStore, headingStore } from '../src/hooks/fold-store'
 import * as fold from '../src/lib/markdown-fold'
 
@@ -87,5 +88,28 @@ describe('NotesOutline beside an editor', () => {
     expect(html).toContain('>Saved<')
     expect(fold.markdownFoldPlan).toHaveBeenCalledTimes(1)
     expect(renderToStaticMarkup(<NotesOutline foldKey="test:live" />)).toBe('')
+  })
+})
+
+describe('useOutlineHeadings', () => {
+  const editor = {}
+  afterEach(() => headingStore.withdraw('test:count', editor))
+  function Listed({ options }: { options?: OutlineHeadingsOptions }) {
+    return <>{useOutlineHeadings('test:count', options).map((heading) => heading.text).join('|')}</>
+  }
+  const listed = (options?: OutlineHeadingsOptions) => renderToStaticMarkup(<Listed options={options} />)
+
+  it("lists what the outline lists: the editor's headings, the top two levels", () => {
+    headingStore.publish('test:count', editor, headingsOf('# A\n\n## B\n\n### C\n\n# D'))
+    expect(listed({ markdown: '# Saved\n\n# Old' })).toBe('A|B|D')
+    expect(listed({ depth: 1 })).toBe('A|D')
+  })
+
+  it('reads the Markdown with no editor, and is empty under minHeadings, as the outline shows nothing', () => {
+    expect(listed({ markdown: '## One\n\n## Two' })).toBe('One|Two')
+    expect(listed({ markdown: '# Only one' })).toBe('')
+    expect(renderToStaticMarkup(<NotesOutline markdown="# Only one" foldKey="test:count" />)).toBe('')
+    expect(listed({ markdown: '# Only one', minHeadings: 1 })).toBe('Only one')
+    expect(listed()).toBe('')
   })
 })
