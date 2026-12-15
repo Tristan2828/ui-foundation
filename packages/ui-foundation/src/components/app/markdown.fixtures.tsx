@@ -8,7 +8,9 @@ import { SAVED_PHOTO, WIDE_PHOTO } from './image-upload.fixtures'
 import { countTasks } from '@/lib/markdown-tasks'
 import { CODE_SAMPLE } from './code-block.fixtures'
 import { Markdown } from './markdown'
-import { NotesOutline } from './notes-outline'
+import { NotesOutline, NotesOutlineSheet } from './notes-outline'
+import { useOutlineHeadings } from '@/hooks/outline-headings'
+import { Button } from '@/components/ui/button'
 
 // Every element <Markdown> styles, on screen at once, so axe checks each
 // one's contrast and the token check each colour, in both themes. The raw
@@ -202,6 +204,43 @@ function FoldingStory() {
 }
 
 export const Folding: StoryObj<typeof Markdown> = { render: () => <FoldingStory /> }
+
+// The outline in a sheet (NotesOutlineSheet), opened from a button shown
+// only while useOutlineHeadings lists something, at either side. Tall
+// space above the text, so a jump has to scroll the page
+// (e2e/notes-outline-sheet.spec.ts).
+function FoldingSheetStory() {
+  const foldKey = 'story:markdown:folding-sheet'
+  const [open, setOpen] = useState(false)
+  const [side, setSide] = useState<'right' | 'bottom'>('right')
+  const listed = useOutlineHeadings(foldKey, { markdown: FOLDING_SAMPLE })
+  const show = (at: 'right' | 'bottom') => {
+    setSide(at)
+    setOpen(true)
+  }
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex gap-2">
+        {listed.length > 0 && (
+          <>
+            <Button variant="outline" onClick={() => show('right')}>
+              Headings
+            </Button>
+            <Button variant="outline" onClick={() => show('bottom')}>
+              Headings Below
+            </Button>
+          </>
+        )}
+      </div>
+      <p data-testid="listed">{listed.map((heading) => heading.text).join(', ')}</p>
+      <div className="h-[150vh]" />
+      <Markdown foldKey={foldKey}>{FOLDING_SAMPLE}</Markdown>
+      <NotesOutlineSheet markdown={FOLDING_SAMPLE} foldKey={foldKey} open={open} onOpenChange={setOpen} side={side} />
+    </div>
+  )
+}
+
+export const FoldingSheet: StoryObj<typeof Markdown> = { render: () => <FoldingSheetStory /> }
 
 // `foldable={false}`: the same key and text, headings plain (e2e/folding.spec.ts).
 export const FoldingOff: StoryObj<typeof Markdown> = {

@@ -7,17 +7,22 @@
 // (`depth`), so a long text's outline stays a list of its parts.
 //
 // The jump lands on the heading's fold button, so from the keyboard the
-// next Enter folds what was just opened. Beside a RichTextEditor with
+// next Enter folds what was just opened. NotesOutlineSheet is the same
+// outline in a sheet, for a screen with no room beside the text: picking a
+// heading closes the sheet first and jumps once it has gone, as a modal
+// sheet's scroll lock puts the page back where it was when it closes. Beside a RichTextEditor with
 // the same `foldKey`, the outline lists the editor's own headings, as it
 // edits (src/hooks/fold-store.ts's heading store), and parses nothing;
 // otherwise it reads the Markdown it's given.
-import { useMemo } from 'react'
+import { useRef } from 'react'
 import { ChevronRightIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { useFoldHeadings, useFolds } from '@/hooks/fold-store'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useFolds } from '@/hooks/fold-store'
+import { useOutline } from '@/hooks/outline-headings'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
-import { allFoldable, markdownFoldPlan, openTo } from '@/lib/markdown-fold'
+import { allFoldable, openTo, type FoldHeading } from '@/lib/markdown-fold'
 
 export type NotesOutlineProps = {
   /**
@@ -52,32 +57,14 @@ function headingElement(foldKey: string, id: string) {
   return null
 }
 
-export function NotesOutline({
-  markdown,
-  foldKey,
-  depth = 2,
-  minHeadings = 2,
-  'aria-label': ariaLabel = 'Outline',
-  className,
-}: NotesOutlineProps) {
+// The jump: the heading's section (and any it sits under) opened, then,
+// once the text has opened up to it, brought into view and its fold
+// button focused.
+function useJump(foldKey: string, headings: readonly FoldHeading[] | undefined) {
   const [folded, setFolded] = useFolds(foldKey)
   const reducedMotion = usePrefersReducedMotion()
-  const live = useFoldHeadings(foldKey)
-  // Parsed only with no editor publishing under the key.
-  const parsed = useMemo(() => (live || markdown === undefined ? null : markdownFoldPlan(markdown).headings), [live, markdown])
-  const headings = live ?? parsed
-  if (!headings) return null
-  const plan = { headings }
-  const top = Math.min(...headings.map((heading) => heading.level))
-  const listed = headings.filter((heading) => heading.level < top + depth)
-  if (listed.length < minHeadings) return null
-  const foldable = allFoldable(plan)
-  const anyFolded = [...folded].some((id) => foldable.has(id))
-  const allFolded = [...foldable].every((id) => folded.has(id))
-
-  const jump = (id: string) => {
-    setFolded(openTo(plan, folded, id))
-    // Once the text has opened up to it.
+  return (id: string) => {
+    if (headings) setFolded(openTo({ headings }, folded, id))
     requestAnimationFrame(() => {
       const heading = headingElement(foldKey, id)
       if (!heading) return
@@ -86,6 +73,22 @@ export function NotesOutline({
       if (button && getComputedStyle(button).visibility !== 'hidden') button.focus({ preventScroll: true })
     })
   }
+}
+
+type OutlineListProps = {
+  foldKey: string
+  outline: NonNullable<ReturnType<typeof useOutline>>
+  onPick: (id: string) => void
+  'aria-label': string
+  className?: string
+}
+
+function OutlineList({ foldKey, outline, onPick, 'aria-label': ariaLabel, className }: OutlineListProps) {
+  const [folded, setFolded] = useFolds(foldKey)
+  const { headings, listed, top } = outline
+  const foldable = allFoldable({ headings })
+  const anyFolded = [...folded].some((id) => foldable.has(id))
+  const allFolded = [...foldable].every((id) => folded.has(id))
 
   return (
     <nav aria-label={ariaLabel} data-slot="notes-outline" className={cn('flex min-w-0 flex-col gap-2', className)}>
@@ -106,9 +109,9 @@ export function NotesOutline({
             <li key={heading.id}>
               <button
                 type="button"
-                onClick={() => jump(heading.id)}
+                onClick={() => onPick(heading.id)}
                 className={cn(
-                  'flex w-full min-w-0 items-center gap-1 rounded-md py-1 pr-2 text-left type-body text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
+                  'flex w-full min-w-0 items-center gap-1 rounded-md py-1 pr-2 text-left type-body text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-2.5',
                   INDENT[Math.min(heading.level - top, INDENT.length - 1)],
                   heading.level > top && 'text-muted-foreground hover:text-foreground',
                 )}
@@ -126,5 +129,98 @@ export function NotesOutline({
         })}
       </ul>
     </nav>
+  )
+}
+
+export function NotesOutline({
+  markdown,
+  foldKey,
+  depth = 2,
+  minHeadings = 2,
+  'aria-label': ariaLabel = 'Outline',
+  className,
+}: NotesOutlineProps) {
+  const outline = useOutline(foldKey, { markdown, depth, minHeadings })
+  const jump = useJump(foldKey, outline?.headings)
+  if (!outline) return null
+  return <OutlineList foldKey={foldKey} outline={outline} onPick={jump} aria-label={ariaLabel} className={className} />
+}
+
+export type NotesOutlineSheetProps = Omit<NotesOutlineProps, 'className'> & {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** `right` (the default) where the outline would sit beside the text; `bottom` on a phone. */
+  side?: 'right' | 'bottom'
+  /** The sheet's title. "Headings" by default. */
+  title?: string
+}
+
+/**
+ * NotesOutline in a sheet, opened on demand where there's no room for it
+ * beside the text (a narrow window, a phone). Picking a heading closes the
+ * sheet, then jumps to it, landing as the outline's jump does; Esc, the
+ * close button and a click outside close it without a jump. With no
+ * outline to show (fewer than `minHeadings`), it shows nothing: offer it
+ * only when `useOutlineHeadings` lists some.
+ */
+export function NotesOutlineSheet({
+  markdown,
+  foldKey,
+  depth = 2,
+  minHeadings = 2,
+  'aria-label': ariaLabel = 'Outline',
+  open,
+  onOpenChange,
+  side = 'right',
+  title = 'Headings',
+}: NotesOutlineSheetProps) {
+  const outline = useOutline(foldKey, { markdown, depth, minHeadings })
+  const jump = useJump(foldKey, outline?.headings)
+  // The heading picked, jumped to once the sheet has gone.
+  const picked = useRef<string | null>(null)
+  const pick = (id: string) => {
+    picked.current = id
+    onOpenChange(false)
+  }
+  // A picked toggle heading takes the focus (its fold button); otherwise
+  // it goes back where it was before the sheet opened.
+  const finalFocus = () => {
+    const id = picked.current
+    return !(id && outline?.headings.find((heading) => heading.id === id)?.toggle)
+  }
+
+  return (
+    <Sheet
+      open={open && outline !== null}
+      onOpenChange={(next) => onOpenChange(next)}
+      onOpenChangeComplete={(isOpen) => {
+        if (isOpen) {
+          picked.current = null
+          return
+        }
+        const id = picked.current
+        picked.current = null
+        if (id) jump(id)
+      }}
+    >
+      <SheetContent
+        side={side}
+        finalFocus={finalFocus}
+        className={cn(side === 'right' ? 'w-80 sm:max-w-80' : 'max-h-[70dvh] rounded-t-xl', 'gap-0')}
+      >
+        <SheetHeader className="pr-12">
+          <SheetTitle>{title}</SheetTitle>
+        </SheetHeader>
+        {outline && (
+          <OutlineList
+            foldKey={foldKey}
+            outline={outline}
+            onPick={pick}
+            aria-label={ariaLabel}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4"
+          />
+        )}
+      </SheetContent>
+    </Sheet>
   )
 }

@@ -346,6 +346,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-richtexteditor--heading-levels', mustShow: 'A form with notes' },
   { id: 'app-richtexteditor--wide-table', mustShow: 'wideTable' },
   { id: 'app-markdown--folding', mustShow: 'Fold All' },
+  // The outline in a sheet, closed: the buttons that open it.
+  { id: 'app-markdown--folding-sheet', mustShow: 'Headings Below' },
   // Task items ticked where they are read: checkboxes, nested and in a callout.
   { id: 'app-markdown--tickable-tasks', mustShow: '2/7 done' },
   { id: 'app-richtexteditor--folding', mustShow: 'Fold All' },
