@@ -266,12 +266,18 @@ test.describe('folding in the rich-text editor', () => {
     expect(await saved(page).textContent()).toBe(FOLDING_SAMPLE)
   })
 
-  test('the outline beside the editor folds it and jumps into it', async ({ page }) => {
+  test("the outline beside the editor folds it and jumps into it: the caret at the end of the heading's line", async ({ page }) => {
     await outline(page).getByRole('button', { name: 'Fold All' }).click()
     await expect(text(page).getByText('What goes where this year')).toBeHidden()
     await outline(page).getByRole('button', { name: 'Harvest' }).click()
     await expect(fold(page, 'Garden plan')).toHaveAttribute('aria-expanded', 'true')
-    await expect(fold(page, 'Harvest')).toBeFocused()
+    await expect(text(page)).toBeFocused()
+    // Harvest itself stays folded; Ctrl+Alt+] opens it from the caret, and typing goes on there.
+    await expect(text(page).getByText('Beans from July')).toBeHidden()
+    await page.keyboard.press('Control+Alt+BracketRight')
+    await expect(text(page).getByText('Beans from July')).toBeVisible()
+    await page.keyboard.type(' soon')
+    await expect(outline(page).getByRole('button', { name: 'Harvest soon' })).toBeVisible()
   })
 })
 
