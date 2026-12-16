@@ -7,7 +7,7 @@ scripts/check_jobs_live.py's (run by scripts/check-backend-postgres.sh).
 
 import asyncio
 from collections.abc import AsyncGenerator, Iterator
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel import SQLModel, col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from foundation_backend import jobs
+from foundation_backend import jobs, recurrence
 from foundation_backend.db import get_session
 from foundation_backend.error_reporting import ErrorContext
 from foundation_backend.models import JobRunRecord, User
@@ -892,3 +892,245 @@ async def test_a_stopped_run_keeps_its_starter_and_params(engine: AsyncEngine) -
     await jobs.stop_jobs([])
     (row,) = await _runs(engine, "long")
     assert (row.outcome, row.error, row.user_id, row.params) == ("failed", jobs.STOPPED, 5, '{"scope": "all"}')
+
+
+# ------------------------------------------------- at=: set times in a zone
+#
+# A fake clock that moves: each sleep jumps it forward by the wait, as a
+# real one would, and the loop stops after `ticks` waits.
+
+CHICAGO = "America/Chicago"
+# A Wednesday, in Central Daylight Time (UTC-5).
+WEDNESDAY = datetime(2026, 10, 21, 15, 0, tzinfo=timezone.utc)
+# Sunday the 25th, 18:00 CDT, and the next, 18:00 CST after the clocks fell back on Nov 1.
+SUNDAY_CDT = datetime(2026, 10, 25, 23, 0, tzinfo=timezone.utc)
+SUNDAY_CST = datetime(2026, 11, 2, 0, 0, tzinfo=timezone.utc)
+AT_JITTER = 3.0
+
+
+def _has_zone(name: str) -> bool:
+    try:
+        recurrence.zone(name)
+    except ValueError:
+        return False
+    return True
+
+
+# A Windows venv has no time zone database until tzdata is installed; CI's Linux has one.
+needs_zones = pytest.mark.skipif(not _has_zone(CHICAGO), reason="No time zone database: pip install tzdata")
+
+
+class _Clock:
+    def __init__(self, now: datetime, ticks: int) -> None:
+        self.now = now
+        self.ticks = ticks
+        self.waits: list[float] = []
+        self.woke: list[datetime] = []
+
+    async def sleep(self, delay: float) -> None:
+        self.waits.append(delay)
+        if len(self.waits) > self.ticks:
+            raise _Stop
+        self.now += timedelta(seconds=delay)
+        self.woke.append(self.now)
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> _Clock:
+    c = _Clock(WEDNESDAY, ticks=1)
+    monkeypatch.setattr(jobs, "_now", lambda: c.now)
+    monkeypatch.setattr(jobs, "_jitter", lambda job: AT_JITTER)
+    monkeypatch.setattr(jobs, "_sleep", c.sleep)
+    return c
+
+
+def _sunday_post() -> jobs.Job:
+    return jobs.register_job("weekly-post", at=jobs.on_days("sun", "18:00", CHICAGO), run=_says("posted"))
+
+
+@needs_zones
+def test_register_takes_every_or_at_never_both_or_neither() -> None:
+    sunday = jobs.on_days("sun", "18:00", CHICAGO)
+    with pytest.raises(ValueError, match="not both"):
+        jobs.register_job("both", every=timedelta(hours=1), at=sunday, run=_says("x"))
+    with pytest.raises(ValueError, match="not both"):
+        jobs.register_job("both", every=None, at=sunday, run=_says("x"))
+    with pytest.raises(ValueError, match="give every="):
+        jobs.register_job("neither", run=_says("x"))
+    assert "both" not in jobs.JOBS and "neither" not in jobs.JOBS
+    job = jobs.register_job("weekly-post", at=sunday, run=_says("x"))
+    assert (job.every, job.at, job.scheduled) == (None, sunday, True)
+
+
+@needs_zones
+def test_register_refuses_a_bad_at_or_keep() -> None:
+    with pytest.raises(ValueError, match="Unknown time zone"):
+        jobs.on_days("sun", "18:00", "Mars/Olympus")
+    with pytest.raises(ValueError, match="days must be"):
+        jobs.on_days("sunday", "18:00", CHICAGO)
+    again = recurrence.Recurrence(
+        rule="FREQ=DAILY", start=date(2026, 1, 1), times=["09:00"], time_zone=CHICAGO, from_completion=True
+    )
+    with pytest.raises(ValueError, match="not from completion"):
+        jobs.register_job("again", at=again, run=_says("x"))
+    with pytest.raises(ValueError, match="keep must be"):
+        jobs.register_job("kept", every=timedelta(hours=1), run=_says("x"), keep=timedelta(0))
+
+    class _Needs(BaseModel):
+        scope: str
+
+    with pytest.raises(ValueError, match="defaults"):
+        jobs.register_job("needs", at=jobs.on_days("sun", "18:00", CHICAGO), run=_says("x"), params=_Needs)
+
+
+def test_an_existing_every_job_registers_as_before() -> None:
+    job = jobs.register_job("sync-feeds", every=timedelta(minutes=15), run=_says("x"))
+    assert (job.every, job.at, job.keep, job.scheduled) == (timedelta(minutes=15), None, None, True)
+    by_hand = jobs.register_job("by-hand", every=None, run=_says("x"))
+    assert (by_hand.at, by_hand.scheduled) == (None, False)
+    assert jobs.keeps(job) == timedelta(days=jobs.config.JOB_RUNS_KEEP_DAYS)
+
+
+@needs_zones
+def test_at_is_due_at_the_local_time_across_a_dst_change() -> None:
+    job = _sunday_post()
+    assert jobs.next_due(job, WEDNESDAY) == SUNDAY_CDT
+    # A week on in local time is a week and an hour in UTC: 18:00 stays 18:00.
+    assert jobs.next_due(job, SUNDAY_CDT) == SUNDAY_CST
+    assert SUNDAY_CST - SUNDAY_CDT == timedelta(days=7, hours=1)
+    for due in (SUNDAY_CDT, SUNDAY_CST):
+        local = due.astimezone(recurrence.zone(CHICAGO))
+        assert (local.weekday(), local.hour, local.minute) == (6, 18, 0)
+
+
+@needs_zones
+async def test_an_at_job_never_run_waits_for_its_time(engine: AsyncEngine, clock: _Clock) -> None:
+    job = _sunday_post()
+    await _start(engine, job)
+    assert clock.waits[0] == (SUNDAY_CDT - WEDNESDAY).total_seconds() + AT_JITTER
+    (row,) = await _runs(engine, "weekly-post")
+    assert (row.outcome, row.summary) == ("ok", "posted")
+    assert jobs._now() - timedelta(seconds=AT_JITTER) == SUNDAY_CDT
+
+
+@needs_zones
+async def test_an_at_job_lands_on_time_each_week_with_no_drift(engine: AsyncEngine, clock: _Clock) -> None:
+    clock.ticks = 3
+
+    async def slow(_: AsyncSession) -> str:
+        clock.now += timedelta(minutes=7)  # a run that takes a while
+        return "posted"
+
+    job = jobs.register_job("weekly-post", at=jobs.on_days("sun", "18:00", CHICAGO), run=slow)
+    await _start(engine, job)
+    # Each tick wakes at 18:00 Chicago plus the jitter, however long the run before took.
+    assert clock.woke == [
+        SUNDAY_CDT + timedelta(seconds=AT_JITTER),
+        SUNDAY_CST + timedelta(seconds=AT_JITTER),
+        SUNDAY_CST + timedelta(days=7, seconds=AT_JITTER),
+    ]
+    assert [r.outcome for r in await _runs(engine, "weekly-post")] == ["ok", "ok", "ok"]
+
+
+@needs_zones
+async def test_an_at_job_missed_while_down_runs_once_then_keeps_its_times(
+    engine: AsyncEngine, clock: _Clock
+) -> None:
+    # Down for three Sundays: one run soon after start, not three.
+    clock.now = SUNDAY_CST + timedelta(days=17)  # Wednesday Nov 18
+    clock.ticks = 2
+    calls: list[int] = []
+
+    async def run(_: AsyncSession) -> None:
+        calls.append(1)
+
+    job = jobs.register_job("weekly-post", at=jobs.on_days("sun", "18:00", CHICAGO), run=run)
+    await _add_run(engine, "weekly-post", SUNDAY_CDT, "ok")
+    await _start(engine, job)
+    assert clock.waits[0] == AT_JITTER
+    next_sunday = datetime(2026, 11, 23, 0, 0, tzinfo=timezone.utc)
+    assert clock.woke[1] == next_sunday + timedelta(seconds=AT_JITTER)
+    assert calls == [1, 1]
+
+
+@needs_zones
+async def test_an_at_job_that_ran_since_its_time_waits_for_the_next(engine: AsyncEngine, clock: _Clock) -> None:
+    job = _sunday_post()
+    clock.now = SUNDAY_CDT + timedelta(days=3)
+    await _add_run(engine, "weekly-post", SUNDAY_CDT + timedelta(seconds=2), "ok")
+    assert await jobs._first_delay_at(engine, job) == (SUNDAY_CST - clock.now).total_seconds() + AT_JITTER
+
+
+@needs_zones
+async def test_an_at_tick_skips_when_another_process_ran_this_time(engine: AsyncEngine, clock: _Clock) -> None:
+    job = _sunday_post()
+    clock.now = SUNDAY_CDT + timedelta(seconds=4)
+    await _add_run(engine, "weekly-post", SUNDAY_CDT + timedelta(seconds=1), "ok")
+    skipped = await jobs.run_scheduled(engine, job)
+    assert skipped.outcome == "skipped"
+    # A run before the time doesn't count for it.
+    clock.now = SUNDAY_CST + timedelta(seconds=4)
+    assert (await jobs.run_scheduled(engine, job)).outcome == "ok"
+
+
+@needs_zones
+async def test_an_at_job_whose_rule_has_ended_stops(engine: AsyncEngine, clock: _Clock) -> None:
+    ended = recurrence.Recurrence(
+        rule="FREQ=WEEKLY;BYDAY=SU;UNTIL=20261001", start=date(2026, 1, 4), times=["18:00"], time_zone=CHICAGO
+    )
+    job = jobs.register_job("old-post", at=ended, run=_says("x"))
+    await jobs._loop(engine, job)  # returns: no _Stop, no wait
+    assert clock.waits == []
+    assert jobs.every_seconds(job) is None
+
+
+@needs_zones
+def test_every_seconds_of_an_at_job_is_the_span_to_its_following_time(clock: _Clock) -> None:
+    post = _sunday_post()
+    # The week the clocks fall back is an hour longer.
+    assert jobs.every_seconds(post) == int(timedelta(days=7, hours=1).total_seconds())
+    clock.now = SUNDAY_CST + timedelta(days=1)
+    assert jobs.every_seconds(post) == int(timedelta(days=7).total_seconds())
+    every = jobs.register_job("sync-feeds", every=timedelta(minutes=15), run=_says("x"))
+    assert jobs.every_seconds(every) == 900
+    assert jobs.every_seconds(jobs.register_job("by-hand", every=None, run=_says("x"))) is None
+
+
+@needs_zones
+async def test_start_jobs_schedules_an_at_job(engine: AsyncEngine) -> None:
+    _sunday_post()
+    jobs.register_job("by-hand", every=None, run=_says("x"))
+    schedules = jobs.start_jobs(engine)
+    try:
+        assert [t.get_name() for t in schedules] == ["job:weekly-post"]
+    finally:
+        await jobs.stop_jobs(schedules)
+
+
+# ------------------------------------------------- keep=: a job's own trim
+
+
+async def _add_runs_at(engine: AsyncEngine, started: datetime, *names: str) -> None:
+    for name in names:
+        await _add_run(engine, name, started, "ok")
+
+
+async def test_keep_trims_only_its_own_jobs_runs(engine: AsyncEngine) -> None:
+    busy = jobs.register_job("busy", every=timedelta(minutes=15), run=_says("tick"), keep=timedelta(days=2))
+    jobs.register_job("record", every=timedelta(days=1), run=_says("x"))
+    three_days = datetime.now(timezone.utc) - timedelta(days=3)
+    await _add_runs_at(engine, three_days, "busy", "record")
+    await jobs.run_scheduled(engine, busy)
+    assert [r.summary for r in await _runs(engine, "busy")] == ["tick"]  # the 3-day-old one is gone
+    assert len(await _runs(engine, "record")) == 1  # JOB_RUNS_KEEP_DAYS (30) still keeps it
+
+
+async def test_keep_can_keep_a_jobs_runs_longer_than_the_setting(engine: AsyncEngine) -> None:
+    audit = jobs.register_job("audit", every=timedelta(days=1), run=_says("x"), keep=timedelta(days=3650))
+    plain = jobs.register_job("plain", every=timedelta(days=1), run=_says("x"))
+    old = datetime.now(timezone.utc) - timedelta(days=100)
+    await _add_runs_at(engine, old, "audit", "plain")
+    await jobs.run_scheduled(engine, audit)
+    await jobs.run_scheduled(engine, plain)
+    assert len(await _runs(engine, "audit")) == 2  # kept: inside its ten years
+    assert len(await _runs(engine, "plain")) == 1  # trimmed at JOB_RUNS_KEEP_DAYS, as before

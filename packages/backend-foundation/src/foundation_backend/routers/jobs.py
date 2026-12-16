@@ -86,7 +86,7 @@ async def _status(engine: AsyncEngine, job: jobs.Job, user: User) -> JobOut:
     progress = jobs.progress(job.name) if running else None
     return JobOut(
         name=job.name,
-        every_seconds=int(job.every.total_seconds()) if job.every is not None else None,
+        every_seconds=jobs.every_seconds(job),
         timeout_seconds=int(job.timeout.total_seconds()),
         running=running,
         progress=JobProgressOut.model_validate(progress) if progress is not None else None,

@@ -143,7 +143,8 @@ src/main.tsx                           FoundationProviders (theme, query client,
 - **Scheduled jobs** (4.7, #136) run inside the app's one process
   (`foundation_backend.jobs`): `register_job`, started from the lifespan when
   `JOBS_ENABLED`. A Postgres advisory lock keeps a job to one run at a
-  time across processes, and a run within `every` of the last skips, so
+  time across processes, and a run within `every` of the last (or, for a
+  job at set times, `at=`, one already run since its time) skips, so
   replicas don't double up. A job with `every=None` runs only by hand
   (`POST /jobs/{name}/run`, with parameters checked against its model,
   by the accounts the app names with `allow_jobs`: no one by default);
