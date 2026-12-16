@@ -17,7 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.52.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line (a test that expected its fold button focused reads the text's focus) |
+| 6.52.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line, not on a touch screen (a test that expected its fold button focused reads the text's focus) |
 | 6.51.0 | None | Run `npx ui-foundation sync` and commit what it writes (the upgrade steps move to `docs/foundation/upgrading.md`); optional: `NotFoundRoute` and `defineNotFoundSuite` for an unknown address, `register_job`'s `at=` and `keep=`, a database named for the app (`docs/consuming.md`) |
 | 6.50.0 | None | Nothing; an outline's rows are finger-sized on a touch screen; optional: `NotesOutlineSheet` and `useOutlineHeadings` for a note's outline where there's no room beside it |
 | 6.49.1 | None | Nothing |
@@ -97,7 +97,9 @@ must do nothing.
   heading's line, the editor focused, so typing goes on there and Enter
   starts the section's first line. It does so for every heading, a toggle
   heading too, and the same from the outline beside the text as from the
-  sheet. Ctrl/Cmd+Alt+[ folds from there, and
+  sheet. Not on a touch screen (`pointer: coarse`), where the caret would
+  raise the keyboard over the heading just brought into view: there the
+  jump only scrolls, the focus as before. Ctrl/Cmd+Alt+[ folds from there, and
   Ctrl/Cmd+Alt+] opens a folded toggle heading. Before, a plain heading
   left the focus on the outline's button (beside the text) or sent it
   back to the button that opened the sheet, so typing after the jump went

@@ -94,6 +94,23 @@ test('in a read-only editor, a pick jumps without a caret: the focus goes back t
   await expect.poll(() => inView(page, 'Hotel')).toBe(true)
 })
 
+// On a touch screen the caret would raise the keyboard over the heading
+// just brought into view: the jump only scrolls, and the text isn't
+// focused.
+test.describe('on a touch screen', () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true })
+
+  test('a pick in an editor jumps without a caret: the keyboard stays down', async ({ page }) => {
+    await page.goto(EDITOR_STORY)
+    await expect(note(page).getByText('Two nights by the station.')).toBeAttached()
+    await page.getByRole('button', { name: 'Headings Below', exact: true }).tap()
+    await outline(page).getByRole('button', { name: 'Hotel' }).tap()
+    await expect(sheet(page)).toBeHidden()
+    await expect.poll(() => inView(page, 'Hotel')).toBe(true)
+    await expect(note(page)).not.toBeFocused()
+  })
+})
+
 for (const theme of ['light', 'dark'] as const) {
   test(`zero axe violations with the sheet open (${theme})`, async ({ page }) => {
     await page.goto(`${STORY}&theme=${theme}`)

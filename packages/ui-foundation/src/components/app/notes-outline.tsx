@@ -8,7 +8,9 @@
 //
 // In a RichTextEditor that can be typed in, the jump puts the caret at the
 // end of the heading's line, so typing goes on there (Ctrl/Cmd+Alt+[
-// folds from it). Elsewhere it lands on the heading's fold button, so from
+// folds from it); not on a touch screen, where the caret would raise the
+// keyboard over the heading just brought into view. Elsewhere it lands on
+// the heading's fold button, so from
 // the keyboard the next Enter folds what was just opened. NotesOutlineSheet is the same
 // outline in a sheet, for a screen with no room beside the text: picking a
 // heading closes the sheet first and jumps once it has gone, as a modal
@@ -60,15 +62,18 @@ function headingElement(foldKey: string, id: string) {
 }
 
 // Whether the jump to `id` puts the caret in the text: an editable
-// RichTextEditor under `foldKey` that has the heading.
+// RichTextEditor under `foldKey` that has the heading, and a pointer that
+// isn't a finger (on a touch screen the caret raises the keyboard, so the
+// jump only scrolls there).
 function caretTakes(foldKey: string, id: string) {
+  if (window.matchMedia?.('(pointer: coarse)').matches) return false
   return headingStore.caret(foldKey)?.takes(id) ?? false
 }
 
 // The jump: the heading's section (and any it sits under) opened, then,
 // once the text has opened up to it, brought into view, with the caret at
-// the end of its line in an editor that can be typed in, else its fold
-// button focused.
+// the end of its line in an editor that can be typed in (not on a touch
+// screen), else its fold button focused.
 function useJump(foldKey: string, headings: readonly FoldHeading[] | undefined) {
   const [folded, setFolded] = useFolds(foldKey)
   const reducedMotion = usePrefersReducedMotion()
@@ -77,9 +82,8 @@ function useJump(foldKey: string, headings: readonly FoldHeading[] | undefined) 
     requestAnimationFrame(() => {
       const heading = headingElement(foldKey, id)
       if (!heading) return
-      const caret = headingStore.caret(foldKey)
-      const typing = caret?.takes(id) ?? false
-      if (typing) caret?.put(id)
+      const typing = caretTakes(foldKey, id)
+      if (typing) headingStore.caret(foldKey)?.put(id)
       heading.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' })
       if (typing) return
       const button = heading.querySelector<HTMLElement>('[data-slot="fold-button"]')
@@ -172,8 +176,8 @@ export type NotesOutlineSheetProps = Omit<NotesOutlineProps, 'className'> & {
  * NotesOutline in a sheet, opened on demand where there's no room for it
  * beside the text (a narrow window, a phone). Picking a heading closes the
  * sheet, then jumps to it, landing as the outline's jump does (the caret
- * in an editor that can be typed in, the focus kept from going back to
- * the button that opened the sheet); Esc, the
+ * in an editor that can be typed in, except on a touch screen, and then
+ * the focus kept from going back to the button that opened the sheet); Esc, the
  * close button and a click outside close it without a jump. With no
  * outline to show (fewer than `minHeadings`), it shows nothing: offer it
  * only when `useOutlineHeadings` lists some.
