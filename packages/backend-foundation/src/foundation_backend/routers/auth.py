@@ -132,14 +132,15 @@ async def _renew(user_session: UserSession, session: AsyncSession) -> bool:
     person who keeps coming back stays signed in and one who stops is signed
     out on schedule. Moved at most once a day (or half the lifetime, when
     that's shorter): the row is written only when its expiry is that far
-    behind a fresh one, in one conditional
-    UPDATE, so requests sent at once write it once. Only a row that still
-    exists and hasn't expired gets here (a revoked sign-in is a deleted
-    row). True when it moved; the caller then moves the cookie with it.
+    behind a fresh one, in one conditional UPDATE, so requests sent at once
+    write it once. Only a row that still exists and hasn't expired gets
+    here (a revoked sign-in is a deleted row). True when it moved; the
+    caller then moves the cookie with it.
 
     A route that returns its own Response (a file, a stream) drops the
-    cookie set on the shared one; the row still moves, and the next
-    renewal sets it."""
+    cookie set on the shared one: the row moves and the cookie keeps its
+    old max-age until the next renewal. An app's first request is
+    GET /auth/me, so in practice the cookie moves with the row."""
     now = datetime.now(timezone.utc)
     lifetime = timedelta(days=SESSION_TTL_DAYS)
     due_by = now + lifetime - min(timedelta(days=1), lifetime / 2)
