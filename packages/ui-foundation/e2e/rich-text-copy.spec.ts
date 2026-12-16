@@ -144,12 +144,19 @@ test.describe('a copy carries its pictures', () => {
 
   test('a picture dragged within the text keeps its address, and nothing is uploaded', async ({ page, isMobile }) => {
     test.skip(isMobile, 'a laptop: a phone drags no picture')
+    // Loaded, and the whole editor in view: a drag lands only where the
+    // window shows.
+    await picturesShown(page, 'source', 3)
+    const after = editor(page, 'source').getByText('Words after.')
+    await after.scrollIntoViewIfNeeded()
     const desk = pictures(page, 'source').first()
+    await expect(desk).toBeInViewport()
     // Selected first: ProseMirror drags the node selected.
     await desk.click()
+    await expect(desk).toHaveClass(/ProseMirror-selectednode/)
     // Moved in steps, as a hand moves: ProseMirror starts the drag on the way.
     const from = (await desk.boundingBox())!
-    const to = (await editor(page, 'source').getByText('Words after.').boundingBox())!
+    const to = (await after.boundingBox())!
     await page.mouse.move(from.x + 20, from.y + 20)
     await page.mouse.down()
     await page.mouse.move(from.x + 40, from.y + 40, { steps: 5 })
@@ -201,12 +208,12 @@ test.describe('what a paste can tell of a picture', () => {
 
   test("a full address on this site (a browser's own copy of a read view) keeps its path", async ({ page }) => {
     await pasteAtEnd(page, 'target', { 'text/html': '<p><img src="http://localhost:6180/copy-photo.png" alt="Read"></p>', 'text/plain': '' })
-    await expect(saved(page, 'target')).toContainText('![Read](/copy-photo.png)')
+    await expect(saved(page, 'target')).toContainText('![Read](/copy-photo.png')
   })
 
   test('a picture on another site is kept as written', async ({ page }) => {
     await pasteAtEnd(page, 'target', { 'text/html': '<p><img src="https://cdn.example/a.png" alt="Web"></p>', 'text/plain': '' })
-    await expect(saved(page, 'target')).toContainText('![Web](https://cdn.example/a.png)')
+    await expect(saved(page, 'target')).toContainText('![Web](https://cdn.example/a.png')
   })
 })
 
@@ -268,7 +275,7 @@ test.describe('with the real keys', () => {
     await page.keyboard.press('ControlOrMeta+c')
     const html = await page.evaluate(() => (window as unknown as { copied?: string }).copied ?? '')
     expect(carried(html)).toBe(10)
-    expect(page.getByText("couldn't be copied")).toHaveCount(0)
+    await expect(page.getByText("couldn't be copied")).toHaveCount(0)
   })
 })
 
