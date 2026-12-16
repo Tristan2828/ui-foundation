@@ -93,7 +93,8 @@ for (const { density, rail: width } of DENSITIES) {
       const details = dialog.getByRole('tab', { name: 'Details' })
       await expect(rail(page).or(details)).toBeVisible()
       if (await rail(page).isVisible()) {
-        expect((await rail(page).boundingBox())!.width).toBeCloseTo(width, 0)
+        // Polled: the dialog zooms in from 95%, and the box is measured as drawn.
+        await expect.poll(async () => (await rail(page).boundingBox())!.width).toBeCloseTo(width, 0)
         expect(await cutIn(rail(page))).toEqual([])
       } else {
         await details.click()
