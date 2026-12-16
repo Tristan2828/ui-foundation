@@ -13,19 +13,25 @@ from datetime import datetime, timedelta, timezone
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from foundation_backend.config import SESSION_TTL_DAYS
 from foundation_backend.models import Session as UserSession
 from foundation_backend.routers.auth import COOKIE_NAME
 from foundation_backend.security import generate_session_token, hash_token
 
 
 async def session_cookie(session: AsyncSession, user_id: int) -> dict[str, str]:
-    """A live session for `user_id`, as the cookie a client sends with it."""
+    """A live session for `user_id`, as the cookie a client sends with it.
+
+    It has the full lifetime a login gives, so a request with it doesn't
+    renew it: a renewal commits, which expires rows a test sharing the
+    database session has loaded, and sets a `session_id` cookie beside any
+    the test set itself."""
     token = generate_session_token()
     session.add(
         UserSession(
             user_id=user_id,
             token_hash=hash_token(token),
-            expires_at=datetime.now(timezone.utc) + timedelta(days=1),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=SESSION_TTL_DAYS),
         )
     )
     await session.commit()

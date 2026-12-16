@@ -86,6 +86,17 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+No migration.
+
+- **`foundation_backend.testing.signed_in.session_cookie` gives its sign-in
+  the full `SESSION_TTL_DAYS`, not 1 day.** Since 6.51.0 the first request
+  with it renewed it, and that commit expired rows a test had loaded in a
+  shared database session (`MissingGreenlet`) and set a second `session_id`
+  cookie beside one the test set for another user. An app that worked
+  around either can drop the workaround.
+
 ## 6.52.0 — Quick add reads a bare time as meant; the stepper and scale fit a phone; a click while the editor loads focuses it; dependency updates
 
 npm package and `ui-foundation-backend` 6.52.0. No migration. An app runs
