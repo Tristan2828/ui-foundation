@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.55.0 | None | Run `npx ui-foundation sync` and commit what it writes (the filters passage in `cell-patterns.md`); nothing else: ↓ in FilterBar's search, in DataTable's toolbar, moves to the first row (a test that pressed ↓ in a search box expecting the caret to stay may need to look again); optional: `search.autoFocus`, and DataTable's `ref` with `useFocusOnArrival` for a search box of the app's own |
 | 6.54.0 | None | Run `npx ui-foundation sync` and commit what it writes (the images passage in `cell-patterns.md`); nothing else: a copy out of the editor carries its pictures, and a paste puts a carried picture in its place |
 | 6.53.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line, not on a touch screen (a test that expected its fold button focused reads the text's focus); a workaround for the test sign-in helper's 1-day session can go |
 | 6.52.0 | None | Run `npx ui-foundation sync` and commit what it writes (the design language's quick-add, stepper and scale rules); apps still on `react-router` 7.18.4 update to 7.18.5 or later |
@@ -87,6 +88,32 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.55.0 — A list's search box hands the keyboard to its rows
+
+npm package and `ui-foundation-backend` 6.55.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes; nothing else.
+
+- **↓ in a list's search box moves focus to its first row.** FilterBar's
+  search, in DataTable's `toolbar`, does it with nothing passed: the
+  table's first row where rows open (or the picked one, with a
+  `detailPanel`), where the list's ↑ and ↓ then take over; else the first
+  row's first link or control, the same in a phone's row list and a card
+  layout. With no row listed (loading, empty, failed) the caret stays.
+  `search.onKeyDown` still gets the key first, and `preventDefault()`
+  keeps it.
+- **`search.autoFocus`**: the caret in FilterBar's search box when the
+  list first shows, so a list people come to in order to search can be
+  typed into straight away. Never on a touch screen (`pointer: coarse`),
+  where it would raise the keyboard over the list, and only once, not
+  again when the phone's layout and the laptop's swap.
+- **For a search box of the app's own:** DataTable takes a `ref`
+  (`DataTableHandle`), whose `focusRows()` does the move and returns
+  false when there's no row to go to, and `useFocusOnArrival()` is the
+  ref callback that puts the caret in a box on arrival, not on a touch
+  screen. `useDataTableRows()` gives the same handle to anything drawn in
+  the table's `toolbar`.
 
 ## 6.54.0 — A copy takes its pictures with it
 

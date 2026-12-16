@@ -26,7 +26,9 @@ import { SearchIcon } from 'lucide-react'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useFocusOnArrival } from '@/hooks/use-focus-on-arrival'
 import { useIsPhone } from '@/hooks/use-is-phone'
+import { useDataTableRows } from './data-table-rows'
 import { useFilterChip, useFilterChipList } from './filter-chips'
 import { filterName } from './filter-name'
 import { MultiChoice, type MultiChoiceOption } from './multi-choice'
@@ -42,9 +44,17 @@ export type FilterBarSearch = {
   /**
    * A key pressed in the box: Enter opening the one match, or
    * "#12" going straight to record 12. Called before the box's own
-   * handling; `event.preventDefault()` keeps the key from it.
+   * handling; `event.preventDefault()` keeps the key from it. In a
+   * DataTable's `toolbar`, the box's own handling of ↓ moves focus to the
+   * rows, where the list's ↑ and ↓ take over.
    */
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
+  /**
+   * The caret in the box when the list first shows (the page arrived at),
+   * so it can be searched by typing straight away. Never on a touch screen,
+   * where it would raise the keyboard over the list.
+   */
+  autoFocus?: boolean
 }
 
 export type FilterBarProps = {
@@ -103,6 +113,14 @@ export function FilterBar({
   const clearEvery = onClearAll ?? (given ? undefined : reports.clearOf())
   const primaryFilters = primary ? reports.provide('primary', primary) : null
   const secondaryFilters = secondary ? reports.provide('secondary', secondary) : null
+  const rows = useDataTableRows()
+  const focusOnArrival = useFocusOnArrival<HTMLInputElement>()
+  const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    search?.onKeyDown?.(event)
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return
+    // ↓ to the table's rows, when it has some to go to.
+    if (event.key === 'ArrowDown' && !event.altKey && rows?.focusRows()) event.preventDefault()
+  }
   const searchBox = search ? (
     <InputGroup className={isMobile ? 'min-w-0 flex-1 basis-40' : SEARCH_CLASS} data-slot="filter-bar-search">
       <InputGroupAddon>
@@ -114,7 +132,8 @@ export function FilterBar({
         onChange={(event) => search.onChange(event.target.value)}
         placeholder={search.placeholder}
         aria-label={search.label ?? 'Search'}
-        onKeyDown={search.onKeyDown}
+        onKeyDown={onSearchKeyDown}
+        ref={search.autoFocus ? focusOnArrival : undefined}
       />
     </InputGroup>
   ) : null

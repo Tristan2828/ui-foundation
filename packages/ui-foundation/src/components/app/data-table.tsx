@@ -13,6 +13,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -20,6 +21,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
+  type Ref,
 } from 'react'
 import {
   UNSAFE_LocationContext as LocationContext,
@@ -95,6 +97,7 @@ import {
 } from './data-table-tools'
 import { ROW_ACTIONS_COLUMN_ID, visibleFromPick } from './table-columns'
 import { DataTableAddRow, type DataTableAdd } from './data-table-add-row'
+import { DataTableRowsContext, type DataTableHandle } from './data-table-rows'
 import { useColumnsPick } from '@/hooks/use-columns-pick'
 import { useIsPhone } from '@/hooks/use-is-phone'
 import {
@@ -249,7 +252,19 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * same).
    */
   deleted?: DataTableDeleted<TData>
+  /**
+   * The search and filters above the rows (`FilterBar`). A FilterBar here
+   * hands ↓ in its search box to the rows itself; a search box of the
+   * app's own does it with the table's `ref`.
+   */
   toolbar?: React.ReactNode
+  /**
+   * The table's handle: `focusRows()` moves focus into the rows (the
+   * first, or the picked one), returning false while there's none, so a
+   * search box of the app's own can hand ↓ to the list:
+   * `if (event.key === 'ArrowDown' && table.current?.focusRows()) event.preventDefault()`.
+   */
+  ref?: Ref<DataTableHandle>
   /**
    * A row's id, which keys it (so a row edited in place keeps its editor
    * when the rows re-sort) and names it to `detailRow`. Left out, a row
@@ -1137,6 +1152,21 @@ const ROW_CONTROL_SELECTOR =
   'a[href],button,input,select,textarea,label,summary,[contenteditable="true"],' +
   '[role="button"],[role="checkbox"],[role="switch"],[role="combobox"],[role="link"],[role="slider"]'
 
+// The first row, in whichever of the table, the phone's row list or a card
+// layout is drawn (a grouped table's heading rows aren't rows).
+const FIRST_ROW_SELECTOR =
+  '[data-slot="data-table-phone-row"],[data-slot="data-table-card"],tbody > tr:not([data-slot="table-group-heading"])'
+
+const FOCUSABLE_SELECTOR =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),' +
+  '[contenteditable="true"],[tabindex]:not([tabindex="-1"])'
+
+// A row's first link or control (its title, usually), for focus moved into the rows.
+function firstFocusable(row: HTMLElement | null): HTMLElement | null {
+  if (!row) return null
+  return row.matches(FOCUSABLE_SELECTOR) ? row : row.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+}
+
 // Keys typed into one of these are its own: ↑/↓ and Escape stay with it.
 const TYPING_SELECTOR =
   'input,select,textarea,[contenteditable="true"],[role="combobox"],[role="listbox"],[role="menu"],' +
@@ -1629,6 +1659,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   empty,
   deleted,
   toolbar,
+  ref,
   getRowId,
   pinFirstColumn,
   pinLastColumn,
@@ -1982,6 +2013,28 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
     setSelection(null)
     focusRow(selectedKey)
   }
+  // ↓ from a search box into the rows (the handle, data-table-rows.ts):
+  // the list's tab stop where rows open in the table, else the first row's
+  // first link or control. Asked at the key press, of the rows shown then.
+  const focusRowsNow = () => {
+    const box = body.current
+    if (!box || !isSuccessView) return false
+    const target =
+      rowsOpen && !cardLayout && !showPhoneRows
+        ? tabStopKey === undefined
+          ? null
+          : box.querySelector<HTMLElement>(`tr[data-row-key="${CSS.escape(tabStopKey)}"]`)
+        : firstFocusable(box.querySelector<HTMLElement>(FIRST_ROW_SELECTOR))
+    if (!target) return false
+    target.focus()
+    return document.activeElement === target
+  }
+  const focusRowsLatest = useRef(focusRowsNow)
+  useLayoutEffect(() => {
+    focusRowsLatest.current = focusRowsNow
+  })
+  const rowsHandle = useMemo<DataTableHandle>(() => ({ focusRows: () => focusRowsLatest.current() }), [])
+  useImperativeHandle(ref, () => rowsHandle, [rowsHandle])
   const onRowClick = (event: React.MouseEvent<HTMLTableRowElement>, place: RowPlace) => {
     const target = event.target as Element
     // A click from a portal (a picker's popup opened from a cell) reaches
@@ -2815,6 +2868,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
 
   return (
     <EditInPlaceContext.Provider value={store}>
+      <DataTableRowsContext.Provider value={rowsHandle}>
       <RowActionsContext.Provider value={rowActions as ((row: never) => readonly DataTableRowAction[]) | undefined}>
       <RowNameContext.Provider value={rowName as ((row: never) => string) | undefined}>
       <GroupHeadingLookContext.Provider value={groupHeadingLook}>
@@ -2840,6 +2894,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       </GroupHeadingLookContext.Provider>
       </RowNameContext.Provider>
       </RowActionsContext.Provider>
+      </DataTableRowsContext.Provider>
     </EditInPlaceContext.Provider>
   )
 }

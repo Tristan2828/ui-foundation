@@ -42,11 +42,11 @@
 - [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2220–2271
 - [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2273–2347
   - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2293–2347
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2349–2654
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2593–2654
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2656–2795
-  - [A record's own rows](#a-records-own-rows) · lines 2689–2795
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2797–2844
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2349–2662
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2601–2662
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2664–2803
+  - [A record's own rows](#a-records-own-rows) · lines 2697–2803
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2805–2852
 
 <!-- /index -->
 
@@ -2501,7 +2501,15 @@ const { filters, multiFilters, search, searchTerm, setFilter, setMultiFilter, ac
   a test finds it by `getByRole('combobox', { name: /^Status/ })`.
   `search.onKeyDown` gives the search box's keys to the app
   first: Enter on "#12" opening record 12, `preventDefault()` keeping the
-  key from the box. A multi-choice filter is `FilterMultiChoice`,
+  key from the box. In DataTable's `toolbar`, ↓ in the box moves focus to
+  the first row (the table's, a phone's row list's, a card layout's),
+  where the list's ↑ and ↓ take over; with no row listed the caret stays.
+  `search.autoFocus` puts the caret in the box when the list first shows,
+  never on a touch screen, where it would raise the keyboard: for a list
+  people come to in order to search it. A search box of the app's own does
+  the same with `useFocusOnArrival()` as its `ref` and the table's `ref`
+  (`DataTableHandle`): `if (event.key === 'ArrowDown' &&
+  table.current?.focusRows()) event.preventDefault()`. A multi-choice filter is `FilterMultiChoice`,
   FilterSelect's sibling: "Any Rooms" while off, "Rooms: Hall +1" with
   picks, named "Rooms" (MultiChoice with `label`, `placeholder` and
   `aria-label` set). Given `OptionSelect`'s options
