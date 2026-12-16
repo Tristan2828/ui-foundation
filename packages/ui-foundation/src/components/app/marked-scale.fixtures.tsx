@@ -6,9 +6,9 @@ import { MarkedScale, type MarkedScaleMark } from './marked-scale'
 // MarkedScale, all made up: a room's temperature against its heating and
 // cooling points with a comfortable band, a price against a target, and a
 // level against two limits. Then the edges: marks close enough that their
-// labels drop to their values (on a phone, some values too), a value past
-// each end, on a mark, no value, no marks, and a narrow card where every
-// label is its value alone. Axe and the token-colour check measure both
+// labels go down a line, a value past each end, on a mark, no value, no
+// marks, and a narrow card. Then long mark names with the value on a mark,
+// for a phone's width (e2e/stepper-scale-phone.spec.ts). Axe and the token-colour check measure both
 // stories in both themes and each palette (e2e/fixtures-visual.spec.ts);
 // e2e/marked-scale.spec.ts reads the meter, measures the labels at a
 // laptop's and a phone's width, and runs axe at both.
@@ -131,6 +131,48 @@ export const Edges: StoryObj = {
           band={{ low: 19, high: 23, label: 'Comfortable' }}
           marks={ROOM}
           format={celsius}
+        />
+      </ScaleCard>
+    </div>
+  ),
+}
+
+// Long mark names close together, the value sitting on one of them: every
+// mark keeps its value and its name, on a phone too, the ones that would
+// collide moved down a line.
+export const LongNames: StoryObj = {
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <ScaleCard title="Water temperature">
+        <MarkedScale
+          label="Water temperature"
+          min={40}
+          max={90}
+          value={70}
+          band={{ low: 60, high: 75, label: 'Good for swimming' }}
+          marks={[
+            { value: 50, label: 'Too cold to swim' },
+            { value: 65, label: 'Comfortable for most' },
+            { value: 70, label: 'Warm enough for a long swim' },
+            { value: 78, label: 'Heater switches off' },
+          ]}
+          format={(value) => `${value}°F`}
+        />
+      </ScaleCard>
+      <ScaleCard title="Crowded long names">
+        <MarkedScale
+          label="Crowded long names"
+          min={0}
+          max={100}
+          value={72}
+          marks={[
+            { value: 10, label: 'Running low now' },
+            { value: 18, label: 'Order some more' },
+            { value: 50, label: 'Half way there' },
+            { value: 70, label: 'Nearly full up' },
+            { value: 90, label: 'Stop filling it' },
+          ]}
+          format={percent}
         />
       </ScaleCard>
     </div>

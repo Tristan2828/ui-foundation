@@ -54,6 +54,20 @@ test('reads as you type, with no menu on a symbol', async ({ page }) => {
   await expect(page.getByTestId('reading')).toHaveText('Pay the bill @ · 2026-11-21 · 15:00 · list Errands')
 })
 
+test('a time with no am or pm shows on the Due chip as it was read', async ({ page }) => {
+  await page.setViewportSize(LAPTOP)
+  await page.goto(story('empty'))
+  const box = page.getByRole('textbox', { name: 'Add To-Do' })
+  const due = page.getByRole('list', { name: 'Read from the line' }).locator('[data-read="date"]')
+  await box.pressSequentially('Dentist next fri at 2:30')
+  await expect(page.locator('[data-slot="quick-add-marks"] mark')).toHaveText(['next fri', 'at 2:30'])
+  await expect(due).toHaveText(/Due\s*Fri, Nov 27, 2:30\s*PM/)
+  await expect(page.getByTestId('reading')).toHaveText('Dentist · 2026-11-27 · 14:30')
+  // A leading zero is a 24-hour clock, and the chip says so.
+  await box.fill('Dentist next fri at 02:30')
+  await expect(due).toHaveText(/Due\s*Fri, Nov 27, 2:30\s*AM/)
+})
+
 test('✕ gives a chip its words back, and they stay given back', async ({ page }) => {
   await page.setViewportSize(LAPTOP)
   await page.goto(story('given-back'))

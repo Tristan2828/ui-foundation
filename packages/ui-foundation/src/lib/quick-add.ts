@@ -13,7 +13,9 @@
 //   `weekly`, `monthly`, `yearly`, `weekdays`, read by
 //   parseRecurrencePhrase, as long a phrase as it takes ("every mon at
 //   9am until mar 1")
-// - a time: `3pm`, `3:30 pm`, `at 15:00`, `at noon`
+// - a time: `3pm`, `3:30 pm`, `at 15:00`, `at noon`, `at 7`. With no am
+//   or pm, 1 to 6 is PM (`at 2:30` is 14:30), 7 to 12 is as written, and
+//   a leading zero or an hour past 12 is a 24-hour clock (`at 07:30`)
 // - a day: `today`, `tomorrow`, a weekday (`fri`, `friday`: the next one
 //   after today), `next friday` (the same day), `in 3 days`, `in 2
 //   weeks`, `Mar 14`, `14 Mar`, `3/14` (`14/3` where the locale writes the
@@ -140,6 +142,17 @@ function nextMonthDay(month: number, day: number, today: PlainDate): PlainDate |
   return null
 }
 
+/**
+ * A time typed with no am or pm: 1 to 6 is the afternoon, 7 to 12 is as
+ * written, and a leading zero or an hour past 12 (`07:30`, `15:00`) is a
+ * 24-hour clock.
+ */
+function bareHour(written: string): number {
+  const hour = Number(written)
+  if (written.length === 2 && written.startsWith('0')) return hour
+  return hour >= 1 && hour <= 6 ? hour + 12 : hour
+}
+
 const overlaps = (a: QuickAddSpan, b: QuickAddSpan) => a.start < b.end && b.start < a.end
 
 /** The flattened name (no spaces, dashes or underscores, lower case) a token's letters are matched on. */
@@ -210,7 +223,7 @@ export function parseQuickAdd(text: string, options: QuickAddOptions): QuickAddR
 
   const ownTime = first(
     new RegExp(
-      String.raw`${START}(?:at\s+(noon|midnight)|(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)|(?:at\s+)?(\d{1,2}):(\d{2}))(?![\p{L}\p{N}])`,
+      String.raw`${START}(?:at\s+(noon|midnight)|(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)|(?:at\s+)?(\d{1,2}):(\d{2})|at\s+(\d{1,2}))(?![\p{L}\p{N}])`,
       'giu',
     ),
     (match) => {
@@ -222,8 +235,8 @@ export function parseQuickAdd(text: string, options: QuickAddOptions): QuickAddR
         if (hour < 1 || hour > 12 || minute > 59) return null
         return `${pad((hour % 12) + (match[4].toLowerCase().startsWith('p') ? 12 : 0))}:${pad(minute)}`
       }
-      const hour = Number(match[5])
-      const minute = Number(match[6])
+      const minute = match[6] ? Number(match[6]) : 0
+      const hour = bareHour(match[5] ?? match[7])
       return hour > 23 || minute > 59 ? null : `${pad(hour)}:${pad(minute)}`
     },
   )
