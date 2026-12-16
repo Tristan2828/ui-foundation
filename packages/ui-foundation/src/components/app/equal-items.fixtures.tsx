@@ -11,7 +11,7 @@ import { IconAction } from './icon-action'
 // A few equal things in a record, all made up: the three phases of a
 // training plan and three options (Basic, Plus, Pro), each in the four
 // looks, then the edges: long titles, an item with no fields, one item,
-// seven items and none. Axe, the token-colour check and the glyph check
+// seven items, a stepper of nine long-named steps for a phone, and none. Axe, the token-colour check and the glyph check
 // measure every one in both themes and each palette
 // (e2e/fixtures-visual.spec.ts); e2e/equal-items.spec.ts uses featured's
 // toggles from the keyboard and measures each look at a phone's width.
@@ -298,6 +298,31 @@ export const SevenItems: StoryObj = {
       ))}
     </div>
   ),
+}
+
+// A stepper of nine steps with long names, for a phone's width: too many
+// to show side by side with their names, so each is its mark alone, every
+// one in the row. e2e/stepper-scale-phone.spec.ts measures it at 390px.
+const NINE: EqualItem[] = [
+  'Clearing the ground and marking the beds',
+  'Digging in compost',
+  'Laying the paths',
+  'Planting the hedge along the north side',
+  'Sowing the first beds',
+  'Putting up the bean frames',
+  'Thinning and weeding',
+  'Summer watering rota',
+  'Clearing the beds for winter',
+].map((title, i) => ({
+  id: `n${i + 1}`,
+  title,
+  step: i < 4 ? ('done' as const) : i === 4 ? ('current' as const) : undefined,
+  attention: i === 6 ? 'needs an answer' : undefined,
+  fields: [{ label: 'Month', value: ['Feb', 'Feb', 'Mar', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Oct'][i] }],
+}))
+
+export const NineSteps: StoryObj = {
+  render: () => one('stepper', NINE, 'Garden plan'),
 }
 
 // An item's own content and actions: the stores a price is

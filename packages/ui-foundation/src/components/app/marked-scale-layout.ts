@@ -1,7 +1,6 @@
 // MarkedScale's arithmetic, apart from React so it can be tested alone:
 // where a value sits on the scale, the words a screen reader hears, and
-// which marks' labels drop to their value because they'd collide, and
-// which values are left out because even they would.
+// which line each mark's label goes on so that none collide.
 // Internal: never exported from the package's index.
 
 /** One named mark on the scale. */
@@ -11,10 +10,7 @@ export type MarkedScaleMark = {
   label: string
 }
 
-/** Below this width (px) every mark's label is its value alone. */
-export const NARROW_WIDTH = 480
-
-/** The space (px) a label keeps from its neighbours before it drops to its value. */
+/** The space (px) a label keeps from its neighbours on its line. */
 export const LABEL_GAP = 8
 
 /** Where a value sits on the scale, from 0 (min) to 1 (max), clamped to the scale. */
@@ -51,49 +47,25 @@ export function scaleValueText(value: number, marks: readonly MarkedScaleMark[],
 }
 
 /**
- * Which labels drop to their value alone. A label sits at its mark's
- * fraction of the box, shifted left by the same fraction of its own width
- * (so the first stays inside the left edge and the last the right); one
- * whose full box comes within `gap` of a neighbour's drops, and so does
- * that neighbour. Under `NARROW_WIDTH`, all of them. `labels` lowest
- * first, each with its full label's width in px.
+ * The line (0 the first) each label goes on, so that none collide. A
+ * label sits at its mark's fraction of the box, shifted left by the same
+ * fraction of its own width (so the first stays inside the left edge and
+ * the last the right). Lowest first, each goes on the first line where it
+ * clears the label before it on that line by `gap`; one that clears none
+ * starts a new line. Every label is kept, value and name. `labels` lowest
+ * first, each with its width in px.
  */
-export function labelsToDrop(
+export function labelLines(
   labels: readonly { fraction: number; width: number }[],
   boxWidth: number,
   gap: number = LABEL_GAP,
-): boolean[] {
-  if (boxWidth < NARROW_WIDTH) return labels.map(() => true)
-  const boxes = labels.map(({ fraction, width }) => {
-    const left = fraction * boxWidth - fraction * width
-    return { left, right: left + width }
-  })
-  const drop = labels.map(() => false)
-  for (let i = 1; i < boxes.length; i++) {
-    if (boxes[i]!.left < boxes[i - 1]!.right + gap) {
-      drop[i] = true
-      drop[i - 1] = true
-    }
-  }
-  return drop
-}
-
-/**
- * Which labels are left out altogether: those whose value alone would
- * still overlap a label kept before it, lowest first (the first is always
- * kept). Its tick stays, and the hidden list still reads it. `labels` lowest
- * first, each with its value's width in px.
- */
-export function labelsToHide(
-  labels: readonly { fraction: number; width: number }[],
-  boxWidth: number,
-  gap: number = LABEL_GAP,
-): boolean[] {
-  let lastRight = -Infinity
+): number[] {
+  const lineEnds: number[] = []
   return labels.map(({ fraction, width }) => {
     const left = fraction * boxWidth - fraction * width
-    if (left < lastRight + gap) return true
-    lastRight = left + width
-    return false
+    let line = lineEnds.findIndex((end) => left >= end + gap)
+    if (line === -1) line = lineEnds.length
+    lineEnds[line] = left + width
+    return line
   })
 }

@@ -707,7 +707,9 @@ export const LateValue: StoryObj<typeof RichTextEditor> = { render: () => <LateV
 // notes app opens on a new note; Close takes it away again. A load that
 // fails shows here, with Try Again, which mounts it afresh. Below, an
 // inline note there from the start, whose height the spec watches while
-// the editor takes the place of the text.
+// the editor takes the place of the text. Open a Record mounts a note
+// with text and `autoFocus` in a focusable tab panel, as a record's Notes
+// tab has it: a click on its drawn text while the editor loads.
 class LoadFailed extends Component<{ name: string; children: ReactNode }, { failed: boolean; attempt: number }> {
   state = { failed: false, attempt: 0 }
   static getDerivedStateFromError() {
@@ -732,6 +734,7 @@ class LoadFailed extends Component<{ name: string; children: ReactNode }, { fail
 
 function StartingStory() {
   const [open, setOpen] = useState(false)
+  const [record, setRecord] = useState(false)
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <div className="flex gap-2">
@@ -741,7 +744,16 @@ function StartingStory() {
         <button type="button" className="rounded-md border border-border px-2 py-1" onClick={() => setOpen(false)}>
           Close
         </button>
+        <button type="button" className="rounded-md border border-border px-2 py-1" onClick={() => setRecord(true)}>
+          Open a Record
+        </button>
       </div>
+      {record && (
+        <div role="tabpanel" tabIndex={0} aria-label="Notes" data-testid="record-panel" className="flex flex-col gap-2">
+          <p className="type-body text-foreground">The record&apos;s notes.</p>
+          <Labelled label="record" markdown={'Call the movers on Monday.\n\nAsk about the piano.\n'} autoFocus />
+        </div>
+      )}
       {open && (
         <LoadFailed name="jot">
           <Labelled label="jot" markdown="" placeholder="Write something" autoFocus />

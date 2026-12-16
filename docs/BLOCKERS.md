@@ -10,6 +10,43 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **A quick add time with no am or pm: went ahead with a fixed rule.**
+  `parseQuickAdd` reads 1:00 to 6:59 as PM (`at 2:30` is 14:30), 7:00 to
+  12:59 as written, and a leading zero or an hour past 12 (`07:30`,
+  `15:00`) as a 24-hour clock; `at 7` (no colon) is read now too.
+  `QuickAddInput`'s Due chip already showed the time as read ("2:30 PM").
+  Reading it as the next such time from now instead would mean `at 2:30`
+  typed at 1pm is 14:30 but typed at 3pm is 02:30 tomorrow: right for
+  "soon", wrong for a booking on a typed day, and a line that reads
+  differently by the hour it was typed.
+- **The stepper and MarkedScale on a phone: went ahead with these where
+  the task left a choice.** (1) Where a stepper's named steps don't fit
+  its column, each step turns to its numbered mark alone, every one in
+  the row, with "Step 5 of 9" under it (the panel's heading names the
+  step shown). Wrapping the named steps onto a second row instead would
+  break the line joining them; showing the current step with only its
+  neighbours instead would hide the far steps the issue was about. Nine
+  steps fit a phone's card; ten or more still scroll in the row's own
+  box. `StepTrack` (the read-only row) is unchanged and still scrolls on
+  a phone: it has no panel to name the step, so marks alone would lose
+  the names; doing the same there would want the current step's name
+  under the row. (2) A scale label that would collide moves down a line
+  instead of dropping its name or its value, at every width. On a laptop
+  this changes only scales whose labels collided (the harness's crowded
+  marks): they now show names on a second line, where before they were
+  values alone. Keeping the old drop-to-values on a laptop instead would
+  mean two rules for one scale.
+
+- **React Router's peer floor (npm updates): went ahead with leaving the
+  package's peer at `react-router ^7.18.4`.** 7.18.4 is inside two high
+  advisories fixed in 7.18.5 (GHSA-2rq8-3rm6-2w8f, route discovery;
+  GHSA-qhgm-jj2j-75wj, data deserialization), both in framework-mode
+  server code that an app built on the package doesn't run. The template's
+  own range moved to `^7.18.7`, so every new app starts patched, and an
+  existing app gets 7.18.7 from any `npm update`. Raising the peer to
+  `^7.18.5` instead would mean a narrowed peer range, which AGENTS.md
+  treats as breaking: a major of ours, for apps that are almost certainly
+  on 7.18.5 or later already.
 - **Jobs' `at=` and `keep=` (#788): went ahead with these where the issue
   left a choice.** (1) `GET /api/jobs` keeps its shape: an `at=` job's
   `everySeconds` is the span from its next time to the one after (a week

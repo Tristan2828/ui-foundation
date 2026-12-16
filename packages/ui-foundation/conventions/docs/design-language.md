@@ -39,25 +39,25 @@
 - [A value against named marks](#a-value-against-named-marks) · lines 1842–1891
 - [Parts of the page standards](#parts-of-the-page-standards) · lines 1893–1944
 - [A record's dated history](#a-records-dated-history) · lines 1946–2005
-- [A few equal things](#a-few-equal-things) · lines 2007–2122
-- [An overview page](#an-overview-page) · lines 2124–2197
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2199–2263
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2265–2361
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2363–2428
-- [Picking at random](#picking-at-random) · lines 2430–2461
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2463–2530
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2532–2551
-- [A quick add line](#a-quick-add-line) · lines 2553–2581
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2583–2608
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2610–2651
-- [A month calendar](#a-month-calendar) · lines 2653–2686
-- [A settings page](#a-settings-page) · lines 2688–2746
-- [A guide page](#a-guide-page) · lines 2748–2895
-  - [The pictures](#the-pictures) · lines 2851–2895
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2897–2996
-- [A bare shell](#a-bare-shell) · lines 2998–3032
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3034–3100
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3066–3100
+- [A few equal things](#a-few-equal-things) · lines 2007–2127
+- [An overview page](#an-overview-page) · lines 2129–2202
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2204–2268
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2270–2366
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2368–2433
+- [Picking at random](#picking-at-random) · lines 2435–2466
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2468–2535
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2537–2556
+- [A quick add line](#a-quick-add-line) · lines 2558–2591
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2593–2618
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2620–2661
+- [A month calendar](#a-month-calendar) · lines 2663–2696
+- [A settings page](#a-settings-page) · lines 2698–2756
+- [A guide page](#a-guide-page) · lines 2758–2905
+  - [The pictures](#the-pictures) · lines 2861–2905
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2907–3006
+- [A bare shell](#a-bare-shell) · lines 3008–3042
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3044–3110
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3076–3110
 
 <!-- /index -->
 
@@ -1865,12 +1865,12 @@ over time"); for done of total, `ProgressRing`.
   tick in `muted-foreground` and a label, its value with its name under
   it. Don't restyle them; a scale that needs another meaning (a zone
   that's bad to be in) is a request for the foundation.
-- **Labels never collide.** Two labels that would touch both drop to
-  their value alone, and under 480px (the scale's own width, so a narrow
-  card counts as a phone) every label is its value alone. A value that
-  would still overlap the one before it is left out, its tick kept. The
-  end labels stay inside the scale's box. Every mark is still read, from
-  the list below.
+- **Labels never collide, and none is dropped.** Every mark keeps its
+  value and its name at every width, a phone's too. A label that would
+  touch the one before it on its line moves down a line (as many lines
+  as it takes), still centred under its tick; the scale grows to hold
+  them. The end labels stay inside the scale's box. Every mark is also
+  read, from the list below.
 - **`format` is the value in words** for the pin, every mark and what a
   screen reader hears: give it the same formatter the page uses for that
   value elsewhere (units included). It defaults to the number in the
@@ -2031,7 +2031,7 @@ one look per set; a sixth is asked for first.
 | `table` | one compact row per item, the title as its row header, a column per field label (first-seen order), a dash where an item has none; scrolls sideways in its own box on a phone | things compared on the same values (a price at each store) |
 | `featured` | the item `featuredId` names in full, in a card with the accent border, then the rest as toggles that open in place | one is current or best (a program's phases) |
 | `panels` | a panel per item side by side, its title and state in a muted band, every detail labelled above its value; stacked on a phone | each has several details and must read as separate |
-| `stepper` | a row of numbered steps joined by a line, each done, current or upcoming, picking the one item whose panel shows under it; opens on the current step; the row scrolls sideways in its own box on a phone | a sequence with one running and the others looked at in turn (a program's phases), where `featured`'s toggles would stack every phase's long content |
+| `stepper` | a row of numbered steps joined by a line, each done, current or upcoming, picking the one item whose panel shows under it; opens on the current step; on a phone each step is its mark alone, every one in the row | a sequence with one running and the others looked at in turn (a program's phases), where `featured`'s toggles would stack every phase's long content |
 
 - **A state is a badge**, the outline style in its tone (`state: 'Planned'`
   is the neutral one; `{ label, tone }` with `info`, `success`, `warning`
@@ -2057,10 +2057,15 @@ one look per set; a sixth is asked for first.
   `attention` ("needs an answer") puts a small warning dot on a step and
   those words in its name, for something in a panel not shown (an
   unsaved change waiting on an answer). **On a phone** the row stays a
-  row: each step at least 4.5rem wide and 44px tall, scrolling sideways
-  in its own box (never the page) as the record's tab bar does, the
-  shown step kept in view; it never folds into a select, which would
-  hide the done and current marks the stepper is for.
+  row, every step in it: where the steps at 4.5rem each (their names
+  under their marks) are wider than the stepper's column, each step is
+  its numbered mark alone (at least 1.75rem wide, 44px tall), its name
+  still read, with "Step 4 of 7" under the row and the shown step's
+  title as its panel's heading. That holds nine steps in a phone's card;
+  more than that scroll sideways in their own box (never the page), the
+  shown step kept in view. A laptop's row, with room for the names, is
+  unchanged. It never folds into a select, which would hide the done and
+  current marks the stepper is for.
 - **The same steps, read only**: `StepTrack` draws the stepper's
   row on its own, with no panels and nothing to pick, for a display of
   where a sequence is (a list card showing a program's phases). The
@@ -2558,8 +2563,13 @@ repeats are typed in words; the app's own choices (a list, a place) are a
 symbol and a few letters, or a chip pressed.
 
 - **What was read is marked in the box** as you type (a wash of `info`
-  under the words), and shown under it as chips: Due (the day and time),
-  Repeats, and one per token typed. A misread is seen where it was typed.
+  under the words), and shown under it as chips: Due (the day and the
+  time as read, "Fri, Nov 27, 2:30 PM"), Repeats, and one per token
+  typed. A misread is seen where it was typed, before Enter.
+- **A time with no am or pm is a day's time**: 1 to 6 reads as PM
+  (`at 2:30` is 2:30 PM), 7 to 12 as written, and a leading zero or an
+  hour past 12 as a 24-hour clock (`at 07:30`, `at 15:00`). The Due chip
+  shows which it took.
 - **✕ on a read chip gives its words back to the title**, for a word that
   only looked like a day ("the sun article"). They stay given back while
   they're in the line.

@@ -17,7 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.52.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line, not on a touch screen (a test that expected its fold button focused reads the text's focus) |
+| 6.53.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line, not on a touch screen (a test that expected its fold button focused reads the text's focus) |
+| 6.52.0 | None | Run `npx ui-foundation sync` and commit what it writes (the design language's quick-add, stepper and scale rules); apps still on `react-router` 7.18.4 update to 7.18.5 or later |
 | 6.51.0 | None | Run `npx ui-foundation sync` and commit what it writes (the upgrade steps move to `docs/foundation/upgrading.md`); optional: `NotFoundRoute` and `defineNotFoundSuite` for an unknown address, `register_job`'s `at=` and `keep=`, a database named for the app (`docs/consuming.md`) |
 | 6.50.0 | None | Nothing; an outline's rows are finger-sized on a touch screen; optional: `NotesOutlineSheet` and `useOutlineHeadings` for a note's outline where there's no room beside it |
 | 6.49.1 | None | Nothing |
@@ -86,9 +87,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.52.0 — An outline's jump puts the caret in the text
+## 6.53.0 — An outline's jump puts the caret in the text
 
-npm package and `ui-foundation-backend` 6.52.0. No migration, and an app
+npm package and `ui-foundation-backend` 6.53.0. No migration, and an app
 must do nothing.
 
 - **A heading picked in `NotesOutline` or `NotesOutlineSheet` puts the
@@ -112,9 +113,52 @@ must do nothing.
 
 ### How an app takes it
 
-Bump both packages to 6.52.0 and run `npx ui-foundation sync`. An e2e
+Bump both packages to 6.53.0 and run `npx ui-foundation sync`. An e2e
 test that expected a toggle heading's fold button focused after a jump
 into an editor that can be typed in now reads the editor's focus.
+## 6.52.0 — Quick add reads a bare time as meant; the stepper and scale fit a phone; a click while the editor loads focuses it; dependency updates
+
+npm package and `ui-foundation-backend` 6.52.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+### Quick add reads a bare time as meant
+
+- **`parseQuickAdd` (and so `QuickAddInput`) reads a time with no am or pm
+  from 1:00 to 6:59 as PM**: `at 2:30` is 14:30. 7:00 to 12:59 is as
+  written, and a leading zero or an hour past 12 is 24-hour (`at 02:30` is
+  2:30 AM). `at 7`, with no colon, is now read as a time.
+- `QuickAddInput`'s Due chip already shows the time it read, so a wrong
+  read shows before Enter.
+- A repeat phrase's bare time (`every sun at 2:30`) is still read on a
+  24-hour clock; see `docs/DEFERRED.md`.
+
+### The stepper and the marked scale fit a phone
+
+- **`EqualItems look="stepper"`**: on a column too narrow for its named
+  steps, each step is its mark alone, every step in view, with "Step N of
+  M" under the row. Screen readers still read each step's name.
+- **`MarkedScale`**: no mark loses its value or name at any width. A label
+  that would collide moves down a line. On a wide column this changes only
+  scales whose labels collided.
+
+### A click while the editor loads focuses it
+
+- **`RichTextEditor`**: a click or tap on the note's text drawn while the
+  editor loads focuses the editor once it's up, instead of whatever
+  focusable element holds it. A click elsewhere still keeps focus there.
+
+### Dependency updates
+
+- Patch and minor updates: `@types/react` 19.3.4, `@types/node` 24.19.5,
+  TanStack Query 5.108.7, ESLint 10.17, typescript-eslint 8.76, Vite
+  8.4.4, React Router 7.18.7, lucide-react 1.92, react-day-picker 10.0.3,
+  tw-animate-css 1.5, js-yaml 5.6, Playwright 1.66.0 (and the template's
+  `tools` pin). `npm audit` is clean.
+- No peer range moved. The template, and so every new app, asks for
+  `react-router ^7.18.7`; an app still on 7.18.4 should update past it for
+  its two advisories (framework-mode server code).
+- The majors not taken (MSW 3, `@hookform/resolvers` 7, React Router 8,
+  `@types/node` 26, TypeScript 7) each have a row in `docs/DEFERRED.md`.
 
 ## 6.51.0 — A not-found route; sign-ins that renew; jobs at set times; each app's own database; the upgrade steps in their own doc
 

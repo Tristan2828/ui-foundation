@@ -4,7 +4,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { MarkedScale, type MarkedScaleMark } from '../src/components/app/marked-scale'
-import { labelsToDrop, labelsToHide, marksInOrder, scaleFraction, scaleValueText } from '../src/components/app/marked-scale-layout'
+import { labelLines, marksInOrder, scaleFraction, scaleValueText } from '../src/components/app/marked-scale-layout'
 
 const f = (value: number) => `${value}°F`
 const MARKS: MarkedScaleMark[] = [
@@ -43,39 +43,32 @@ describe('scaleValueText', () => {
   })
 })
 
-describe('labelsToDrop', () => {
-  it('keeps labels that have room', () => {
-    expect(labelsToDrop([{ fraction: 0.2, width: 60 }, { fraction: 0.8, width: 60 }], 600)).toEqual([false, false])
+describe('labelLines', () => {
+  it('keeps labels that have room on the first line', () => {
+    expect(labelLines([{ fraction: 0.2, width: 60 }, { fraction: 0.8, width: 60 }], 600)).toEqual([0, 0])
   })
-  it('drops both of two labels that would collide, and leaves the others', () => {
+  it('moves a label that would collide down a line, and the next back up when it clears', () => {
     const labels = [
       { fraction: 0.1, width: 80 },
       { fraction: 0.15, width: 80 },
       { fraction: 0.6, width: 80 },
     ]
-    expect(labelsToDrop(labels, 600)).toEqual([true, true, false])
+    expect(labelLines(labels, 600)).toEqual([0, 1, 0])
   })
-  it('keeps the end labels inside the box: the first and last never collide with an edge', () => {
-    // At 0 the label starts at 0; at 1 it ends at the box's right edge.
-    expect(labelsToDrop([{ fraction: 0, width: 200 }, { fraction: 1, width: 200 }], 500)).toEqual([false, false])
-    expect(labelsToDrop([{ fraction: 0, width: 260 }, { fraction: 1, width: 260 }], 500)).toEqual([true, true])
-  })
-  it('drops every label under 480px', () => {
-    expect(labelsToDrop([{ fraction: 0.2, width: 10 }, { fraction: 0.8, width: 10 }], 479)).toEqual([true, true])
-    expect(labelsToDrop([{ fraction: 0.2, width: 10 }, { fraction: 0.8, width: 10 }], 480)).toEqual([false, false])
-  })
-})
-
-describe('labelsToHide', () => {
-  it('leaves out a value that would still overlap the one kept before it, never the first', () => {
-    const values = [
+  it('takes as many lines as it needs, never dropping one', () => {
+    const labels = [
       { fraction: 0.1, width: 30 },
       { fraction: 0.12, width: 30 },
       { fraction: 0.14, width: 30 },
       { fraction: 0.5, width: 30 },
     ]
-    expect(labelsToHide(values, 300)).toEqual([false, true, true, false])
-    expect(labelsToHide(values, 2000)).toEqual([false, false, false, false])
+    expect(labelLines(labels, 300)).toEqual([0, 1, 2, 0])
+    expect(labelLines(labels, 2000)).toEqual([0, 0, 0, 0])
+  })
+  it('keeps the end labels inside the box: the first and last never collide with an edge', () => {
+    // At 0 the label starts at 0; at 1 it ends at the box's right edge.
+    expect(labelLines([{ fraction: 0, width: 200 }, { fraction: 1, width: 200 }], 500)).toEqual([0, 0])
+    expect(labelLines([{ fraction: 0, width: 260 }, { fraction: 1, width: 260 }], 500)).toEqual([0, 1])
   })
 })
 

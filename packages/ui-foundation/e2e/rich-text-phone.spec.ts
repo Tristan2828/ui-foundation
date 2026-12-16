@@ -12,6 +12,7 @@ const TABLES = 'http://localhost:6180/story.html?id=app-richtexteditor--tables'
 const FOLDING = 'http://localhost:6180/story.html?id=app-richtexteditor--folding'
 const IMAGE_UPLOADS = 'http://localhost:6180/story.html?id=app-richtexteditor--image-uploads'
 const BUTTONS_LEFT_OFF = 'http://localhost:6180/story.html?id=app-richtexteditor--buttons-left-off'
+const STARTING = 'http://localhost:6180/story.html?id=app-richtexteditor--starting'
 
 const editor = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
 const saved = (page: Page, name: string) => page.getByTestId(`saved-${name}`)
@@ -391,6 +392,23 @@ test.describe('on a phone', () => {
     await expect(box).toHaveCount(0)
     await expect(photo).toHaveAttribute('alt', 'The desk from the door')
     await expect(saved(page, 'described')).toContainText('![The desk from the door](/sample-photo.svg)')
+  })
+  // A record's Notes tab, the editor's code held back: a tap on the note's
+  // drawn text is a tap on the note.
+  test('a tap on the text drawn while the editor loads focuses the editor once it is up', async ({ page }) => {
+    let release!: () => void
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/milkdown-editor-*.js', async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto(STARTING)
+    await page.getByRole('button', { name: 'Open a Record' }).tap()
+    await page.locator('[data-fixture="record"] [data-state=loading]').getByText('Ask about the piano.').tap()
+    await expect(page.getByTestId('record-panel')).not.toBeFocused()
+    release()
+    // The editor itself, not the textarea that held the keys.
+    await expect(fixture(page, 'record').locator('[contenteditable=true]')).toBeFocused()
   })
 })
 

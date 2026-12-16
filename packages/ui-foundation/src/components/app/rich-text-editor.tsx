@@ -378,6 +378,16 @@ export function RichTextEditor(props: RichTextEditorProps) {
             data-slot="rich-text-editor"
             data-state="loading"
             className={cn('flex w-full flex-col', !props.inline && 'rounded-lg border border-input', props.fill && 'flex-1', props.className)}
+            // Holding keys: a click or tap on the text drawn here is one on
+            // the editor, so it goes to the textarea holding them (focus
+            // would otherwise go to whatever focusable holds the text), and
+            // the editor takes focus from it once it's up.
+            onMouseDown={(event) => {
+              const area = holding ? held.element() : null
+              if (!area || event.button !== 0) return
+              event.preventDefault()
+              area.focus({ preventScroll: true })
+            }}
           >
             {/* The toolbar's height, so nothing moves when it arrives (none on
                 a touch screen, whose toolbar is pinned to the keyboard). */}

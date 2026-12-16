@@ -46,7 +46,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EMPTY_DASH, isEmptyValue } from '@/lib/empty-value'
 import { EmptyText } from './empty-value'
 import { FIELD_LABEL, FIELD_ROW, FIELD_ROW_BASE, FIELD_VALUE } from './field-rows'
-import { STEP_CELL, STEP_ROW, stepLine, useKeepStepInView } from './step-row'
+import { STEP_CELL, STEP_CELL_COMPACT, STEP_ROW, STEP_ROW_COMPACT, stepLine, useCompactSteps, useKeepStepInView } from './step-row'
 import { StepMark, StepName, type StepTrackState } from './step-track'
 
 /** Which look a set of equal items takes. */
@@ -513,9 +513,11 @@ function FeaturedToggle({
 // panel shown under it (Base UI's tabs: arrow keys, Home and End move and
 // pick, Tab goes on into the panel). A step's name is what it shows plus
 // hidden words ("Step 2: Phase 2: Build, done"), never an aria-label, so
-// the visible text stays in the name. Wider than its column (a phone, many
-// steps), the row scrolls sideways in its own box, never the page, and
-// keeps the shown step in view.
+// the visible text stays in the name. Where the full steps are wider than
+// the column (a phone, many steps), they turn compact: each its mark alone,
+// its name hidden but still read, and the shown step's place ("Step 4 of
+// 7") under the row. Wider still (more steps than marks fit), the row
+// scrolls sideways in its own box, never the page, the shown step in view.
 function Stepper({
   items,
   label,
@@ -530,9 +532,14 @@ function Stepper({
   const [own, setOwn] = useState(first)
   const shownId = has(selectedId) ? selectedId : has(own) ? own : first
   const listRef = useRef<HTMLDivElement>(null)
-  useKeepStepInView(listRef, '[data-slot="equal-item-step"][data-active]', shownId)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const compact = useCompactSteps(rootRef, items.length)
+  useKeepStepInView(listRef, '[data-slot="equal-item-step"][data-active]', `${shownId}:${compact}`)
+  const shownIndex = items.findIndex((item) => item.id === shownId)
   return (
     <TabsPrimitive.Root
+      ref={rootRef}
+      data-compact={compact || undefined}
       data-slot="equal-items-stepper"
       value={shownId}
       onValueChange={(next) => {
@@ -546,7 +553,7 @@ function Stepper({
         ref={listRef}
         activateOnFocus
         aria-label={label}
-        className={STEP_ROW}
+        className={cn(STEP_ROW, compact && STEP_ROW_COMPACT)}
       >
         {items.map((item, index) => {
           const step = item.step ?? 'upcoming'
@@ -559,18 +566,27 @@ function Stepper({
               aria-current={step === 'current' ? 'step' : undefined}
               className={cn(
                 STEP_CELL,
+                compact && STEP_CELL_COMPACT,
                 stepLine(step),
                 'outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',
                 'data-active:font-semibold data-active:text-foreground',
               )}
             >
               <StepMark step={step} number={index + 1} attention={item.attention} ring="active" slot="equal-item-step" />
-              <StepName step={step} number={index + 1} title={item.title} attention={item.attention} />
-              {step === 'current' && <span className="font-normal text-muted-foreground">Current</span>}
+              <StepName step={step} number={index + 1} title={item.title} attention={item.attention} hidden={compact} />
+              {step === 'current' && (
+                <span className={cn('font-normal text-muted-foreground', compact && 'sr-only')}>Current</span>
+              )}
             </TabsPrimitive.Tab>
           )
         })}
       </TabsPrimitive.List>
+      {/* Where the step shown is, for the eye: each tab's name says it already. */}
+      {compact && (
+        <p data-slot="equal-items-stepper-place" aria-hidden="true" className="-mt-2 text-center type-caption text-muted-foreground">
+          {`Step ${shownIndex + 1} of ${items.length}`}
+        </p>
+      )}
       {items.map((item) => (
         <TabsPrimitive.Panel
           key={item.id}

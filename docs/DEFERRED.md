@@ -62,6 +62,7 @@ app's first entities moved onto it are the trial the plan measures.
 | Item (detail and revisit condition in its file) |
 |---|
 | [The template's mock validates far less than the backend](deferred/the-template-mock-validates-far-less-than-the-backend.md) |
+| [A repeat's bare time still reads on a 24-hour clock](deferred/a-repeats-bare-time-still-reads-on-a-24-hour-clock.md) |
 | [The template's edit form resets a time of day set through the API](deferred/the-template-edit-form-resets-a-time-of-day-set-through-the-api.md) |
 | [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
 | [Two URL-state tables on one route share `page` and `sort`](deferred/two-url-state-tables-on-one-route-share-page-and-sort.md) |
@@ -115,6 +116,11 @@ app's first entities moved onto it are the trial the plan measures.
 | [A light palette is never in the picker](deferred/a-light-palette-is-never-in-the-picker.md) |
 | [Major versions not taken](deferred/major-versions-not-taken.md) |
 | [TypeScript 7 (native compiler)](deferred/typescript-7-native-compiler.md) |
+| [MSW 3](deferred/msw-3.md) |
+| [@hookform/resolvers 7](deferred/hookform-resolvers-7.md) |
+| [React Router 8](deferred/react-router-8.md) |
+| [@types/node 26](deferred/types-node-26.md) |
+| [Vite warns of a chunk cycle through the mocks entry](deferred/vite-warns-of-a-chunk-cycle-through-the-mocks-entry.md) |
 | [No Widget example of a small set (`MultiPick`, 4.19)](deferred/no-widget-example-of-a-small-set-multipick-4-19.md) |
 | [`EditableValue` is `layout="block"` by default, though nearly every use is inline](deferred/editablevalue-is-layout-block-by-default-though-nearly.md) |
 | [The `inPlace` presets cover the plain kinds only](deferred/the-inplace-presets-cover-the-plain-kinds-only.md) |
