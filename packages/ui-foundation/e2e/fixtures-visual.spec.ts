@@ -351,6 +351,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   // Task items ticked where they are read: checkboxes, nested and in a callout.
   { id: 'app-markdown--tickable-tasks', mustShow: '2/7 done' },
   { id: 'app-richtexteditor--folding', mustShow: 'Fold All' },
+  // The outline in a sheet beside an editor, closed: the buttons that open it.
+  { id: 'app-richtexteditor--folding-sheet', mustShow: 'Headings Below' },
   // The editor starting, a note to Tab in, and spaces at a line's start.
   { id: 'app-richtexteditor--starting', mustShow: 'Then the desks, then the chairs.' },
   { id: 'app-richtexteditor--tab-stays', mustShow: 'Another' },

@@ -41,6 +41,30 @@ describe('createHeadingStore', () => {
     expect(listener).toHaveBeenCalledTimes(2)
   })
 
+  it("gives the caret of the editor whose headings are listed, none once it's gone or withdrawn", () => {
+    const store = createHeadingStore()
+    const first = {}
+    const second = {}
+    const firstCaret = { takes: () => true, put: vi.fn() }
+    const secondCaret = { takes: () => true, put: vi.fn() }
+    store.offerCaret(first, firstCaret)
+    expect(store.caret('notes')).toBeNull()
+    store.publish('notes', first, headingsOf('# A'))
+    expect(store.caret('notes')).toBe(firstCaret)
+    // An editor that offers no caret (read-only from the start, say) listed last: none.
+    store.publish('notes', second, headingsOf('# B'))
+    expect(store.caret('notes')).toBeNull()
+    store.offerCaret(second, secondCaret)
+    expect(store.caret('notes')).toBe(secondCaret)
+    store.offerCaret(second, null)
+    expect(store.caret('notes')).toBeNull()
+    store.withdraw('notes', second)
+    store.publish('notes', first, headingsOf('# A'))
+    expect(store.caret('notes')).toBe(firstCaret)
+    store.withdraw('notes', first)
+    expect(store.caret('notes')).toBeNull()
+  })
+
   it("an editor going doesn't take away another's headings on the same key", () => {
     const store = createHeadingStore()
     const first = {}

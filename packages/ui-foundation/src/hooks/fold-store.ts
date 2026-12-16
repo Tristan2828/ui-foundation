@@ -126,6 +126,19 @@ export function useFolds(foldKey: string | undefined): readonly [ReadonlySet<str
 // own editors publish here, never storage. Two editors on one key: the one
 // that published last is listed, and its headings stay until it goes (or
 // another publishes).
+//
+// An editor that can take the caret to one of its headings (an editable
+// one) offers that too, so NotesOutline's jump lands in the text, where
+// typing goes on, rather than on a button: the caret of the editor whose
+// headings are listed.
+
+/** An editor's way to put its caret at one of its headings, offered under its headings' owner. */
+export type HeadingCaret = {
+  /** Whether the caret can go to the heading `id` now: the editor is editable and has it. */
+  takes: (id: string) => boolean
+  /** The caret to the end of the heading `id`'s line, the text focused (not scrolled). */
+  put: (id: string) => void
+}
 
 export type HeadingStore = {
   /** The headings published under `key`: the same array until they change, `null` with no editor there. */
@@ -135,15 +148,28 @@ export type HeadingStore = {
   /** `owner` is gone: its headings go, if they are the ones published. */
   withdraw: (key: string, owner: object) => void
   subscribe: (key: string, listener: () => void) => () => void
+  /** `owner` (an editor) can put its caret at its headings, or no longer can (`null`). */
+  offerCaret: (owner: object, caret: HeadingCaret | null) => void
+  /** The caret of the editor whose headings are published under `key`, if it offered one. */
+  caret: (key: string) => HeadingCaret | null
 }
 
 export function createHeadingStore(): HeadingStore {
   const current = new Map<string, { owner: object; headings: readonly FoldHeading[] }>()
   const listeners = new Map<string, Set<() => void>>()
+  const carets = new WeakMap<object, HeadingCaret>()
   const notify = (key: string) => {
     for (const listener of listeners.get(key) ?? []) listener()
   }
   return {
+    offerCaret(owner, caret) {
+      if (caret) carets.set(owner, caret)
+      else carets.delete(owner)
+    },
+    caret(key) {
+      const owner = current.get(key)?.owner
+      return (owner && carets.get(owner)) ?? null
+    },
     get: (key) => current.get(key)?.headings ?? null,
     publish(key, owner, headings) {
       current.set(key, { owner, headings })

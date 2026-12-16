@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.52.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line (a test that expected its fold button focused reads the text's focus) |
 | 6.51.0 | None | Run `npx ui-foundation sync` and commit what it writes (the upgrade steps move to `docs/foundation/upgrading.md`); optional: `NotFoundRoute` and `defineNotFoundSuite` for an unknown address, `register_job`'s `at=` and `keep=`, a database named for the app (`docs/consuming.md`) |
 | 6.50.0 | None | Nothing; an outline's rows are finger-sized on a touch screen; optional: `NotesOutlineSheet` and `useOutlineHeadings` for a note's outline where there's no room beside it |
 | 6.49.1 | None | Nothing |
@@ -84,6 +85,32 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.52.0 — An outline's jump puts the caret in the text
+
+npm package and `ui-foundation-backend` 6.52.0. No migration, and an app
+must do nothing.
+
+- **A heading picked in `NotesOutline` or `NotesOutlineSheet` puts the
+  caret in the text** when the outline sits beside a `RichTextEditor`
+  with the same `foldKey` that can be typed in: at the end of the
+  heading's line, the editor focused, so typing goes on there and Enter
+  starts the section's first line. Ctrl/Cmd+Alt+[ folds from there, and
+  Ctrl/Cmd+Alt+] opens a folded toggle heading. Before, a plain heading
+  left the focus on the outline's button (beside the text) or sent it
+  back to the button that opened the sheet, so typing after the jump went
+  nowhere.
+- **The sheet no longer sends the focus back** to the button that opened
+  it when the caret goes into the text.
+- Beside `<Markdown>` or a read-only editor, the jump lands as before: a
+  toggle heading's fold button focused, else the focus stays (beside the
+  text) or goes back to the button that opened the sheet.
+
+### How an app takes it
+
+Bump both packages to 6.52.0 and run `npx ui-foundation sync`. An e2e
+test that expected a toggle heading's fold button focused after a jump
+into an editor that can be typed in now reads the editor's focus.
 
 ## 6.51.0 — A not-found route; sign-ins that renew; jobs at set times; each app's own database; the upgrade steps in their own doc
 

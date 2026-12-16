@@ -54,6 +54,46 @@ for (const side of ['right', 'bottom'] as const) {
   })
 }
 
+// The same sheet beside a RichTextEditor with plain headings (a note's):
+// a pick puts the caret at the end of the heading's line, so typing goes
+// on there, and the focus doesn't go back to the button that opened it.
+const EDITOR_STORY = 'http://localhost:6180/story.html?id=app-richtexteditor--folding-sheet'
+const note = (page: Page) => page.getByRole('textbox', { name: 'note', exact: true })
+
+for (const side of ['right', 'bottom'] as const) {
+  test(`in an editor, picking a heading puts the caret at the end of its line: typing goes on there (${side})`, async ({ page }) => {
+    if (side === 'bottom') await page.setViewportSize({ width: 393, height: 852 })
+    await page.goto(EDITOR_STORY)
+    await expect(note(page).getByText('Two nights by the station.')).toBeAttached()
+    await page.getByRole('button', { name: side === 'right' ? 'Headings' : 'Headings Below', exact: true }).click()
+    await expect(outline(page).getByRole('listitem')).toHaveText(['Trip', 'Tickets', 'Hotel', 'Packing'])
+    await outline(page).getByRole('button', { name: 'Hotel' }).click()
+    await expect(sheet(page)).toBeHidden()
+    await expect(note(page)).toBeFocused()
+    await page.keyboard.type(' booked')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('Breakfast at eight.')
+    await expect(note(page).getByRole('heading', { name: 'Hotel booked', exact: true })).toBeVisible()
+    await expect.poll(() => page.getByTestId('saved-note').textContent()).toContain('## Hotel booked\n\nBreakfast at eight.\n\nTwo nights by the station.')
+    // In view once the sheet has gone and everything has settled.
+    await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(0)
+    await settled(page)
+    expect(await inView(page, 'Hotel booked')).toBe(true)
+    await expect(note(page)).toBeFocused()
+  })
+}
+
+test('in a read-only editor, a pick jumps without a caret: the focus goes back to the button', async ({ page }) => {
+  await page.goto(EDITOR_STORY)
+  await expect(note(page).getByText('Two nights by the station.')).toBeAttached()
+  await page.getByRole('button', { name: 'Read Only' }).click()
+  await page.getByRole('button', { name: 'Headings', exact: true }).click()
+  await outline(page).getByRole('button', { name: 'Hotel' }).click()
+  await expect(sheet(page)).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Headings', exact: true })).toBeFocused()
+  await expect.poll(() => inView(page, 'Hotel')).toBe(true)
+})
+
 for (const theme of ['light', 'dark'] as const) {
   test(`zero axe violations with the sheet open (${theme})`, async ({ page }) => {
     await page.goto(`${STORY}&theme=${theme}`)

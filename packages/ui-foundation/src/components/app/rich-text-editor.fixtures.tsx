@@ -9,7 +9,8 @@ import { EntityView, type EntityViewSection } from './entity-view'
 import { FOLDING_SAMPLE, startFolded } from './folding.fixtures'
 import { CODE_SAMPLE, CODE_SAMPLE_AGAIN } from './code-block.fixtures'
 import { Markdown } from './markdown'
-import { NotesOutline } from './notes-outline'
+import { Button } from '@/components/ui/button'
+import { NotesOutline, NotesOutlineSheet } from './notes-outline'
 import { RichTextEditor, type RichTextEditorProps } from './rich-text-editor'
 import { holdKeysForNextEditor } from './rich-text-hold-keys'
 import { MARKDOWN_FIXTURES } from './rich-text-editor.fixtures'
@@ -537,6 +538,59 @@ function FoldingStory() {
 }
 
 export const Folding: StoryObj<typeof RichTextEditor> = { render: () => <FoldingStory /> }
+
+// A note's plain headings in NotesOutlineSheet, beside an editor with the
+// same `foldKey`: a pick puts the caret at the end of the heading's line,
+// so typing goes on there, unless the editor is read-only. Tall space above,
+// so the jump has to scroll the page (e2e/notes-outline-sheet.spec.ts).
+const PLAIN_HEADINGS = `# Trip
+
+Pack on Friday.
+
+## Tickets
+
+Train at nine.
+
+## Hotel
+
+Two nights by the station.
+
+## Packing
+
+- Charger
+- Boots
+`
+
+function FoldingSheetStory() {
+  const foldKey = 'story:editor:folding-sheet'
+  const [open, setOpen] = useState(false)
+  const [side, setSide] = useState<'right' | 'bottom'>('right')
+  const [readOnly, setReadOnly] = useState(false)
+  const show = (at: 'right' | 'bottom') => {
+    setSide(at)
+    setOpen(true)
+  }
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex gap-2">
+        <Button variant="outline" onClick={() => show('right')}>
+          Headings
+        </Button>
+        <Button variant="outline" onClick={() => show('bottom')}>
+          Headings Below
+        </Button>
+        <Button variant="outline" aria-pressed={readOnly} onClick={() => setReadOnly((now) => !now)}>
+          Read Only
+        </Button>
+      </div>
+      <div className="h-[150vh]" />
+      <Labelled label="note" markdown={PLAIN_HEADINGS} foldKey={foldKey} readOnly={readOnly} />
+      <NotesOutlineSheet foldKey={foldKey} open={open} onOpenChange={setOpen} side={side} />
+    </div>
+  )
+}
+
+export const FoldingSheet: StoryObj<typeof RichTextEditor> = { render: () => <FoldingSheetStory /> }
 
 // Tables (e2e/rich-text-tables.spec.ts): one to edit through its grips in
 // each look, and the same text as <Markdown> reads it, a coloured cell

@@ -26,27 +26,27 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 639–718
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 720–769
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 771–843
-- [18. Editable value](#18-editable-value) · lines 845–1896
+- [18. Editable value](#18-editable-value) · lines 845–1899
   - [Presets: one line per field](#presets-one-line-per-field) · lines 1358–1431
   - [Several fields edited as one](#several-fields-edited-as-one) · lines 1433–1469
   - [A link and its label](#a-link-and-its-label) · lines 1471–1495
   - [A list of sub-items](#a-list-of-sub-items) · lines 1497–1679
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1681–1806
-  - [In a table's rows](#in-a-tables-rows) · lines 1808–1888
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1890–1896
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1898–1969
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1971–2034
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2036–2126
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2128–2159
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2161–2194
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2196–2247
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2249–2323
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2269–2323
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2325–2630
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2569–2630
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2632–2771
-  - [A record's own rows](#a-records-own-rows) · lines 2665–2771
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2773–2820
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1681–1809
+  - [In a table's rows](#in-a-tables-rows) · lines 1811–1891
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1893–1899
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1901–1972
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1974–2037
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2039–2129
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2131–2162
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2164–2197
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2199–2250
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2252–2326
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2272–2326
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2328–2633
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2572–2633
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2635–2774
+  - [A record's own rows](#a-records-own-rows) · lines 2668–2774
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2776–2823
 
 <!-- /index -->
 
@@ -1726,7 +1726,9 @@ const body = editInPlace<string>({
   goes into it.
 - **An outline beside a long note** is `NotesOutline`, given the
   editor's `foldKey`: its headings as a list to jump with (each opens
-  its section and brings it into view), with Fold All and Open All. Put
+  its section and brings it into view, the caret at the end of the
+  heading's line while the editor can be typed in, so typing goes on
+  there), with Fold All and Open All. Put
   it beside the editor (in a rail, or above the note on a phone). It
   needs no `markdown`: it lists the headings of the mounted editor with
   that key, a frame after one is added, renamed or toggled, and parses
@@ -1740,7 +1742,8 @@ const body = editInPlace<string>({
   note's menu: the same outline in a sheet (`side="right"`, where the
   outline would sit; `side="bottom"` on a phone), given the same
   `foldKey`. Picking a heading closes the sheet, then jumps, as a modal
-  sheet's scroll lock puts the page back as it closes; don't put
+  sheet's scroll lock puts the page back as it closes, the caret in the
+  text as from the outline (the focus doesn't go back to the menu); don't put
   `NotesOutline` in a sheet of your own. Offer it only while
   `useOutlineHeadings(foldKey, { markdown })` lists something: the
   headings the outline lists, empty under two.
