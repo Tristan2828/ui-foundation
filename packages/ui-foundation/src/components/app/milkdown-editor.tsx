@@ -33,6 +33,13 @@
 //   copy out of the editor is Markdown. A paste can't bring in a link that
 //   runs code or an image as `data:` (rich-text-paste.ts,
 //   rich-text-autolink.ts).
+// - A copy, cut or drag out carries its pictures: each picture on this
+//   site, read ahead, goes on the clipboard's HTML as `data:`, marked with
+//   its address (rich-text-copy.ts), up to 20 MB (on Android, much less);
+//   one left out is a toast. Pasted on the same site a picture is its
+//   address again; on another, with `upload`, it's stored there, where it
+//   was, its description and width kept. A picture at a bare path, whose
+//   site nothing says, is left out and counted (rich-text-paste.ts).
 // - An edit the merge refuses is never saved quietly: the field is marked
 //   invalid, and says why in itself when the app gives no `onProblem`
 //   (with one, the app shows it: a form's field error, editing in
@@ -58,7 +65,8 @@
 //   whole space under a short note.
 // - Images show at most the field's width. With `upload`, an image pasted,
 //   dropped or picked is uploaded through it and goes in as `![](url)`
-//   (rich-text-image-upload.ts); a refusal or a failed upload is a toast.
+//   (rich-text-image-upload.ts), a picture carried in pasted HTML in its
+//   own place; a refusal or a failed upload is a toast.
 //   A selected image gets its description (its alt text) from a small box
 //   (rich-text-image-box.tsx, rich-text-image-select.ts): its Description
 //   button, or Enter. The same bar sizes it (Small, Medium, Large,
@@ -158,7 +166,8 @@ import { calloutKind, calloutView, codeBlockView, sameWidget, tableView, type Wi
 import { codeBlockAt, codeHighlightPlugin, setCodeLanguage } from './rich-text-code-block'
 import { CodeCopyButton } from './code-block'
 import { CodeLanguagePicker } from './rich-text-code-language'
-import { droppedFiles, imageUploadPlugin, pastedImages, uploadImages, uploadPlaceholders } from './rich-text-image-upload'
+import { copyPicturesPlugin, picturesLeftOut } from './rich-text-copy'
+import { droppedFiles, imageUploadPlugin, pastedImages, uploadImages, uploadPlaceholders, type ImageUploadOptions } from './rich-text-image-upload'
 import { handleShortcut } from './rich-text-shortcuts'
 import { splitTaskItem, taskInputRule } from './rich-text-tasks'
 import { gfmTyped, typedInputRules } from './rich-text-input-rules'
@@ -188,7 +197,7 @@ import { RichTextKeyboardBar } from './rich-text-keyboard-bar'
 import { useCoarsePointer } from './rich-text-touch'
 import { autolinkPlugin, linkWordBefore } from './rich-text-autolink'
 import { useHoldFocus } from './rich-text-full-screen'
-import { cleanPasted, NO_IMAGES_HERE, pasteHtml, pasteLinesIntoCell, pastePlainText, type PasteImages } from './rich-text-paste'
+import { cleanPasted, droppedImagesMessage, NO_IMAGES_HERE, pasteHtml, pasteLinesIntoCell, pastePlainText, type PasteImages } from './rich-text-paste'
 import { createRunSerializer, type RunSerializer } from './rich-text-serialize'
 import { CalloutKindMenu, TableBar } from './rich-text-widgets'
 
@@ -343,7 +352,10 @@ const imageWithWidth = imageSchema.extendSchema((previous) => (ctx) => {
           return {
             src: dom.getAttribute('src') || '',
             alt: dom.getAttribute('alt') || '',
-            title: dom.getAttribute('title') || dom.getAttribute('alt') || '',
+            // A web page's picture with no title of its own takes its
+            // description as one; the editor's own copy writes its title,
+            // empty or not, and keeps it.
+            title: dom.hasAttribute('title') ? (dom.getAttribute('title') ?? '') : dom.getAttribute('alt') || '',
             width: Number.isFinite(width) && width > 0 ? width : null,
           }
         },
@@ -713,8 +725,8 @@ export default function MilkdownEditor({
             // No HTML, no link that runs code, no image as `data:`; in a
             // cell, one line (rich-text-paste.ts).
             transformPasted: (slice, view) => {
-              const { slice: cleaned, images, dropped } = cleanPasted(view, slice, Boolean(latest.current.upload))
-              if (images.length > 0 || dropped > 0) setTimeout(() => pastedImagesLanded(view, { images, dropped }), 0)
+              const { slice: cleaned, dropped } = cleanPasted(view, slice, Boolean(latest.current.upload))
+              if (dropped > 0) setTimeout(() => pastedImagesLanded(view, { dropped }), 0)
               return cleaned
             },
           },
@@ -801,20 +813,27 @@ export default function MilkdownEditor({
     // Images pasted or dropped, uploaded through the app's `upload`; with
     // none given, a paste or drop is left to the handlers after this one,
     // as if this weren't here.
-    const imageUploads = $prose(() => imageUploadPlugin())
-    const startUploads = (view: EditorView, files: File[], at: number | null) => {
+    const uploadOptions = (): ImageUploadOptions | undefined => {
       const { upload: send, imageAccept: accept, imageMaxSize: maxSize } = latest.current
-      if (!send) return false
-      uploadImages(view, files, at, { upload: send, accept, maxSize, onError: (message) => toast.error(message) })
+      return send ? { upload: send, accept, maxSize, onError: (message) => toast.error(message) } : undefined
+    }
+    // A picture a paste carried as `data:` is uploaded in its place
+    // (rich-text-image-upload.ts swaps its stand-in).
+    const imageUploads = $prose(() => imageUploadPlugin(uploadOptions))
+    const startUploads = (view: EditorView, files: File[], at: number | null) => {
+      const options = uploadOptions()
+      if (!options) return false
+      uploadImages(view, files, at, options)
       return true
     }
-    // Images a paste carried as `data:`: uploaded at the caret once the
-    // paste is in, or, with no `upload`, said no to.
-    const pastedImagesLanded = (view: EditorView, { images, dropped }: PasteImages) => {
-      if (cancelled || view.isDestroyed) return
-      if (images.length > 0) startUploads(view, images, null)
-      if (dropped > 0) toast.error(NO_IMAGES_HERE)
+    // Pictures a paste couldn't keep: said why, with a count.
+    const pastedImagesLanded = (view: EditorView, { dropped }: PasteImages) => {
+      if (cancelled || view.isDestroyed || dropped === 0) return
+      toast.error(droppedImagesMessage(dropped, Boolean(latest.current.upload)))
     }
+    // A copy, cut or drag out carries the selection's pictures, read
+    // ahead (rich-text-copy.ts); one that leaves any out says so.
+    const copyPictures = $prose((ctx) => copyPicturesPlugin(ctx.get(schemaCtx), { onLeftOut: (count) => toast.warning(picturesLeftOut(count)) }))
     const imageInput = $prose(
       () =>
         new Plugin({
@@ -1113,6 +1132,7 @@ export default function MilkdownEditor({
       .use(pageLinks)
       .use(pendingPages)
       .use(imageUploads)
+      .use(copyPictures)
       .use(imageInput)
       .use(input)
       .use(autolink)
@@ -1379,7 +1399,7 @@ export default function MilkdownEditor({
     if (!editorView || !editor || pos === undefined) return
     const serialize = editor.action((ctx) => ctx.get(serializerCtx))
     copyTable(editorView, pos, (doc) => serialize(doc)).then(
-      () => toast.success('Table copied'),
+      ({ leftOut }) => (leftOut > 0 ? toast.warning(picturesLeftOut(leftOut)) : toast.success('Table copied')),
       () => toast.error("Couldn't copy the table", { description: 'The browser kept the clipboard closed. Select its cells and copy them instead.' }),
     )
     editorView.focus()

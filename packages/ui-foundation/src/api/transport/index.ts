@@ -121,3 +121,17 @@ export async function apiFetchBytes(
   if (response.status !== 200) return { status: response.status, headers: response.headers };
   return { status: response.status, bytes: await response.arrayBuffer(), headers: response.headers };
 }
+
+/**
+ * A picture on this site, by its full address (any path, not only under
+ * the API): its bytes as a Blob, from the browser's cache when it has
+ * them (pictures are sent `immutable`). `null` for an address on another
+ * site, an answer that isn't 200, or one that isn't an image.
+ */
+export async function fetchOwnPicture(url: string): Promise<Blob | null> {
+  if (isOtherOrigin(url)) return null;
+  const response = await fetch(url, { cache: "force-cache", credentials: "same-origin", redirect: "manual", signal: withTimeout(undefined) });
+  if (response.status !== 200) return null;
+  const blob = await response.blob();
+  return blob.type.toLowerCase().startsWith("image/") ? blob : null;
+}
