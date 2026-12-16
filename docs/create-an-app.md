@@ -41,7 +41,8 @@ and ending your turn while one is still running leaves a half-built app.
    bash create-app.sh <app-name> <tag>
    rm create-app.sh
    ```
-   It copies `template/` at that tag into `./<app-name>`, names the app,
+   It copies `template/` at that tag into `./<app-name>`, names the app
+   (and its local database and Docker Compose project),
    pins the package at that version, runs `npm install`, proves the new
    `package-lock.json` passes `npm ci` (repairing it with one more
    `npm install` if not), confirms the synced conventions match the

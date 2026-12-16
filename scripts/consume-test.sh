@@ -121,6 +121,20 @@ BACKEND_VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$REPO_ROOT/packages/back
 grep -q "^  \"ui-foundation-backend==$BACKEND_VERSION\",\$" backend/pyproject.toml ||
   fail "backend/pyproject.toml doesn't pin ui-foundation-backend==$BACKEND_VERSION"
 
+# The local database is the app's own: named for the app, in a compose
+# project named for the app, so a second app on the machine never shares
+# it. Every file that names it says the app's name, and none still says
+# the template's.
+grep -qx "name: consume-test-app" docker-compose.yml ||
+  fail "docker-compose.yml has no compose project named for the app (name: consume-test-app)"
+grep -q "POSTGRES_DB: consume_test_app" docker-compose.yml ||
+  fail "docker-compose.yml's database isn't named for the app (consume_test_app)"
+grep -q "^DATABASE_URL=postgresql+asyncpg://consume_test_app:consume_test_app@localhost:5432/consume_test_app$" backend/.env.example ||
+  fail "backend/.env.example's DATABASE_URL isn't the app's own database"
+for f in docker-compose.yml backend/.env.example backend/scripts/dev.sh scripts/check-backend-postgres.sh; do
+  ! grep -q "ui_foundation\|ui-foundation-postgres" "$f" || fail "$f still names the template's database (ui_foundation)"
+done
+
 # The app's own browsers. A fresh app resolves the template's
 # @playwright/test range to the newest release, which can be newer than
 # this repo's lock (1.64.0 shipped mid-PR and every test failed with

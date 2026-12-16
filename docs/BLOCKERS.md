@@ -25,6 +25,23 @@ This is the only place a question for the developer goes, never a PR
   for that). (4) `at=` takes any `recurrence.Recurrence` (not
   `fromCompletion`), with `on_days(days, time, zone)` for the weekday
   case.
+- **Each app's own local database (#786): went ahead with these where the
+  issue left a choice.** (1) The template had no status or down scripts
+  (those are Game List's own, and Game List already asks Docker), so the
+  template gains `npm run db:status` and `npm run db:down`
+  (`scripts/database-port.mjs`), about the database only, and
+  `backend/scripts/dev.sh` runs its `check` before starting Postgres;
+  full `status`/`down` scripts for every server instead would mean
+  building Game List's port-holder scripts into the template. (2) The
+  port stays 5432 for every app: two apps' databases still can't run at
+  once without one setting `POSTGRES_PORT`, but neither is mistaken for
+  the other's; a port per app instead would mean another number for each
+  app to keep in step across four files. (3) The password is the app's
+  name too, as the user is, since it's only on 127.0.0.1. (4) An app's
+  compose project is its name in every checkout, so an app's worktrees
+  share one dev database (the folder's name used to decide); per-checkout
+  databases instead would mean a migration in one branch reaching the
+  others' less often, at the cost of a database per worktree.
 
 - **The guide page (#775): went ahead with these where the issue left a
   choice.** (1) A group's label is a small label over its sections (a

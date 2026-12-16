@@ -112,6 +112,54 @@ owner nor shared (a team, a parent record's owner), a delete that does
 more than mark the row, or a mutation with cache handling of its own.
 Only that piece stays hand-written; the others still apply.
 
+## Each app's own local database (Unreleased)
+
+A new app's local Postgres is its own: `create-app.sh` names its user,
+password and database for the app (`game_list` for `game-list`) and its
+compose project for the app (`name: game-list` in `docker-compose.yml`).
+The template's `npm run db:status` says whose container publishes the
+database's port, and `npm run db:down` stops only this app's;
+`backend/scripts/dev.sh` stops, naming the holder, when another
+project's container has the port.
+
+An existing app keeps `ui_foundation` and needs to do nothing. Two apps
+with the old names on one machine still share the same port and the same
+credentials, so each can open the other's database. Moving one to its own
+names is optional:
+
+1. **Optional, without renaming: the owner check.** Copy the template's
+   `scripts/database-port.mjs` into the app's `scripts/`, add
+   `"db:status": "node scripts/database-port.mjs status"` and
+   `"db:down": "node scripts/database-port.mjs down"` to `package.json`,
+   and, in `backend/scripts/dev.sh`, `node ../scripts/database-port.mjs
+   check` before `docker compose ... up`. An app with status and down
+   scripts of its own asks Docker the same way: `docker ps --filter
+   publish=<port>` and the container's `com.docker.compose.project`
+   label.
+2. **Keep the data, if you want it:**
+   `docker compose exec -T postgres pg_dump -U ui_foundation --no-owner --no-privileges ui_foundation > local.sql`.
+   Otherwise the migrations and `seed_demo.py` make a fresh one.
+3. **Stop the old one:** `docker compose down` (no `-v`: its volume stays
+   until step 7).
+4. **Rename**, with `<app>` the app's name and `<db>` the same with
+   underscores: in `docker-compose.yml` add `name: <app>` above
+   `services:`, and change `ui_foundation` to `<db>` in `POSTGRES_USER`,
+   `POSTGRES_PASSWORD`, `POSTGRES_DB` and the healthcheck, and the volume
+   `ui-foundation-postgres` to `<app>-postgres` (both places). Change
+   `ui_foundation` to `<db>` in `DATABASE_URL` in `backend/.env` and
+   `backend/.env.example`, in `backend/scripts/dev.sh`, and in
+   `scripts/check-backend-postgres.sh` (`DATABASE_URL` and `PSQL`).
+5. **Start the new one:** `docker compose up -d --wait`.
+6. **Load the data back** (if step 2 kept it):
+   `docker compose exec -T postgres psql -q -U <db> -d <db> < local.sql`,
+   or `bash backend/scripts/dev.sh` for a fresh database.
+7. **Delete the old volume** once the new one has what you need:
+   `docker volume ls` shows it as `<folder>_ui-foundation-postgres`;
+   `docker volume rm` it.
+
+A hosted or self-hosted database (`DATABASE_URL` pointing elsewhere) is
+unaffected either way.
+
 ## Loading only the app's palette (6.47)
 
 `styles.css` carries every palette's colours. An app with one palette
