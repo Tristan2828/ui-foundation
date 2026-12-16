@@ -29,7 +29,11 @@ On the local database `dev.sh` also writes the Widgets demo's rows
 which run in production too.
 The local Postgres (`docker-compose.yml`) listens on `127.0.0.1:5432`
 only, so other machines on the network can't reach it with the password
-in that file.
+in that file. Its database, user and compose project are named for the
+app, so another app's on the same machine is never this one's.
+`npm run db:status` says whose container has the port (this app's, or
+which other one), and `npm run db:down` stops this app's, keeping its
+data; another's is named and left running.
 Deploying: [`docs/deploy.md`](docs/deploy.md) (with `APP_ENV=production`
 the backend refuses to start while that password still works). A real
 database: hosted ([`docs/cloud-postgres.md`](docs/cloud-postgres.md)) or on

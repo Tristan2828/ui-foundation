@@ -11,8 +11,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [ "${1:-}" = "--local" ]; then
-  export DATABASE_URL="postgresql+asyncpg://ui_foundation:ui_foundation@localhost:5432/ui_foundation"
+# The docker-compose.yml database: this app's own user and database, on
+# POSTGRES_PORT (5432 by default). Also the one used when there's no .env
+# yet, since the backend package's own default isn't this app's database.
+LOCAL_DATABASE_URL="postgresql+asyncpg://ui_foundation:ui_foundation@localhost:${POSTGRES_PORT:-5432}/ui_foundation"
+if [ "${1:-}" = "--local" ] || { [ ! -f .env ] && [ -z "${DATABASE_URL:-}" ]; }; then
+  export DATABASE_URL="$LOCAL_DATABASE_URL"
   export DATABASE_SSL=false
 fi
 
@@ -39,6 +43,8 @@ DB_HOST=$("$PY" -c "from sqlalchemy.engine import make_url; from app.config impo
 case "$DB_HOST" in
   localhost|127.0.0.1|"")
     echo "backend/scripts/dev.sh: DATABASE_URL is local — starting Docker Compose Postgres"
+    # Stops, naming the container, when another project's holds the port.
+    node ../scripts/database-port.mjs check
     docker compose -f ../docker-compose.yml up -d --wait
     LOCAL_DB=1
     ;;

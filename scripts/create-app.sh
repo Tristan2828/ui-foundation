@@ -91,6 +91,31 @@ const html = fs.readFileSync('index.html', 'utf8')
 fs.writeFileSync('index.html', html.replace('<title>UI Foundation</title>', '<title>' + process.env.APP_NAME + '</title>'))
 "
 
+# The local database is the app's own: its Postgres user, password and
+# database are the app's name (game_list for game-list) and its compose
+# project is the app's name, so two apps on one machine never share a
+# database or call each other's container theirs, and a hand-run
+# `alembic upgrade head` can't open another app's database. The template
+# uses ui_foundation in these files; a file without it (a template older
+# than this script) is left as it is.
+APP_NAME="$APP_NAME" node -e "
+const fs = require('fs')
+const app = process.env.APP_NAME
+const db = app.replace(/-/g, '_')
+const swap = (file, pairs) => {
+  if (!fs.existsSync(file)) return
+  let text = fs.readFileSync(file, 'utf8')
+  for (const [from, to] of pairs) text = text.split(from).join(to)
+  fs.writeFileSync(file, text)
+}
+const credentials = [['ui_foundation', db]]
+swap('docker-compose.yml', [...credentials, ['ui-foundation-postgres', app + '-postgres'], ['\nservices:\n', '\nname: ' + app + '\nservices:\n']])
+swap('backend/.env.example', credentials)
+swap('backend/scripts/dev.sh', credentials)
+swap('scripts/check-backend-postgres.sh', credentials)
+"
+echo "create-app: the local database is $(printf '%s' "$APP_NAME" | tr - _) (docker compose project $APP_NAME)"
+
 # The backend's foundation package (PyPI ui-foundation-backend) at exactly
 # the same release: the template lists it unpinned, which only works inside
 # the ui-foundation repo. An older template doesn't list it.
