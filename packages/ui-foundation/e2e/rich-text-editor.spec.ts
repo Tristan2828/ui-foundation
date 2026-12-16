@@ -2648,6 +2648,40 @@ test.describe('starting', () => {
     await expect.poll(() => saved(page, 'jot').textContent()).toBe('# Plan\n\nMilk and eggs.\n')
   })
 
+  // A record's Notes tab: the note drawn as text in a focusable tab panel
+  // while the editor loads. A click on that text is a click on the note.
+  test('a click on the text drawn while the editor loads focuses the editor once it is up', async ({ page }) => {
+    const release = await holdEditor(page)
+    await page.goto(STARTING)
+    await page.getByRole('button', { name: 'Open a Record' }).click()
+    await expect(page.getByRole('textbox', { name: 'record' })).toBeFocused()
+    await page.locator('[data-fixture="record"] [data-state=loading]').getByText('Ask about the piano.').click()
+    await expect(page.getByTestId('record-panel')).not.toBeFocused()
+    // eslint-disable-next-line no-restricted-properties -- the editor's code held loading a while after the click
+    await page.waitForTimeout(600)
+    release()
+    // The editor itself, not the textarea that held the keys.
+    const box = page.locator('[data-fixture="record"] [contenteditable=true]')
+    await expect(box).toBeFocused()
+    await page.keyboard.type('Hello ')
+    await expect.poll(() => saved(page, 'record').textContent()).toContain('Hello ')
+  })
+
+  test('a click outside the editor while it loads keeps focus where it went', async ({ page }) => {
+    const release = await holdEditor(page)
+    await page.goto(STARTING)
+    await page.getByRole('button', { name: 'Open a Record' }).click()
+    await expect(page.getByRole('textbox', { name: 'record' })).toBeFocused()
+    await page.getByText("The record's notes.").click()
+    const panel = page.getByTestId('record-panel')
+    await expect(panel).toBeFocused()
+    release()
+    await expect(page.locator('[data-fixture="record"] [contenteditable=true]')).toBeVisible()
+    await afterPause(page)
+    await expect(panel).toBeFocused()
+    await expect(saved(page, 'record')).toHaveText('Call the movers on Monday.\n\nAsk about the piano.\n')
+  })
+
   test('once the code is here, a new editor takes the first key', async ({ page }) => {
     await page.goto(STARTING)
     await expect(editor(page, 'inlineNote')).toBeVisible()
