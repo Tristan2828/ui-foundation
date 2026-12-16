@@ -10,6 +10,39 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Jobs' `at=` and `keep=` (#788): went ahead with these where the issue
+  left a choice.** (1) `GET /api/jobs` keeps its shape: an `at=` job's
+  `everySeconds` is the span from its next time to the one after (a week
+  for a weekly job, an hour more in the week the clocks fall back). A new
+  `at` field in the `Job` schema instead would mean every app copying it
+  into its own `openapi.yaml`, since the spec-conformance check matches
+  property names exactly. (2) A missed time runs once, soon after start,
+  however late (a Sunday post missed by a two-day outage goes out on
+  Tuesday). A grace like reminders' 15 minutes, past which a missed time is
+  dropped, instead would mean an outage loses the week's post. (3) An
+  `at=` job with no run kept waits for its next time; it doesn't run at
+  startup the way a never-run `every=` job does (`run_at_start=True` asks
+  for that). (4) `at=` takes any `recurrence.Recurrence` (not
+  `fromCompletion`), with `on_days(days, time, zone)` for the weekday
+  case.
+- **Each app's own local database (#786): went ahead with these where the
+  issue left a choice.** (1) The template had no status or down scripts
+  (those are Game List's own, and Game List already asks Docker), so the
+  template gains `npm run db:status` and `npm run db:down`
+  (`scripts/database-port.mjs`), about the database only, and
+  `backend/scripts/dev.sh` runs its `check` before starting Postgres;
+  full `status`/`down` scripts for every server instead would mean
+  building Game List's port-holder scripts into the template. (2) The
+  port stays 5432 for every app: two apps' databases still can't run at
+  once without one setting `POSTGRES_PORT`, but neither is mistaken for
+  the other's; a port per app instead would mean another number for each
+  app to keep in step across four files. (3) The password is the app's
+  name too, as the user is, since it's only on 127.0.0.1. (4) An app's
+  compose project is its name in every checkout, so an app's worktrees
+  share one dev database (the folder's name used to decide); per-checkout
+  databases instead would mean a migration in one branch reaching the
+  others' less often, at the cost of a database per worktree.
+
 - **The guide page (#775): went ahead with these where the issue left a
   choice.** (1) A group's label is a small label over its sections (a
   `role="group"` named by it), not a heading, so every section is an h2

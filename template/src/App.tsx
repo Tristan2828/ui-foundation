@@ -3,12 +3,12 @@ import {
   AppShell,
   ChangePasswordRoute,
   LoginRoute,
+  NotFoundRoute,
   RegisterRoute,
   RouteErrorBoundary,
 } from '@tristan2828/ui-foundation'
 import { NAV_ITEMS } from '@/nav'
 import { HomeRoute } from '@/routes/home'
-import { NotFoundRoute } from '@/routes/not-found'
 import { WidgetFormRoute } from '@/routes/widgets/widget-form'
 import { WidgetViewRoute } from '@/routes/widgets/widget-view'
 import { WidgetsTableRoute } from '@/routes/widgets/widgets-table'
@@ -57,7 +57,8 @@ const router = createBrowserRouter([
         element: <ChangePasswordRoute />,
         errorElement: <RouteErrorBoundary />,
       },
-      // Last: any address above doesn't match.
+      // Last: any address above doesn't match. Inside the shell, so the
+      // sidebar stays; `home` sets its way back when that isn't '/'.
       { path: '*', element: <NotFoundRoute />, errorElement: <RouteErrorBoundary /> },
     ],
   },

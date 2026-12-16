@@ -961,3 +961,35 @@ export function defineStateSuite({ screens }: StateSuiteOptions): void {
     }
   }
 }
+
+export type NotFoundSuiteOptions = {
+  /** An address no route matches. Defaults to '/no-such-page'. */
+  address?: string
+  /** The way home the app gave `NotFoundRoute`: its label and where it leads. Defaults to Home at '/'. */
+  home?: { label: string; path: string }
+}
+
+/**
+ * An address no route matches shows the app's not-found page inside the
+ * shell (its `<main>`), never React Router's stock error page, and its
+ * way home leads there. The app's router ends the shell route's children
+ * with `{ path: '*', element: <NotFoundRoute /> }`.
+ *
+ * Call it inside the spec file's own `test.describe(...)` (this module's
+ * header says why).
+ */
+export function defineNotFoundSuite({
+  address = '/no-such-page',
+  home = { label: 'Home', path: '/' },
+}: NotFoundSuiteOptions = {}): void {
+  test('an unknown address shows Page not found inside the shell, with a way home', async ({ page }) => {
+    await page.goto(address)
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { name: 'Page not found' })).toBeAttached()
+    await expect(main.getByText('Not found', { exact: true })).toBeVisible()
+    await expect(page.getByText('Unexpected Application Error')).toHaveCount(0)
+    await main.getByRole('button', { name: `Back To ${home.label}` }).click()
+    await expect(page).toHaveURL((url) => url.pathname === home.path)
+    await expect(main.getByRole('heading', { name: 'Page not found' })).toHaveCount(0)
+  })
+}

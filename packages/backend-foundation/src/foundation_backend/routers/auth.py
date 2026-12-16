@@ -20,6 +20,7 @@ developer's to set leaves it and `/auth/password` out.
 
 import hmac
 from datetime import datetime, timedelta, timezone
+from typing import cast
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -85,6 +86,9 @@ async def get_current_user(
     request: Request,
     session_id: str | None = Cookie(default=None),
     session: AsyncSession = Depends(get_session),
+    # Last, so a call by position still fits. A caller outside FastAPI's
+    # injection may leave it out: the sign-in then renews without its cookie.
+    response: Response = cast(Response, None),
 ) -> User:
     if session_id is None:
         # A read key, from another app's server (read_keys.py): only with
@@ -113,9 +117,60 @@ async def get_current_user(
     # so every route behind it, AI chats' consent included, stops at once.
     if user is None or user.disabled_at is not None:
         raise HTTPException(status_code=401, detail="Session expired or invalid")
+    if await _renew(user_session, session):
+        if response is not None:
+            _set_session_cookie(response, session_id)
+        # The commit expired the user loaded above; the route reads it.
+        await session.refresh(user)
     # For error reporting: a 500 later in this request names the user by id.
     request.state.user_id = user.id
     return user
+
+
+async def _renew(user_session: UserSession, session: AsyncSession) -> bool:
+    """A sign-in in use lives SESSION_TTL_DAYS from its latest use, so a
+    person who keeps coming back stays signed in and one who stops is signed
+    out on schedule. Moved at most once a day (or half the lifetime, when
+    that's shorter): the row is written only when its expiry is that far
+    behind a fresh one, in one conditional UPDATE, so requests sent at once
+    write it once. Only a row that still exists and hasn't expired gets
+    here (a revoked sign-in is a deleted row). True when it moved; the
+    caller then moves the cookie with it.
+
+    A route that returns its own Response (a file, a stream) drops the
+    cookie set on the shared one: the row moves and the cookie keeps its
+    old max-age until the next renewal. An app's first request is
+    GET /auth/me, so in practice the cookie moves with the row."""
+    now = datetime.now(timezone.utc)
+    lifetime = timedelta(days=SESSION_TTL_DAYS)
+    due_by = now + lifetime - min(timedelta(days=1), lifetime / 2)
+    if _aware(user_session.expires_at) > due_by:
+        return False
+    renewed = await session.exec(
+        update(UserSession)
+        .where(
+            col(UserSession.id) == user_session.id,
+            col(UserSession.expires_at) > now,
+            col(UserSession.expires_at) <= due_by,
+        )
+        .values(expires_at=now + lifetime)
+        .execution_options(synchronize_session=False)
+    )
+    if renewed.rowcount != 1:
+        return False
+    await session.commit()
+    return True
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="lax",
+        max_age=SESSION_TTL_DAYS * 24 * 60 * 60,
+    )
 
 
 def _read_key_token(request: Request) -> str | None:
@@ -131,10 +186,11 @@ def _is_expired(user_session: UserSession | PendingLogin) -> bool:
     # SQLite (the pytest fixture engine — see conftest.py) drops tzinfo on
     # round-trip even though the column is declared timezone-aware for
     # Postgres; normalize before comparing so this works under both.
-    expires_at = user_session.expires_at
-    if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    return expires_at < datetime.now(timezone.utc)
+    return _aware(user_session.expires_at) < datetime.now(timezone.utc)
+
+
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
 
 
 async def _start_session(user: User, response: Response, session: AsyncSession) -> User:
@@ -160,14 +216,7 @@ async def _start_session(user: User, response: Response, session: AsyncSession) 
     # as create_widget's session.refresh(widget) in routers/widgets.py.
     await session.refresh(user)
 
-    response.set_cookie(
-        COOKIE_NAME,
-        token,
-        httponly=True,
-        secure=COOKIE_SECURE,
-        samesite="lax",
-        max_age=SESSION_TTL_DAYS * 24 * 60 * 60,
-    )
+    _set_session_cookie(response, token)
     return user
 
 

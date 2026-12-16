@@ -524,6 +524,7 @@ export { ThemeProvider } from '@/components/theme-provider'
 export { LoginRoute, type LoginRouteProps } from '@/routes/login'
 export { RegisterRoute } from '@/routes/register'
 export { ChangePasswordForm, ChangePasswordRoute, type ChangePasswordFormProps } from '@/routes/change-password'
+export { NotFoundRoute, type NotFoundRouteProps } from '@/routes/not-found'
 export { returnPath } from '@/routes/return-path'
 
 // Auth — useAuth() is the only way to read it; the provider's internals stay private.

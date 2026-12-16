@@ -8,6 +8,21 @@ cleanup.
 
     register_job("sync-feeds", every=timedelta(minutes=15), run=sync_feeds)
 
+A job runs on one of two schedules:
+
+- `every=`: an interval, counted from each run's start (plus a jitter, so
+  it drifts by up to a minute a run).
+- `at=`: set times in a time zone, with no drift: `on_days("sun",
+  "18:00", "America/Chicago")` for Sunday at 6 pm there, or any
+  recurrence.Recurrence (the reminders' rules: an nth weekday, a month
+  day, several times a day). Each run is due at the rule's next time,
+  read in its zone, so a DST change moves the UTC instant and not the
+  local time. A time missed while the app was down runs once, soon after
+  it starts, however many were missed; a job with no run kept waits for
+  its next time.
+
+        register_job("weekly-post", at=on_days("sun", "18:00", "America/Chicago"), run=post)
+
 Registered jobs start from main.py's lifespan when JOBS_ENABLED (on by
 default with APP_ENV=production, off otherwise, so tests and a dev server
 run a job only when asked). What every job gets without writing it:
@@ -17,8 +32,10 @@ run a job only when asked). What every job gets without writing it:
   connection for the run. A second process skips rather than waits.
 - **Once per interval, across processes.** A scheduled run that finds the
   job started less than `every` ago (another replica, or the process before
-  a reload) skips too. Each process waits `every` after its own run, plus a
-  jitter, so jobs started together don't fire on the same second.
+  a reload) skips too; an `at=` job skips when it already started since its
+  last due time. Each process waits `every` after its own run (or until the
+  rule's next time), plus a jitter, so jobs started together don't fire on
+  the same second.
 - **A restart keeps the schedule.** The first wait after start is counted
   from the job's last run in job_runs, not from the start: an overdue job,
   or one with no run kept, runs within its jitter, and one that ran
@@ -29,7 +46,9 @@ run a job only when asked). What every job gets without writing it:
   started it (user_id: the signed-in user of POST /api/jobs/{name}/run,
   null for a scheduled run) and the checked parameters it ran with
   (params, JSON; a scheduled run's defaults, null for a job that takes
-  none). Rows older than config.JOB_RUNS_KEEP_DAYS are trimmed after each run.
+  none). Rows older than config.JOB_RUNS_KEEP_DAYS are trimmed after each
+  run; `keep=` sets that job's own (a busy job's runs trimmed sooner, a
+  job whose runs are a record kept longer), and no other job's.
 - **A failure never stops the schedule.** An exception or the timeout is
   logged, sent through report_error and recorded; the next run is on time.
 - **Run it now:** POST /api/jobs/{name}/run (409 while it's running);
@@ -66,8 +85,8 @@ import random
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Literal
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Final, Literal
 
 from pydantic import BaseModel
 from sqlalchemy import func, text
@@ -75,7 +94,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from foundation_backend import config
+from foundation_backend import config, recurrence
 from foundation_backend.error_reporting import ErrorContext, report_error, scrub
 from foundation_backend.models import JobRunRecord
 
@@ -97,52 +116,129 @@ _NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 @dataclass(frozen=True)
 class Job:
     name: str
-    # None: run only by hand, never scheduled.
+    # None: run only by hand, or on `at`'s times.
     every: timedelta | None
     run: JobFn
     run_at_start: bool
     timeout: timedelta
     # The model a run's parameters are checked against; None takes none.
     params: type[BaseModel] | None = None
+    # Set times in a zone, instead of `every`.
+    at: recurrence.Recurrence | None = None
+    # How long this job's job_runs rows are kept; None: JOB_RUNS_KEEP_DAYS.
+    keep: timedelta | None = None
+
+    @property
+    def scheduled(self) -> bool:
+        """Whether start_jobs runs it: an interval or set times, not by hand only."""
+        return self.every is not None or self.at is not None
 
 
 JOBS: dict[str, Job] = {}
 
 
+class _Unset:
+    """`every` left out, which only `at=` may do."""
+
+
+_UNSET: Final = _Unset()
+# Where an `at=` rule built here starts: any day before every run.
+_AT_START = date(2000, 1, 3)
+
+
+def on_days(days: str, time_of_day: str | time, time_zone: str) -> recurrence.Recurrence:
+    """An `at=` schedule: these weekdays ("sun", "mon,wed,fri"), at this
+    time ("18:00"), in this IANA zone ("America/Chicago", "UTC"). The
+    reminders' weekday rule (recurrence.from_weekdays)."""
+    return recurrence.from_weekdays(days, time_of_day, time_zone, start=_AT_START)
+
+
 def register_job(
     name: str,
     *,
-    every: timedelta | None,
+    every: timedelta | None | _Unset = _UNSET,
+    at: recurrence.Recurrence | None = None,
     run: JobFn,
     run_at_start: bool = False,
     timeout: timedelta = timedelta(minutes=5),
     params: type[BaseModel] | None = None,
+    keep: timedelta | None = None,
 ) -> Job:
     """Adds a job. `run` gets a session of its own and returns a short
-    summary of what it did, or None. `every=None`: run only by hand
-    (POST /jobs/{name}/run, start_job), never on a schedule.
+    summary of what it did, or None. Its schedule is one of:
+
+    - `every=`: an interval from each run's start;
+    - `at=`: set times in a zone (on_days(), or any recurrence.Recurrence);
+    - `every=None`: run only by hand (POST /jobs/{name}/run, start_job).
+
     `run_at_start`: the first run comes soon after startup (after the
-    jitter) rather than `every` later. `params`: a pydantic model a run's
-    parameters are checked against, read in the run with params(); a
-    scheduled run gets its defaults."""
+    jitter) rather than at the schedule's next time. `params`: a pydantic
+    model a run's parameters are checked against, read in the run with
+    params(); a scheduled run gets its defaults. `keep`: how long this
+    job's runs are kept in job_runs, instead of JOB_RUNS_KEEP_DAYS."""
     if not _NAME.match(name):
         raise ValueError(f"Job name {name!r} must be lowercase letters, digits and dashes (it's in a URL).")
     if name in JOBS:
         raise ValueError(f"A job named {name!r} is already registered.")
-    if (every is not None and every <= timedelta(0)) or timeout <= timedelta(0):
+    if at is not None and not isinstance(every, _Unset):
+        raise ValueError(f"Job {name!r}: give every= or at=, not both.")
+    if at is None and isinstance(every, _Unset):
+        raise ValueError(
+            f"Job {name!r}: give every= (an interval), at= (set times) or every=None (run only by hand)."
+        )
+    interval = None if isinstance(every, _Unset) else every
+    if (interval is not None and interval <= timedelta(0)) or timeout <= timedelta(0):
         raise ValueError(f"Job {name!r}: every and timeout must be more than zero.")
-    if every is None and run_at_start:
+    if keep is not None and keep <= timedelta(0):
+        raise ValueError(f"Job {name!r}: keep must be more than zero.")
+    if at is not None and at.from_completion:
+        raise ValueError(f"Job {name!r}: an at= rule repeats on its schedule, not from completion.")
+    if interval is None and at is None and run_at_start:
         raise ValueError(f"Job {name!r}: run_at_start needs a schedule; with every=None it runs only by hand.")
-    if every is not None and params is not None:
+    if (interval is not None or at is not None) and params is not None:
         try:
             params.model_validate({})
         except ValueError:
             raise ValueError(
                 f"Job {name!r}: a scheduled run takes its params' defaults, so every field needs one."
             ) from None
-    job = Job(name=name, every=every, run=run, run_at_start=run_at_start, timeout=timeout, params=params)
+    job = Job(
+        name=name,
+        every=interval,
+        run=run,
+        run_at_start=run_at_start,
+        timeout=timeout,
+        params=params,
+        at=at,
+        keep=keep,
+    )
     JOBS[name] = job
     return job
+
+
+def next_due(job: Job, after: datetime) -> datetime | None:
+    """An `at=` job's first time strictly after `after` (UTC), or None
+    when its rule has ended (UNTIL passed, COUNT used up)."""
+    if job.at is None:
+        raise ValueError(f"Job {job.name!r} has no set times.")
+    return recurrence.next_after(job.at, after)
+
+
+def every_seconds(job: Job) -> int | None:
+    """The job's interval in seconds, as GET /jobs shows it (everySeconds).
+    For an `at=` job, the span between its next two times (a week for a
+    weekly one); None for a job run only by hand or a rule that has ended."""
+    if job.every is not None:
+        return int(job.every.total_seconds())
+    if job.at is None:
+        return None
+    found = recurrence.occurrences(job.at, _now(), 2)
+    return int((found[1] - found[0]).total_seconds()) if len(found) == 2 else None
+
+
+def keeps(job: Job) -> timedelta:
+    """How long the job's runs are kept in job_runs."""
+    return job.keep if job.keep is not None else timedelta(days=config.JOB_RUNS_KEEP_DAYS)
 
 
 class AlreadyRunning(Exception):
@@ -339,7 +435,8 @@ async def _record(
     summary: str | None = None,
     state: _RunState | None = None,
 ) -> JobRunRecord:
-    """Writes the run, and trims the job's runs past config.JOB_RUNS_KEEP_DAYS.
+    """Writes the run, and trims the job's runs older than it keeps them
+    (its `keep`, or config.JOB_RUNS_KEEP_DAYS).
     `state` is the run's own (who started it, its parameters, its log);
     None for a skipped run, which ran nothing."""
     finished_at = _now()
@@ -357,7 +454,8 @@ async def _record(
             params=state.params_json() if state is not None else None,
         )
         session.add(row)
-        cutoff = finished_at - timedelta(days=config.JOB_RUNS_KEEP_DAYS)
+        job = JOBS.get(name)
+        cutoff = finished_at - (keeps(job) if job is not None else timedelta(days=config.JOB_RUNS_KEEP_DAYS))
         await session.exec(
             delete(JobRunRecord).where(col(JobRunRecord.job) == name, col(JobRunRecord.started_at) < cutoff)
         )
@@ -460,9 +558,8 @@ async def _last_started(engine: AsyncEngine, name: str) -> datetime | None:
 
 async def run_scheduled(engine: AsyncEngine, job: Job) -> JobRunRecord:
     """One tick of the schedule: run the job, or record why it was skipped."""
-    if job.every is None:
+    if not job.scheduled:
         raise ValueError(f"Job {job.name!r} runs only by hand; it has no schedule.")
-    every = job.every
     started_at = _now()
     held = await _acquire(engine, job.name)
     if held is None:
@@ -473,11 +570,7 @@ async def run_scheduled(engine: AsyncEngine, job: Job) -> JobRunRecord:
     # restart.
     try:
         last = await _last_started(engine, job.name)
-        # Less than `every` ago means another process ran it. The slack is for
-        # this process's own timer, which can wake a little early (by a clock
-        # tick, ~16 ms on Windows): at most a second, a tenth of a short interval.
-        slack = min(timedelta(seconds=1), every / 10)
-        ran_recently = last is not None and started_at - last < every - slack
+        ran_recently = last is not None and _ran_since_due(job, last, started_at)
         defaults = job.params.model_validate({}) if job.params is not None and not ran_recently else None
     except BaseException:
         await _release(held)
@@ -539,14 +632,43 @@ async def start_job(
 _sleep = asyncio.sleep
 
 
+# A timer can wake a little early (by a clock tick, ~16 ms on Windows).
+_TIMER_SLACK = timedelta(seconds=1)
+
+
+def _ran_since_due(job: Job, last: datetime, now: datetime) -> bool:
+    """Whether the run that started at `last` is the one due by `now`, so
+    a tick now would run it twice (another replica ran it, or the process
+    before a reload).
+
+    - `every`: it started less than `every` ago. The slack is for this
+      process's own timer: at most a second, a tenth of a short interval.
+    - `at`: no time of the rule came between it and now (a second of
+      slack, as the tick comes at the time plus the jitter)."""
+    if job.at is not None:
+        due = next_due(job, last)
+        return due is None or due > now + _TIMER_SLACK
+    every = _every(job)
+    slack = min(_TIMER_SLACK, every / 10)
+    return now - last < every - slack
+
+
 def _every(job: Job) -> timedelta:
     if job.every is None:
-        raise ValueError(f"Job {job.name!r} runs only by hand; it has no schedule.")
+        raise ValueError(f"Job {job.name!r} has no interval.")
     return job.every
 
 
 def _jitter(job: Job) -> float:
+    if job.at is not None:
+        # Several times a day can be minutes apart; the rule's own times are
+        # never closer than a minute, so a few seconds spread processes enough.
+        return random.uniform(0, min(MAX_JITTER_SECONDS, 5.0))
     return random.uniform(0, min(MAX_JITTER_SECONDS, _every(job).total_seconds() / 10))
+
+
+def _seconds_until(moment: datetime) -> float:
+    return max(0.0, (moment - _now()).total_seconds())
 
 
 async def _first_delay(engine: AsyncEngine, job: Job) -> float:
@@ -581,18 +703,65 @@ async def _first_delay(engine: AsyncEngine, job: Job) -> float:
     return jitter + max(0.0, rest)
 
 
+async def _first_delay_at(engine: AsyncEngine, job: Job) -> float | None:
+    """An `at=` job's first wait in this process; None when its rule has
+    ended. Never a catch-up per missed time: one run at most.
+
+    - `run_at_start`: the jitter.
+    - A time has come since the last run (the app was down for it): the
+      jitter, so it runs once, soon after start.
+    - Otherwise, and with no run kept: until the next time, plus the jitter.
+      If job_runs can't be read, the same: a missed time isn't caught up."""
+    jitter = _jitter(job)
+    if job.run_at_start:
+        return jitter
+    now = _now()
+    try:
+        last = await _last_started(engine, job.name)
+    except Exception:
+        logger.exception("job %s: its last run couldn't be read; waiting for its next time", job.name)
+        last = None
+    if last is not None:
+        due = next_due(job, last)
+        if due is not None and due <= now:
+            return jitter
+    following = next_due(job, now)
+    return None if following is None else _seconds_until(following) + jitter
+
+
+async def _tick(engine: AsyncEngine, job: Job) -> None:
+    try:
+        await run_scheduled(engine, job)
+    except Exception as exc:
+        # Recording failed (the database is down, say): the run is
+        # lost, the schedule isn't.
+        logger.exception("job %s: the run couldn't be recorded", job.name)
+        report_error(exc, _context(job, "schedule"))
+
+
 async def _loop(engine: AsyncEngine, job: Job) -> None:
+    if job.at is not None:
+        await _loop_at(engine, job)
+        return
     delay = await _first_delay(engine, job)
     while True:
         await _sleep(delay)
-        try:
-            await run_scheduled(engine, job)
-        except Exception as exc:
-            # Recording failed (the database is down, say): the run is
-            # lost, the schedule isn't.
-            logger.exception("job %s: the run couldn't be recorded", job.name)
-            report_error(exc, _context(job, "schedule"))
+        await _tick(engine, job)
         delay = _every(job).total_seconds() + _jitter(job)
+
+
+async def _loop_at(engine: AsyncEngine, job: Job) -> None:
+    """Each wait is to the rule's next time after the tick began, not a
+    span from the run, so it never drifts; a time that came while the run
+    went runs once, right after it."""
+    delay = await _first_delay_at(engine, job)
+    while delay is not None:
+        await _sleep(delay)
+        began = _now()
+        await _tick(engine, job)
+        following = next_due(job, began)
+        delay = None if following is None else _seconds_until(following) + _jitter(job)
+    logger.info("job %s: its rule has no more times; its schedule ends", job.name)
 
 
 def start_jobs(engine: AsyncEngine) -> list[asyncio.Task[None]]:
@@ -601,7 +770,7 @@ def start_jobs(engine: AsyncEngine) -> list[asyncio.Task[None]]:
     return [
         asyncio.create_task(_loop(engine, job), name=f"job:{job.name}")
         for job in JOBS.values()
-        if job.every is not None
+        if job.scheduled
     ]
 
 

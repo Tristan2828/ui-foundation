@@ -544,7 +544,39 @@ async def sync_feeds(session: AsyncSession) -> str | None:
 register_job("sync-feeds", every=timedelta(minutes=15), run=sync_feeds)
 # run_at_start=True: the first run soon after startup, not 15 minutes later.
 # timeout=timedelta(minutes=5) is the default; a run past it fails.
+# keep=timedelta(days=7): this job's runs are kept a week (JOB_RUNS_KEEP_DAYS otherwise).
 ```
+
+A job takes `every=` (an interval), `at=` (set times, below) or
+`every=None` (run only by hand, "A job run only by hand" below): one of
+them, never two. `register_job` refuses both, or none.
+
+**At set times:** `at=` runs a job on weekdays at a time in a time zone,
+with no drift, instead of an interval:
+
+```python
+from foundation_backend.jobs import on_days, register_job
+
+register_job("weekly-post", at=on_days("sun", "18:00", "America/Chicago"), run=post_week)
+# on_days("mon,wed,fri", "07:30", "UTC"): several days. Any
+# foundation_backend.recurrence.Recurrence works too (the 1st of the month,
+# the last Friday, several times a day), the rules reminders use.
+```
+
+- Each run is due at the rule's next time, read in the zone: Sunday 18:00
+  in Chicago is 18:00 there before and after a DST change. The wait is to
+  that time, plus a jitter of a few seconds, never a span from the last
+  run, so it doesn't drift.
+- **Missed while the app was down:** one run soon after it starts,
+  however many times were missed, then the rule's next time. A job with
+  no run kept (just added) waits for its next time rather than running at
+  startup; `run_at_start=True` runs it at startup too.
+- Across processes it runs once per time: a tick skips when the job
+  already started since the time came.
+- `GET /api/jobs` shows its `everySeconds` as the span from its next time
+  to the one after (a week for a weekly job).
+- The zone comes from the system's time zone database, which a Windows dev
+  machine has only with the `tzdata` package (`docs/foundation/reminders.md`).
 
 - **When they run:** with **`JOBS_ENABLED`**, which is on by default with
   `APP_ENV=production` and off otherwise, so a dev server and the tests run
@@ -566,7 +598,9 @@ register_job("sync-feeds", every=timedelta(minutes=15), run=sync_feeds)
 - **What happened:** every run is a row in `job_runs` (started, finished,
   outcome `ok`/`failed`/`skipped`, the error, the job's summary, who
   started it and the parameters it ran with), kept
-  `JOB_RUNS_KEEP_DAYS` (30). `GET /api/jobs` lists each job's schedule,
+  `JOB_RUNS_KEEP_DAYS` (30), or the job's own `keep=`: a busy job's
+  runs trimmed sooner, a job whose runs are a record kept longer. Each
+  job's trim touches only its own rows. `GET /api/jobs` lists each job's schedule,
   whether it's running and its last run (skipped ones left out);
   `SELECT * FROM job_runs ORDER BY started_at DESC` shows everything.
 - **Run one now:** `POST /api/jobs/<name>/run`, signed in, by an account

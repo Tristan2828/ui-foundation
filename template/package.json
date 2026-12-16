@@ -13,7 +13,9 @@
     "sync:foundation": "ui-foundation sync",
     "verify:fast": "npm run gen:api && git diff --exit-code -- src/api/schema.d.ts && ui-foundation sync --check && ui-foundation check-contract && ui-foundation check-deps && ui-foundation check-lint-disables && tsc -b && eslint . --max-warnings 0 && vitest run",
     "verify": "npm run verify:fast && playwright test",
-    "verify:backend": "bash backend/scripts/verify.sh"
+    "verify:backend": "bash backend/scripts/verify.sh",
+    "db:status": "node scripts/database-port.mjs status",
+    "db:down": "node scripts/database-port.mjs down"
   },
   "dependencies": {
     "@tristan2828/ui-foundation": "^6.0.0",

@@ -1,6 +1,10 @@
 # The local database: what `backend/scripts/dev.sh` uses by default, on
 # :5432 of this machine only (127.0.0.1): its password is in this file, so
-# it isn't published to the network. scripts/check-backend-postgres.sh starts its own copy of it, a
+# it isn't published to the network. In an app its user, password and
+# database, and its compose project (`name:`), are the app's own name
+# (scripts/create-app.sh in the foundation repo), so two apps on one
+# machine never share a database; `npm run db:status` says whose container
+# holds the port. scripts/check-backend-postgres.sh starts its own copy of it, a
 # separate project on a free port (POSTGRES_PORT), deleted after each run.
 # The backend itself runs on the host
 # (`uvicorn app.main:app --reload` from backend/, after `alembic upgrade

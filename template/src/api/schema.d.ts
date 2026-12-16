@@ -740,7 +740,7 @@ export interface components {
         Job: {
             /** @description The name the job was registered under, e.g. sync-feeds. */
             name: string;
-            /** @description How long after a run the next one starts (before jitter). null for a job run only by hand. */
+            /** @description How long after a run the next one starts (before jitter). For a job at set times (at=), the span from its next time to the one after. null for a job run only by hand. */
             everySeconds: number | null;
             /** @description A run still going after this fails. */
             timeoutSeconds: number;
