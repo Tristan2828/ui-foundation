@@ -47,17 +47,17 @@
 - [Picking at random](#picking-at-random) · lines 2430–2461
 - [Filling in what's missing](#filling-in-whats-missing) · lines 2463–2530
 - [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2532–2551
-- [A quick add line](#a-quick-add-line) · lines 2553–2581
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2583–2608
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2610–2651
-- [A month calendar](#a-month-calendar) · lines 2653–2686
-- [A settings page](#a-settings-page) · lines 2688–2746
-- [A guide page](#a-guide-page) · lines 2748–2895
-  - [The pictures](#the-pictures) · lines 2851–2895
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2897–2996
-- [A bare shell](#a-bare-shell) · lines 2998–3032
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3034–3100
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3066–3100
+- [A quick add line](#a-quick-add-line) · lines 2553–2586
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2588–2613
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2615–2656
+- [A month calendar](#a-month-calendar) · lines 2658–2691
+- [A settings page](#a-settings-page) · lines 2693–2751
+- [A guide page](#a-guide-page) · lines 2753–2900
+  - [The pictures](#the-pictures) · lines 2856–2900
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2902–3001
+- [A bare shell](#a-bare-shell) · lines 3003–3037
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3039–3105
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3071–3105
 
 <!-- /index -->
 
@@ -2558,8 +2558,13 @@ repeats are typed in words; the app's own choices (a list, a place) are a
 symbol and a few letters, or a chip pressed.
 
 - **What was read is marked in the box** as you type (a wash of `info`
-  under the words), and shown under it as chips: Due (the day and time),
-  Repeats, and one per token typed. A misread is seen where it was typed.
+  under the words), and shown under it as chips: Due (the day and the
+  time as read, "Fri, Nov 27, 2:30 PM"), Repeats, and one per token
+  typed. A misread is seen where it was typed, before Enter.
+- **A time with no am or pm is a day's time**: 1 to 6 reads as PM
+  (`at 2:30` is 2:30 PM), 7 to 12 as written, and a leading zero or an
+  hour past 12 as a 24-hour clock (`at 07:30`, `at 15:00`). The Due chip
+  shows which it took.
 - **✕ on a read chip gives its words back to the title**, for a word that
   only looked like a day ("the sun article"). They stay given back while
   they're in the line.
