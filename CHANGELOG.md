@@ -17,7 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.53.0 | None | Run `npx ui-foundation sync` and commit what it writes (the images passage in `cell-patterns.md`); nothing else: a copy out of the editor carries its pictures, and a paste puts a carried picture in its place |
+| 6.54.0 | None | Run `npx ui-foundation sync` and commit what it writes (the images passage in `cell-patterns.md`); nothing else: a copy out of the editor carries its pictures, and a paste puts a carried picture in its place |
+| 6.53.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line, not on a touch screen (a test that expected its fold button focused reads the text's focus); a workaround for the test sign-in helper's 1-day session can go |
 | 6.52.0 | None | Run `npx ui-foundation sync` and commit what it writes (the design language's quick-add, stepper and scale rules); apps still on `react-router` 7.18.4 update to 7.18.5 or later |
 | 6.51.0 | None | Run `npx ui-foundation sync` and commit what it writes (the upgrade steps move to `docs/foundation/upgrading.md`); optional: `NotFoundRoute` and `defineNotFoundSuite` for an unknown address, `register_job`'s `at=` and `keep=`, a database named for the app (`docs/consuming.md`) |
 | 6.50.0 | None | Nothing; an outline's rows are finger-sized on a touch screen; optional: `NotesOutlineSheet` and `useOutlineHeadings` for a note's outline where there's no room beside it |
@@ -87,20 +88,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.54.0 — A copy takes its pictures with it
 
-No migration.
-
-- **`foundation_backend.testing.signed_in.session_cookie` gives its sign-in
-  the full `SESSION_TTL_DAYS`, not 1 day.** Since 6.51.0 the first request
-  with it renewed it, and that commit expired rows a test had loaded in a
-  shared database session (`MissingGreenlet`) and set a second `session_id`
-  cookie beside one the test set for another user. An app that worked
-  around either can drop the workaround.
-
-## 6.53.0 — A copy takes its pictures with it
-
-npm package and `ui-foundation-backend` 6.53.0 (the backend doesn't
+npm package and `ui-foundation-backend` 6.54.0 (the backend doesn't
 change). No migration. An app runs `npx ui-foundation sync` and commits
 what it writes; nothing else. An app's content security policy needs
 `connect-src 'self'` (the template's has it): the copy reads its own
@@ -156,6 +146,42 @@ pictures back.
   app it's pasted in.
 - Safari: from WebKit's source, its copy keeps `data:` and `data-*`; not
   tested. Firefox was checked by hand; CI runs Chromium.
+
+## 6.53.0 — An outline's jump puts the caret in the text; the test sign-in lasts its full lifetime
+
+npm package and `ui-foundation-backend` 6.53.0. No migration, and an app
+must do nothing.
+
+- **A heading picked in `NotesOutline` or `NotesOutlineSheet` puts the
+  caret in the text** when the outline sits beside a `RichTextEditor`
+  with the same `foldKey` that can be typed in: at the end of the
+  heading's line, the editor focused, so typing goes on there and Enter
+  starts the section's first line. It does so for every heading, a toggle
+  heading too, and the same from the outline beside the text as from the
+  sheet. Not on a touch screen (`pointer: coarse`), where the caret would
+  raise the keyboard over the heading just brought into view: there the
+  jump only scrolls, the focus as before. Ctrl/Cmd+Alt+[ folds from there, and
+  Ctrl/Cmd+Alt+] opens a folded toggle heading. Before, a plain heading
+  left the focus on the outline's button (beside the text) or sent it
+  back to the button that opened the sheet, so typing after the jump went
+  nowhere.
+- **The sheet no longer sends the focus back** to the button that opened
+  it when the caret goes into the text.
+- Beside `<Markdown>` or a read-only editor, the jump lands as before: a
+  toggle heading's fold button focused, else the focus stays (beside the
+  text) or goes back to the button that opened the sheet.
+- **`foundation_backend.testing.signed_in.session_cookie` gives its sign-in
+  the full `SESSION_TTL_DAYS`, not 1 day.** Since 6.51.0 the first request
+  with it renewed it, and that commit expired rows a test had loaded in a
+  shared database session (`MissingGreenlet`) and set a second `session_id`
+  cookie beside one the test set for another user. An app that worked
+  around either can drop the workaround.
+
+### How an app takes it
+
+Bump both packages to 6.53.0 and run `npx ui-foundation sync`. An e2e
+test that expected a toggle heading's fold button focused after a jump
+into an editor that can be typed in now reads the editor's focus.
 
 ## 6.52.0 — Quick add reads a bare time as meant; the stepper and scale fit a phone; a click while the editor loads focuses it; dependency updates
 

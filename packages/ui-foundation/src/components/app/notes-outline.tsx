@@ -6,8 +6,12 @@
 // sees them (src/lib/markdown-fold.ts); the deepest levels are left out
 // (`depth`), so a long text's outline stays a list of its parts.
 //
-// The jump lands on the heading's fold button, so from the keyboard the
-// next Enter folds what was just opened. NotesOutlineSheet is the same
+// In a RichTextEditor that can be typed in, the jump puts the caret at the
+// end of the heading's line, so typing goes on there (Ctrl/Cmd+Alt+[
+// folds from it); not on a touch screen, where the caret would raise the
+// keyboard over the heading just brought into view. Elsewhere it lands on
+// the heading's fold button, so from
+// the keyboard the next Enter folds what was just opened. NotesOutlineSheet is the same
 // outline in a sheet, for a screen with no room beside the text: picking a
 // heading closes the sheet first and jumps once it has gone, as a modal
 // sheet's scroll lock puts the page back where it was when it closes. Beside a RichTextEditor with
@@ -19,7 +23,7 @@ import { ChevronRightIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { useFolds } from '@/hooks/fold-store'
+import { headingStore, useFolds } from '@/hooks/fold-store'
 import { useOutline } from '@/hooks/outline-headings'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { allFoldable, openTo, type FoldHeading } from '@/lib/markdown-fold'
@@ -57,9 +61,19 @@ function headingElement(foldKey: string, id: string) {
   return null
 }
 
+// Whether the jump to `id` puts the caret in the text: an editable
+// RichTextEditor under `foldKey` that has the heading, and a pointer that
+// isn't a finger (on a touch screen the caret raises the keyboard, so the
+// jump only scrolls there).
+function caretTakes(foldKey: string, id: string) {
+  if (window.matchMedia?.('(pointer: coarse)').matches) return false
+  return headingStore.caret(foldKey)?.takes(id) ?? false
+}
+
 // The jump: the heading's section (and any it sits under) opened, then,
-// once the text has opened up to it, brought into view and its fold
-// button focused.
+// once the text has opened up to it, brought into view, with the caret at
+// the end of its line in an editor that can be typed in (not on a touch
+// screen), else its fold button focused.
 function useJump(foldKey: string, headings: readonly FoldHeading[] | undefined) {
   const [folded, setFolded] = useFolds(foldKey)
   const reducedMotion = usePrefersReducedMotion()
@@ -68,7 +82,10 @@ function useJump(foldKey: string, headings: readonly FoldHeading[] | undefined) 
     requestAnimationFrame(() => {
       const heading = headingElement(foldKey, id)
       if (!heading) return
+      const typing = caretTakes(foldKey, id)
+      if (typing) headingStore.caret(foldKey)?.put(id)
       heading.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' })
+      if (typing) return
       const button = heading.querySelector<HTMLElement>('[data-slot="fold-button"]')
       if (button && getComputedStyle(button).visibility !== 'hidden') button.focus({ preventScroll: true })
     })
@@ -158,7 +175,9 @@ export type NotesOutlineSheetProps = Omit<NotesOutlineProps, 'className'> & {
 /**
  * NotesOutline in a sheet, opened on demand where there's no room for it
  * beside the text (a narrow window, a phone). Picking a heading closes the
- * sheet, then jumps to it, landing as the outline's jump does; Esc, the
+ * sheet, then jumps to it, landing as the outline's jump does (the caret
+ * in an editor that can be typed in, except on a touch screen, and then
+ * the focus kept from going back to the button that opened the sheet); Esc, the
  * close button and a click outside close it without a jump. With no
  * outline to show (fewer than `minHeadings`), it shows nothing: offer it
  * only when `useOutlineHeadings` lists some.
@@ -182,11 +201,13 @@ export function NotesOutlineSheet({
     picked.current = id
     onOpenChange(false)
   }
-  // A picked toggle heading takes the focus (its fold button); otherwise
-  // it goes back where it was before the sheet opened.
+  // A picked heading in an editor that can be typed in takes the caret,
+  // and a picked toggle heading its fold button; otherwise the focus goes
+  // back where it was before the sheet opened.
   const finalFocus = () => {
     const id = picked.current
-    return !(id && outline?.headings.find((heading) => heading.id === id)?.toggle)
+    if (!id) return true
+    return !(caretTakes(foldKey, id) || outline?.headings.find((heading) => heading.id === id)?.toggle)
   }
 
   return (

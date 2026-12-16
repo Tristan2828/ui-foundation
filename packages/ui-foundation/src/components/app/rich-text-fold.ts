@@ -91,12 +91,23 @@ function headingAround(plan: FoldPlan, index: number) {
 }
 
 // The caret at the end of the top-level block at `index` (a heading).
-function caretToEnd(state: EditorState, index: number) {
+function caretToEnd(state: EditorState, index: number, scroll = true) {
   let end = 0
   state.doc.forEach((node, offset, at) => {
     if (at === index) end = offset + node.nodeSize - 1
   })
-  return state.tr.setSelection(TextSelection.create(state.doc, end)).scrollIntoView()
+  const tr = state.tr.setSelection(TextSelection.create(state.doc, end))
+  return scroll ? tr.scrollIntoView() : tr
+}
+
+/**
+ * The caret to the end of the heading `id`'s line (NotesOutline's jump),
+ * as a transaction kept out of the undo history; `null` when the text has
+ * no such heading. Not scrolled: the outline brings the heading into view.
+ */
+export function caretToHeading(state: EditorState, id: string) {
+  const heading = foldPluginKey.getState(state)?.plan.headings.find((one) => one.id === id)
+  return heading ? caretToEnd(state, heading.index, false).setMeta('addToHistory', false) : null
 }
 
 /**

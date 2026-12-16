@@ -148,7 +148,7 @@ import { holdPendingEdit } from '@/lib/pending-edits'
 import { foldStore, headingStore, listenForOtherTabs } from '@/hooks/fold-store'
 import { toggleFold } from '@/lib/markdown-fold'
 import { DEFAULT_HEADING_LEVEL } from './prose-look'
-import { foldPlugin, setFolds, shownEnd } from './rich-text-fold'
+import { caretToHeading, foldPlugin, setFolds, shownEnd } from './rich-text-fold'
 import { replayKeys, type HeldKeys } from './rich-text-held-keys'
 import type { RichTextEditorProps } from './rich-text-editor'
 import { headingView } from './rich-text-heading-view'
@@ -1155,6 +1155,16 @@ export default function MilkdownEditor({
       if (foldKey !== undefined) {
         listenForOtherTabs()
         stopFolds = foldStore.subscribe(foldKey, () => view.dispatch(setFolds(view.state, foldStore.get(foldKey))))
+        // NotesOutline's jump puts the caret at a heading while the text can be typed in.
+        headingStore.offerCaret(headingsOwner, {
+          takes: (id) => view.editable && caretToHeading(view.state, id) !== null,
+          put: (id) => {
+            const tr = caretToHeading(view.state, id)
+            if (!tr) return
+            view.dispatch(tr)
+            view.focus()
+          },
+        })
       }
       // Focus, and the keys typed while it loaded, only now that the
       // baseline is read: typed in before, they'd be part of it, and never
@@ -1272,7 +1282,10 @@ export default function MilkdownEditor({
       cancelled = true
       warming?.()
       stopFolds()
-      if (foldKey !== undefined) headingStore.withdraw(foldKey, headingsOwner)
+      if (foldKey !== undefined) {
+        headingStore.withdraw(foldKey, headingsOwner)
+        headingStore.offerCaret(headingsOwner, null)
+      }
       setEditorState(null)
       setEditorView(null)
       const editor = editorRef.current
