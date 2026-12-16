@@ -95,7 +95,9 @@ must do nothing.
   caret in the text** when the outline sits beside a `RichTextEditor`
   with the same `foldKey` that can be typed in: at the end of the
   heading's line, the editor focused, so typing goes on there and Enter
-  starts the section's first line. Ctrl/Cmd+Alt+[ folds from there, and
+  starts the section's first line. It does so for every heading, a toggle
+  heading too, and the same from the outline beside the text as from the
+  sheet. Ctrl/Cmd+Alt+[ folds from there, and
   Ctrl/Cmd+Alt+] opens a folded toggle heading. Before, a plain heading
   left the focus on the outline's button (beside the text) or sent it
   back to the button that opened the sheet, so typing after the jump went
