@@ -4,9 +4,9 @@ import AxeBuilder from './axe'
 
 // MarkedScale (app/MarkedScale): a value on a scale with named marks.
 // One meter named in words with the marks either side, the marks a hidden
-// list beside it; on a laptop each label has its name unless it would
-// collide, and under 480px every label is its value alone; nothing scrolls
-// the page; axe in both themes at both widths.
+// list beside it; every label has its value and name at every width, one
+// that would collide moved down a line; nothing scrolls the page; axe in
+// both themes at both widths.
 const story = (id: string, theme = 'light') => `http://localhost:6180/story.html?id=app-markedscale--${id}&theme=${theme}`
 
 const LAPTOP = { width: 1280, height: 900 }
@@ -14,7 +14,7 @@ const PHONE = { width: 390, height: 844 }
 
 const noPageScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
 
-// Each label of the scale named `name`: its text and whether it dropped its name.
+// Each label of the scale named `name`: its text.
 const labels = (page: Page, name: string) =>
   page
     .locator('[data-slot="marked-scale"]')
@@ -55,15 +55,25 @@ test('the pin sits at its value, over the band, with its value above it', async 
   expect(reading.y + reading.height).toBeLessThanOrEqual(pin.y + 1)
 })
 
-test('on a laptop labels have their names; colliding ones drop to their value', async ({ page }) => {
+// Each label's line (0 the first) on the scale named `name`.
+const lines = (page: Page, name: string) =>
+  page
+    .locator('[data-slot="marked-scale"]')
+    .filter({ has: page.getByRole('meter', { name, exact: true }) })
+    .locator('[data-slot="marked-scale-label"]')
+    .evaluateAll((els) => els.map((el) => Number((el as HTMLElement).dataset.line)))
+
+test('on a laptop labels have their names; a colliding one moves down a line', async ({ page }) => {
   await page.setViewportSize(LAPTOP)
   await page.goto(story('on-a-card'))
   expect(await labels(page, 'Room temperature')).toEqual(['16°C Heating on', '26°C Cooling on'])
+  expect(await lines(page, 'Room temperature')).toEqual([0, 0])
   await page.goto(story('edges'))
-  // 10 and 18, and 82 and 90, sit too close for their names; 50 has room.
-  expect(await labels(page, 'Crowded marks')).toEqual(['10%', '18%', '50% Half', '82%', '90%'])
-  // A narrow card (under 480px) drops every name, at a laptop's width.
-  expect(await labels(page, 'Narrow card')).toEqual(['16°C', '26°C'])
+  // 18 sits too close to 10, and 90 to 82: each moves down a line.
+  expect(await labels(page, 'Crowded marks')).toEqual(['10% Running low', '18% Order more', '50% Half', '82% Nearly full', '90% Stop filling'])
+  expect(await lines(page, 'Crowded marks')).toEqual([0, 1, 0, 0, 1])
+  // A narrow card keeps its names too.
+  expect(await labels(page, 'Narrow card')).toEqual(['16°C Heating on', '26°C Cooling on'])
   // The labels stay inside their box.
   for (const box of await page.locator('[data-slot="marked-scale"]').all()) {
     const outer = (await box.boundingBox())!
@@ -76,17 +86,16 @@ test('on a laptop labels have their names; colliding ones drop to their value', 
   expect(await noPageScroll(page)).toBe(true)
 })
 
-test('on a phone every label is its value alone, and nothing scrolls the page', async ({ page }) => {
+test('on a phone every label keeps its name, and nothing scrolls the page', async ({ page }) => {
   await page.setViewportSize(PHONE)
   await page.goto(story('on-a-card'))
-  expect(await labels(page, 'Room temperature')).toEqual(['16°C', '26°C'])
-  expect(await labels(page, 'Price')).toEqual(['$35.00', '$49.99'])
+  expect(await labels(page, 'Room temperature')).toEqual(['16°C Heating on', '26°C Cooling on'])
+  expect(await labels(page, 'Price')).toEqual(['$35.00 Buy at', '$49.99 List price'])
   expect(await noPageScroll(page)).toBe(true)
-  // The names are still read, from the hidden list.
-  await expect(page.getByRole('list', { name: 'Room temperature, marks' }).getByRole('listitem').first()).toHaveText('16°C Heating on')
-  // Values that would still overlap are left out, their ticks kept.
+  // Crowded marks keep every label, some a line down.
   await page.goto(story('edges'))
-  expect(await labels(page, 'Crowded marks')).toEqual(['10%', '50%', '82%'])
+  expect(await labels(page, 'Crowded marks')).toEqual(['10% Running low', '18% Order more', '50% Half', '82% Nearly full', '90% Stop filling'])
+  expect(Math.max(...(await lines(page, 'Crowded marks')))).toBeGreaterThan(0)
   const crowded = page.locator('[data-slot="marked-scale"]').filter({ has: page.getByRole('meter', { name: 'Crowded marks' }) })
   await expect(crowded.locator('[data-slot="marked-scale-tick"]')).toHaveCount(5)
   await expect(page.getByRole('list', { name: 'Crowded marks, marks' }).getByRole('listitem')).toHaveCount(5)

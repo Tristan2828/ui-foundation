@@ -6,10 +6,9 @@
 // (an optional span of the scale, such as the range to be in) as an outline
 // in `primary`, the pin in `foreground` with its value over it, and a tick
 // in `muted-foreground` with a label under each mark: its value, and its
-// name under that. Labels that would collide drop to their value alone,
-// and so does every label when the scale is under 480px wide (its own
-// width, so a narrow card drops them too); a value that would still
-// overlap the one before it is left out, its tick kept.
+// name under that, at every width. A label that would collide with the one
+// before it moves down a line (and further, as many as it takes), never
+// dropped: every mark keeps its value and its name, on a phone too.
 //
 // Read: one `role="meter"` named by `label`, its value in words with the
 // marks either side ("66°F, between 65°F Target and 70°F Limit"). A
@@ -19,7 +18,7 @@
 // have a value.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { labelsToDrop, labelsToHide, markWords, marksInOrder, scaleFraction, scaleValueText, type MarkedScaleMark } from './marked-scale-layout'
+import { labelLines, markWords, marksInOrder, scaleFraction, scaleValueText, type MarkedScaleMark } from './marked-scale-layout'
 
 export type { MarkedScaleMark } from './marked-scale-layout'
 
@@ -57,16 +56,13 @@ const atFraction = (fraction: number) => ({ left: percent(fraction), transform: 
 
 const LABEL = 'flex flex-col items-center whitespace-nowrap type-caption'
 
-/** How a mark's label shows: value and name, value alone, or not at all (too close even as a value). */
-type LabelLook = 'full' | 'value' | 'none'
-
-// The box's width and each label's width, full and as its value alone, as
-// any of them changes; the labels are measured in a hidden copy that
-// always shows their names. Until measured, every label is full.
-function useLabelLooks(fractions: readonly number[], words: readonly string[]) {
+// The line each label goes on, from the box's width and each label's
+// width, as any of them changes; the labels are measured in a hidden copy.
+// Until measured, every label is on the first line.
+function useLabelLines(fractions: readonly number[], words: readonly string[]) {
   const boxRef = useRef<HTMLDivElement>(null)
   const ghostRef = useRef<HTMLDivElement>(null)
-  const [looks, setLooks] = useState<LabelLook[] | null>(null)
+  const [lines, setLines] = useState<number[] | null>(null)
   // One string, so new arrays with the same marks measure nothing again.
   const key = JSON.stringify([fractions, words])
   useLayoutEffect(() => {
@@ -76,20 +72,11 @@ function useLabelLooks(fractions: readonly number[], words: readonly string[]) {
     const [at] = JSON.parse(key) as [number[], string[]]
     const measure = () => {
       const labels = Array.from(ghost.children, (child) => child as HTMLElement)
-      const width = box.clientWidth
-      const drop = labelsToDrop(
+      const next = labelLines(
         at.map((fraction, i) => ({ fraction, width: labels[i]?.offsetWidth ?? 0 })),
-        width,
+        box.clientWidth,
       )
-      const hide = labelsToHide(
-        at.map((fraction, i) => ({
-          fraction,
-          width: drop[i] ? ((labels[i]?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0) : (labels[i]?.offsetWidth ?? 0),
-        })),
-        width,
-      )
-      const next = at.map((_, i): LabelLook => (hide[i] ? 'none' : drop[i] ? 'value' : 'full'))
-      setLooks((current) => (current && current.join() === next.join() ? current : next))
+      setLines((current) => (current && current.join() === next.join() ? current : next))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -97,8 +84,11 @@ function useLabelLooks(fractions: readonly number[], words: readonly string[]) {
     observer.observe(box)
     return () => observer.disconnect()
   }, [key])
-  return { boxRef, ghostRef, looks }
+  return { boxRef, ghostRef, lines }
 }
+
+// A line of labels' height: a value over its name, two caption lines.
+const LINE_REM = 2.5
 
 /**
  * A value on a scale with named marks, a band and a pin.
@@ -128,7 +118,7 @@ export function MarkedScale({
 }: MarkedScaleProps) {
   const ordered = marksInOrder(marks, min, max)
   const fractions = ordered.map((mark) => scaleFraction(mark.value, min, max))
-  const { boxRef, ghostRef, looks } = useLabelLooks(
+  const { boxRef, ghostRef, lines } = useLabelLines(
     fractions,
     ordered.map((mark) => markWords(mark, format)),
   )
@@ -136,8 +126,8 @@ export function MarkedScale({
   const pin = hasValue ? scaleFraction(value, min, max) : null
   const bandLow = band ? scaleFraction(Math.min(band.low, band.high), min, max) : 0
   const bandHigh = band ? scaleFraction(Math.max(band.low, band.high), min, max) : 0
-  const look = (i: number): LabelLook => looks?.[i] ?? 'full'
-  const anyName = ordered.some((_, i) => look(i) === 'full')
+  const line = (i: number) => lines?.[i] ?? 0
+  const lineCount = ordered.reduce((most, _, i) => Math.max(most, line(i) + 1), 1)
 
   const meter = hasValue
     ? {
@@ -150,7 +140,7 @@ export function MarkedScale({
     : { role: 'img' }
 
   return (
-    <div data-slot="marked-scale" className={cn('@container/marked-scale w-full min-w-0', className)}>
+    <div data-slot="marked-scale" className={cn('w-full min-w-0', className)}>
       <div
         ref={boxRef}
         {...meter}
@@ -201,20 +191,19 @@ export function MarkedScale({
               </div>
               <div
                 data-slot="marked-scale-labels"
-                className={cn('relative mt-0.5 h-5', anyName && 'h-10 @max-[480px]/marked-scale:h-5')}
+                className="relative mt-0.5"
+                style={{ height: `${lineCount * LINE_REM}rem` }}
               >
-                {ordered.map((mark, i) => look(i) !== 'none' && (
+                {ordered.map((mark, i) => (
                   <span
                     key={i}
                     data-slot="marked-scale-label"
-                    data-dropped={look(i) === 'value' || undefined}
-                    className={cn(LABEL, 'absolute top-0')}
-                    style={atFraction(fractions[i]!)}
+                    data-line={line(i)}
+                    className={cn(LABEL, 'absolute')}
+                    style={{ ...atFraction(fractions[i]!), top: `${line(i) * LINE_REM}rem` }}
                   >
                     <span className="text-foreground tabular-nums">{format(mark.value)}</span>
-                    {look(i) === 'full' && (
-                      <span className="text-muted-foreground @max-[480px]/marked-scale:hidden">{mark.label}</span>
-                    )}
+                    <span className="text-muted-foreground">{mark.label}</span>
                   </span>
                 ))}
               </div>
