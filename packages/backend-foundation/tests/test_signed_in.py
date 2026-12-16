@@ -14,11 +14,13 @@ from fastapi import Depends
 from fastapi.routing import APIRoute
 from httpx import AsyncClient
 from sqlalchemy.exc import MissingGreenlet, StatementError
+from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend.db import get_session
 from tests.minimal_app import app
 from foundation_backend.models import LoginFailure, User
+from foundation_backend.models import Session as UserSession
 from foundation_backend.routers.auth import get_current_user
 
 
@@ -59,6 +61,17 @@ async def routes() -> AsyncGenerator[None, None]:
     yield
     for route in added:
         app.router.routes.remove(route)
+
+
+async def test_the_helpers_sign_in_is_not_renewed_by_a_request(client: AsyncClient, session: AsyncSession) -> None:
+    expiry = select(UserSession.expires_at).where(UserSession.user_id == 1)
+    before = (await session.exec(expiry)).one()
+
+    response = await client.get("/api/auth/me")
+
+    assert response.status_code == 200
+    assert "set-cookie" not in response.headers
+    assert (await session.exec(expiry)).one() == before
 
 
 async def test_reading_the_user_after_a_commit_fails_as_it_does_live(routes: None, client: AsyncClient) -> None:

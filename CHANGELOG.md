@@ -17,7 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.53.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line, not on a touch screen (a test that expected its fold button focused reads the text's focus) |
+| 6.53.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line, not on a touch screen (a test that expected its fold button focused reads the text's focus); a workaround for the test sign-in helper's 1-day session can go |
 | 6.52.0 | None | Run `npx ui-foundation sync` and commit what it writes (the design language's quick-add, stepper and scale rules); apps still on `react-router` 7.18.4 update to 7.18.5 or later |
 | 6.51.0 | None | Run `npx ui-foundation sync` and commit what it writes (the upgrade steps move to `docs/foundation/upgrading.md`); optional: `NotFoundRoute` and `defineNotFoundSuite` for an unknown address, `register_job`'s `at=` and `keep=`, a database named for the app (`docs/consuming.md`) |
 | 6.50.0 | None | Nothing; an outline's rows are finger-sized on a touch screen; optional: `NotesOutlineSheet` and `useOutlineHeadings` for a note's outline where there's no room beside it |
@@ -87,7 +87,7 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.53.0 — An outline's jump puts the caret in the text
+## 6.53.0 — An outline's jump puts the caret in the text; the test sign-in lasts its full lifetime
 
 npm package and `ui-foundation-backend` 6.53.0. No migration, and an app
 must do nothing.
@@ -110,6 +110,12 @@ must do nothing.
 - Beside `<Markdown>` or a read-only editor, the jump lands as before: a
   toggle heading's fold button focused, else the focus stays (beside the
   text) or goes back to the button that opened the sheet.
+- **`foundation_backend.testing.signed_in.session_cookie` gives its sign-in
+  the full `SESSION_TTL_DAYS`, not 1 day.** Since 6.51.0 the first request
+  with it renewed it, and that commit expired rows a test had loaded in a
+  shared database session (`MissingGreenlet`) and set a second `session_id`
+  cookie beside one the test set for another user. An app that worked
+  around either can drop the workaround.
 
 ### How an app takes it
 
