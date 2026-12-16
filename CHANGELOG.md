@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.51.0 | None | Run `npx ui-foundation sync` and commit what it writes (the upgrade steps move to `docs/foundation/upgrading.md`); optional: `NotFoundRoute` and `defineNotFoundSuite` for an unknown address, `register_job`'s `at=` and `keep=`, a database named for the app (`docs/consuming.md`) |
 | 6.50.0 | None | Nothing; an outline's rows are finger-sized on a touch screen; optional: `NotesOutlineSheet` and `useOutlineHeadings` for a note's outline where there's no room beside it |
 | 6.49.1 | None | Nothing |
 | 6.49.0 | None | Nothing; a removed `ListEditor` row no longer strikes its marks; optional: `ListEditorBadges` for an item's own badges |
@@ -83,6 +84,58 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.51.0 — A not-found route; sign-ins that renew; jobs at set times; each app's own database; the upgrade steps in their own doc
+
+npm package and `ui-foundation-backend` 6.51.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes; everything else is
+optional.
+
+### A not-found route
+
+- **`NotFoundRoute`: an address no route matches shows a 404 inside the
+  shell**, with the sidebar and a way home (`home?: { label, to }`,
+  `message?`), instead of React Router's own error page outside it.
+- **`defineNotFoundSuite({ address?, home? })`** in
+  `@tristan2828/ui-foundation/testing` checks it.
+- The template uses both. An app adds
+  `{ path: '*', element: <NotFoundRoute />, errorElement: <RouteErrorBoundary /> }`
+  as the shell route's last child, calls `defineNotFoundSuite()` in its
+  shell spec, and can delete a not-found route of its own.
+
+### Sign-ins renew while they're used
+
+- **A sign-in that's used keeps renewing.** Each use, at most once a day,
+  moves its expiry and the cookie's `max-age` to `SESSION_TTL_DAYS` from
+  then. An unused sign-in still expires on schedule. Nothing for an app to
+  do.
+
+### Jobs at set times, and each job's own history
+
+- **`register_job(..., at=on_days("sun", "18:00", "America/Chicago"))`**
+  runs on set weekdays at a time in a zone, with no drift. A time missed
+  while the app was down runs once, at the next start. `at=` takes any
+  `recurrence.Recurrence`.
+- **`register_job(..., keep=timedelta(days=7))`** keeps that job's
+  `job_runs` rows for that long, whatever `JOB_RUNS_KEEP_DAYS` says.
+- `every=` jobs behave as before, and `GET /api/jobs` keeps its shape.
+
+### Each app's own local database
+
+- **A new app's local Postgres database, user and compose project are
+  named for the app**, so two apps on one PC never share one.
+- **`npm run db:status` and `npm run db:down`** say whose container holds
+  the database port, and `dev.sh` stops when another project's does.
+- An existing app keeps `ui_foundation`. To rename, follow
+  `docs/consuming.md` "Each app's own local database (6.51)".
+
+### The upgrade steps in their own doc
+
+- **The "Upgrading the Foundation" procedure moves from the synced
+  `AGENTS.md` block to `docs/foundation/upgrading.md`.** The block keeps a
+  short pointer with the two facts needed first: both packages move
+  together, and every skipped release is read first. Run `sync` and
+  commit what it writes.
 
 ## 6.50.0 — A note's outline in a sheet, where there's no room beside it
 

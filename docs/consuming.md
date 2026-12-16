@@ -112,7 +112,7 @@ owner nor shared (a team, a parent record's owner), a delete that does
 more than mark the row, or a mutation with cache handling of its own.
 Only that piece stays hand-written; the others still apply.
 
-## Each app's own local database (Unreleased)
+## Each app's own local database (6.51)
 
 A new app's local Postgres is its own: `create-app.sh` names its user,
 password and database for the app (`game_list` for `game-list`) and its
@@ -207,7 +207,7 @@ Optional, one list at a time. In place of the hand wiring:
 4. A list with a `defaultView` that wrote its own `filtered` to leave the
    default view out can drop it: `filtered` now does that.
 
-## A list's filters make their own chips (Unreleased)
+## A list's filters make their own chips (6.42)
 
 Optional, one list at a time. A list whose FilterBar is given
 `primaryActive`, `active`, `onClear` or `onClearAll` keeps working as it
