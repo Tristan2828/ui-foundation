@@ -37,6 +37,16 @@ This is the only place a question for the developer goes, never a PR
   values alone. Keeping the old drop-to-values on a laptop instead would
   mean two rules for one scale.
 
+- **React Router's peer floor (npm updates): went ahead with leaving the
+  package's peer at `react-router ^7.18.4`.** 7.18.4 is inside two high
+  advisories fixed in 7.18.5 (GHSA-2rq8-3rm6-2w8f, route discovery;
+  GHSA-qhgm-jj2j-75wj, data deserialization), both in framework-mode
+  server code that an app built on the package doesn't run. The template's
+  own range moved to `^7.18.7`, so every new app starts patched, and an
+  existing app gets 7.18.7 from any `npm update`. Raising the peer to
+  `^7.18.5` instead would mean a narrowed peer range, which AGENTS.md
+  treats as breaking: a major of ours, for apps that are almost certainly
+  on 7.18.5 or later already.
 - **Jobs' `at=` and `keep=` (#788): went ahead with these where the issue
   left a choice.** (1) `GET /api/jobs` keeps its shape: an `at=` job's
   `everySeconds` is the span from its next time to the one after (a week
