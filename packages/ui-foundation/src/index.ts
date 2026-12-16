@@ -81,6 +81,8 @@ export {
   type SortingState,
 } from '@/components/app/data-table'
 export type { DataTableAdd } from '@/components/app/data-table-add-row'
+export { useDataTableRows, type DataTableHandle } from '@/components/app/data-table-rows'
+export { useFocusOnArrival } from '@/hooks/use-focus-on-arrival'
 export {
   type DataTableColumnsMenu,
   type DataTablePhoneRow,
