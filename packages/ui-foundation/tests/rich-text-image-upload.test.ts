@@ -5,7 +5,8 @@
 import { Schema } from '@milkdown/kit/prose/model'
 import { EditorState, TextSelection, type Transaction } from '@milkdown/kit/prose/state'
 import { describe, expect, it } from 'vitest'
-import { droppedFiles, imageUploadPlugin, pastedImages, uploadImages, uploadPlaceholders } from '../src/components/app/rich-text-image-upload'
+import { history, undo } from '@milkdown/kit/prose/history'
+import { droppedFiles, holdPastedImages, imageUploadPlugin, pastedImages, startPastedUploads, uploadImages, uploadPlaceholders, type ImageUploadOptions } from '../src/components/app/rich-text-image-upload'
 import type { ImageUploadResult } from '../src/lib/image-file'
 
 const schema = new Schema({
@@ -14,7 +15,7 @@ const schema = new Schema({
     paragraph: { group: 'block', content: 'inline*' },
     code_block: { group: 'block', content: 'text*', marks: '', code: true },
     text: { group: 'inline' },
-    image: { group: 'inline', inline: true, atom: true, attrs: { src: { default: '' }, alt: { default: '' }, title: { default: '' } } },
+    image: { group: 'inline', inline: true, atom: true, attrs: { src: { default: '' }, alt: { default: '' }, title: { default: '' }, width: { default: null } } },
   },
 })
 
@@ -321,5 +322,121 @@ describe('pastedImages and droppedFiles', () => {
     const b = file('b.pdf', 'application/pdf')
     expect(droppedFiles(transfer([a, b]))).toEqual([a, b])
     expect(droppedFiles(transfer([], { 'text/plain': 'moved words' }))).toEqual([])
+  })
+})
+
+// A paste whose pictures came as `data:` (rich-text-paste.ts cleanPasted):
+// image nodes with stand-in addresses, their files held for the plugin.
+describe('pictures pasted in place', () => {
+  let count = 0
+  function pasteView(options: ImageUploadOptions | undefined, ...texts: string[]) {
+    const target = {
+      state: EditorState.create({ doc: schema.node('doc', null, texts.map(paragraph)), plugins: [history(), imageUploadPlugin(() => options)] }),
+      dispatch(tr: Transaction) {
+        target.state = target.state.apply(tr)
+      },
+      isDestroyed: false,
+    }
+    return target
+  }
+  // Pastes `Words <picture> more` at `pos`, as ProseMirror would a slice.
+  function pasteAt(target: ReturnType<typeof pasteView>, pos: number, pictures: { file: File; alt?: string; width?: number | null }[]) {
+    const held = new Map<string, File>()
+    const nodes = pictures.map(({ file, alt = '', width = null }) => {
+      const src = `pasted-image:test-${++count}`
+      held.set(src, file)
+      return schema.nodes.image.create({ src, alt, title: '', width })
+    })
+    holdPastedImages(held)
+    target.dispatch(target.state.tr.insert(pos, [schema.text('Words '), ...nodes.flatMap((node) => [node, schema.text(' ')]), schema.text('more')]).setMeta('uiEvent', 'paste'))
+  }
+
+  it('swaps each stand-in for a placeholder in the same dispatch, then lands the upload there with its description and width', async () => {
+    const upload = deferred()
+    const target = pasteView({ upload: () => upload.promise, onError: () => {} }, 'Before after')
+    pasteAt(target, 8, [{ file: file('desk.png'), alt: 'A desk', width: 320 }])
+    // No state holds the stand-in: it's a placeholder where it was.
+    expect(images(target)).toEqual([])
+    expect(target.state.doc.textContent).toBe('Before Words  moreafter')
+    expect(uploadPlaceholders(target.state)).toEqual([{ id: expect.any(Number), name: 'desk.png', pos: 14 }])
+
+    startPastedUploads(target)
+    upload.resolve({ id: 'f1', thumbUrl: '/t/f1', url: '/files/f1' })
+    await settled()
+    expect(uploadPlaceholders(target.state)).toEqual([])
+    let landed: Record<string, unknown> | null = null
+    target.state.doc.descendants((node) => {
+      if (node.type.name === 'image') landed = node.attrs
+    })
+    expect(landed).toEqual({ src: '/files/f1', alt: 'A desk', title: '', width: 320 })
+    // In its line, not splitting it.
+    expect(target.state.doc.childCount).toBe(1)
+    expect(target.state.doc.textContent).toBe('Before Words  moreafter')
+  })
+
+  it('a picture that ends its line, the caret after it, leaves the line whole (no new line under it)', async () => {
+    const upload = deferred()
+    const target = pasteView({ upload: () => upload.promise, onError: () => {} }, 'Before')
+    caret(target, 7)
+    const src = `pasted-image:test-${++count}`
+    holdPastedImages(new Map([[src, file('end.png')]]))
+    target.dispatch(target.state.tr.insert(7, schema.nodes.image.create({ src })).setMeta('uiEvent', 'paste'))
+    startPastedUploads(target)
+    upload.resolve({ id: 'e', thumbUrl: '/e', url: '/e' })
+    await settled()
+    expect(images(target)).toEqual(['/e'])
+    expect(target.state.doc.childCount).toBe(1)
+  })
+
+  it('keeps several in their places, each with its own', async () => {
+    const first = deferred()
+    const second = deferred()
+    const uploads = [first, second]
+    const target = pasteView({ upload: () => uploads.shift()!.promise, onError: () => {} }, '')
+    pasteAt(target, 1, [{ file: file('a.png'), alt: 'First' }, { file: file('b.png'), alt: 'Second' }])
+    expect(uploadPlaceholders(target.state).map((each) => each.name)).toEqual(['a.png', 'b.png'])
+    startPastedUploads(target)
+    second.resolve({ id: 'b', thumbUrl: '/b', url: '/b' })
+    first.resolve({ id: 'a', thumbUrl: '/a', url: '/a' })
+    await settled()
+    const alts: string[] = []
+    target.state.doc.descendants((node) => {
+      if (node.type.name === 'image') alts.push(`${String(node.attrs.alt)}=${String(node.attrs.src)}`)
+    })
+    expect(alts).toEqual(['First=/a', 'Second=/b'])
+    expect(target.state.doc.textContent).toBe('Words   more')
+  })
+
+  it('one undo takes back the whole paste', () => {
+    const target = pasteView({ upload: () => new Promise(() => {}), onError: () => {} }, 'Before')
+    const before = target.state.doc
+    pasteAt(target, 7, [{ file: file('a.png') }])
+    expect(uploadPlaceholders(target.state)).toHaveLength(1)
+    undo(target.state, target.dispatch)
+    expect(target.state.doc.eq(before)).toBe(true)
+    expect(uploadPlaceholders(target.state)).toEqual([])
+  })
+
+  it('a file refused by type or size is left out and says why; the words stay', () => {
+    const errors: string[] = []
+    const target = pasteView({ upload: () => new Promise(() => {}), maxSize: 500, onError: (message) => errors.push(message) }, '')
+    pasteAt(target, 1, [{ file: file('big.png', 'image/png', 1000) }])
+    expect(uploadPlaceholders(target.state)).toEqual([])
+    expect(images(target)).toEqual([])
+    startPastedUploads(target)
+    expect(errors).toHaveLength(1)
+    expect(target.state.doc.textContent).toBe('Words  more')
+  })
+
+  it('a failed upload takes the placeholder away and says why', async () => {
+    const errors: string[] = []
+    const upload = deferred()
+    const target = pasteView({ upload: () => upload.promise, onError: (message) => errors.push(message) }, '')
+    pasteAt(target, 1, [{ file: file('a.png') }])
+    startPastedUploads(target)
+    upload.reject({ kind: 'server', message: 'Storage is full.' })
+    await settled()
+    expect(uploadPlaceholders(target.state)).toEqual([])
+    expect(errors).toEqual(['Storage is full.'])
   })
 })

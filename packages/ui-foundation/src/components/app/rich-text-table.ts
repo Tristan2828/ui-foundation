@@ -69,6 +69,7 @@ import {
   TableMap,
   type Rect,
 } from '@milkdown/kit/prose/tables'
+import { copyLimit, planCopy, readPictures, withPictures } from './rich-text-copy'
 
 type Dispatch = (tr: Transaction) => void
 
@@ -198,19 +199,26 @@ function duplicateTable(state: EditorState, dispatch: Dispatch): boolean {
  * Resolves once it's there; rejects when the browser keeps the clipboard
  * closed.
  */
-export async function copyTable(view: EditorView, pos: number, markdown: (doc: ProseNode) => string): Promise<void> {
+export async function copyTable(view: EditorView, pos: number, markdown: (doc: ProseNode) => string): Promise<{ leftOut: number }> {
   const table = view.state.doc.nodeAt(pos)
   if (!table || table.type.name !== 'table') throw new Error('No table there')
-  const { dom } = view.serializeForClipboard(new Slice(Fragment.from(table), 0, 0))
+  const slice = new Slice(Fragment.from(table), 0, 0)
   const doc = view.state.schema.topNodeType.create(null, table)
   const text = markdown(doc)
-  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard.write) return navigator.clipboard.writeText(text)
-  await navigator.clipboard.write([
-    new ClipboardItem({
-      'text/html': new Blob([dom.innerHTML], { type: 'text/html' }),
-      'text/plain': new Blob([text], { type: 'text/plain' }),
-    }),
-  ])
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard.write) {
+    await navigator.clipboard.writeText(text)
+    return { leftOut: 0 }
+  }
+  // Its pictures are read inside the promised HTML (rich-text-copy.ts),
+  // the clipboard already the copy's.
+  let leftOut = 0
+  const html = readPictures(slice.content).then((pictures) => {
+    leftOut = planCopy(slice.content, pictures, copyLimit(navigator.userAgent), location.href).leftOut
+    const { dom } = withPictures(pictures, () => view.serializeForClipboard(slice))
+    return new Blob([dom.innerHTML], { type: 'text/html' })
+  })
+  await navigator.clipboard.write([new ClipboardItem({ 'text/html': html, 'text/plain': new Blob([text], { type: 'text/plain' }) })])
+  return { leftOut }
 }
 
 // The table rebuilt from its rows, in place of the old one, and the caret

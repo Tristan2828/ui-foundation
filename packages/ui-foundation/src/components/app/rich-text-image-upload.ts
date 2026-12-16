@@ -18,6 +18,13 @@
 // Several files upload at once and go in in the order they came, each
 // waiting for the one before it to land or fail.
 //
+// A picture pasted as `data:` (rich-text-paste.ts) arrives as an image
+// node with a stand-in address (`pasted-image:<n>`), its file held here.
+// The plugin's appendTransaction swaps each stand-in for a placeholder in
+// the same dispatch, so no state the view or a save sees holds one, and
+// one undo takes back the whole paste; the image that lands keeps the
+// pasted one's description, title and width, and doesn't split its line.
+//
 // React-free and DOM-free (but the placeholder's element, made only when
 // the view draws it), so its rules are unit tested in node
 // (tests/rich-text-image-upload.test.ts).
@@ -27,7 +34,10 @@ import { canSplit, dropPoint } from '@milkdown/kit/prose/transform'
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import { imageRefusal, uploadFailure, type ImageFileRules, type ImageUpload } from '@/lib/image-file'
 
-type PlaceholderSpec = { id: number; name: string }
+// What a placeholder's image lands with: a pasted picture's description,
+// title and width (`inPlace`: it doesn't split its line).
+type Landing = { alt?: string; title?: string; width?: number | null; inPlace?: boolean }
+type PlaceholderSpec = { id: number; name: string } & Landing
 // Placeholders added; one taken away (a failure); or one replaced by its
 // image, at `at` before the image went in, the ones still waiting there
 // moved to `after` it, so the images stay in the order the files came.
@@ -54,14 +64,25 @@ function placeholderElement(name: string): HTMLElement {
 
 // A placeholder's decoration. `side: -1`: text typed at its spot goes
 // after it, where the image will be.
-function placeholder({ id, name, pos }: PlaceholderSpec & { pos: number }): Decoration {
-  return Decoration.widget(pos, () => placeholderElement(name), { id, name, key: `upload-${id}`, side: -1 })
+function placeholder({ pos, ...spec }: PlaceholderSpec & { pos: number }): Decoration {
+  return Decoration.widget(pos, () => placeholderElement(spec.name), { ...spec, key: `upload-${spec.id}`, side: -1 })
 }
 
-/** The plugin that holds and draws the placeholders. */
-export function imageUploadPlugin(): Plugin<DecorationSet> {
+type Queued = { id: number; file: File } | { refusal: string }
+
+/**
+ * The plugin that holds and draws the placeholders, and swaps pasted
+ * pictures' stand-ins for uploads. `options`: the field's upload, read
+ * when a paste lands (none: a stand-in is dropped).
+ */
+export function imageUploadPlugin(options?: () => ImageUploadOptions | undefined): Plugin<DecorationSet> {
+  // Uploads to start, from stand-ins swapped: started by the view (or
+  // startPastedUploads) once the state holding their placeholders is in.
+  const queued: Queued[] = []
   return new Plugin<DecorationSet>({
     key: uploadKey,
+    queued,
+    options,
     state: {
       init: () => DecorationSet.empty,
       apply: (tr, set) => {
@@ -79,28 +100,97 @@ export function imageUploadPlugin(): Plugin<DecorationSet> {
         return rest.remove(waiting).add(tr.doc, moved)
       },
     },
+    appendTransaction: (transactions, _old, state) => {
+      if (held.size === 0 || !transactions.some((tr) => tr.docChanged)) return null
+      const found: { pos: number; node: ProseNode }[] = []
+      state.doc.descendants((node, pos) => {
+        if (node.type.name === 'image' && String(node.attrs.src).startsWith(PASTED_IMAGE)) found.push({ pos, node })
+      })
+      if (found.length === 0) return null
+      const rules = options?.()
+      const tr = state.tr
+      // From the end, so each one's position still holds when it's taken out.
+      for (const { pos, node } of [...found].reverse()) tr.delete(pos, pos + node.nodeSize)
+      const add: (PlaceholderSpec & { pos: number })[] = []
+      for (const { pos, node } of found) {
+        const src = String(node.attrs.src)
+        const file = held.get(src)
+        held.delete(src)
+        if (!file || !rules) continue
+        const refusal = imageRefusal(file, rules)
+        if (refusal) {
+          queued.push({ refusal })
+          continue
+        }
+        const id = ++nextId
+        const width = typeof node.attrs.width === 'number' ? node.attrs.width : null
+        add.push({ id, name: file.name || 'image', pos: tr.mapping.map(pos), alt: String(node.attrs.alt ?? ''), title: String(node.attrs.title ?? ''), width, inPlace: true })
+        queued.push({ id, file })
+      }
+      return tr.setMeta(uploadKey, { add } satisfies UploadAction)
+    },
+    view: (view) => {
+      startPastedUploads(view)
+      return { update: (next) => startPastedUploads(next) }
+    },
     props: {
       decorations: (state) => uploadKey.getState(state),
     },
   })
 }
 
+/**
+ * Starts the uploads of pasted pictures whose stand-ins were swapped for
+ * placeholders, and says why of any refused. The view calls it after
+ * each update; a test calls it on its stand-in view.
+ */
+export function startPastedUploads(target: UploadTarget) {
+  const plugin = uploadKey.get(target.state)
+  const queued = plugin?.spec.queued as Queued[] | undefined
+  const rules = (plugin?.spec.options as (() => ImageUploadOptions | undefined) | undefined)?.()
+  if (!queued || queued.length === 0) return
+  const now = queued.splice(0)
+  if (!rules) return
+  for (const item of now) if ('refusal' in item) rules.onError(item.refusal)
+  const uploads = now.filter((item): item is { id: number; file: File } => 'id' in item)
+  if (uploads.length > 0) runUploads(target, uploads, rules)
+}
+
 /** The uploads in flight: each placeholder's file name and where it is now, in document order. */
 export function uploadPlaceholders(state: EditorState): { id: number; name: string; pos: number }[] {
+  return placeholders(state).map(({ id, name, pos }) => ({ id, name, pos }))
+}
+
+// Each placeholder, with what its image lands with.
+function placeholders(state: EditorState): { id: number; name: string; pos: number; landing: Landing }[] {
   const set = uploadKey.getState(state)
   if (!set) return []
   return set
     .find()
-    .map((decoration) => ({ id: (decoration.spec as PlaceholderSpec).id, name: (decoration.spec as PlaceholderSpec).name, pos: decoration.from }))
+    .map((decoration) => {
+      const { id, name, alt, title, width, inPlace } = decoration.spec as PlaceholderSpec
+      return { id, name, pos: decoration.from, landing: { alt, title, width, inPlace } }
+    })
     .sort((a, b) => a.pos - b.pos)
 }
 
-function placeholderAt(state: EditorState, id: number): number | null {
-  return uploadPlaceholders(state).find((placeholder) => placeholder.id === id)?.pos ?? null
+function imageNode(state: EditorState, src: string, landing: Landing = {}): ProseNode {
+  const type = state.schema.nodes.image
+  const attrs: Record<string, unknown> = { src, alt: landing.alt ?? '', title: landing.title ?? '' }
+  if (landing.width != null && 'width' in type.spec.attrs!) attrs.width = landing.width
+  return type.create(attrs)
 }
 
-function imageNode(state: EditorState, src: string): ProseNode {
-  return state.schema.nodes.image.create({ src, alt: '', title: '' })
+/** The start of a pasted picture's stand-in address. */
+export const PASTED_IMAGE = 'pasted-image:'
+
+// Pasted pictures' files, by their stand-in address, until the plugin
+// swaps them.
+const held = new Map<string, File>()
+
+/** Holds pasted pictures' files (by stand-in address) for the plugin to upload once the paste is in. */
+export function holdPastedImages(images: ReadonlyMap<string, File>) {
+  for (const [src, file] of images) held.set(src, file)
 }
 
 // Where an image put at `pos` can go: `pos` itself in text, else the
@@ -163,20 +253,26 @@ export function uploadImages(target: UploadTarget, files: readonly File[], at: n
   const pos = insertPoint(tr.doc, at ?? tr.selection.from, imageNode(target.state, ''))
   const uploads = accepted.map((file) => ({ id: ++nextId, file }))
   target.dispatch(tr.setMeta(uploadKey, { add: uploads.map(({ id, file }) => ({ id, name: file.name || 'image', pos })) } satisfies UploadAction))
+  runUploads(target, uploads, options)
+  return true
+}
 
+// Uploads each file whose placeholder is in, and puts its image there:
+// every upload starts now, and each lands after the one before it.
+function runUploads(target: UploadTarget, uploads: readonly { id: number; file: File }[], options: ImageUploadOptions) {
   type Outcome = { src: string } | { error: unknown }
   const settle = (id: number, outcome: Outcome) => {
     if (target.isDestroyed) return
-    const placeholder = placeholderAt(target.state, id)
-    if (placeholder === null) return
+    const placeholder = placeholders(target.state).find((each) => each.id === id)
+    if (!placeholder) return
     const next = target.state.tr
     if ('src' in outcome) {
-      const image = imageNode(target.state, outcome.src)
-      const where = insertPoint(next.doc, placeholder, image)
+      const image = imageNode(target.state, outcome.src, placeholder.landing)
+      const where = insertPoint(next.doc, placeholder.pos, image)
       next.replaceWith(where, where, image)
       const after = next.mapping.map(where, -1) + image.nodeSize
-      next.setMeta(uploadKey, { land: id, at: placeholder, after } satisfies UploadAction)
-      lineAfterImage(next, after)
+      next.setMeta(uploadKey, { land: id, at: placeholder.pos, after } satisfies UploadAction)
+      if (!placeholder.landing.inPlace) lineAfterImage(next, after)
     } else {
       next.setMeta(uploadKey, { remove: id } satisfies UploadAction)
       options.onError(uploadFailure(outcome.error))
@@ -184,7 +280,6 @@ export function uploadImages(target: UploadTarget, files: readonly File[], at: n
     target.dispatch(next)
   }
 
-  // Every upload starts now; each lands after the one before it.
   let previous = Promise.resolve()
   for (const { id, file } of uploads) {
     const outcome = new Promise<Outcome>((resolve) => resolve(options.upload(file).then((result) => ({ src: result.url ?? result.thumbUrl })))).catch(
@@ -192,7 +287,6 @@ export function uploadImages(target: UploadTarget, files: readonly File[], at: n
     )
     previous = previous.then(() => outcome).then((result) => settle(id, result))
   }
-  return true
 }
 
 type TransferLike = { files?: ArrayLike<File> | null; getData?: (type: string) => string } | null

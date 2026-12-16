@@ -26,27 +26,27 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 639–718
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 720–769
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 771–843
-- [18. Editable value](#18-editable-value) · lines 845–1896
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1358–1431
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1433–1469
-  - [A link and its label](#a-link-and-its-label) · lines 1471–1495
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1497–1679
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1681–1806
-  - [In a table's rows](#in-a-tables-rows) · lines 1808–1888
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1890–1896
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1898–1969
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1971–2034
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2036–2126
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2128–2159
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2161–2194
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2196–2247
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2249–2323
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2269–2323
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2325–2630
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2569–2630
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2632–2771
-  - [A record's own rows](#a-records-own-rows) · lines 2665–2771
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2773–2820
+- [18. Editable value](#18-editable-value) · lines 845–1915
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1377–1450
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1452–1488
+  - [A link and its label](#a-link-and-its-label) · lines 1490–1514
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1516–1698
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1700–1825
+  - [In a table's rows](#in-a-tables-rows) · lines 1827–1907
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1909–1915
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1917–1988
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 1990–2053
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2055–2145
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2147–2178
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2180–2213
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2215–2266
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2268–2342
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2288–2342
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2344–2649
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2588–2649
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2651–2790
+  - [A record's own rows](#a-records-own-rows) · lines 2684–2790
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2792–2839
 
 <!-- /index -->
 
@@ -1346,6 +1346,25 @@ const price = editInPlace({
   `<Markdown>` and the editor read and GitHub hides; it's drawn at that
   width or the column's, whichever is less. An app that reads a note's
   first line for its name leaves that comment out.
+  A copy, cut or drag out of the editor carries its pictures: each one on
+  the app's own site, read ahead as it loads, goes on the clipboard as
+  its bytes (`data:`), marked with its address, up to 20 MB a copy (on
+  Android, about 220 KB: its clipboard is small). A copy that leaves any
+  out says so in a toast ("2 pictures couldn't be copied. They'll paste
+  only in this app."); its words always copy. Pasted back into the same
+  app, a picture keeps its address and nothing is uploaded; pasted into
+  another app's editor with `upload`, it's stored there, where it was,
+  with its description and width, or, without `upload`, left out
+  ("Images can't be added here."). A picture whose site the paste can't
+  tell (a bare `/api/files/12/content`, as an older release sends, or one
+  left out of the copy) is left out and counted: "1 picture didn't come
+  with the copy. Copy it from where it is and paste it here." Not
+  carried: a paste with no HTML (Markdown text, Copy as Markdown) keeps
+  its addresses as written; a read view (`<Markdown>`) is copied by the
+  browser itself, so its pictures are addressed, not carried; a link to
+  a page of the app (`/notes/5`) points into whichever app it's pasted
+  in; and a picture cut and pasted back days later can be gone, if the
+  app deletes pictures no record names.
 - **The save is the single-field save** (`useRecordUpdate` with
   `optimistic: false, toastOnError: false`, the entity's
   `useEdit<Entity>Field`), `mutateAsync` of one field's PATCH.

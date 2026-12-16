@@ -355,6 +355,47 @@ export const ImageWidths: StoryObj<typeof RichTextEditor> = {
   ),
 }
 
+// A copy that carries its pictures (e2e/rich-text-copy.spec.ts): "source"
+// holds two pictures served from a path on this site, one described and
+// kept at 240px, and a table with a picture in a cell; "ten" holds ten
+// pictures (one file at ten addresses); "unread" holds a picture the
+// spec makes unreadable, "huge" one it serves past the copy's limit and a
+// small one after it (each an ordinary picture unless a spec routes it);
+// "target" takes uploads, "noUpload" doesn't.
+const COPY_PHOTO = '/copy-photo.png'
+const COPY_SOURCE = `Words before.
+
+![A desk by a window](${COPY_PHOTO})<!-- image width: 240 -->
+
+Between ![](/copy-photo-2.png) the words.
+
+| Item | Photo |
+| --- | --- |
+| Lamp | ![A lamp](/copy-photo-2.png?cell) |
+
+Words after.
+`
+const COPY_TEN = `Ten pictures.
+
+${Array.from({ length: 10 }, (_, index) => `![Photo ${index + 1}](${COPY_PHOTO}?n=${index + 1})`).join('\n\n')}
+
+The end.
+`
+
+export const CopyPictures: StoryObj<typeof RichTextEditor> = {
+  render: () => (
+    <div className="flex max-w-xl flex-col gap-6">
+      <Labelled label="source" markdown={COPY_SOURCE} upload={delayedUpload(300)} />
+      <Labelled label="ten" markdown={COPY_TEN} upload={delayedUpload(300)} />
+      <Labelled label="unread" markdown={'Before ![](/copy-photo.png?unread) after.\n'} upload={delayedUpload(300)} />
+      <Labelled label="huge" markdown={'Before ![](/copy-photo.png?huge) and ![](/copy-photo-2.png?small) after.\n'} upload={delayedUpload(300)} />
+      <Labelled label="target" markdown={'Paste here.\n'} upload={delayedUpload(300)} />
+      <Labelled label="noUpload" markdown={'No upload here.\n'} />
+      <Toaster />
+    </div>
+  ),
+}
+
 // The Image and Full Screen buttons left off (`imageButton={false}`,
 // `fullScreenButton={false}`), each editor with `upload`: pictures still go
 // in by paste, drop and "/image" (e2e/rich-text-editor.spec.ts "buttons

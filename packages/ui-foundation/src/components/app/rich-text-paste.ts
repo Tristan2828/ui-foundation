@@ -4,15 +4,26 @@
 // - pasteHtml, before ProseMirror reads a paste's HTML: Word's list
 //   paragraphs (`mso-list`) become list items, a Notion or GitHub to-do a
 //   task item with its tick, and `language-*` on code a code block's
-//   language.
+//   language. And whose each picture is (imageSource): a copy out of
+//   this editor (rich-text-copy.ts) carries each picture as `data:` and
+//   marks it `data-copied-from` with its full address. Pasted back on the
+//   same site, the picture is its address again (nothing uploaded); on
+//   another, its `data:` is stored there. A picture at a bare path
+//   (`/api/files/12/content`), which an app on an older release still
+//   sends, is left out: nothing says whose it is, and every app numbers
+//   its files its own way. The marker never reaches the document.
 // - cleanPasted, on what ProseMirror read from the HTML: raw HTML chips
 //   become their text; a link keeps the address linkHref makes of its
 //   own (`example.com` gains https://), and one linkHref refuses
 //   (`javascript:`) keeps its words, not the link; an image keeps the
-//   address linkHref makes of its own, one whose address is refused is
-//   dropped, and one carried in the HTML as `data:` is taken
-//   out to be uploaded (with `upload`) or said no to; and in a table cell,
-//   the blocks join with spaces, as a GFM cell is one line.
+//   address linkHref makes of its own, one whose address is refused (or
+//   that pasteHtml left out) is dropped and counted, and one carried in
+//   the HTML as `data:` stays where it was, with its description and
+//   width, under a stand-in address (`pasted-image:<n>`) the image upload
+//   swaps for its upload in the same dispatch
+//   (rich-text-image-upload.ts), or, without `upload`, is dropped and
+//   counted; and in a table cell, the blocks join with spaces, as a GFM
+//   cell is one line.
 // - pastePlainText, for a paste with no HTML: read as Markdown (still no
 //   HTML), its single line breaks kept as hard breaks (an address pasted
 //   as three lines stays three lines); a web or email address alone
@@ -24,9 +35,22 @@
 import { Fragment, Slice, type Node as ProseNode, type Schema } from '@milkdown/kit/prose/model'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { linkHref } from '@/lib/link-href'
+import { holdPastedImages, PASTED_IMAGE } from './rich-text-image-upload'
 
 /** What a paste says when it carries images the field can't take. */
 export const NO_IMAGES_HERE = "Images can't be added here."
+
+/** What a paste says when pictures in it didn't come with the copy (a field that takes pictures). */
+export function picturesMissing(count: number): string {
+  return count === 1
+    ? "1 picture didn't come with the copy. Copy it from where it is and paste it here."
+    : `${count} pictures didn't come with the copy. Copy them from where they are and paste them here.`
+}
+
+/** What a paste of `dropped` pictures it couldn't keep says: why, with a count. */
+export function droppedImagesMessage(dropped: number, uploads: boolean): string {
+  return uploads ? picturesMissing(dropped) : NO_IMAGES_HERE
+}
 
 // A web or email address and nothing else (spaces at its ends aside):
 // `https://…`, `http://…`, `www.…`, `name@example.com`, or `mailto:`.
@@ -151,14 +175,66 @@ function codeLanguages(doc: Document) {
   }
 }
 
-/** A paste's HTML, before ProseMirror reads it: Word's lists, to-dos and code languages made readable. */
-export function pasteHtml(html: string): string {
+/** The attribute a copy out of the editor marks each of its pictures with: the picture's full address. */
+export const COPIED_FROM = 'data-copied-from'
+
+/** A `src` linkHref refuses, so `clean` drops and counts the picture. */
+export const LEFT_OUT = 'left-out:'
+
+// An http(s) address, read against `base`; `null` for anything else.
+function webAddress(value: string, base: string): URL | null {
+  try {
+    const url = new URL(value, base)
+    return /^https?:$/.test(url.protocol) ? url : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Whose a pasted picture is, from its `src` and its `data-copied-from`
+ * (none: `null`), on the page at `origin`: the `src` to read it with.
+ * The first that fits: copied from this site, its path and query (any
+ * `data:` dropped unread); carried as `data:`, kept for `clean` to store;
+ * copied from another site and not carried, left out; a full address on
+ * this site, its path and query; a path or a relative address, left out;
+ * anything else (a picture on another site) as pasted.
+ */
+export function imageSource(src: string, copiedFrom: string | null, origin: string): string {
+  const value = src.trim()
+  const marked = copiedFrom?.trim() ?? ''
+  const from = /^https?:\/\//i.test(marked) ? webAddress(marked, origin) : null
+  if (from && from.origin === origin) return from.pathname + from.search
+  if (/^data:/i.test(value)) return src
+  if (from) return LEFT_OUT
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+    const full = webAddress(value, origin)
+    return full && full.origin === origin ? full.pathname + full.search : src
+  }
+  // `//host/a.png` is another site's (linkHref refuses it); `` is no picture.
+  if (value === '' || value.startsWith('//')) return src
+  return LEFT_OUT
+}
+
+function imageOwners(doc: Document, origin: string) {
+  for (const image of Array.from(doc.querySelectorAll('img'))) {
+    const copiedFrom = image.getAttribute(COPIED_FROM)
+    image.removeAttribute(COPIED_FROM)
+    const src = image.getAttribute('src') ?? ''
+    const next = imageSource(src, copiedFrom, origin)
+    if (next !== src) image.setAttribute('src', next)
+  }
+}
+
+/** A paste's HTML, before ProseMirror reads it: Word's lists, to-dos, code languages and whose each picture is. */
+export function pasteHtml(html: string, origin: string | undefined = globalThis.location?.origin): string {
   if (typeof DOMParser === 'undefined') return html
-  if (!/mso-list|checkbox|to-do|language-|lang-/i.test(html)) return html
+  if (!/mso-list|checkbox|to-do|language-|lang-|<img/i.test(html)) return html
   const doc = new DOMParser().parseFromString(html, 'text/html')
   wordLists(doc)
   toDos(doc)
   codeLanguages(doc)
+  if (origin) imageOwners(doc, origin)
   return doc.body.innerHTML
 }
 
@@ -180,13 +256,15 @@ function dataImageFile(src: string, index: number): File | null {
   }
 }
 
-type Cleaned = { content: Fragment; images: File[]; droppedImages: number }
+type Cleaned = { content: Fragment; images: Map<string, File>; droppedImages: number; uploads: boolean }
+
+let pastedCount = 0
 
 /** `clean` on its own, for tests/rich-text-paste.test.ts. Not exported by the package. */
-export function cleanFragment(fragment: Fragment): { content: Fragment; images: File[]; droppedImages: number } {
-  const found: Cleaned = { content: Fragment.empty, images: [], droppedImages: 0 }
+export function cleanFragment(fragment: Fragment, uploads = true): { content: Fragment; images: Map<string, File>; droppedImages: number } {
+  const found: Cleaned = { content: Fragment.empty, images: new Map(), droppedImages: 0, uploads }
   const content = clean(fragment, found)
-  return { ...found, content }
+  return { content, images: found.images, droppedImages: found.droppedImages }
 }
 
 function clean(fragment: Fragment, found: Cleaned): Fragment {
@@ -203,9 +281,16 @@ function clean(fragment: Fragment, found: Cleaned): Fragment {
     if (node.type.name === 'image') {
       const src = String(node.attrs.src ?? '')
       if (/^data:/i.test(src)) {
-        const file = dataImageFile(src, found.images.length)
-        if (file) found.images.push(file)
-        else found.droppedImages++
+        // Kept where it was, with its description and width, under a
+        // stand-in the image upload swaps for its upload.
+        const file = found.uploads ? dataImageFile(src, found.images.size) : null
+        if (!file) {
+          found.droppedImages++
+          return
+        }
+        const standIn = `${PASTED_IMAGE}${++pastedCount}`
+        found.images.set(standIn, file)
+        nodes.push(node.type.create({ ...node.attrs, src: standIn }, node.content, node.marks))
         return
       }
       const href = src ? linkHref(src) : null
@@ -258,25 +343,23 @@ function forCell(slice: Slice, schema: Schema): Slice {
 }
 
 export type PasteImages = {
-  /** Images carried in the HTML as `data:`, to upload (none when the field has no `upload`). */
-  images: File[]
-  /** How many images were left out (no `upload`, or an address that's refused). */
+  /** How many images were left out (no `upload`, an address that's refused, or one that didn't come with the copy). */
   dropped: number
 }
 
 /**
  * A paste, as ProseMirror read it, made safe to save: see the file's
  * opening. `uploads`: whether the field takes images; without it a
- * `data:` image is dropped and counted.
+ * `data:` image is dropped and counted. The `data:` images kept are held
+ * for the image upload, which swaps their stand-ins once the paste is in.
  */
 export function cleanPasted(view: EditorView, slice: Slice, uploads: boolean): { slice: Slice } & PasteImages {
-  const found: Cleaned = { content: Fragment.empty, images: [], droppedImages: 0 }
+  const found: Cleaned = { content: Fragment.empty, images: new Map(), droppedImages: 0, uploads }
   const content = clean(slice.content, found)
   let next = new Slice(content, slice.openStart, slice.openEnd)
   if (inTableCell(view)) next = forCell(next, view.state.schema)
-  const images = uploads ? found.images : []
-  const dropped = found.droppedImages + (uploads ? 0 : found.images.length)
-  return { slice: next, images, dropped }
+  holdPastedImages(found.images)
+  return { slice: next, dropped: found.droppedImages }
 }
 
 // ---------------------------------------------------------------- plain text
@@ -326,7 +409,7 @@ export type PlainPaste = {
   hasHtml: boolean
   /** Whether the field takes images (`upload`). */
   uploads: boolean
-  /** Images the Markdown carried as `data:`, after the paste went in (cleanPasted). */
+  /** Images the Markdown carried that couldn't be kept, after the paste went in (cleanPasted). */
   onImages: (images: PasteImages) => void
 }
 
@@ -376,8 +459,8 @@ export function pastePlainText(view: EditorView, text: string, { parse, hasHtml,
     return true
   }
   const content = hardBreaks(parsed.content, schema)
-  const { slice, images, dropped } = cleanPasted(view, Slice.maxOpen(content), uploads)
+  const { slice, dropped } = cleanPasted(view, Slice.maxOpen(content), uploads)
   view.dispatch(state.tr.replaceSelection(slice).scrollIntoView())
-  if (images.length > 0 || dropped > 0) onImages({ images, dropped })
+  if (dropped > 0) onImages({ dropped })
   return true
 }

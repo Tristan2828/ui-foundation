@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.53.0 | None | Run `npx ui-foundation sync` and commit what it writes (the images passage in `cell-patterns.md`); nothing else: a copy out of the editor carries its pictures, and a paste puts a carried picture in its place |
 | 6.52.0 | None | Run `npx ui-foundation sync` and commit what it writes (the design language's quick-add, stepper and scale rules); apps still on `react-router` 7.18.4 update to 7.18.5 or later |
 | 6.51.0 | None | Run `npx ui-foundation sync` and commit what it writes (the upgrade steps move to `docs/foundation/upgrading.md`); optional: `NotFoundRoute` and `defineNotFoundSuite` for an unknown address, `register_job`'s `at=` and `keep=`, a database named for the app (`docs/consuming.md`) |
 | 6.50.0 | None | Nothing; an outline's rows are finger-sized on a touch screen; optional: `NotesOutlineSheet` and `useOutlineHeadings` for a note's outline where there's no room beside it |
@@ -96,6 +97,65 @@ No migration.
   shared database session (`MissingGreenlet`) and set a second `session_id`
   cookie beside one the test set for another user. An app that worked
   around either can drop the workaround.
+
+## 6.53.0 — A copy takes its pictures with it
+
+npm package and `ui-foundation-backend` 6.53.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes; nothing else. An app's content security policy needs
+`connect-src 'self'` (the template's has it): the copy reads its own
+pictures back.
+
+### A copy carries its pictures
+
+- **`RichTextEditor`: a copy, cut or drag out carries each picture on the
+  app's own site** as its bytes (`data:`) in the clipboard's HTML, marked
+  `data-copied-from` with its full address. The bytes are read ahead,
+  from the browser's cache, as each picture loads and when a selection
+  takes it in, so the copy stays the browser's own synchronous one: a cut
+  never loses words, and Ctrl+A then Ctrl+C straight after carries them
+  (ten pictures, three times out of three, in Brave 159). One cache for
+  the page holds at most 20 MB.
+- **Up to 20 MB of pictures a copy**; on Android, 300,000 characters of
+  `data:` (about 220 KB), as its clipboard can refuse a larger copy whole.
+  A picture past the limit, or not read yet, is left out and a smaller one
+  after it may still go; the words always copy. A copy or cut that leaves
+  any out says so: "2 pictures couldn't be copied. They'll paste only in
+  this app." A drag doesn't.
+- The copy's text is still the Markdown, with the pictures' addresses as
+  written. Copy Table reads its table's pictures before it writes.
+- Each picture is carried as its exact bytes, never re-encoded.
+
+### A paste puts a picture where it was, and never takes another app's address
+
+- **Pasted back on the same site**, a carried picture is its address
+  again: nothing is uploaded twice.
+- **Pasted into another app's editor with `upload`**, it's stored there
+  in its own place (it used to go at the caret after the paste), with its
+  description, title and width. One undo takes back the whole paste. A
+  picture refused by type or size, or whose upload fails, leaves the
+  words and says why, as before.
+- **A picture whose site the paste can't tell is left out and counted**:
+  a bare path (`/api/files/12/content`, which an app on an older release
+  still sends, and which used to become the receiving app's file 12: the
+  wrong picture), a relative address, or one the copy couldn't carry.
+  With `upload`: "1 picture didn't come with the copy. Copy it from where
+  it is and paste it here." Without: "Images can't be added here.", as
+  before. A full address on the same site (a browser's own copy of a read
+  view) keeps its path; a picture on another site (`https:`) is as before.
+- A pasted picture's empty title stays empty; only a web page's picture
+  with no title of its own takes its description as one.
+
+### Not covered
+
+- A paste with no HTML (Markdown text, an app's Copy as Markdown) keeps
+  its addresses as written; nothing on it says where it came from.
+- A read view (`<Markdown>`) is copied by the browser itself: its
+  pictures are addressed, not carried.
+- A link to a page of the app (`/notes/5`) still points into whichever
+  app it's pasted in.
+- Safari: from WebKit's source, its copy keeps `data:` and `data-*`; not
+  tested. Firefox was checked by hand; CI runs Chromium.
 
 ## 6.52.0 — Quick add reads a bare time as meant; the stepper and scale fit a phone; a click while the editor loads focuses it; dependency updates
 
