@@ -10,6 +10,15 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **A quick add time with no am or pm: went ahead with a fixed rule.**
+  `parseQuickAdd` reads 1:00 to 6:59 as PM (`at 2:30` is 14:30), 7:00 to
+  12:59 as written, and a leading zero or an hour past 12 (`07:30`,
+  `15:00`) as a 24-hour clock; `at 7` (no colon) is read now too.
+  `QuickAddInput`'s Due chip already showed the time as read ("2:30 PM").
+  Reading it as the next such time from now instead would mean `at 2:30`
+  typed at 1pm is 14:30 but typed at 3pm is 02:30 tomorrow: right for
+  "soon", wrong for a booking on a typed day, and a line that reads
+  differently by the hour it was typed.
 - **Jobs' `at=` and `keep=` (#788): went ahead with these where the issue
   left a choice.** (1) `GET /api/jobs` keeps its shape: an `at=` job's
   `everySeconds` is the span from its next time to the one after (a week

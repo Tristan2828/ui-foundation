@@ -62,6 +62,7 @@ app's first entities moved onto it are the trial the plan measures.
 | Item (detail and revisit condition in its file) |
 |---|
 | [The template's mock validates far less than the backend](deferred/the-template-mock-validates-far-less-than-the-backend.md) |
+| [A repeat's bare time still reads on a 24-hour clock](deferred/a-repeats-bare-time-still-reads-on-a-24-hour-clock.md) |
 | [The template's edit form resets a time of day set through the API](deferred/the-template-edit-form-resets-a-time-of-day-set-through-the-api.md) |
 | [The package's reference migrations aren't a runnable chain](deferred/the-packages-reference-migrations-arent-a-runnable-chain.md) |
 | [Two URL-state tables on one route share `page` and `sort`](deferred/two-url-state-tables-on-one-route-share-page-and-sort.md) |

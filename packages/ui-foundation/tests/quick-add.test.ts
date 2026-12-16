@@ -83,10 +83,44 @@ describe('parseQuickAdd: times', () => {
     ])
   })
 
+  it.each([
+    // No am or pm: 1 to 6 is the afternoon.
+    ['ring back at 2:30', '14:30'],
+    ['ring back 2:30', '14:30'],
+    ['ring back at 6:59', '18:59'],
+    ['ring back at 1', '13:00'],
+    // 7 to 12 is as written.
+    ['ring back at 7', '07:00'],
+    ['ring back at 12:15', '12:15'],
+    ['ring back at 11', '11:00'],
+    // A leading zero or an hour past 12 is a 24-hour clock.
+    ['ring back at 02:30', '02:30'],
+    ['ring back at 07:30', '07:30'],
+    ['ring back at 15:00', '15:00'],
+    ['ring back at 0:30', '00:30'],
+    // am and pm say which.
+    ['ring back at 2:30am', '02:30'],
+    ['ring back at 2:30 pm', '14:30'],
+    ['ring back at 7pm', '19:00'],
+    ['ring back at 12pm', '12:00'],
+  ])('reads %s as %s', (text, time) => {
+    const result = read(text)
+    expect(result.time?.value).toBe(time)
+    expect(result.title).toBe('ring back')
+  })
+
+  it('reads a bare time beside a day as the afternoon', () => {
+    const result = read('dentist next fri at 2:30')
+    expect(result.date?.value).toBe('2026-11-27')
+    expect(result.time?.value).toBe('14:30')
+    expect(result.title).toBe('dentist')
+  })
+
   it('leaves a bare number and a noon with no "at" in the title', () => {
     expect(read('buy 3 apples').time).toBeNull()
     expect(read('a noon walk').time).toBeNull()
     expect(read('at 13pm').time).toBeNull()
+    expect(read('gate at 25').time).toBeNull()
   })
 })
 
