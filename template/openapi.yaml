@@ -1287,7 +1287,10 @@ components:
         everySeconds:
           type: ["integer", "null"]
           minimum: 0
-          description: How long after a run the next one starts (before jitter). null for a job run only by hand.
+          description: >
+            How long after a run the next one starts (before jitter). For a
+            job at set times (at=), the span from its next time to the one
+            after. null for a job run only by hand.
         timeoutSeconds: { type: integer, minimum: 0, description: "A run still going after this fails." }
         running: { type: boolean, description: "Whether a run is in progress, in any process." }
         progress:

@@ -10,6 +10,22 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Jobs' `at=` and `keep=` (#788): went ahead with these where the issue
+  left a choice.** (1) `GET /api/jobs` keeps its shape: an `at=` job's
+  `everySeconds` is the span from its next time to the one after (a week
+  for a weekly job, an hour more in the week the clocks fall back). A new
+  `at` field in the `Job` schema instead would mean every app copying it
+  into its own `openapi.yaml`, since the spec-conformance check matches
+  property names exactly. (2) A missed time runs once, soon after start,
+  however late (a Sunday post missed by a two-day outage goes out on
+  Tuesday). A grace like reminders' 15 minutes, past which a missed time is
+  dropped, instead would mean an outage loses the week's post. (3) An
+  `at=` job with no run kept waits for its next time; it doesn't run at
+  startup the way a never-run `every=` job does (`run_at_start=True` asks
+  for that). (4) `at=` takes any `recurrence.Recurrence` (not
+  `fromCompletion`), with `on_days(days, time, zone)` for the weekday
+  case.
+
 - **The guide page (#775): went ahead with these where the issue left a
   choice.** (1) A group's label is a small label over its sections (a
   `role="group"` named by it), not a heading, so every section is an h2
