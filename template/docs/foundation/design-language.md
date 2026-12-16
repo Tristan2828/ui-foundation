@@ -39,25 +39,25 @@
 - [A value against named marks](#a-value-against-named-marks) · lines 1842–1891
 - [Parts of the page standards](#parts-of-the-page-standards) · lines 1893–1944
 - [A record's dated history](#a-records-dated-history) · lines 1946–2005
-- [A few equal things](#a-few-equal-things) · lines 2007–2122
-- [An overview page](#an-overview-page) · lines 2124–2197
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2199–2263
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2265–2361
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2363–2428
-- [Picking at random](#picking-at-random) · lines 2430–2461
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2463–2530
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2532–2551
-- [A quick add line](#a-quick-add-line) · lines 2553–2581
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2583–2608
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2610–2651
-- [A month calendar](#a-month-calendar) · lines 2653–2686
-- [A settings page](#a-settings-page) · lines 2688–2746
-- [A guide page](#a-guide-page) · lines 2748–2895
-  - [The pictures](#the-pictures) · lines 2851–2895
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2897–2996
-- [A bare shell](#a-bare-shell) · lines 2998–3032
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3034–3100
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3066–3100
+- [A few equal things](#a-few-equal-things) · lines 2007–2127
+- [An overview page](#an-overview-page) · lines 2129–2202
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2204–2268
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2270–2366
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2368–2433
+- [Picking at random](#picking-at-random) · lines 2435–2466
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2468–2535
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2537–2556
+- [A quick add line](#a-quick-add-line) · lines 2558–2586
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2588–2613
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2615–2656
+- [A month calendar](#a-month-calendar) · lines 2658–2691
+- [A settings page](#a-settings-page) · lines 2693–2751
+- [A guide page](#a-guide-page) · lines 2753–2900
+  - [The pictures](#the-pictures) · lines 2856–2900
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2902–3001
+- [A bare shell](#a-bare-shell) · lines 3003–3037
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3039–3105
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3071–3105
 
 <!-- /index -->
 
