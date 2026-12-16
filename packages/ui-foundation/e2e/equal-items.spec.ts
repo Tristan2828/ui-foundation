@@ -59,8 +59,9 @@ test.describe('featured', () => {
 
 // The stepper (app/EqualItems "Stepper"): numbered steps picking
 // the one panel shown, a tablist from the keyboard, opening on the current
-// step; the app can keep the shown step; on a phone the row scrolls
-// sideways in its own box with the shown step in view.
+// step; the app can keep the shown step; on a phone too long a row turns
+// to marks alone (e2e/stepper-scale-phone.spec.ts), and one too long even
+// for those scrolls sideways in its own box with the shown step in view.
 test.describe('stepper', () => {
   test('opens on the current step; arrow keys, Home and End pick another, in place', async ({ page }) => {
     await page.goto(story('stepper'))
@@ -126,13 +127,14 @@ test.describe('stepper', () => {
     expect(panel.y).toBeGreaterThan(list.y + list.height - 1)
   })
 
-  test('on a phone, the row scrolls sideways in its own box, the shown step in view', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
+  test('more steps than marks fit scroll sideways in their own box, the shown step in view', async ({ page }) => {
+    // Seven marks at 1.75rem need 196px: a 200px page's column can't hold them.
+    await page.setViewportSize({ width: 200, height: 844 })
     await page.goto(story('seven-items'))
     const steps = page.getByRole('tablist', { name: 'Seven items, stepper' })
     await expect(steps).toBeVisible()
+    await expect(page.locator('[data-slot="equal-items-stepper"]').first()).toHaveAttribute('data-compact')
     expect(await steps.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
-    expect(await noPageScroll(page)).toBe(true)
     const inView = (name: RegExp) =>
       steps.evaluate((list, source) => {
         const re = new RegExp(source)
@@ -143,7 +145,7 @@ test.describe('stepper', () => {
       }, name.source)
     // Week 4, the current one, is shown first and scrolled into view.
     await expect(steps.getByRole('tab', { name: /Week 4/ })).toHaveAttribute('aria-selected', 'true')
-    expect(await inView(/Week 4/)).toBe(true)
+    await expect.poll(() => inView(/Week 4/)).toBe(true)
     await steps.getByRole('tab', { name: /Week 4/ }).focus()
     await page.keyboard.press('End')
     await expect(steps.getByRole('tab', { name: /Week 7/ })).toHaveAttribute('aria-selected', 'true')

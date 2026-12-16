@@ -10,6 +10,24 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The stepper and MarkedScale on a phone: went ahead with these where
+  the task left a choice.** (1) Where a stepper's named steps don't fit
+  its column, each step turns to its numbered mark alone, every one in
+  the row, with "Step 5 of 9" under it (the panel's heading names the
+  step shown). Wrapping the named steps onto a second row instead would
+  break the line joining them; showing the current step with only its
+  neighbours instead would hide the far steps the issue was about. Nine
+  steps fit a phone's card; ten or more still scroll in the row's own
+  box. `StepTrack` (the read-only row) is unchanged and still scrolls on
+  a phone: it has no panel to name the step, so marks alone would lose
+  the names; doing the same there would want the current step's name
+  under the row. (2) A scale label that would collide moves down a line
+  instead of dropping its name or its value, at every width. On a laptop
+  this changes only scales whose labels collided (the harness's crowded
+  marks): they now show names on a second line, where before they were
+  values alone. Keeping the old drop-to-values on a laptop instead would
+  mean two rules for one scale.
+
 - **Jobs' `at=` and `keep=` (#788): went ahead with these where the issue
   left a choice.** (1) `GET /api/jobs` keeps its shape: an `at=` job's
   `everySeconds` is the span from its next time to the one after (a week

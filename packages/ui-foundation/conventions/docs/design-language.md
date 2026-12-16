@@ -1865,12 +1865,12 @@ over time"); for done of total, `ProgressRing`.
   tick in `muted-foreground` and a label, its value with its name under
   it. Don't restyle them; a scale that needs another meaning (a zone
   that's bad to be in) is a request for the foundation.
-- **Labels never collide.** Two labels that would touch both drop to
-  their value alone, and under 480px (the scale's own width, so a narrow
-  card counts as a phone) every label is its value alone. A value that
-  would still overlap the one before it is left out, its tick kept. The
-  end labels stay inside the scale's box. Every mark is still read, from
-  the list below.
+- **Labels never collide, and none is dropped.** Every mark keeps its
+  value and its name at every width, a phone's too. A label that would
+  touch the one before it on its line moves down a line (as many lines
+  as it takes), still centred under its tick; the scale grows to hold
+  them. The end labels stay inside the scale's box. Every mark is also
+  read, from the list below.
 - **`format` is the value in words** for the pin, every mark and what a
   screen reader hears: give it the same formatter the page uses for that
   value elsewhere (units included). It defaults to the number in the
@@ -2031,7 +2031,7 @@ one look per set; a sixth is asked for first.
 | `table` | one compact row per item, the title as its row header, a column per field label (first-seen order), a dash where an item has none; scrolls sideways in its own box on a phone | things compared on the same values (a price at each store) |
 | `featured` | the item `featuredId` names in full, in a card with the accent border, then the rest as toggles that open in place | one is current or best (a program's phases) |
 | `panels` | a panel per item side by side, its title and state in a muted band, every detail labelled above its value; stacked on a phone | each has several details and must read as separate |
-| `stepper` | a row of numbered steps joined by a line, each done, current or upcoming, picking the one item whose panel shows under it; opens on the current step; the row scrolls sideways in its own box on a phone | a sequence with one running and the others looked at in turn (a program's phases), where `featured`'s toggles would stack every phase's long content |
+| `stepper` | a row of numbered steps joined by a line, each done, current or upcoming, picking the one item whose panel shows under it; opens on the current step; on a phone each step is its mark alone, every one in the row | a sequence with one running and the others looked at in turn (a program's phases), where `featured`'s toggles would stack every phase's long content |
 
 - **A state is a badge**, the outline style in its tone (`state: 'Planned'`
   is the neutral one; `{ label, tone }` with `info`, `success`, `warning`
@@ -2057,10 +2057,15 @@ one look per set; a sixth is asked for first.
   `attention` ("needs an answer") puts a small warning dot on a step and
   those words in its name, for something in a panel not shown (an
   unsaved change waiting on an answer). **On a phone** the row stays a
-  row: each step at least 4.5rem wide and 44px tall, scrolling sideways
-  in its own box (never the page) as the record's tab bar does, the
-  shown step kept in view; it never folds into a select, which would
-  hide the done and current marks the stepper is for.
+  row, every step in it: where the steps at 4.5rem each (their names
+  under their marks) are wider than the stepper's column, each step is
+  its numbered mark alone (at least 1.75rem wide, 44px tall), its name
+  still read, with "Step 4 of 7" under the row and the shown step's
+  title as its panel's heading. That holds nine steps in a phone's card;
+  more than that scroll sideways in their own box (never the page), the
+  shown step kept in view. A laptop's row, with room for the names, is
+  unchanged. It never folds into a select, which would hide the done and
+  current marks the stepper is for.
 - **The same steps, read only**: `StepTrack` draws the stepper's
   row on its own, with no panels and nothing to pick, for a display of
   where a sequence is (a list card showing a program's phases). The

@@ -118,6 +118,7 @@ export function StepName({
   title,
   attention,
   current,
+  hidden,
 }: {
   step: StepTrackState
   number: number
@@ -125,9 +126,11 @@ export function StepName({
   attention: string | undefined
   /** Hidden ", current", where no visible "Current" says so. */
   current?: boolean
+  /** Read but not seen: a compact step shows its mark alone. */
+  hidden?: boolean
 }) {
   return (
-    <span className="line-clamp-3 max-w-full min-w-0 break-words">
+    <span className={hidden ? 'sr-only' : 'line-clamp-3 max-w-full min-w-0 break-words'}>
       <span className="sr-only">{`Step ${number}: `}</span>
       {title}
       {step === 'done' && <span className="sr-only">, done</span>}
