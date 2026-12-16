@@ -119,6 +119,7 @@ app's first entities moved onto it are the trial the plan measures.
 | [@hookform/resolvers 7](deferred/hookform-resolvers-7.md) |
 | [React Router 8](deferred/react-router-8.md) |
 | [@types/node 26](deferred/types-node-26.md) |
+| [Vite warns of a chunk cycle through the mocks entry](deferred/vite-warns-of-a-chunk-cycle-through-the-mocks-entry.md) |
 | [No Widget example of a small set (`MultiPick`, 4.19)](deferred/no-widget-example-of-a-small-set-multipick-4-19.md) |
 | [`EditableValue` is `layout="block"` by default, though nearly every use is inline](deferred/editablevalue-is-layout-block-by-default-though-nearly.md) |
 | [The `inPlace` presets cover the plain kinds only](deferred/the-inplace-presets-cover-the-plain-kinds-only.md) |
