@@ -406,6 +406,8 @@ test.describe('a status select draws its kinds', () => {
       Drafting: '--success-text',
       Shelved: '--warning-text',
       Sent: '--status-done-text',
+      'Up Next': '--status-next-text',
+      Redo: '--status-again-text',
     }
     for (const [label, token] of Object.entries(tones)) {
       const item = list.getByRole('option', { name: label })

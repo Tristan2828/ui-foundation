@@ -15,7 +15,7 @@ import { KeyStats } from '../src/components/app/key-stats'
 import { RecordDialogContext } from '../src/components/app/record-dialog-context'
 import { StatusMark } from '../src/components/app/status-mark'
 import { fieldRows, type FieldRowItem } from '../src/lib/field-rows'
-import { STATUS_KINDS, STATUS_KIND_ICONS, STATUS_KIND_TONES } from '../src/lib/status-kinds'
+import { STATUS_KINDS, STATUS_KIND_ICONS, STATUS_KIND_LABELS, STATUS_KIND_TONES } from '../src/lib/status-kinds'
 
 const render = (node: ReactNode, at = '/') =>
   renderToStaticMarkup(<MemoryRouter initialEntries={[at]}>{node}</MemoryRouter>)
@@ -109,12 +109,24 @@ describe('KeyStats width (2A)', () => {
 })
 
 describe('StatusMark (5B)', () => {
-  it('has an icon, a tone and a word for each of the six kinds', () => {
-    expect(STATUS_KINDS).toHaveLength(6)
-    expect(new Set(STATUS_KINDS.map((kind) => STATUS_KIND_ICONS[kind])).size).toBe(6)
+  it('has an icon, a tone and a word for each of the eight kinds', () => {
+    expect(STATUS_KINDS).toHaveLength(8)
+    expect(new Set(STATUS_KINDS.map((kind) => STATUS_KIND_ICONS[kind])).size).toBe(8)
     for (const kind of STATUS_KINDS) {
-      expect(STATUS_KIND_TONES[kind]).toMatch(/^text-(success-text|info-text|warning-text|status-done-text|status-ended-text|destructive-text)$/)
+      expect(STATUS_KIND_LABELS[kind]).toBeTruthy()
+      expect(STATUS_KIND_TONES[kind]).toMatch(/^text-(success-text|info-text|warning-text|status-done-text|status-ended-text|status-next-text|status-again-text|destructive-text)$/)
     }
+  })
+
+  it('draws next as a ring with an arrow in gold, and again as a loop arrow in purple', () => {
+    const next = renderToStaticMarkup(<StatusMark kind="next" />)
+    expect(next).toContain('lucide-circle-arrow-right')
+    expect(next).toContain('text-status-next-text')
+    expect(next).toContain('>Up Next</span>')
+    const again = renderToStaticMarkup(<StatusMark kind="again" />)
+    expect(again).toContain('lucide-rotate-ccw')
+    expect(again).toContain('text-status-again-text')
+    expect(again).toContain('>Again</span>')
   })
 
   it("reads as the status's own word, the kind's by default, the icon hidden", () => {

@@ -20,7 +20,9 @@ export default meta
 const ROWS = [
   { name: 'Repaint the fence', kind: 'active', word: 'Active' },
   { name: 'Water the hedge', kind: 'active', word: 'As Needed' },
-  { name: 'Fix the gate latch', kind: 'planned', word: 'Up Next' },
+  { name: 'Fix the gate latch', kind: 'next', word: 'Up Next' },
+  { name: 'Paint the porch', kind: 'planned', word: 'Queued' },
+  { name: 'Oil the deck', kind: 'again', word: 'Redo' },
   { name: 'Plant the bulbs', kind: 'paused', word: 'On Hold' },
   { name: 'Clear the gutters', kind: 'done', word: 'Done' },
   { name: 'Build a shed', kind: 'ended', word: 'Dropped' },
@@ -105,6 +107,7 @@ export const IconAlone: StoryObj = {
 
 const WEEK = [
   { name: 'Repaint the fence', days: ['active', 'active', 'paused', 'active', 'done'] },
+  { name: 'Oil the deck', days: ['done', 'again', 'again', 'next', 'active'] },
   { name: 'Build a shed', days: ['planned', 'active', 'ended', 'ended', 'ended'] },
   { name: 'Renew the permit', days: ['planned', 'attention', 'attention', 'active', 'done'] },
 ] as const
@@ -139,7 +142,7 @@ export const IconOnlyWithLegend: StoryObj = {
           ))}
         </TableBody>
       </Table>
-      <StatusLegend kinds={['active', 'planned', 'paused', 'done', 'ended', 'attention']} />
+      <StatusLegend />
       <Card>
         <CardHeader>
           <CardTitle>The key on a card</CardTitle>

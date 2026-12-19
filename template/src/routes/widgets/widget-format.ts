@@ -10,7 +10,7 @@ type WidgetStatus = components['schemas']['WidgetStatus']
 type WidgetChecklistState = components['schemas']['WidgetChecklistState']
 
 // The status, declared once: each value's kind (the record standard's
-// six: icon and colour) and its own word. Its cell, the view's badge, the
+// eight: icon and colour) and its own word. Its cell, the view's badge, the
 // form's picker and the toolbar's filter all draw from this table
 // (`mark`, `labelOf`, `options`), so a status reads the same everywhere.
 // Sort each value by what it *means*: a draft hasn't started (planned),

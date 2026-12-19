@@ -69,6 +69,8 @@
   --palette-palm-lcd-info: #203b5c;
   --palette-palm-lcd-done: #14444a; /* 6.77 / 6.16 */
   --palette-palm-lcd-ended: #5a2340; /* 7.57 / 6.89 */
+  --palette-palm-lcd-next: #5c4a00; /* 5.44 / 4.95 */
+  --palette-palm-lcd-again: #52248a; /* 6.70 / 6.09 */
   --palette-palm-lcd-category-1: oklch(0.532 0.243 264); /* blue */
   --palette-palm-lcd-category-2: oklch(0.299 0.101 38); /* orange */
   --palette-palm-lcd-category-3: oklch(0.392 0.089 160); /* green */
@@ -182,6 +184,8 @@
   --info-text: var(--palette-palm-lcd-info);
   --status-done-text: var(--palette-palm-lcd-done);
   --status-ended-text: var(--palette-palm-lcd-ended);
+  --status-next-text: var(--palette-palm-lcd-next);
+  --status-again-text: var(--palette-palm-lcd-again);
   --link: var(--palette-palm-lcd-link);
   --primary-text: var(--palette-palm-lcd-accent);
   --heading-bar: var(--palette-palm-lcd-link);

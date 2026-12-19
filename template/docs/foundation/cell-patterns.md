@@ -263,7 +263,7 @@ is the decision, not the style** — see
 [`design-language.md`](design-language.md#mapping-an-enum-to-tones).
 
 **A record's status** is not this pattern: it's a
-`StatusMark` (an icon, a colour and the word, one of six kinds; see
+`StatusMark` (an icon, a colour and the word, one of eight kinds; see
 [`design-language.md` "Status marks"](design-language.md#status-marks)),
 `STATUSES.mark(status)` in the cell, from the enum's `defineStatuses`
 table. A tone badge stays for the other status-like values (a

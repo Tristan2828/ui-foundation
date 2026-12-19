@@ -10,7 +10,10 @@ import { contrast, deltaE, DEUTERANOPIA, hexToLinear, linearRgb, PROTANOPIA, typ
 // those readers too. Contrast is re-measured in the browser by axe and
 // the glyph check (e2e/fixtures-visual.spec.ts, app-statusmark--all-kinds
 // in both themes and every palette); the floors here are its 4.5:1 for
-// the word on the page, a card and a raised surface.
+// the word on the page, a card and a raised surface. Next (a gold) and
+// again (a purple) clear the same floor, and read apart from every kind
+// but the one each sits close to: next from paused's amber, and again from
+// planned's blue with colour-vision loss, are told apart by icon and word.
 const css = readThemeCss()
 
 // A rose and a red ten degrees of hue apart measured 14 in Graphite: they
@@ -18,6 +21,12 @@ const css = readThemeCss()
 const MIN_FROM_ATTENTION = 18
 // Palm LCD's dark inks on its green sit closest: 6.7 with protanopia.
 const MIN_FROM_PLANNED_CVD = 6
+// As seen: next's nearest is attention and again's is ended.
+const MIN_NEXT_AGAIN_APART = 13
+const OTHERS = {
+  '--status-next-text': ['--success-text', '--info-text', '--status-again-text', '--status-done-text', '--status-ended-text', '--destructive-text'],
+  '--status-again-text': ['--success-text', '--info-text', '--warning-text', '--status-done-text', '--status-ended-text', '--destructive-text'],
+}
 
 function colour(value: string): Rgb {
   const v = value.trim()
@@ -107,4 +116,30 @@ describe('status tones: ended reads apart from attention', () => {
       }
     })
   }
+})
+
+describe('status tones: next and again', () => {
+  for (const theme of THEMES) {
+    for (const [token, others] of Object.entries(OTHERS)) {
+      it(`${theme.name}: ${token} clears 4.5:1 on the page, a card and a raised surface`, () => {
+        for (const surface of theme.surfaces) {
+          const ratio = contrast(tone(theme, token), colour(declared(surface)))
+          expect(ratio, `${surface}: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5)
+        }
+      })
+
+      it(`${theme.name}: ${token} is ${MIN_NEXT_AGAIN_APART} or more from the kinds it isn't close to`, () => {
+        for (const other of others) {
+          const d = deltaE(tone(theme, token), tone(theme, other))
+          expect(d, `${other}: ${d.toFixed(1)}`).toBeGreaterThanOrEqual(MIN_NEXT_AGAIN_APART)
+        }
+      })
+    }
+  }
+
+  it('keeps the picked gold and purple on dark', () => {
+    const dark = block('.dark')
+    expect(inBlock(dark, '--status-next-text')).toEqual(linearRgb({ l: 0.828, c: 0.189, h: 84.429 }))
+    expect(inBlock(dark, '--status-again-text')).toEqual(linearRgb({ l: 0.772, c: 0.116, h: 305 }))
+  })
 })
