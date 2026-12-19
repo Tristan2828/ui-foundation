@@ -7,57 +7,57 @@
 - [Glow](#glow) · lines 206–225
 - [Semantic tones](#semantic-tones) · lines 227–255
 - [The three badge styles](#the-three-badge-styles) · lines 257–274
-- [Status marks](#status-marks) · lines 276–372
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 374–404
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 406–417
-- [Logos and brand marks](#logos-and-brand-marks) · lines 419–459
-- [Emoji](#emoji) · lines 461–504
-- [Categorical colour](#categorical-colour) · lines 506–571
-- [Heat scale](#heat-scale) · lines 573–625
-- [Depth ramps](#depth-ramps) · lines 627–694
-- [A stored colour](#a-stored-colour) · lines 696–743
-- [Shapes and sizes](#shapes-and-sizes) · lines 745–766
-- [Typography](#typography) · lines 768–974
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 802–834
-  - [Written text (notes)](#written-text-notes) · lines 836–974
-- [Density](#density) · lines 976–1105
-  - [Rows on this device](#rows-on-this-device) · lines 1049–1077
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1079–1105
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1107–1236
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1238–1310
-- [Error states](#error-states) · lines 1312–1349
-- [Notices](#notices) · lines 1351–1391
-- [Which chart](#which-chart) · lines 1393–1405
-- [A value over time](#a-value-over-time) · lines 1407–1565
-  - [Several values over time](#several-values-over-time) · lines 1478–1519
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1521–1565
-- [A list as a board](#a-list-as-a-board) · lines 1567–1689
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1632–1689
-- [A list as cards](#a-list-as-cards) · lines 1691–1738
-- [Images full screen](#images-full-screen) · lines 1740–1788
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1790–1840
-- [A value against named marks](#a-value-against-named-marks) · lines 1842–1891
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1893–1944
-- [A record's dated history](#a-records-dated-history) · lines 1946–2005
-- [A few equal things](#a-few-equal-things) · lines 2007–2127
-- [An overview page](#an-overview-page) · lines 2129–2202
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2204–2268
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2270–2366
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2368–2433
-- [Picking at random](#picking-at-random) · lines 2435–2466
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2468–2535
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2537–2556
-- [A quick add line](#a-quick-add-line) · lines 2558–2591
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2593–2618
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2620–2661
-- [A month calendar](#a-month-calendar) · lines 2663–2696
-- [A settings page](#a-settings-page) · lines 2698–2756
-- [A guide page](#a-guide-page) · lines 2758–2905
-  - [The pictures](#the-pictures) · lines 2861–2905
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2907–3006
-- [A bare shell](#a-bare-shell) · lines 3008–3042
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3044–3110
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3076–3110
+- [Status marks](#status-marks) · lines 276–387
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 389–419
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 421–432
+- [Logos and brand marks](#logos-and-brand-marks) · lines 434–474
+- [Emoji](#emoji) · lines 476–519
+- [Categorical colour](#categorical-colour) · lines 521–586
+- [Heat scale](#heat-scale) · lines 588–640
+- [Depth ramps](#depth-ramps) · lines 642–709
+- [A stored colour](#a-stored-colour) · lines 711–758
+- [Shapes and sizes](#shapes-and-sizes) · lines 760–781
+- [Typography](#typography) · lines 783–989
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 817–849
+  - [Written text (notes)](#written-text-notes) · lines 851–989
+- [Density](#density) · lines 991–1120
+  - [Rows on this device](#rows-on-this-device) · lines 1064–1092
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1094–1120
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1122–1251
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1253–1325
+- [Error states](#error-states) · lines 1327–1364
+- [Notices](#notices) · lines 1366–1406
+- [Which chart](#which-chart) · lines 1408–1420
+- [A value over time](#a-value-over-time) · lines 1422–1580
+  - [Several values over time](#several-values-over-time) · lines 1493–1534
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1536–1580
+- [A list as a board](#a-list-as-a-board) · lines 1582–1704
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1647–1704
+- [A list as cards](#a-list-as-cards) · lines 1706–1753
+- [Images full screen](#images-full-screen) · lines 1755–1803
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1805–1855
+- [A value against named marks](#a-value-against-named-marks) · lines 1857–1906
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1908–1959
+- [A record's dated history](#a-records-dated-history) · lines 1961–2020
+- [A few equal things](#a-few-equal-things) · lines 2022–2142
+- [An overview page](#an-overview-page) · lines 2144–2217
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2219–2283
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2285–2381
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2383–2448
+- [Picking at random](#picking-at-random) · lines 2450–2481
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2483–2550
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2552–2571
+- [A quick add line](#a-quick-add-line) · lines 2573–2606
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2608–2633
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2635–2676
+- [A month calendar](#a-month-calendar) · lines 2678–2711
+- [A settings page](#a-settings-page) · lines 2713–2771
+- [A guide page](#a-guide-page) · lines 2773–2920
+  - [The pictures](#the-pictures) · lines 2876–2920
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2922–3021
+- [A bare shell](#a-bare-shell) · lines 3023–3057
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3059–3125
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3091–3125
 
 <!-- /index -->
 
@@ -278,13 +278,15 @@ columns makes the difference look meaningful when it isn't.
 A record's status is a `StatusMark`: an
 icon, a colour and the status's own word, the same in its cell, the
 record's header and the select's options. Every status sorts into one of
-six kinds; the kind decides the icon and the colour, so it reads by
+eight kinds; the kind decides the icon and the colour, so it reads by
 shape without colour too, and the word stays, so nothing needs learning.
 
 | Kind | Means | Icon | Colour |
 |---|---|---|---|
 | `active` | in use or under way now | a ring with a dot | `success-text` |
+| `next` | picked to start next, ahead of the rest of the queue | a ring with an arrow | `status-next-text`: a gold |
 | `planned` | not started yet: an idea, queued, ordered, scheduled | a dashed ring | `info-text` |
+| `again` | finished before, queued to do again: a replay, a re-read, a rewatch | a loop arrow | `status-again-text`: a purple |
 | `paused` | started, then held; expected back | a ring with bars | `warning-text` |
 | `done` | finished as meant: closed, resolved, filed, bought | a ring with a tick | `status-done-text`: a teal |
 | `ended` | stopped without finishing: dropped, retired, cancelled, expired | a ring with a slash | `status-ended-text`: a quiet plum |
@@ -315,13 +317,16 @@ Type it over the API's enum, as above, so `tsc` fails when
 enum's other formatting.
 
 - **Sort by meaning, not by word.** "As needed" is `active`, "On hold"
-  `paused`, "Idea" and "Up next" `planned`, "Retired" `ended`. The words
-  apps meet most:
+  `paused`, "Idea" `planned`, "Up next" `next`, "Retired" `ended`. The
+  words apps meet most:
 
   | Word | Kind | Why |
   |---|---|---|
   | Draft | `planned` | not started: it isn't in use yet |
   | Scheduled | `planned` | queued for a time that hasn't come |
+  | Up next | `next` | picked to start next, ahead of the rest |
+  | Queued, Backlog | `planned` | waiting its turn; nothing has picked it yet |
+  | Replay, Re-read, Rewatch | `again` | finished before, and queued to do again |
   | Pending approval | `paused` | held until someone acts, then it goes on |
   | Waiting, On hold | `paused` | held on something outside it; expected back |
   | Blocked | `attention` | can't go on until someone looks at it |
@@ -333,6 +338,9 @@ enum's other formatting.
 
   When a word could be two kinds, ask whether anyone needs to act:
   someone does is `attention`; no one does is `ended` or `done`.
+- **In a queue, `planned` is the waiting and `next` the few picked from
+  it.** A queue whose statuses don't single any out uses `planned` alone:
+  marked on every row, `next` says nothing.
 - **A worked-out attention sits over the stored status.** "Overdue" is
   rarely a stored value: it's a stored status (`active`) plus a date that
   has passed. Where it's worked out, the list's cell and the record's
@@ -357,15 +365,22 @@ enum's other formatting.
   tooltip on hover and keyboard focus and read by a screen reader. Put a
   `StatusLegend` (each kind's icon and word; `kinds={TASK_STATUSES.kinds}`
   for the ones the table uses) near marks shown without words. Where the
-  word fits, show it: the icon alone asks the reader to learn six shapes.
+  word fits, show it: the icon alone asks the reader to learn eight shapes.
 - **Done and ended have colours of their own**: a teal for finished, a
   hue away from `active`'s green, and a quiet plum for no longer going,
   well away from `attention`'s red, so a record that stopped with nothing
   wrong doesn't read as one that needs a look, also for a reader with
   red-green colour blindness. Neither is grey, so a finished record
-  never reads as a disabled one. They're text shades
-  (`--status-done-text`, `--status-ended-text`, in every palette and both
-  themes); nothing fills with them.
+  never reads as a disabled one.
+- **Next and again do too**: a gold and a purple, so what's picked and
+  what's coming round again stand out from the queue's blue. Next's gold
+  is close to `paused`'s amber (the same shade in the plain dark theme),
+  and with red-green colour blindness again's purple is close to
+  `planned`'s blue: the icon and the word tell them apart, so keep the
+  word beside the icon, or a `StatusLegend` near icons alone.
+- **All four are text shades** (`--status-done-text`,
+  `--status-ended-text`, `--status-next-text`, `--status-again-text`, in
+  every palette and both themes); nothing fills with them.
 - **Measured:** every kind's word clears 4.5:1 and its icon 3:1 on the
   page, a card and a table row, in both themes and every palette.
 - Badges stay for everything else status-like (a computed progress, a

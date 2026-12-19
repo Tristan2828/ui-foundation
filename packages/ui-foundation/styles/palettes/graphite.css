@@ -64,6 +64,11 @@
      done 8.86 / 7.86 / 6.80, ended 6.90 / 6.12 / 5.30. */
   --palette-done: #56c6cf;
   --palette-ended: #cf8cb8;
+  /* Next (a gold, brighter than warning's) and again (a purple), the kinds
+     a queue singles out. On bg / card / raised: next 10.4 / 9.27 / 8.02,
+     again 8.37 / 7.43 / 6.43. */
+  --palette-next: oklch(0.828 0.189 84.429);
+  --palette-again: oklch(0.772 0.116 305);
 }
 
 /*
@@ -121,6 +126,8 @@
   --warning-text: var(--palette-warning);
   --status-done-text: var(--palette-done);
   --status-ended-text: var(--palette-ended);
+  --status-next-text: var(--palette-next);
+  --status-again-text: var(--palette-again);
   --link: var(--palette-main-accent-light);
   --primary-text: var(--palette-main-accent-light);
   --heading-bar: var(--palette-main-accent-light);

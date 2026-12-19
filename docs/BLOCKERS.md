@@ -10,6 +10,16 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The `next` and `again` status kinds' colours: went ahead with the
+  picked gold and purple on dark, and shades of them elsewhere.** (1) In
+  the plain dark theme the picked gold is the very shade `paused` has
+  (`--amber-400`), so there only the icon and the word tell the two
+  apart; in the graphite palettes `paused` is a duller amber. A gold a
+  step yellower in plain dark instead would part them, and move off the
+  picked shade. (2) The light theme's gold `oklch(0.5 0.1 84.429)` and
+  purple `oklch(0.48 0.2 305)`, and Palm LCD's `#5c4a00` and `#52248a`,
+  are chosen to read on their own surfaces; nobody has picked those by
+  eye.
 - **A quick add time with no am or pm: went ahead with a fixed rule.**
   `parseQuickAdd` reads 1:00 to 6:59 as PM (`at 2:30` is 14:30), 7:00 to
   12:59 as written, and a leading zero or an hour past 12 (`07:30`,

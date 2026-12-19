@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.56.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Status marks" in `design-language.md`, a line of `cell-patterns.md`); an app with an exhaustive `Record<StatusKind, …>` of its own adds `next` and `again` (`tsc` names it), and a bare `StatusLegend` lists eight kinds (pass `kinds` for the ones the screen shows); optional: move a status to `next` or `again` |
 | 6.55.0 | None | Run `npx ui-foundation sync` and commit what it writes (the filters passage in `cell-patterns.md`); nothing else: ↓ in FilterBar's search, in DataTable's toolbar, moves to the first row (a test that pressed ↓ in a search box expecting the caret to stay may need to look again); optional: `search.autoFocus`, and DataTable's `ref` with `useFocusOnArrival` for a search box of the app's own |
 | 6.54.0 | None | Run `npx ui-foundation sync` and commit what it writes (the images passage in `cell-patterns.md`); nothing else: a copy out of the editor carries its pictures, and a paste puts a carried picture in its place |
 | 6.53.0 | None | Nothing; an outline's jump into a RichTextEditor that can be typed in puts the caret at the end of the heading's line, not on a touch screen (a test that expected its fold button focused reads the text's focus); a workaround for the test sign-in helper's 1-day session can go |
@@ -88,6 +89,40 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.56.0 — Two more status kinds: next and again
+
+npm package and `ui-foundation-backend` 6.56.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **`next`**: picked to start next, ahead of the rest of the queue. A ring
+  with an arrow in gold (`--status-next-text`), "Up Next" by default.
+- **`again`**: finished before and queued to do again (a replay, a
+  re-read, a rewatch). A loop arrow in purple (`--status-again-text`),
+  "Again" by default.
+- Everything that draws a kind takes both: `StatusMark`, `StatusIcon`,
+  `StatusLegend`, `defineStatuses`, `OptionSelect`, `ChoiceButtons`,
+  `MultiChoice`, and EntityView's status fact and `inPlace.select`. Both
+  colours are set in every palette and both themes.
+- A legend's order is now `active`, `next`, `planned`, `again`, `paused`,
+  `done`, `ended`, `attention`.
+
+The other six kinds keep their icons, colours and meaning, and a status an
+app has sorted stays as it is until the app moves it.
+
+**An app may need to:**
+
+- add `next` and `again` to an exhaustive `Record<StatusKind, …>` of its
+  own; `tsc` fails on it until then;
+- pass `kinds` to a `StatusLegend` that lists every kind by default, if
+  its screen has no `next` or `again` (`STATUSES.kinds` gives the ones a
+  table uses). The same goes for a list of its own drawn from
+  `STATUS_KINDS`.
+
+**Optional:** move a status to one of them in its `defineStatuses` table:
+"Up next" from `planned` to `next`, "Replay" or "Re-read" to `again`. The
+rest of the queue stays `planned` (`design-language.md` "Status marks").
 
 ## 6.55.0 — A list's search box hands the keyboard to its rows
 

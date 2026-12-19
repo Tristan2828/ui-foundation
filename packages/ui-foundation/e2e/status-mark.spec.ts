@@ -3,8 +3,8 @@ import { expect, test } from './test'
 
 // StatusMark in a real browser: an icon-only mark shows its word in a
 // tooltip on keyboard focus and hover, and a legend names the kinds; the
-// ended kind draws in its own token, not attention's, in every theme and
-// palette. Axe and the 3:1 glyph check are fixtures-visual.spec.ts's
+// ended, next and again kinds draw in their own tokens in every theme and
+// palette, ended not in attention's. Axe and the 3:1 glyph check are fixtures-visual.spec.ts's
 // (app-statusmark--icon-alone, --icon-only-with-legend); the tones'
 // distance apart is tests/status-tones.test.ts.
 const HARNESS = 'http://localhost:6180/story.html?id='
@@ -44,7 +44,16 @@ test('an icon-only mark shows its word on keyboard focus and on hover', async ({
 test('the legend names each kind with its icon and word', async ({ page }) => {
   await page.goto(`${HARNESS}app-statusmark--icon-only-with-legend&theme=light`)
   const legend = page.getByRole('list', { name: 'Status key', exact: true })
-  await expect(legend.getByRole('listitem')).toHaveText(['Active', 'Planned', 'Paused', 'Done', 'Ended', 'Needs Attention'])
+  await expect(legend.getByRole('listitem')).toHaveText([
+    'Active',
+    'Up Next',
+    'Planned',
+    'Again',
+    'Paused',
+    'Done',
+    'Ended',
+    'Needs Attention',
+  ])
   await expect(page.getByRole('list', { name: 'Status key on a card' }).getByRole('listitem')).toContainText(['Dropped', 'Overdue'])
 })
 
@@ -60,5 +69,16 @@ for (const theme of THEMES) {
     expect(endedColour).toBe(await tokenColour(page, '--status-ended-text'))
     expect(attentionColour).toBe(await tokenColour(page, '--destructive-text'))
     expect(endedColour).not.toBe(attentionColour)
+  })
+
+  test(`next and again draw in their own colours (${theme})`, async ({ page }) => {
+    await page.goto(`${HARNESS}app-statusmark--icon-alone&${theme}`)
+    for (const kind of ['next', 'again']) {
+      const icon = page.locator(`[data-slot=status-icon][data-kind="${kind}"]`).first()
+      const colour = await icon.evaluate((node) => getComputedStyle(node).color)
+      expect(colour).toBe(await tokenColour(page, `--status-${kind}-text`))
+      // A token that isn't set falls back to the text's own colour.
+      expect(colour).not.toBe(await tokenColour(page, '--foreground'))
+    }
   })
 }

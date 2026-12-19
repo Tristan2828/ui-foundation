@@ -1,12 +1,14 @@
 // A record's status as an icon, a colour and its word (record
 // standard 5B), the same in a table's cell, a record's header and a
-// select's options. Every status an app has sorts into one of six kinds,
+// select's options. Every status an app has sorts into one of eight kinds,
 // and the kind decides the icon and the colour; the word is the status's
 // own ("As needed", "On hold"), so nothing needs learning and the kind
 // still reads without colour, by its icon's shape.
 //
 //   active     In use or under way now            a ring with a dot    success text
+//   next       Picked to start next               a ring with an arrow a gold (status-next text)
 //   planned    Not started yet: an idea, queued   a dashed ring        info text
+//   again      Finished before, queued again      a loop arrow         a purple (status-again text)
 //   paused     Started, then held; expected back  a ring with bars     warning text
 //   done       Finished as meant                  a ring with a tick   a teal (status-done text)
 //   ended      Stopped without finishing          a ring with a slash  a plum (status-ended text)
@@ -120,7 +122,7 @@ export function StatusIcon({ kind, label, className }: StatusIconProps) {
 }
 
 export type StatusLegendProps = {
-  /** The kinds the screen shows, in the order to list them. Defaults to all six (STATUS_KINDS). */
+  /** The kinds the screen shows, in the order to list them. Defaults to all eight (STATUS_KINDS). */
   kinds?: readonly StatusKind[]
   /** A kind's word here, in place of its own (STATUS_KIND_LABELS). */
   labels?: Partial<Record<StatusKind, string>>

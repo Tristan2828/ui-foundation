@@ -123,7 +123,7 @@ describe('the palettes', () => {
 
   it('the shared block maps the greys and the main colour, and reads nothing else', () => {
     expect(tokens(shared).length).toBeGreaterThan(20)
-    expect(reads(shared).filter((token) => !/^--palette-(graphite-[a-z-]+|main-[a-z-]+|success|warning|danger|done|ended)$/.test(token))).toEqual([])
+    expect(reads(shared).filter((token) => !/^--palette-(graphite-[a-z-]+|main-[a-z-]+|success|warning|danger|done|ended|next|again)$/.test(token))).toEqual([])
     expect(reads(shared).filter((token) => token.startsWith('--palette-graphite-') && !declared.has(token))).toEqual([])
   })
 

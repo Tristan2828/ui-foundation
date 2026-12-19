@@ -13,7 +13,7 @@ const ALL: AppPaletteName[] = [...PALETTES, ...LIGHT_PALETTES]
 // A palette's own names: its primitives (--palette-graphite-amber-*) and the
 // selectors that name it (data-palette="graphite-amber").
 const namesPalette = (key: string, palette: string) => key.includes(`--palette-${palette}-`) || key.includes(`"${palette}"`)
-const graphiteShared = (key: string) => /--palette-graphite-(background|panel|raised|border|strong-border|text|dim)\b|--palette-(success|warning|danger|done|ended)\b|\^="graphite-"/.test(key)
+const graphiteShared = (key: string) => /--palette-graphite-(background|panel|raised|border|strong-border|text|dim)\b|--palette-(success|warning|danger|done|ended|next|again)\b|\^="graphite-"/.test(key)
 
 describe('styles.css', () => {
   // Generated from styles.css while every palette was in theme.css; it

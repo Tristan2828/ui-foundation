@@ -504,14 +504,16 @@ function StatusChoicesPage() {
   )
 }
 
-// A status of five or more: OptionSelect, each option's kind icon
+// A status of five or more: OptionSelect, every kind, each option's kind icon
 // in its colour, on the trigger and in the list; and one with plain icons.
 const STAGES = [
   { value: 'idea', label: 'Idea', kind: 'planned' },
+  { value: 'up-next', label: 'Up Next', kind: 'next' },
   { value: 'drafting', label: 'Drafting', kind: 'active' },
   { value: 'stuck', label: 'Stuck', kind: 'attention' },
   { value: 'shelved', label: 'Shelved', kind: 'paused' },
   { value: 'sent', label: 'Sent', kind: 'done' },
+  { value: 'redo', label: 'Redo', kind: 'again' },
   { value: 'dropped', label: 'Dropped', kind: 'ended' },
 ] as const
 const PICKUP = [
