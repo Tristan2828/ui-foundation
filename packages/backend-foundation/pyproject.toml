@@ -12,7 +12,7 @@ requires-python = ">=3.11"
 # waits for one. sqlmodel stays exact: its releases are 0.0.N, so every
 # release is effectively a minor and a patch range would be the pin itself.
 dependencies = [
-  "fastapi>=0.163.0,<0.166",
+  "fastapi>=0.163.0,<0.169",
   # fastapi's own dependency, held under 1.46: fastapi 0.163's request
   # telemetry calls opentelemetry-api's get_logger() with arguments 1.46
   # no longer takes, and every request fails. Lifted when a fastapi that
