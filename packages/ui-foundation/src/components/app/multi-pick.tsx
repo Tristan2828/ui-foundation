@@ -380,10 +380,12 @@ export function MultiPick<Id extends string | number>({
                 title={option.label}
                 // Picked at a glance, not only by the tick: an unpicked
                 // chip is a quiet word with no edge (muted words, 4.5:1 or
-                // more), a picked one has the foreground edge and words.
+                // more), a picked one has the foreground edge and words on
+                // the muted fill (the outline toggle's solid one, on many
+                // chips at once, would shout over the form).
                 // `not-aria-pressed:` keeps the bare `text-muted-foreground`
                 // class off the chip, which a fact's hover rules reach into.
-                className="max-w-full min-w-0 border-transparent not-aria-pressed:text-muted-foreground aria-pressed:border-foreground aria-pressed:text-foreground"
+                className="max-w-full min-w-0 border-transparent not-aria-pressed:text-muted-foreground aria-pressed:border-foreground aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:hover:bg-muted aria-pressed:hover:text-foreground"
               >
                 {option.icon && (
                   <span aria-hidden="true" className="inline-flex shrink-0">

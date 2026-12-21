@@ -10,6 +10,19 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **A picked `Toggle` without the outline look: went ahead with leaving
+  it as it is.** The picked solid fill is for `variant="outline"`. The
+  default look (the editor's toolbar) marks its pick with the muted fill
+  alone, 1.1 to 1.3:1 against the page, the same faintness. The solid
+  fill there instead would mean several bright buttons in a row in the
+  toolbar while bold, a list and a heading are on; a tint with a
+  `--primary` ring, as the phone's format tiles have, is quieter. Nobody
+  has picked one by eye.
+- **`ChoiceButtons`' pick relies on its colour: went ahead with leaving
+  it.** Its edge is 1.7 to 1.9:1 against the edge beside it in
+  Periwinkle, Amber and Green, and 1.0 in Palm LCD, where the wash (1.25)
+  and the darker, heavier word are what tell it apart. The solid fill
+  there too would make every pick on a form as strong as its Save button.
 - **The `next` and `again` status kinds' colours: went ahead with the
   picked gold and purple on dark, and shades of them elsewhere.** (1) In
   the plain dark theme the picked gold is the very shade `paused` has
