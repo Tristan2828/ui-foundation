@@ -91,6 +91,25 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## Unreleased
+
+### Dependency updates
+
+- Patch and minor updates: Base UI 1.10, TanStack Query 5.108.9, TanStack
+  Table 9.3.3, React Hook Form 7.94, React Router 7.18.8, lucide-react
+  1.94, js-yaml 5.6.1, Playwright 1.66.1 (and the template's `tools` pin).
+  `npm audit` is clean.
+- **`@hookform/resolvers` 7** (from 5.9): only its effect-ts and typebox
+  resolvers broke, and nothing here uses them. `zodResolver` is unchanged;
+  an app's own 5.x keeps working beside the package's.
+- The template's tests use `openapi-response-validator` 13.
+- `ui-foundation-backend` allows FastAPI up to 0.168 (`<0.169`) and pins
+  SQLModel 0.0.51: an app that pins SQLModel itself moves to 0.0.51 with
+  it. The template pins FastAPI 0.168.3, uvicorn 0.58.0 and PyYAML 6.0.5.
+- No npm peer range moved. Majors not taken (MSW 3,
+  React Router 8, `@types/node` 26, TypeScript 7) each have a row in
+  `docs/DEFERRED.md`.
+
 ## 6.57.0 — A picked outline toggle is filled
 
 npm package and `ui-foundation-backend` 6.57.0 (the backend doesn't
