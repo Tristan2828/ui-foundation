@@ -355,10 +355,6 @@ This is the only place a question for the developer goes, never a PR
     thumbnail open the photo in ImageViewer. Blocked for the rest (a
     view's photo tile that adds one when empty and replaces in its edit):
     needs homebase's item and print views to build it against.
-- **MultiPick's picked chip edge** (#552, shipped in 6.28.0): the
-  picked chip's edge is the foreground colour, the unpicked one's the
-  soft line. Blocked: the developer picks on the phase 2 options page
-  (keep it or an alternative).
 - **A record's photo tile: the viewer's button says Replace Photo**
   (#625, `PhotoTile`). Went ahead with "Replace Photo" in the tile's own
   viewer, ImageField's word for the same act; homebase's item viewer
@@ -396,11 +392,6 @@ This is the only place a question for the developer goes, never a PR
     is in another lane tonight. The additive alternative would be an
     opt-in (an `edit.markdown` option, or a section flag) that hands the
     editor's save to the section's `<Markdown>` as `onTasksChange`.
-- **FactList: what the review's items went ahead with, and the one
-  skipped** ([`reviews/2026-12-09-fact-list-improvements.md`](reviews/2026-12-09-fact-list-improvements.md)).
-  - Blocked: needs a look: #567 (a state on an item's mark, the mark
-    tinted or replaced by a StatusMark). The review asks for an options
-    page in both themes and every palette first; not built.
 - **Release guards only the developer can set** (the December 2026
   review, `REVIEW-2026-12.md`, now in git history, "Fix first" 1).
   Blocked: needs each of these, in GitHub's, npm's and PyPI's settings.

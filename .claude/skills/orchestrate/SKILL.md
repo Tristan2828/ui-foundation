@@ -63,6 +63,9 @@ on its own port.
 - **Only on a turn the developer typed.** `start_session` "user_asked" is
   refused on a turn a note or event started: there, propose
   `own_initiative` cards (at most 3 a turn) and say so.
+- **A session in another folder can't be started while the developer is on
+  Remote Control** (Homebase work, for one). Write the brief to a file, send
+  it to them, and say to paste it into a new session in that folder.
 - **Cut every worktree from `origin/main`, not local `main`.** Local
   `main` is checked out in the shared clone and goes stale (a whole wave
   was once cut from the commit before ten merges). Pin a branch first and
@@ -156,6 +159,8 @@ CI run each.
    push.
 3. Check no added line was lost: for each branch, every non-blank line it
    added (`git diff <merge-base> origin/<branch>`) is still in its file.
+   Check none was doubled either: keeping both sides can leave the same
+   `BLOCKERS.md` note in twice.
 4. Bump the version (`packages/ui-foundation/package.json`, its lockfile
    entry, `packages/backend-foundation/pyproject.toml`); the backend
    README's pin is a placeholder. A patch or a minor as the changes call
