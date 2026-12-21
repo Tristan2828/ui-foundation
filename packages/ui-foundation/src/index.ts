@@ -175,6 +175,7 @@ export { DeleteAction, type DeleteActionProps, type DeleteKind, type DeleteMutat
 export { notify, doneMessage, pastTense, type NotifyDoneOptions, type NotifyOpen } from '@/components/app/notify'
 export { useAction, type ActionOutcome, type ActionState, type UseActionOptions } from '@/hooks/use-action'
 export { ActionError, type ActionErrorProps } from '@/components/app/action-error'
+export { SaveOnPick, type SaveOnPickControl, type SaveOnPickProps } from '@/components/app/save-on-pick'
 export { JobStatus, type JobProgress, type JobStatusProps } from '@/components/app/job-status'
 export { OfflineNotice, type OfflineNoticeProps } from '@/components/app/offline-notice'
 export { useOffline } from '@/lib/connection'

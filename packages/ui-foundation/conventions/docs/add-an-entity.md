@@ -39,22 +39,22 @@
   - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1278–1290
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1292–1309
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1311–1325
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1327–1921
-  - [The record view](#the-record-view) · lines 1487–1689
-  - [Forms](#forms) · lines 1691–1801
-  - [Dialogs](#dialogs) · lines 1803–1846
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1848–1921
-- [What not to copy](#what-not-to-copy) · lines 1923–1950
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1952–1969
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1971–2038
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2040–2081
-- [Deleting](#deleting) · lines 2083–2132
-- [Names that must be unique](#names-that-must-be-unique) · lines 2134–2161
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2163–2182
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2184–2193
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2196–2215
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2218–2278
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2280–2313
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1327–1925
+  - [The record view](#the-record-view) · lines 1487–1690
+  - [Forms](#forms) · lines 1692–1802
+  - [Dialogs](#dialogs) · lines 1804–1847
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1849–1925
+- [What not to copy](#what-not-to-copy) · lines 1927–1954
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1956–1973
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1975–2042
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2044–2085
+- [Deleting](#deleting) · lines 2087–2136
+- [Names that must be unique](#names-that-must-be-unique) · lines 2138–2165
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2167–2186
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2188–2197
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2200–2219
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2222–2282
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2284–2317
 
 <!-- /index -->
 
@@ -1642,7 +1642,8 @@ A record uses the parts it has, in this order:
   - **A yes/no** is `kind: 'switch'`, a switch toggled where it
     is, named by the label, never a two-choice select. Return the save's
     promise: the switch shows the new state while it runs and goes back
-    if it fails. `on`/`off` words are optional (both or neither):
+    if it fails, the reason and Try Again on a line under it. `on`/`off`
+    words are optional (both or neither):
 
     ```tsx
     { label: 'Shared', kind: 'switch', checked: record.shared, on: 'With the team', off: 'Only me',
@@ -1858,6 +1859,8 @@ sight.** What happened where the person is looking says so there.
 | A record made where the person stays (a dialog over a page of tiles) | a toast with Open, "Added The Long Walk" · Open (`notify.done`'s `open`) |
 | An edit in place, a quick action, a toggle | the value itself and its "Saved" (cell pattern 18). **Never a toast** |
 | An action that failed, its button still there | `ActionError` beside the button: the reason and Try Again |
+| The same, a small button in a table row, a list row or a form row | `ActionError look="line"` under it: a red line with Try Again |
+| A pick that was refused, on a control that stays (a switch, a select, an emoji, a toggle group) | `SaveOnPick` round the control: it goes back, the same line under it (cell pattern 29) |
 | An action that failed after its page was left | a toast that stays until it's closed (`useAction` does this) |
 | A job that takes a while | `JobStatus` beside its button: "Checking 3 of 12…", then the result stays |
 | A job that finished after its page was left | a toast (`useAction`'s `doneAway`) |
@@ -1912,7 +1915,8 @@ sight.** What happened where the person is looking says so there.
   `{ to, label }` for another word ("View"). With `undo` too, both show, Open first.
 - **An error stays beside what failed**: `const save = useAction(mutation)`,
   `save.run(…)` on the button (`disabled={save.pending}`, a `Spinner` in
-  it), `<ActionError action={save} />` next to it. Never
+  it), `<ActionError action={save} />` next to it. The error stays while
+  Try Again runs. Never
   `toast.error` from a screen: `notify.failed` is the fallback
   `useAction` uses when the component is gone.
 - **Where a toast shows**: top centre on a laptop; at the bottom on a

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.58.0 | None | Run `npx ui-foundation sync` and commit what it writes (cell pattern 29, the feedback table in `add-an-entity.md`, a line of `design-language.md`); a `kind: 'switch'` fact whose save both rejects and toasts says it twice, so drop the toast (`toastOnError: false`); an app that pins SQLModel moves to 0.0.51; optional: `SaveOnPick` and `ActionError look="line"` for a refused pick |
 | 6.57.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A picked button" in `design-language.md`, a line of `cell-patterns.md`); drop any class of the app's own that colours a picked outline `Toggle` or `ToggleGroupItem` (`aria-pressed:bg-…`, `aria-pressed:text-…`), or check it sets both the fill and the words; a coloured icon inside one needs a colour for the picked button |
 | 6.56.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Status marks" in `design-language.md`, a line of `cell-patterns.md`); an app with an exhaustive `Record<StatusKind, …>` of its own adds `next` and `again` (`tsc` names it), and a bare `StatusLegend` lists eight kinds (pass `kinds` for the ones the screen shows); optional: move a status to `next` or `again` |
 | 6.55.0 | None | Run `npx ui-foundation sync` and commit what it writes (the filters passage in `cell-patterns.md`); nothing else: ↓ in FilterBar's search, in DataTable's toolbar, moves to the first row (a test that pressed ↓ in a search box expecting the caret to stay may need to look again); optional: `search.autoFocus`, and DataTable's `ref` with `useFocusOnArrival` for a search box of the app's own |
@@ -91,7 +92,53 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## Unreleased
+## 6.58.0 — A refused pick says why under its control
+
+npm package and `ui-foundation-backend` 6.58.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- **`SaveOnPick`** goes round one control that saves as soon as it's picked
+  and stays where it is: a switch, a select, an emoji or icon pick, a
+  toggle group. When the save is refused, the control goes back, and the
+  reason shows under it in one red line with Try Again, which sends the
+  same value. `check` refuses a pick before anything is sent, with its
+  reason and no Try Again. If the control has gone by the time the save
+  fails, the reason is a toast, as `useAction` has it. Cell pattern 29 in
+  `cell-patterns.md` says when to use it.
+- **`ActionError look="line"`** is that line alone, for a small button in a
+  table row or a form row. `id` names the reason for `aria-describedby`,
+  and an action with no `retry` has no Try Again. The box stays the
+  default and looks as it did.
+- **`EntityView`'s `switch` fact** shows the same line when the promise its
+  `onCheckedChange` returns rejects. Before, the switch went back and said
+  nothing. If the page was left before the save failed, the reason is a
+  toast.
+- **`useAction` keeps `error` while a `retry` runs** and clears it when
+  that works, so `ActionError`'s Try Again shows its spinner, disabled, in
+  place. Before, the message left the page during every retry. A new `run`
+  still clears it at once.
+- **The voice model's download can't hang an image build.**
+  `python -m foundation_backend.scripts.fetch_voice_model` drops a
+  connection that has sent nothing for 30 seconds, or that fails or closes
+  early, and tries again from the start, 4 times in all; then it exits
+  with an error naming the file. A slow download that keeps moving is
+  never cut off. The SHA-256 check, and keeping a file already there, are
+  as they were.
+
+**An app may need to:**
+
+- stop a `kind: 'switch'` fact's refusal being said twice, where its save
+  both rejects and toasts: `useRecordUpdate` with `toastOnError: false`,
+  or no toast of the screen's own. A screen that catches the error and
+  doesn't pass it on sees no change;
+- look again at a test that expects an `ActionError`, or `useAction`'s
+  `error`, to go as soon as Try Again is pressed: it goes when the retry
+  works;
+- nothing for the voice model: an app's Dockerfile keeps the same command,
+  and takes the fix with the backend package's new version.
+
+**Optional:** put `SaveOnPick` round a control that toasts its refusal
+today, and `ActionError look="line"` under a small button that does.
 
 ### Dependency updates
 
