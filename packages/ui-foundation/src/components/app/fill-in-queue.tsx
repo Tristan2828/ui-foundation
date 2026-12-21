@@ -502,9 +502,8 @@ export function FillInChoice<V extends string | number>({
               aria-keyshortcuts={keys && index < 9 ? String(index + 1) : undefined}
               data-suggested={isSuggested || undefined}
               className={cn(
-                'h-auto min-h-9 px-3 py-1.5',
+                'h-auto min-h-9 px-3 py-1.5 not-aria-pressed:text-foreground',
                 isSuggested && 'border-dashed border-info-text',
-                'aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground',
               )}
             >
               {keys && index < 9 && (

@@ -294,7 +294,7 @@ export function RecurrenceField({
             <ToggleGroupItem
               key={option.id}
               value={option.id}
-              className="h-(--control-height,--spacing(8)) px-3 font-normal text-muted-foreground aria-pressed:font-medium aria-pressed:text-foreground"
+              className="h-(--control-height,--spacing(8)) px-3 font-normal aria-pressed:font-medium"
             >
               {option.label}
             </ToggleGroupItem>

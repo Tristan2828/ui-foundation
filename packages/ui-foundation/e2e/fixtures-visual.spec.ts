@@ -121,6 +121,8 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   // IconField closed and open: the grid and the line naming the icon.
   { id: 'app-iconfield--default', mustShow: 'Place Icon' },
   { id: 'app-iconfield--open', mustShow: 'Computer' },
+  // The toggle group: picked, not picked, joined, disabled and invalid.
+  { id: 'ui-togglegroup--default', mustShow: 'Morning' },
   // PillFilter with a lead before some labels.
   { id: 'app-pillfilter--with-leads', mustShow: 'Science' },
   // <Board>: a list as columns of cards, every app's second view of a list.

@@ -883,12 +883,8 @@ function CardsSkeleton<TData>({ layout }: { layout: DataTableCardLayout<TData> }
 }
 
 // The layout switch: a toggle group (one tab stop, the arrow keys along
-// it), the pressed one in the muted fill with the foreground's colour and
-// medium weight, the others in muted text, so the difference isn't the
-// fill alone. On a phone only the icons show; the label stays their name.
-const LAYOUT_ITEM_CLASS =
-  'gap-1.5 text-muted-foreground aria-pressed:bg-muted aria-pressed:font-medium aria-pressed:text-foreground'
-
+// it), the pressed one in the outline toggle's solid fill. On a phone only
+// the icons show; the label stays their name.
 function LayoutSwitch({
   options,
   value,
@@ -913,7 +909,7 @@ function LayoutSwitch({
       }}
     >
       {options.map(({ id, label, icon: Icon }) => (
-        <ToggleGroupItem key={id} value={id} className={LAYOUT_ITEM_CLASS} title={label}>
+        <ToggleGroupItem key={id} value={id} className="gap-1.5" title={label}>
           <Icon aria-hidden="true" className="size-4" />
           <span className="max-sm:sr-only">{label}</span>
         </ToggleGroupItem>
