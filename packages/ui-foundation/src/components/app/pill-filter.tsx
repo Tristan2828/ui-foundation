@@ -42,11 +42,9 @@ export type PillFilterProps = {
 // isn't empty, and '' is what the app's filter calls All.
 const ALL = '__all__'
 
-// Pressed is filled with the primary colour: the toggle's own pressed tint
-// (bg-muted) is ~3% off the page, too faint to say which one is on.
-export const PILL_CLASS =
-  'rounded-full px-3 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground ' +
-  'aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground'
+// Pressed is the outline toggle's own look, filled with the primary; the
+// other pills' words stay in the foreground's colour.
+export const PILL_CLASS = 'rounded-full px-3 not-aria-pressed:text-foreground'
 
 export function PillFilter({ label, options, value, onValueChange, allLabel = 'All', className }: PillFilterProps) {
   return (

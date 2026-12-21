@@ -17,47 +17,47 @@
 - [Depth ramps](#depth-ramps) · lines 642–709
 - [A stored colour](#a-stored-colour) · lines 711–758
 - [Shapes and sizes](#shapes-and-sizes) · lines 760–781
-- [Typography](#typography) · lines 783–989
+- [Typography](#typography) · lines 783–1002
   - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 817–849
-  - [Written text (notes)](#written-text-notes) · lines 851–989
-- [Density](#density) · lines 991–1120
-  - [Rows on this device](#rows-on-this-device) · lines 1064–1092
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1094–1120
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1122–1251
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1253–1325
-- [Error states](#error-states) · lines 1327–1364
-- [Notices](#notices) · lines 1366–1406
-- [Which chart](#which-chart) · lines 1408–1420
-- [A value over time](#a-value-over-time) · lines 1422–1580
-  - [Several values over time](#several-values-over-time) · lines 1493–1534
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1536–1580
-- [A list as a board](#a-list-as-a-board) · lines 1582–1704
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1647–1704
-- [A list as cards](#a-list-as-cards) · lines 1706–1753
-- [Images full screen](#images-full-screen) · lines 1755–1803
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1805–1855
-- [A value against named marks](#a-value-against-named-marks) · lines 1857–1906
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1908–1959
-- [A record's dated history](#a-records-dated-history) · lines 1961–2020
-- [A few equal things](#a-few-equal-things) · lines 2022–2142
-- [An overview page](#an-overview-page) · lines 2144–2217
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2219–2283
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2285–2381
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2383–2448
-- [Picking at random](#picking-at-random) · lines 2450–2481
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2483–2550
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2552–2571
-- [A quick add line](#a-quick-add-line) · lines 2573–2606
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2608–2633
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2635–2676
-- [A month calendar](#a-month-calendar) · lines 2678–2711
-- [A settings page](#a-settings-page) · lines 2713–2771
-- [A guide page](#a-guide-page) · lines 2773–2920
-  - [The pictures](#the-pictures) · lines 2876–2920
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2922–3021
-- [A bare shell](#a-bare-shell) · lines 3023–3057
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3059–3125
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3091–3125
+  - [Written text (notes)](#written-text-notes) · lines 851–1002
+- [Density](#density) · lines 1004–1133
+  - [Rows on this device](#rows-on-this-device) · lines 1077–1105
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1107–1133
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1135–1264
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1266–1338
+- [Error states](#error-states) · lines 1340–1377
+- [Notices](#notices) · lines 1379–1419
+- [Which chart](#which-chart) · lines 1421–1433
+- [A value over time](#a-value-over-time) · lines 1435–1593
+  - [Several values over time](#several-values-over-time) · lines 1506–1547
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1549–1593
+- [A list as a board](#a-list-as-a-board) · lines 1595–1717
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1660–1717
+- [A list as cards](#a-list-as-cards) · lines 1719–1766
+- [Images full screen](#images-full-screen) · lines 1768–1816
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1818–1868
+- [A value against named marks](#a-value-against-named-marks) · lines 1870–1919
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1921–1972
+- [A record's dated history](#a-records-dated-history) · lines 1974–2033
+- [A few equal things](#a-few-equal-things) · lines 2035–2155
+- [An overview page](#an-overview-page) · lines 2157–2230
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2232–2296
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2298–2394
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2396–2461
+- [Picking at random](#picking-at-random) · lines 2463–2494
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2496–2563
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2565–2584
+- [A quick add line](#a-quick-add-line) · lines 2586–2619
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2621–2646
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2648–2689
+- [A month calendar](#a-month-calendar) · lines 2691–2724
+- [A settings page](#a-settings-page) · lines 2726–2784
+- [A guide page](#a-guide-page) · lines 2786–2933
+  - [The pictures](#the-pictures) · lines 2889–2933
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2935–3034
+- [A bare shell](#a-bare-shell) · lines 3036–3070
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3072–3138
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3104–3138
 
 <!-- /index -->
 
@@ -913,6 +913,19 @@ tab stop and a region named "Table, scrolls sideways: " and its first
 columns ("Item, Size, Colour, …"), so two such tables keep distinct
 names; the arrow keys scroll it (in the editor Home and End too), with
 the `ring` focus ring. A table that fits gets no tab stop and no region.
+
+**A picked button** in the outline look (`Toggle` and `ToggleGroup` with
+`variant="outline"`) is filled with `--primary`, its words
+`--primary-foreground`; the others' words are `--muted-foreground`. The
+fill clears 3:1 against an unpicked button in both themes and every
+palette, so the pick reads without its colour. `PillFilter`, a
+`FillInChoice`, DataTable's layout switch and `RecurrenceField`'s presets
+wear the same. Two are quieter on purpose, because a form repeats them:
+`ChoiceButtons` (the tint and edge below) and `MultiPick` (the muted fill,
+an edge and a check). Don't restyle a pick in an app: a class that sets
+only its fill or only its words can leave the two too close to read. An
+icon inside that has its own colour needs one for the picked button too
+(`group-aria-pressed/toggle:text-primary-foreground`).
 
 **The theme colour as text** is `--primary-text`
 (`text-primary-text`): what's picked or open, in the primary's own colour

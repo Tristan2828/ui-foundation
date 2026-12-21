@@ -2140,7 +2140,7 @@ const { page, filters, setFilter, setPage } = useTableUrlState(['kind'])
   pressed pill leaves it pressed; All takes the filter off
   (`allLabel={null}` drops All for a filter that always has a value). It
   is one tab stop, the arrows along it; the pressed pill is filled with
-  `--primary`, not the toggle's faint tint.
+  `--primary`, as any picked outline toggle is.
 - **No rows for a filter** is the table's own empty state, saying which
   filter, with a button to take it off. An empty group never renders:
   groups come from the rows.
