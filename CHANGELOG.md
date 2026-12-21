@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.59.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); a filled field's status line now shows right under its text (a test that looked for it at the field's bottom looks again); optional: drop a width condition on the editor's `fill` |
 | 6.58.0 | None | Run `npx ui-foundation sync` and commit what it writes (cell pattern 29, the feedback table in `add-an-entity.md`, a line of `design-language.md`); a `kind: 'switch'` fact whose save both rejects and toasts says it twice, so drop the toast (`toastOnError: false`); an app that pins SQLModel moves to 0.0.51; nothing for the editor (Milkdown 7.26 and its two list fixes) or the voice model's download; optional: `SaveOnPick` and `ActionError look="line"` for a refused pick |
 | 6.57.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A picked button" in `design-language.md`, a line of `cell-patterns.md`); drop any class of the app's own that colours a picked outline `Toggle` or `ToggleGroupItem` (`aria-pressed:bg-…`, `aria-pressed:text-…`), or check it sets both the fill and the words; a coloured icon inside one needs a colour for the picked button |
 | 6.56.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Status marks" in `design-language.md`, a line of `cell-patterns.md`); an app with an exhaustive `Record<StatusKind, …>` of its own adds `next` and `again` (`tsc` names it), and a bare `StatusLegend` lists eight kinds (pass `kinds` for the ones the screen shows); optional: move a status to `next` or `again` |
@@ -91,6 +92,32 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.59.0 — A filled note's status line sits under its text
+
+npm package and `ui-foundation-backend` 6.59.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- **An `EditableValue` around a `RichTextEditor` with `fill`** shows its
+  status line (a refused save's reason, a conflict's Keep Mine and Show
+  Saved, "Saving…" and "Saved" when they show there) right under the
+  text, over the empty space the field fills. Before, it sat at the
+  field's bottom, which for a note that is the page is the window's: on a
+  phone that's under the row of tools pinned to the bottom and the
+  toasts, where Keep Mine couldn't be pressed. Once the text runs past
+  the screen the line pins to the screen's bottom edge, as for any long
+  field. A press anywhere else under the text is still the editor's.
+- How it knows: a filled editor marks its text `data-fill-text`, and the
+  field puts its line where that element ends. A control of an app's own
+  that fills its field can do the same.
+
+**An app may need to:**
+
+- look again at a test that finds a filled field's line at the field's
+  bottom: it's under the text now, on every width.
+
+**Optional:** an app that passed `fill` only from a width, to keep the
+line clear of a phone's bottom row, passes it on every width.
 
 ## 6.58.0 — A refused pick says why under its control
 

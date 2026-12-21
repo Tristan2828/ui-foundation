@@ -381,3 +381,77 @@ test.describe('EditInPlaceScope, a note that fills its pane', () => {
     await expect(saved(page, 'line')).toHaveText('Pack the shared shelves first. Then the boxes.\n', { timeout: 5000 })
   })
 })
+
+// A note that fills a phone's window, as a notes app's page: the row of
+// tools is pinned to the screen's bottom while the text has focus, and
+// the phone's toasts show there too. A refused save's line and a
+// conflict's Keep Mine and Show Saved show right under the text, clear of
+// both, and a tap on Keep Mine is Keep Mine's.
+test.describe('EditInPlaceScope, a note that fills a phone\'s window', () => {
+  test.use({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true })
+
+  const editor = (page: Page) => page.getByRole('textbox', { name: 'Shopping' })
+  const line = (page: Page) => page.locator('[data-slot="editable-value-status"]')
+  const bar = (page: Page) => page.locator('[data-slot=rich-text-keyboard-bar]').getByRole('toolbar', { name: 'Formatting' })
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(story('filled-page'))
+    await expect(editor(page)).toBeVisible()
+  })
+
+  // Whether a tap at the middle of `target` lands on it, nothing drawn over it.
+  const onTop = (target: Locator) =>
+    target.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      return hit !== null && (hit === element || element.contains(hit))
+    })
+
+  // The line sits right under the text, well above the window's bottom and
+  // the row of tools, and isn't pinned.
+  async function expectUnderText(page: Page) {
+    const text = (await editor(page).boundingBox())!
+    const status = (await line(page).boundingBox())!
+    const row = (await bar(page).boundingBox())!
+    await expect(line(page)).not.toHaveAttribute('data-pinned')
+    expect(status.y).toBeGreaterThanOrEqual(text.y + text.height)
+    expect(status.y).toBeLessThan(text.y + text.height + 24)
+    expect(status.y + status.height).toBeLessThan(row.y - 100)
+  }
+
+  test('the text still fills the window: a tap far under it puts the caret in it', async ({ page }) => {
+    const field = (await page.locator('[data-slot=rich-text-editor]').boundingBox())!
+    expect(field.y + field.height).toBeGreaterThan(852 - 40)
+    await page.mouse.click(field.x + field.width / 2, field.y + field.height - 20)
+    await focusSettled(page)
+    await expect(editor(page)).toBeFocused()
+    await page.keyboard.type(' And tea.')
+    await expect(saved(page, 'shopping')).toHaveText('Milk, eggs and bread. And tea.\n', { timeout: 5000 })
+  })
+
+  test('a refused save\'s line shows under the text, above the row of tools and the toast', async ({ page }) => {
+    await typeAtEnd(page, editor(page), ' refuse')
+    await expect(bar(page)).toBeVisible()
+    const reason = line(page).getByText('The server refused it, as a server would.')
+    await expect(reason).toBeVisible({ timeout: 5000 })
+    await expect(page.getByText("Couldn't save Shopping")).toBeVisible()
+    await expectUnderText(page)
+    expect(await onTop(reason)).toBe(true)
+  })
+
+  test('a conflict\'s Keep Mine shows under the text, and a tap on it keeps both', async ({ page }) => {
+    await typeAtEnd(page, editor(page), ' Mine.')
+    // Saved elsewhere while the typing waits for its pause.
+    await press(page, 'Change Shopping Elsewhere')
+    const keep = line(page).getByRole('button', { name: 'Keep Mine' })
+    await expect(keep).toBeVisible({ timeout: 5000 })
+    await expect(bar(page)).toBeVisible()
+    await expectUnderText(page)
+    expect(await onTop(keep)).toBe(true)
+    expect(await onTop(line(page).getByRole('button', { name: 'Show Saved' }))).toBe(true)
+    await keep.tap()
+    await expect(saved(page, 'shopping')).toContainText('Mine.', { timeout: 5000 })
+    await expect(saved(page, 'shopping')).toContainText('Added in another tab.')
+    await expect(keep).toHaveCount(0)
+  })
+})

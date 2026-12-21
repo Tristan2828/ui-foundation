@@ -18,6 +18,12 @@
 //   longer than the screen the line under it is pinned to the screen's
 //   bottom edge, so a refusal or a failed save is never off screen, and
 //   the first one also toasts.
+// - A control that fills the height it's given (the rich-text editor's
+//   `fill`) marks its text `data-fill-text`: the line then shows right
+//   under the text, over the empty space the field fills, not at the
+//   field's bottom, where a phone pins its row of tools and its toasts
+//   and the line couldn't be pressed. Pinned as above once the text runs
+//   past the screen.
 // - `saveStatusPlace`: an autosaving field's routine "Saving…" and "Saved"
 //   go to the app's own place (<SaveStatus>, a note's top line) instead of
 //   under it, and aren't pinned. A refusal, a failed save and a conflict
@@ -205,24 +211,44 @@ export type EditableFieldProps = EditableValueProps & {
 // end is within a line of the screen's bottom pinned, shrank, unpinned,
 // grew and pinned again, every frame (a conflict's two buttons hopping
 // 128px on a phone, never still enough to press).
-function usePinnedStatus(
-  field: RefObject<HTMLElement | null>,
-  enabled: boolean,
-): { left: number; width: number } | null {
-  const [pin, setPin] = useState<{ left: number; width: number } | null>(null)
+//
+// A field whose control fills it (its text marked `data-fill-text`) has
+// its line in place right under the text: `under` is how far below the
+// field's top the text ends, and the field "ends" where that line would.
+type StatusPlace = { pin: { left: number; width: number } | null; under: number | null }
+
+const IN_PLACE: StatusPlace = { pin: null, under: null }
+
+function usePinnedStatus(field: RefObject<HTMLElement | null>, enabled: boolean): StatusPlace {
+  const [place, setPlace] = useState<StatusPlace>(IN_PLACE)
   useLayoutEffect(() => {
     if (!enabled) return
     let frame = 0
     // How far the line in place reaches below the rest of the field (the
     // gap and the line), measured whenever it's in place.
     let reserve = 0
+    // The filled text, watched for growing as it's typed (the field
+    // itself keeps its height).
+    let watched: Element | null = null
     const measure = () => {
       frame = 0
       const element = field.current
       const box = element?.getBoundingClientRect()
       let bottom = box?.bottom
+      let under: number | null = null
       const line = element?.querySelector<HTMLElement>(':scope > [data-slot="editable-value-status"]')
-      if (element && box && line) {
+      const text = element?.querySelector<HTMLElement>('[data-fill-text]') ?? null
+      if (text !== watched) {
+        if (watched) observer?.unobserve(watched)
+        if (text) observer?.observe(text)
+        watched = text
+      }
+      if (element && box && line && text) {
+        const end = text.getBoundingClientRect().bottom
+        under = Math.round(end - box.top)
+        if (!line.hasAttribute('data-pinned')) reserve = Math.max(0, line.getBoundingClientRect().bottom - end)
+        bottom = end + reserve
+      } else if (element && box && line) {
         if (line.hasAttribute('data-pinned')) {
           bottom = box.bottom + reserve
         } else {
@@ -234,20 +260,25 @@ function usePinnedStatus(
         }
       }
       const runsPast = box !== undefined && bottom !== undefined && box.top < window.innerHeight - 48 && bottom > window.innerHeight
-      setPin((current) => {
-        if (!runsPast) return null
-        const next = { left: Math.round(box.left), width: Math.round(box.width) }
-        return current && current.left === next.left && current.width === next.width ? current : next
+      setPlace((current) => {
+        const pin = runsPast ? { left: Math.round(box.left), width: Math.round(box.width) } : null
+        const samePin = pin === null ? current.pin === null : current.pin !== null && current.pin.left === pin.left && current.pin.width === pin.width
+        return samePin && current.under === under ? current : { pin: samePin ? current.pin : pin, under }
       })
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure)
     }
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
     measure()
     window.addEventListener('scroll', schedule, { capture: true, passive: true })
     window.addEventListener('resize', schedule)
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
-    if (field.current) observer?.observe(field.current)
+    if (field.current) {
+      observer?.observe(field.current)
+      // The line grows when it has something to say: measured again then.
+      const line = field.current.querySelector(':scope > [data-slot="editable-value-status"]')
+      if (line) observer?.observe(line)
+    }
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule, { capture: true })
@@ -255,7 +286,7 @@ function usePinnedStatus(
       observer?.disconnect()
     }
   }, [field, enabled])
-  return enabled ? pin : null
+  return enabled ? place : IN_PLACE
 }
 
 function useStore(): EditInPlaceStore {
@@ -410,7 +441,7 @@ export function EditableField({
   }, [saveStatusPlace, key])
 
   const isOpen = state.status !== 'closed'
-  const pinned = usePinnedStatus(container, autosave && (isOpen || always))
+  const statusPlace = usePinnedStatus(container, autosave && (isOpen || always))
   const wasOpen = useRef(false)
   useEffect(() => {
     // Always open: the caret stays wherever the person put it.
@@ -677,7 +708,10 @@ export function EditableField({
   const hasStatus = placed
     ? lineError !== null || ('conflict' in open && Boolean(open.conflict))
     : autosaving || open.autosave === 'saved' || lineError !== null
-  const pin = hasStatus ? pinned : null
+  const pin = hasStatus ? statusPlace.pin : null
+  // Its control fills the field: the line in place shows right under the
+  // text, over the space the field fills.
+  const under = pin ? null : statusPlace.under
   // The saved value changed elsewhere under unsaved typing: the person picks.
   const conflictActions = 'conflict' in open && open.conflict && (
     <span className="mt-1 flex flex-wrap gap-2">
@@ -700,6 +734,7 @@ export function EditableField({
         onFocus={onFocus}
         className={cn(
           'flex min-w-0',
+          under !== null && 'relative',
           beside ? 'flex-row flex-wrap items-center gap-x-2 gap-y-1' : 'flex-col gap-1.5',
           layout === 'block' ? 'w-full' : 'w-fit max-w-full',
           className,
@@ -727,11 +762,13 @@ export function EditableField({
           data-pinned={pin ? '' : undefined}
           // Pinned to the screen's bottom edge while the field runs past
           // it, so the save's state and a refusal stay in view.
-          style={pin ? { left: pin.left, maxWidth: pin.width } : undefined}
+          // Under a filled control's text, at the gap a line in place has.
+          style={pin ? { left: pin.left, maxWidth: pin.width } : under !== null ? { top: `calc(${under}px + var(--spacing) * 1.5)` } : undefined}
           className={cn(
             'type-body',
             // Beside the value, a refusal takes the line under it.
             beside && (lineError ? 'basis-full' : 'flex items-center'),
+            under !== null && 'absolute left-0 z-10 max-w-full',
             pin && 'fixed bottom-3 z-30 w-fit rounded-md border border-border bg-popover px-2 py-1 text-popover-foreground shadow-md',
           )}
         >
