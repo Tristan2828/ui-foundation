@@ -10,11 +10,11 @@ dependencies = [
   # ui-foundation repo it stays unpinned and is installed editable from
   # packages/backend-foundation in the same pip call as this project.
   "ui-foundation-backend",
-  "fastapi==0.168.1",
-  "sqlmodel[asyncio]==0.0.50",
+  "fastapi==0.168.3",
+  "sqlmodel[asyncio]==0.0.51",
   "alembic==1.20.1",
   "asyncpg==0.32.0",
-  "uvicorn[standard]==0.57.0",
+  "uvicorn[standard]==0.58.0",
   "pydantic==2.14.4",
   "python-dotenv==1.2.4",
   "email-validator==2.4.0",
@@ -30,7 +30,7 @@ push = [
 dev = [
   # The push extra too, for the app's start-up test with push on.
   "cryptography==51.0.1",
-  "mypy==2.4.1",
+  "mypy==2.5.0",
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
   "httpx==0.29.0",

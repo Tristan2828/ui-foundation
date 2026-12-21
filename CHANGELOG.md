@@ -103,12 +103,13 @@ app's chain, renumbered, and run before the new version serves.
   resolvers broke, and nothing here uses them. `zodResolver` is unchanged;
   an app's own 5.x keeps working beside the package's.
 - The template's tests use `openapi-response-validator` 13.
-- `ui-foundation-backend` allows FastAPI up to 0.168 (`<0.169`); the
-  template pins FastAPI 0.168.1, uvicorn 0.57.0 and PyYAML 6.0.5.
+- `ui-foundation-backend` allows FastAPI up to 0.168 (`<0.169`) and pins
+  SQLModel 0.0.51: an app that pins SQLModel itself moves to 0.0.51 with
+  it. The template pins FastAPI 0.168.3, uvicorn 0.58.0 and PyYAML 6.0.5.
 - **Milkdown 7.26** (from 7.23, where the package held it). A list keeps
   the marker it was written with, so an edit to a `1)` list right before a
   `10.` one now saves; the editor used to refuse it.
-- No peer range moved, and an app must do nothing. Majors not taken (MSW 3,
+- No npm peer range moved. Majors not taken (MSW 3,
   React Router 8, `@types/node` 26, TypeScript 7) each have a row in
   `docs/DEFERRED.md`.
 
