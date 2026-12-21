@@ -149,7 +149,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@hookform/resolvers": "^7.0.24",
-    "@milkdown/kit": "~7.23.0",
+    "@milkdown/kit": "~7.26.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",

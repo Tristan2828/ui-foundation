@@ -140,6 +140,13 @@ npm package and `ui-foundation-backend` 6.58.0. No migration. An app runs
 **Optional:** put `SaveOnPick` round a control that toasts its refusal
 today, and `ActionError look="line"` under a small button that does.
 
+- **RichTextEditor saves a new list typed right above another of its
+  kind.** Typing `- ` on the line above a `-` list (or `* ` above a `*`
+  one, `1. ` above a `1.` one) was refused with "This change can't be
+  saved without rewriting parts of the text you didn't edit". The new
+  list is now written with another marker (`*`, `1)`), and the list under
+  it stays exactly as written. An app does nothing.
+
 ### Dependency updates
 
 - Patch and minor updates: Base UI 1.10, TanStack Query 5.108.9, TanStack
@@ -153,6 +160,9 @@ today, and `ActionError look="line"` under a small button that does.
 - `ui-foundation-backend` allows FastAPI up to 0.168 (`<0.169`) and pins
   SQLModel 0.0.51: an app that pins SQLModel itself moves to 0.0.51 with
   it. The template pins FastAPI 0.168.3, uvicorn 0.58.0 and PyYAML 6.0.5.
+- **Milkdown 7.26** (from 7.23, where the package held it). A list keeps
+  the marker it was written with, so an edit to a `1)` list right before a
+  `10.` one now saves; the editor used to refuse it.
 - No npm peer range moved. Majors not taken (MSW 3,
   React Router 8, `@types/node` 26, TypeScript 7) each have a row in
   `docs/DEFERRED.md`.

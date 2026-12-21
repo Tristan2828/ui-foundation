@@ -1972,6 +1972,15 @@ test.describe('a refused edit', () => {
 
   const problem = (page: Page) => page.locator('[data-fixture="refused"] [data-slot=rich-text-editor-problem]')
 
+  // "1. " typed at the start of the line between the note's two numbered
+  // lists makes it a third, with no marker of its own left.
+  async function startOfLine(page: Page, name: string) {
+    await editor(page, name).getByText('Para one.').click()
+    await pastFocus(page)
+    await page.keyboard.press('Home')
+    await caretRead(page)
+  }
+
   test('with no onProblem, the field says why and is invalid; undoing the edit takes it back', async ({ page }) => {
     const box = editor(page, 'refused')
     // Negative control: an edit the merge takes says nothing.
@@ -1981,10 +1990,9 @@ test.describe('a refused edit', () => {
     await expect(problem(page)).toHaveCount(0)
     await expect(box).not.toHaveAttribute('aria-invalid', 'true')
 
-    await box.locator('li').first().click()
-    await focusSettled(page)
-    await page.keyboard.press('End')
-    await page.keyboard.type(' EDIT')
+    await startOfLine(page, 'refused')
+    await page.keyboard.type('1. ')
+    await expect(box.locator('ol')).toHaveCount(3)
     await expect(problem(page)).toBeVisible()
     await expect(problem(page)).toHaveText(/can't be saved/)
     await expect(problem(page)).not.toHaveText(/in the form/)
@@ -1993,19 +2001,18 @@ test.describe('a refused edit', () => {
     expect((await box.getAttribute('aria-describedby'))!.split(' ')).toContain(problemId)
     // What would be saved is the last text that could be.
     await afterPause(page)
-    expect(await saved(page, 'refused').textContent()).toBe('1) a\n2) b\n10. ten\n11. eleven\n\nTail paragraph. Kept\n')
+    expect(await saved(page, 'refused').textContent()).toBe('1) a\n2) b\n\nPara one.\n\n10. ten\n11. eleven\n\nTail paragraph. Kept\n')
 
-    for (let i = 0; i < ' EDIT'.length; i++) await page.keyboard.press('Backspace')
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(box.locator('ol')).toHaveCount(2)
     await expect(problem(page)).toHaveCount(0)
     await expect(box).not.toHaveAttribute('aria-invalid', 'true')
   })
 
   test('while a refused edit stands, a later edit elsewhere waits with it; undoing it saves the later one', async ({ page }) => {
     const box = editor(page, 'refused')
-    await box.locator('li').first().click()
-    await focusSettled(page)
-    await page.keyboard.press('End')
-    await page.keyboard.type(' EDIT')
+    await startOfLine(page, 'refused')
+    await page.keyboard.type('1. ')
     await expect(problem(page)).toBeVisible()
     // An edit the merge could take on its own is held too: the document
     // as a whole is what's saved.
@@ -2013,14 +2020,36 @@ test.describe('a refused edit', () => {
     await page.keyboard.type(' Later')
     await afterPause(page)
     await expect(problem(page)).toBeVisible()
-    expect(await saved(page, 'refused').textContent()).toBe('1) a\n2) b\n10. ten\n11. eleven\n\nTail paragraph.\n')
-    await box.locator('li').first().click()
+    expect(await saved(page, 'refused').textContent()).toBe('1) a\n2) b\n\nPara one.\n\n10. ten\n11. eleven\n\nTail paragraph.\n')
+    await startOfLine(page, 'refused')
+    await page.keyboard.press('Backspace')
+    await expect(box.locator('ol')).toHaveCount(2)
+    await expect(problem(page)).toHaveCount(0)
+    await expect.poll(() => saved(page, 'refused').textContent()).toBe('1) a\n2) b\n\nPara one.\n\n10. ten\n11. eleven\n\nTail paragraph. Later\n')
+  })
+
+  test('two lists told apart by `)` and `.` alone: an edit to the first saves, each keeping its own', async ({ page }) => {
+    await editor(page, 'twoLists').locator('li').first().click()
     await focusSettled(page)
     await page.keyboard.press('End')
-    for (let i = 0; i < ' EDIT'.length; i++) await page.keyboard.press('Backspace')
-    await expect(problem(page)).toHaveCount(0)
-    await expect.poll(() => saved(page, 'refused').textContent()).toBe('1) a\n2) b\n10. ten\n11. eleven\n\nTail paragraph. Later\n')
+    await page.keyboard.type(' EDIT')
+    await expect.poll(() => saved(page, 'twoLists').textContent()).toBe('1) a EDIT\n2) b\n\n10. ten\n11. eleven\n\nTail paragraph.\n')
+    await expect(page.locator('[data-fixture="twoLists"] [data-slot=rich-text-editor-problem]')).toHaveCount(0)
   })
+
+  for (const [name, typed, written] of [
+    ['lineAboveDashes', '- ', '* Para one.\n\n-   b\n-   c\n\nTail.\n'],
+    ['lineAboveStars', '* ', '- Para one.\n\n*   b\n*   c\n\nTail.\n'],
+    ['lineAboveNumbers', '1. ', '1) Para one.\n\n1. b\n1. c\n\nTail.\n'],
+  ]) {
+    test(`${name}: "${typed}" on the line above saves, the list under it as written`, async ({ page }) => {
+      await startOfLine(page, name)
+      await page.keyboard.type(typed)
+      await expect(editor(page, name).locator('ul, ol')).toHaveCount(2)
+      await expect.poll(() => saved(page, name).textContent()).toBe(written)
+      await expect(page.locator(`[data-fixture="${name}"] [data-slot=rich-text-editor-problem]`)).toHaveCount(0)
+    })
+  }
 })
 
 // Paste and typed addresses.
@@ -3172,13 +3201,14 @@ test.describe('focus again', () => {
     await page.getByRole('textbox', { name: 'Other field' }).fill('Elsewhere')
   }
 
-  // Where the selection is a moment after a click on `button` (well
-  // inside the 20ms ProseMirror waits before putting its own back).
+  // Where the selection is as a click on `button` is done with, React's
+  // render included and before any timer: the editor puts its own caret
+  // back from a timer, a millisecond or so after the page's focus.
   const caretAfter = (page: Page, button: string) =>
     page.evaluate(async (name) => {
       const target = [...document.querySelectorAll('button')].find((one) => one.textContent === name)!
       target.click()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await Promise.resolve()
       const selection = window.getSelection()!
       return { text: selection.anchorNode?.textContent ?? '', offset: selection.anchorOffset, focused: document.activeElement?.getAttribute('contenteditable') }
     }, button)
