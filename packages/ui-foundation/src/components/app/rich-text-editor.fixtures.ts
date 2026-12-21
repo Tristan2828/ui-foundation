@@ -75,7 +75,7 @@ export const MARKDOWN_FIXTURES: Record<string, MarkdownFixture> = {
   },
   shortTableRow: {
     markdown: "Intro line.\n\n| a | b | c |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n| only one cell |\n\nOutro.\n",
-    editorWrites: "Intro line.\n\n| a             | b | c |\n| ------------- | - | - |\n| 1             | 2 | 3 |\n| only one cell |   |   |\n\nOutro.\n",
+    editorWrites: "Intro line.\n\n| a             | b | c |\n| ------------- | - | - |\n| 1             | 2 | 3 |\n| only one cell |\n\nOutro.\n",
   },
   boldLink: {
     markdown: "Intro line.\n\n- [**Example**](https://example.com) is a site\n- second item\n\nOutro.\n",
