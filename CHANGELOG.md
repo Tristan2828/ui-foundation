@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.57.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A picked button" in `design-language.md`, a line of `cell-patterns.md`); drop any class of the app's own that colours a picked outline `Toggle` or `ToggleGroupItem` (`aria-pressed:bg-…`, `aria-pressed:text-…`), or check it sets both the fill and the words; a coloured icon inside one needs a colour for the picked button |
 | 6.56.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Status marks" in `design-language.md`, a line of `cell-patterns.md`); an app with an exhaustive `Record<StatusKind, …>` of its own adds `next` and `again` (`tsc` names it), and a bare `StatusLegend` lists eight kinds (pass `kinds` for the ones the screen shows); optional: move a status to `next` or `again` |
 | 6.55.0 | None | Run `npx ui-foundation sync` and commit what it writes (the filters passage in `cell-patterns.md`); nothing else: ↓ in FilterBar's search, in DataTable's toolbar, moves to the first row (a test that pressed ↓ in a search box expecting the caret to stay may need to look again); optional: `search.autoFocus`, and DataTable's `ref` with `useFocusOnArrival` for a search box of the app's own |
 | 6.54.0 | None | Run `npx ui-foundation sync` and commit what it writes (the images passage in `cell-patterns.md`); nothing else: a copy out of the editor carries its pictures, and a paste puts a carried picture in its place |
@@ -107,6 +108,34 @@ app's chain, renumbered, and run before the new version serves.
 - No peer range moved, and an app must do nothing. Majors not taken (MSW 3,
   React Router 8, `@types/node` 26, TypeScript 7) each have a row in
   `docs/DEFERRED.md`.
+
+## 6.57.0 — A picked outline toggle is filled
+
+npm package and `ui-foundation-backend` 6.57.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **The picked button in the outline look is filled with the theme
+  colour**, and the words of the ones not picked are muted: `Toggle` and
+  `ToggleGroup` with `variant="outline"`, at every size, apart or joined.
+  Before, the pick was only a slightly lighter fill, 1.1 to 1.3:1 against
+  the button beside it in both themes and every palette. It is now 4.8:1
+  or more, so it reads without its colour.
+- **DataTable's layout switch and `RecurrenceField`'s presets** wear the
+  same look.
+- `PillFilter`, DataTable's view pills and `FillInChoice` already did, and
+  don't change. `ChoiceButtons` and `MultiPick` keep their own quieter
+  picks. A `Toggle` or `ToggleGroup` without `variant="outline"` (the
+  editor's toolbar) doesn't change either.
+
+**An app may need to:**
+
+- remove a class of its own that colours a picked outline toggle
+  (`aria-pressed:bg-…`, `aria-pressed:text-…`). One that sets only the
+  words (`aria-pressed:text-foreground`) now sits on the solid fill and
+  can be unreadable; one that sets only the fill has the same problem;
+- give an icon with its own colour inside an outline toggle a colour for
+  the picked button: `group-aria-pressed/toggle:text-primary-foreground`.
 
 ## 6.56.0 — Two more status kinds: next and again
 

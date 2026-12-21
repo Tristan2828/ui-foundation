@@ -20,7 +20,8 @@
 //
 // The picked one in the theme colour: a primary-tinted fill, a
 // primary border and its word in `text-primary-text`, so a pick reads at a
-// glance, not only as a grey tint.
+// glance, not only as a grey tint. Quieter than the outline toggle's own
+// solid fill, which a form with several choices would repeat.
 //
 // An option can carry an icon, or a status kind: `kind` draws the
 // kind's icon in its colour (StatusMark's, lib/status-kinds.ts), so a
