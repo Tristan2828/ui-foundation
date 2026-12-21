@@ -74,9 +74,14 @@ height = 72cm
 <b>Raw HTML shows as text</b>
 `
 
-// A note in which an edit to the first list can't be saved without
-// rewriting the second (a `1)` list right before a `10.` one).
-const REFUSED_NOTE = '1) a\n2) b\n10. ten\n11. eleven\n\nTail paragraph.\n'
+// A note in which making the first line a numbered list can't be saved
+// without rewriting the list under it: written with that list's own `.`,
+// the two would read as one.
+const REFUSED_NOTE = 'Para one.\n\n10. ten\n11. eleven\n\nTail paragraph.\n'
+
+// Two numbered lists with nothing between them, told apart by their `)`
+// and `.` alone: an edit to one saves, each keeping its own.
+const TWO_LISTS_NOTE = '1) a\n2) b\n10. ten\n11. eleven\n\nTail paragraph.\n'
 
 const meta: Meta<typeof RichTextEditor> = {
   title: 'app/RichTextEditor',
@@ -290,6 +295,7 @@ export const Features: StoryObj<typeof RichTextEditor> = {
       <Labelled label="readOnly" markdown={'Saving, so nothing can change.\n'} readOnly />
       {/* No onProblem: an edit the merge refuses is said in the field itself. */}
       <Labelled label="refused" markdown={REFUSED_NOTE} noProblem />
+      <Labelled label="twoLists" markdown={TWO_LISTS_NOTE} noProblem />
     </div>
   ),
 }
