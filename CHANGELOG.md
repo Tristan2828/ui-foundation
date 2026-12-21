@@ -17,7 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.58.0 | None | Run `npx ui-foundation sync` and commit what it writes (cell pattern 29, the feedback table in `add-an-entity.md`, a line of `design-language.md`); a `kind: 'switch'` fact whose save both rejects and toasts says it twice, so drop the toast (`toastOnError: false`); an app that pins SQLModel moves to 0.0.51; optional: `SaveOnPick` and `ActionError look="line"` for a refused pick |
+| 6.58.0 | None | Run `npx ui-foundation sync` and commit what it writes (cell pattern 29, the feedback table in `add-an-entity.md`, a line of `design-language.md`); a `kind: 'switch'` fact whose save both rejects and toasts says it twice, so drop the toast (`toastOnError: false`); an app that pins SQLModel moves to 0.0.51; nothing for the editor (Milkdown 7.26 and its two list fixes) or the voice model's download; optional: `SaveOnPick` and `ActionError look="line"` for a refused pick |
 | 6.57.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A picked button" in `design-language.md`, a line of `cell-patterns.md`); drop any class of the app's own that colours a picked outline `Toggle` or `ToggleGroupItem` (`aria-pressed:bg-…`, `aria-pressed:text-…`), or check it sets both the fill and the words; a coloured icon inside one needs a colour for the picked button |
 | 6.56.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Status marks" in `design-language.md`, a line of `cell-patterns.md`); an app with an exhaustive `Record<StatusKind, …>` of its own adds `next` and `again` (`tsc` names it), and a bare `StatusLegend` lists eight kinds (pass `kinds` for the ones the screen shows); optional: move a status to `next` or `again` |
 | 6.55.0 | None | Run `npx ui-foundation sync` and commit what it writes (the filters passage in `cell-patterns.md`); nothing else: ↓ in FilterBar's search, in DataTable's toolbar, moves to the first row (a test that pressed ↓ in a search box expecting the caret to stay may need to look again); optional: `search.autoFocus`, and DataTable's `ref` with `useFocusOnArrival` for a search box of the app's own |
@@ -124,6 +124,12 @@ npm package and `ui-foundation-backend` 6.58.0. No migration. An app runs
   with an error naming the file. A slow download that keeps moving is
   never cut off. The SHA-256 check, and keeping a file already there, are
   as they were.
+- **RichTextEditor saves a new list typed right above another of its
+  kind.** Typing `- ` on the line above a `-` list (or `* ` above a `*`
+  one, `1. ` above a `1.` one) was refused with "This change can't be
+  saved without rewriting parts of the text you didn't edit". The new
+  list is now written with another marker (`*`, `1)`), and the list under
+  it stays exactly as written. An app does nothing.
 
 **An app may need to:**
 
@@ -139,13 +145,6 @@ npm package and `ui-foundation-backend` 6.58.0. No migration. An app runs
 
 **Optional:** put `SaveOnPick` round a control that toasts its refusal
 today, and `ActionError look="line"` under a small button that does.
-
-- **RichTextEditor saves a new list typed right above another of its
-  kind.** Typing `- ` on the line above a `-` list (or `* ` above a `*`
-  one, `1. ` above a `1.` one) was refused with "This change can't be
-  saved without rewriting parts of the text you didn't edit". The new
-  list is now written with another marker (`*`, `1)`), and the list under
-  it stays exactly as written. An app does nothing.
 
 ### Dependency updates
 
