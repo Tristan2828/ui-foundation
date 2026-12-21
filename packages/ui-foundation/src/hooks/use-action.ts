@@ -7,6 +7,8 @@
 //
 // - `error` is the reason in the gateway's words, for ActionError to draw
 //   as a destructive Notice with Try again (`retry`, the last run again).
+//   It stays while the retry runs, so the button there can say so, and goes
+//   when the retry works; a new `run` clears it at once.
 // - If the component is gone when it fails (its page was left), the error
 //   becomes a toast that stays: "<failed>: <reason>".
 // - `doneAway`: what a toast says when it finishes after the component was
@@ -33,7 +35,7 @@ export type ActionOutcome<TResult> = { ok: true; value: TResult } | { ok: false;
 export type ActionState<TArgs extends unknown[] = unknown[], TResult = unknown> = {
   /** Runs it. Never rejects: resolves `{ ok: true, value }`, or `{ ok: false, error }` (also in `error`). */
   run: (...args: TArgs) => Promise<ActionOutcome<TResult>>
-  /** The last run again, with the same arguments. */
+  /** The last run again, with the same arguments. `error` stays until it settles. */
   retry: () => Promise<ActionOutcome<TResult>>
   /** Clears the error. */
   reset: () => void
@@ -62,18 +64,21 @@ export function useAction<TArgs extends unknown[], TResult>(
     }
   }, [])
 
-  const run = useCallback(async (...args: TArgs): Promise<ActionOutcome<TResult>> => {
+  const start = useCallback(async (args: TArgs, retrying: boolean): Promise<ActionOutcome<TResult>> => {
     const { action: current } = latest.current
     const call = typeof current === 'function' ? current : current.mutateAsync
     lastArgs.current = args
     const thisRun = ++latestRun.current
     const isLatest = () => thisRun === latestRun.current
     setPending(true)
-    setError(null)
+    if (!retrying) setError(null)
     try {
       const result = await call(...args)
       if (mounted.current) {
-        if (isLatest()) setPending(false)
+        if (isLatest()) {
+          setPending(false)
+          setError(null)
+        }
       } else {
         const words = latest.current.doneAway?.(result)
         if (words) toast.success(words)
@@ -93,7 +98,8 @@ export function useAction<TArgs extends unknown[], TResult>(
     }
   }, [])
 
-  const retry = useCallback(() => run(...(lastArgs.current ?? ([] as unknown as TArgs))), [run])
+  const run = useCallback((...args: TArgs) => start(args, false), [start])
+  const retry = useCallback(() => start(lastArgs.current ?? ([] as unknown as TArgs), true), [start])
   const reset = useCallback(() => setError(null), [])
 
   return { run, retry, reset, pending, error }

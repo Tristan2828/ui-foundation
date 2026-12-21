@@ -10,6 +10,18 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **A refused pick's line (`SaveOnPick`): went ahead with these where the
+  plan left a choice.** (1) Beside a settings row's words the control stays
+  at the row's end and the line, 12rem wide, sits under it, its text from
+  the left; at phone width both drop under the words. Text lined up on the
+  right instead would follow the control's edge, and read worse over
+  several lines. (2) A table column with no set width that is narrower than
+  12rem grows while the line shows, so the columns after it move. Keeping
+  the column's width instead would wrap the reason a word to a line under
+  a switch. (3) `useAction` now keeps its error on screen while Try Again
+  runs, for the boxed `ActionError` too. Clearing it at once, as before,
+  instead would mean no spinner, and a keyboard's focus lost with the
+  button.
 - **A picked `Toggle` without the outline look: went ahead with leaving
   it as it is.** The picked solid fill is for `variant="outline"`. The
   default look (the editor's toolbar) marks its pick with the muted fill

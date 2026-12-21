@@ -95,4 +95,18 @@ describe('useAction with overlapping runs', () => {
     await run
     expect(render()).toMatchObject({ pending: false, error: 'Nope' })
   })
+
+  it('keeps the reason while it is tried again, and clears it once that works', async () => {
+    const calls = [deferred<number>(), deferred<number>()]
+    let n = 0
+    const render = renderAction(() => calls[n++].promise)
+    const run = render().run(1)
+    calls[0].reject(new Error('Nope'))
+    await run
+    const retry = render().retry()
+    expect(render()).toMatchObject({ pending: true, error: 'Nope' })
+    calls[1].resolve(2)
+    await retry
+    expect(render()).toMatchObject({ pending: false, error: null })
+  })
 })

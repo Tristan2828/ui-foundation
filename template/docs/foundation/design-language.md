@@ -42,22 +42,22 @@
 - [A few equal things](#a-few-equal-things) · lines 2035–2155
 - [An overview page](#an-overview-page) · lines 2157–2230
 - [A record's header and empty values](#a-records-header-and-empty-values) · lines 2232–2296
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2298–2394
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2396–2461
-- [Picking at random](#picking-at-random) · lines 2463–2494
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2496–2563
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2565–2584
-- [A quick add line](#a-quick-add-line) · lines 2586–2619
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2621–2646
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2648–2689
-- [A month calendar](#a-month-calendar) · lines 2691–2724
-- [A settings page](#a-settings-page) · lines 2726–2784
-- [A guide page](#a-guide-page) · lines 2786–2933
-  - [The pictures](#the-pictures) · lines 2889–2933
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2935–3034
-- [A bare shell](#a-bare-shell) · lines 3036–3070
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3072–3138
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3104–3138
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2298–2396
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2398–2463
+- [Picking at random](#picking-at-random) · lines 2465–2496
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2498–2565
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2567–2586
+- [A quick add line](#a-quick-add-line) · lines 2588–2621
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2623–2648
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2650–2691
+- [A month calendar](#a-month-calendar) · lines 2693–2726
+- [A settings page](#a-settings-page) · lines 2728–2786
+- [A guide page](#a-guide-page) · lines 2788–2935
+  - [The pictures](#the-pictures) · lines 2891–2935
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2937–3036
+- [A bare shell](#a-bare-shell) · lines 3038–3072
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3074–3140
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3106–3140
 
 <!-- /index -->
 
@@ -2370,6 +2370,8 @@ of the title.
   pattern 9).
 - **A yes/no** (`kind: 'switch'`) is a switch on the value's line, never
   a two-choice select; return the save's promise from `onCheckedChange`.
+  A save that rejects puts it back, with the reason and Try Again on a line
+  under it, so the save says nothing itself (`toastOnError: false`).
   `disabled` with a `hint` for one that can't change here.
 - **Icons on badges**: a `badges` fact's items may each carry an icon
   before the label. The label always stays.

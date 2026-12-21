@@ -33,7 +33,8 @@
 // folds. An `on`/`off` word after it says the state in words; both words
 // keep their room, so a toggle moves nothing after it. While the save is
 // in flight the switch shows the new state and is busy; a failed save
-// puts it back. Printed, it's its word (or Yes/No).
+// puts it back, with the reason and Try Again on a line under it. Printed,
+// it's its word (or Yes/No).
 import type { ReactElement, ReactNode } from 'react'
 import { isValidElement, useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -99,9 +100,10 @@ export type EntityViewFactValue =
    * A yes/no, toggled in place by a switch named by the fact's
    * label. `onCheckedChange` saves it: while a promise it returns is
    * pending the switch shows the new state and is busy, and if it rejects
-   * the switch goes back. `on`/`off` are words after the switch ("Shared",
-   * "Private"); give both or neither. `disabled` keeps it read-only (a
-   * `hint` can say why). Never empty, so `emptyLabel` doesn't apply, and
+   * the switch goes back and the reason shows under it with Try Again
+   * (which calls it again with the same value). `on`/`off` are words after
+   * the switch ("Shared", "Private"); give both or neither. `disabled`
+   * keeps it read-only (a `hint` can say why). Never empty, so `emptyLabel` doesn't apply, and
    * it isn't an `edit` fact: the switch is its own editor.
    */
   | {
