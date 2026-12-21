@@ -52,8 +52,8 @@ This is the only place a question for the developer goes, never a PR
   advisories fixed in 7.18.5 (GHSA-2rq8-3rm6-2w8f, route discovery;
   GHSA-qhgm-jj2j-75wj, data deserialization), both in framework-mode
   server code that an app built on the package doesn't run. The template's
-  own range moved to `^7.18.7`, so every new app starts patched, and an
-  existing app gets 7.18.7 from any `npm update`. Raising the peer to
+  own range moved to `^7.18.8`, so every new app starts patched, and an
+  existing app gets 7.18.8 from any `npm update`. Raising the peer to
   `^7.18.5` instead would mean a narrowed peer range, which AGENTS.md
   treats as breaking: a major of ours, for apps that are almost certainly
   on 7.18.5 or later already.

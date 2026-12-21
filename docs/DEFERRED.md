@@ -117,7 +117,6 @@ app's first entities moved onto it are the trial the plan measures.
 | [Major versions not taken](deferred/major-versions-not-taken.md) |
 | [TypeScript 7 (native compiler)](deferred/typescript-7-native-compiler.md) |
 | [MSW 3](deferred/msw-3.md) |
-| [@hookform/resolvers 7](deferred/hookform-resolvers-7.md) |
 | [React Router 8](deferred/react-router-8.md) |
 | [@types/node 26](deferred/types-node-26.md) |
 | [Vite warns of a chunk cycle through the mocks entry](deferred/vite-warns-of-a-chunk-cycle-through-the-mocks-entry.md) |
