@@ -15,13 +15,19 @@
 //   table) is matched by meaning: original ↔ baseline, then baseline ↔
 //   current. A block the person didn't change is written from the
 //   original's own source; only a changed or new block is written by the
-//   editor (in the document's own bullet and rule marks, `markdownStyle`).
+//   editor (a list in its own marker, else in the document's own bullet and
+//   rule marks, `markdownStyle`).
 // - Blocks the editor can't show (a link reference's definition) are kept
 //   where they were. A block the editor shows its own way (a table it
 //   padded, marks it nested differently) and that `meaning` still misses is
 //   written as the editor shows it, as long as nothing in it is lost
 //   (`content`): no text, address or image. A block the editor drops part
 //   of (an image, say) is kept as written, and the guard refuses.
+// - A list the editor wrote right beside an untouched one of its kind takes
+//   another marker (`*` by a `-` list, `1)` by a `1.` one), since with the
+//   same one the two would read as one list. The untouched list keeps its
+//   own. With no marker left (a numbered list between a `1.` and a `1)`
+//   one), the guard refuses.
 // - Guard: the result must mean exactly what the editor shows. If it
 //   wouldn't (two blocks fusing, say), the merge throws instead of saving
 //   something else; the draft stays on screen.
@@ -458,6 +464,54 @@ export class MarkdownMergeError extends Error {
 // blocks the editor never saw.
 type Item = { original: number; at: number } | { written: Block; at: number }
 
+// The markers that tell a list from the one right beside it, by kind: a
+// bullet, or what follows a number.
+const BULLETS = ['-', '*', '+']
+const NUMBER_ENDS = ['.', ')']
+
+// The marker of a list's items; undefined for any other block.
+function listMarker(block: Block | undefined): string | undefined {
+  return block?.type === 'list' ? /^[ \t]*(?:\d+([.)])|([-*+]))/.exec(block.source)?.slice(1).find(Boolean) : undefined
+}
+
+// A list the editor wrote, each of its own items (not a nested list's)
+// with `marker` in place of the one it has. One character for another, so
+// nothing under an item moves.
+function withListMarker(block: Block, marker: string): Block {
+  const { source } = block
+  let out = ''
+  let copied = 0
+  for (const item of parse(source).children?.[0].children ?? []) {
+    let at = item.position?.start.offset ?? 0
+    while (/\d/.test(source[at])) at++
+    out += source.slice(copied, at) + marker
+    copied = at + 1
+  }
+  return { ...block, source: out + source.slice(copied) }
+}
+
+// Gives each written list in a row of lists with an untouched one a marker
+// its neighbours don't have, its own if it can. Outwards from the untouched
+// lists, first the ones below each, then the ones above: a numbered list
+// has only two markers, so each decides the next one's. A list with no
+// marker left keeps its own, and the merge's guard refuses.
+function tellListsApart(items: Item[], originals: Block[]) {
+  const settled = items.map((item) => ('original' in item ? listMarker(originals[item.original]) : undefined))
+  const settle = (k: number, beside: number) => {
+    const item = items[k]
+    const own = 'written' in item && settled[k] === undefined ? listMarker(item.written) : undefined
+    const other = settled[beside]
+    if (!('written' in item) || own === undefined || other === undefined) return
+    const kind = BULLETS.includes(own) ? BULLETS : NUMBER_ENDS
+    if (!kind.includes(other)) return
+    const marker = [own, ...kind].find((one) => one !== settled[k - 1] && one !== settled[k + 1]) ?? own
+    settled[k] = marker
+    if (marker !== own) items[k] = { ...item, written: withListMarker(item.written, marker) }
+  }
+  for (let k = 1; k < items.length; k++) settle(k, k - 1)
+  for (let k = items.length - 2; k >= 0; k--) settle(k, k + 1)
+}
+
 /**
  * The Markdown to save: `original` with the edits that turned `baseline`
  * (the editor's serialization as loaded) into `current` (its serialization
@@ -531,6 +585,8 @@ export function mergeMarkdown(original: string, baseline: string, current: strin
     const [url] = block.urls
     if (usedBefore.has(identifier) && !referencesNow.has(identifier) && !urlsNow.has(url)) items.splice(k, 1)
   }
+
+  tellListsApart(items, originals)
 
   let out = ''
   items.forEach((item, k) => {

@@ -481,7 +481,13 @@ inline text as runs with their set of marks (so `[**a**](u)` is
 `**[a](u)**`), a table's rows padded to its widest. A block the editor
 shows some other way the matching misses is written as the editor shows
 it, but only if nothing in it is lost (no text, address or image). If
-something would be, it's kept as written and the guard refuses. A
+something would be, it's kept as written and the guard refuses. A list
+the editor writes right beside an untouched one of its kind takes a
+marker that one doesn't have (`*` by `-`, `1)` by `1.`), so the two stay
+two lists and the untouched one stays as written. Joining them in the
+editor instead would make the untouched list part of an edited block and
+rewrite it. A numbered list between a `1.` and a `1)` one has no marker
+left, and is refused. A
 guard re-parses the result and refuses to save if it would mean anything
 other than what's on screen (the draft stays, with a message). Tested in
 node over the editor's real output (`tests/markdown-merge.test.ts`) and

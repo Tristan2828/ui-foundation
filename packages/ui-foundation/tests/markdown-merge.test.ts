@@ -207,13 +207,76 @@ describe('mergeMarkdown', () => {
   })
 
   it("refuses, rather than save something that means other than what's on screen", () => {
-    // The edited first block, written with the same bullet as the
-    // untouched list after it, would fuse the two lists into one.
-    const original = 'Para one.\n\n- b\n'
-    const baseline = 'Para one.\n\n* b\n'
-    const current = '- a\n\n* b\n'
-    expect(() => mergeMarkdown(original, baseline, current)).toThrow(MarkdownMergeError)
+    // A numbered list between a `1)` and a `1.` list has no marker left:
+    // with either, it would fuse with one of them.
+    const original = '1) a\n\nPara.\n\n1. b\n'
+    const current = '1) a\n\n1. Para.\n\n1) b\n'
+    expect(() => mergeMarkdown(original, original, current)).toThrow(MarkdownMergeError)
   })
+})
+
+// A list the editor wrote right beside an untouched one: the untouched one
+// is as it was, byte for byte, and the new one takes a marker that keeps
+// them two lists. `current` is what the editor writes: each list in its own
+// marker, or another when the list above it has that one.
+describe('a written list beside an untouched one', () => {
+  const cases: Record<string, { original: string; current: string; saved: string }> = {
+    '`- ` above a `-` list': {
+      original: 'Para one.\n\n- b\n- c\n\nTail.\n',
+      current: '- Para one.\n\n* b\n* c\n\nTail.\n',
+      saved: '* Para one.\n\n- b\n- c\n\nTail.\n',
+    },
+    '`* ` above a `*` list': {
+      original: 'Para one.\n\n*   b\n*   c\n\nTail.\n',
+      current: '* Para one.\n\n- b\n- c\n\nTail.\n',
+      saved: '- Para one.\n\n*   b\n*   c\n\nTail.\n',
+    },
+    '`1. ` above a `1.` list': {
+      original: 'Para one.\n\n1. b\n1. c\n\nTail.\n',
+      current: '1. Para one.\n\n1) b\n2) c\n\nTail.\n',
+      saved: '1) Para one.\n\n1. b\n1. c\n\nTail.\n',
+    },
+    'markers that differ already are left alone': {
+      original: 'Para one.\n\n- b\n- c\n',
+      current: '* Para one.\n\n- b\n- c\n',
+      saved: '* Para one.\n\n- b\n- c\n',
+    },
+    'a bulleted list beside a numbered one is left alone': {
+      original: 'Para one.\n\n1. b\n',
+      current: '- Para one.\n\n1. b\n',
+      saved: '- Para one.\n\n1. b\n',
+    },
+    'between a `-` and a `*` list': {
+      original: '- a\n\nPara.\n\n* b\n',
+      current: '- a\n\n* Para.\n\n- b\n',
+      saved: '- a\n\n+ Para.\n\n* b\n',
+    },
+    'every item, what is nested in one as it was': {
+      original: 'Para one.\n\n10. b\n',
+      current: '9. x 1. y\n\n   1. nested\n\n10. - z\n11. w\n\n10) b\n',
+      saved: '9) x 1. y\n\n   1. nested\n\n10) - z\n11) w\n\n10. b\n',
+    },
+    'three numbered lists above one: each decides the next': {
+      original: 'One.\n\nTwo.\n\nThree.\n\n1. b\n',
+      current: '1. One.\n\n1) Two.\n\n1. Three.\n\n1) b\n',
+      saved: '1) One.\n\n1. Two.\n\n1) Three.\n\n1. b\n',
+    },
+    'numbered lists above and below one': {
+      original: 'One.\n\n1. b\n\nTwo.\n\nThree.\n',
+      current: '1. One.\n\n1) b\n\n1. Two.\n\n1) Three.\n',
+      saved: '1) One.\n\n1. b\n\n1) Two.\n\n1. Three.\n',
+    },
+    'a CRLF note': {
+      original: 'Para one.\r\n\r\n- b\r\n- c\r\n',
+      current: '- Para one.\n- More.\n\n* b\n* c\n',
+      saved: '* Para one.\r\n* More.\r\n\r\n- b\r\n- c\r\n',
+    },
+  }
+  for (const [name, { original, current, saved }] of Object.entries(cases)) {
+    it(name, () => {
+      expect(mergeMarkdown(original, original.replace(/\r\n/g, '\n'), current)).toBe(saved)
+    })
+  }
 })
 
 // Notes the merge used to refuse every edit to: blocks indented by a few
@@ -279,7 +342,8 @@ describe('mergeEdit', () => {
   })
 
   it("gives the merge's refusal instead of throwing it", () => {
-    const outcome = mergeEdit('Para one.\n\n- b\n', 'Para one.\n\n* b\n', () => '- a\n\n* b\n')
+    const original = '1) a\n\nPara.\n\n1. b\n'
+    const outcome = mergeEdit(original, original, () => '1) a\n\n1. Para.\n\n1) b\n')
     expect('refused' in outcome && outcome.refused).toBeInstanceOf(MarkdownMergeError)
   })
 
