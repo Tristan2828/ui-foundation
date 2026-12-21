@@ -93,6 +93,13 @@ app's chain, renumbered, and run before the new version serves.
 
 ## Unreleased
 
+- **RichTextEditor saves a new list typed right above another of its
+  kind.** Typing `- ` on the line above a `-` list (or `* ` above a `*`
+  one, `1. ` above a `1.` one) was refused with "This change can't be
+  saved without rewriting parts of the text you didn't edit". The new
+  list is now written with another marker (`*`, `1)`), and the list under
+  it stays exactly as written. An app does nothing.
+
 ### Dependency updates
 
 - Patch and minor updates: Base UI 1.10, TanStack Query 5.108.9, TanStack
