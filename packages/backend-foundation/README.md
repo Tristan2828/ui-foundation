@@ -35,6 +35,7 @@ under the same version number, from the same commit.
 | `scripts.create_read_key`, `scripts.revoke_read_key` | `create_read_key <email> <label>` prints a new read key once; `revoke_read_key <label>` ends it |
 | `scripts.generate_vapid_keys`, `scripts.send_test_push`, `scripts.check_jobs_live` | A VAPID key pair; one test notification to a user's devices; the jobs runner against a live Postgres (`check-backend-postgres.sh` runs it) |
 | `scripts.check_deps` | `python -m foundation_backend.scripts.check_deps` from `backend/`: every requirement in `pyproject.toml` is in `../deps-allowlist.json`'s `python` list and pinned with `==`. The app's `scripts/verify.sh` runs it |
+| `scripts.lock_deps` | `python -m foundation_backend.scripts.lock_deps` from `backend/`: writes `requirements-lock.txt`, everything the image installs, indirect dependencies included, at one version with its hashes (`--extra push` for an optional group, `--upgrade` for the newest of what isn't pinned). `--check`, which the app's `scripts/verify.sh` runs, fails when it no longer answers `pyproject.toml` or the venv differs. Needs the dev extra |
 | `testing.signed_in` | `session_cookie`, to sign a test client in for real |
 | `testing.audit` | `unlogged_write_routes(app)`: the app's own write routes that don't ask for `get_audit`, for a test that names the ones left out on purpose |
 | `migrations/` | Reference copies of the Alembic revisions that create these tables; never run from here ([`migrations/README.md`](src/foundation_backend/migrations/README.md)) |
@@ -124,6 +125,19 @@ python -m venv .venv
 exactly the lock's versions, so a transitive that floats fails here rather
 than in a request. A bump in either `pyproject.toml` updates the lock in the
 same change (its header says how); Dependabot's pip updates cover both.
+
+`template/backend/requirements-lock.txt` is the other lock: what a new
+app's image installs, hashed. Here it leaves `ui-foundation-backend` out
+(it is installed from this folder; `create-app.sh` adds the release's own
+entry) and takes its versions from this one. After changing this one, or
+either `pyproject.toml`, in `template/backend`:
+
+```bash
+.venv/Scripts/python -m foundation_backend.scripts.lock_deps \
+  --constraint ../../packages/backend-foundation/requirements-lock.txt
+```
+
+The template's `verify.sh` fails while the two disagree.
 
 `template/backend/scripts/dev.sh` and the cloud session hook do this.
 Installing `template/backend` on its own would pull the published version

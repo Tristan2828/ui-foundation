@@ -10,6 +10,20 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The template has no Dockerfile: went ahead with the lock and the
+  install lines, not a new file.** Issue 816 says the template's
+  Dockerfile installs with `pip install ./backend`, but each app wrote its
+  own; the template never had one. `template/docs/deploy.md` "Installing
+  the backend" has the lines that install from the lock, and
+  `docs/consuming.md` the change to an existing app's Dockerfile. Shipping
+  a `template/Dockerfile` instead would mean every new app starts with the
+  whole image (frontend build, migrations on start) and this repo keeps it
+  building.
+- **Dev tools aren't in the backend's lock: went ahead with only what the
+  image installs.** pytest, mypy and their own dependencies still come
+  from `pip install -e ".[dev]"`, pinned where `pyproject.toml` names
+  them. Locking them too instead would mean a second hashed file to
+  regenerate with each change.
 - **A refused pick's line (`SaveOnPick`): went ahead with these where the
   plan left a choice.** (1) Beside a settings row's words the control stays
   at the row's end and the line, 12rem wide, sits under it, its text from

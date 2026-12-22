@@ -19,8 +19,18 @@ one change. An app with no `backend/` skips the backend steps.
    npm install @tristan2828/ui-foundation@<version>
    ```
    and in `backend/pyproject.toml`, the `ui-foundation-backend` line to
-   `==<version>` (keeping any extras, such as `[push]`), then
-   `pip install -e ".[dev]"` in `backend/`.
+   `==<version>` (keeping any extras, such as `[push]`). Then relock what
+   the image installs and install it, in `backend/`, with the venv's
+   Python:
+   ```bash
+   python -m foundation_backend.scripts.lock_deps
+   python -m pip install --require-hashes -r requirements-lock.txt
+   python -m pip install -e ".[dev]"
+   ```
+   Any other change to `backend/pyproject.toml`'s dependencies takes the
+   same three commands. An app with no `backend/requirements-lock.txt`
+   runs only the last, until it adopts the lock (the foundation repo's
+   `docs/consuming.md`, "Locking the backend's dependencies").
 3. **`npx ui-foundation sync`.** It rewrites the foundation block in
    `AGENTS.md`, `docs/foundation/` (this doc included) and the agent
    files; commit what it writes.
