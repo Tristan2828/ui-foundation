@@ -22,7 +22,7 @@ agents.
   app's own from then on.
 
 Stack: Vite, React 19, TypeScript, Tailwind v4, shadcn/ui on Base UI,
-React Router 7, TanStack Query; FastAPI + SQLModel + PostgreSQL behind an
+React Router 8, TanStack Query; FastAPI + SQLModel + PostgreSQL behind an
 OpenAPI contract the app owns. The UI runs fully on MSW mocks with no
 backend at all.
 

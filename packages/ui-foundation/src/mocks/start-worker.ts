@@ -16,6 +16,11 @@
 //    only a runtime handler answers is made first; until it comes back
 //    mocked, the page joins the list again.
 //
+// That is MSW 2's worker. MSW 3's keeps its list in Cache Storage and reads
+// it back when it restarts, so it forgets the page only when that storage
+// fails or is cleared. The package supports both, and the same steps cover
+// both: on 3 the probe comes back mocked the first time.
+//
 // After boot the same restart can happen mid-session (requests from a
 // booted page go to the network). Nothing in
 // the page hears it: a restarted worker is the same `controller`, so no
@@ -62,6 +67,20 @@ export function onUnhandledMockRequest(request: Request, origin: string = locati
 }
 
 /**
+ * `onUnhandledMockRequest` as `worker.start()`'s option, under the name each
+ * MSW major reads: 2 calls `onUnhandledRequest` with the request, 3 calls
+ * `onUnhandledFrame` with a frame, which may be a WebSocket's (passed on).
+ * Both are given, since each major ignores the other's. Exported for its
+ * unit test.
+ */
+export const unhandledRequestOptions = {
+  onUnhandledRequest: (request: Request) => onUnhandledMockRequest(request),
+  onUnhandledFrame: ({ frame }: { frame: { protocol: string; data: unknown } }) => {
+    if (frame.protocol === 'http') onUnhandledMockRequest((frame.data as { request: Request }).request)
+  },
+}
+
+/**
  * Starts MSW for an app's mock mode. Resolves once requests are answered by
  * the mocks, with the worker exposed for Playwright (`exposeMswForE2E`).
  * Render the app only after it resolves. `options` go to `worker.start()`;
@@ -70,7 +89,7 @@ export function onUnhandledMockRequest(request: Request, origin: string = locati
  * unless they say otherwise.
  */
 export async function startMockWorker(worker: SetupWorker, options: StartOptions = {}): Promise<void> {
-  await worker.start({ onUnhandledRequest: (request) => onUnhandledMockRequest(request), ...options })
+  await worker.start({ ...unhandledRequestOptions, ...options })
   await untilControlled()
   await untilMocked(worker)
   // After the probe's resetHandlers(), so a spec's pre-navigation override
