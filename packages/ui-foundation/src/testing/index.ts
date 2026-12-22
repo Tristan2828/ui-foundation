@@ -120,10 +120,10 @@ function trackApi(page: Page): ApiTracker {
  * page's own `/api/` requests has been in flight for 150 ms (at most 3 s,
  * and reaching that never fails the test). Why: a save's answer comes from
  * the mocks, but its follow-up refresh is sent by the page as it unloads,
- * after MSW's client has told the worker the page is gone, so the worker
+ * after MSW 2's client has told the worker the page is gone, so the worker
  * passes it to the network and the bypass check fails the test (about 1 run
- * in 20 in one app). Waiting lets the page that sent the refresh get its
- * answer on the mocks. They then return once the app has
+ * in 20 in one app; MSW 3's client says so only once the page has gone).
+ * Waiting lets the page that sent the refresh get its answer on the mocks. They then return once the app has
  * booted (its first render into `#root`), not at the load event, and load
  * the page once more when one of the app's own files is refused before
  * then; a second refusal fails naming the file. The wait is bounded by

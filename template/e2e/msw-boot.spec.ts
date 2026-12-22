@@ -68,13 +68,16 @@ test('a mock worker that forgot the page before the first request still serves t
 // still shows the mocks' data. The test's own fixture (watchMswBypass) then
 // passes, since every bypassed request was answered by the worker after.
 
-// What reached the network past the worker, and the rejoin's probes, from
-// the moment it's called.
+// What reached the network, and the rejoin's probes, from the moment it's
+// called. A worker that has just restarted without knowing the page fetches
+// the first request itself, so that answer counts as the worker's: the 502
+// of the preview's dead proxy tells it from a mocked one.
 function watchWorker(page: Page) {
   const pastMsw: string[] = []
   let probes = 0
   page.on('response', (response) => {
-    if (response.url().includes('/api/') && !response.fromServiceWorker()) pastMsw.push(response.url())
+    if (!response.url().includes('/api/')) return
+    if (!response.fromServiceWorker() || response.status() === 502) pastMsw.push(`${response.status()} ${response.url()}`)
   })
   page.on('request', (request) => {
     if (request.url().includes(MOCK_PROBE_PATH)) probes += 1
@@ -96,8 +99,8 @@ test('a mock worker that forgot the page after boot is rejoined, and the next pa
   await makeWorkerForget(page)
   await openWidgets(page)
 
-  // It really forgot: something went past the worker, and the
-  // page probed its way back.
+  // It really forgot: something reached the network, and the page probed
+  // its way back.
   expect(worker.pastMsw.length).toBeGreaterThan(0)
   expect(worker.probes()).toBeGreaterThan(0)
 })
