@@ -6,7 +6,8 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { unhandledRequestOptions } from '../src/mocks/start-worker'
 
-const ORIGIN = 'http://localhost:4180'
+// .test never resolves, so a request that isn't answered here fails.
+const ORIGIN = 'http://app.test'
 const server = setupServer()
 
 beforeAll(() => {
