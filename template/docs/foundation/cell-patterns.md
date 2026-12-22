@@ -27,27 +27,27 @@
 - [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 721–762
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 764–813
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 815–887
-- [18. Editable value](#18-editable-value) · lines 889–1968
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1421–1494
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1496–1532
-  - [A link and its label](#a-link-and-its-label) · lines 1534–1558
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1560–1742
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1744–1878
-  - [In a table's rows](#in-a-tables-rows) · lines 1880–1960
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1962–1968
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1970–2041
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2043–2106
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2108–2198
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2200–2231
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2233–2266
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2268–2319
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2321–2395
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2341–2395
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2397–2710
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2649–2710
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2712–2851
-  - [A record's own rows](#a-records-own-rows) · lines 2745–2851
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2853–2900
+- [18. Editable value](#18-editable-value) · lines 889–1969
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1422–1495
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1497–1533
+  - [A link and its label](#a-link-and-its-label) · lines 1535–1559
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1561–1743
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1745–1879
+  - [In a table's rows](#in-a-tables-rows) · lines 1881–1961
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1963–1969
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1971–2042
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2044–2107
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2109–2199
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2201–2232
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2234–2267
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2269–2320
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2322–2396
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2342–2396
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2398–2711
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2650–2711
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2713–2852
+  - [A record's own rows](#a-records-own-rows) · lines 2746–2852
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2854–2901
 
 <!-- /index -->
 
@@ -1336,7 +1336,8 @@ const price = editInPlace({
   field has focus (Aa for every format, in the keyboard's place; the list
   buttons, Insert, Image (with `upload`) and Undo; with words selected, their formats first, and
   no floating bar under the system's Copy bar; its buttons a finger's
-  44px), and the checkbox, the
+  44px; while it shows, the page has room under its end as tall as the
+  row, so a long note's last line scrolls clear of it), and the checkbox, the
   table grips, the fold button and the callout icon take a 40px tap. A
   pasted or uploaded image that ends its line leaves the caret on a new
   line under it. A new checklist item

@@ -22,6 +22,8 @@
 //   the keyboard button in its place brings the keyboard back. Focus stays
 //   in the text the whole time (`inputmode="none"` hides the keyboard), so
 //   the selection and the caret are kept.
+// - While it shows, the page gains room under its end as tall as the row
+//   (and the panel), so the text's last line can scroll clear of it.
 // - Its buttons are 44px, a finger's (the row is 48px tall, and the
 //   buttons between Aa and Hide keyboard scroll sideways on a narrow
 //   phone), on semantic tokens only.
@@ -227,6 +229,24 @@ export function RichTextKeyboardBar({ view, state, readOnly, controls, onFormat,
       document.removeEventListener('selectionchange', soon)
     }
   }, [view, edge, panel, ready])
+
+  // Room under the page for the row (and the panel), while it shows: the
+  // page ends no sooner than the row's top, so the text's last line can
+  // scroll clear of it. Without it a note that runs to the page's end had
+  // its last line under the row, where no scroll could reach it. Only
+  // when the page itself scrolls the text: an editor in a scrolling box
+  // (a dialog, full screen) is left as it is. Added at the very end of the
+  // page, so nothing above it moves.
+  const placed = edge !== null
+  useLayoutEffect(() => {
+    if (!placed || !ready || fullScreen || scroller(view.dom as HTMLElement)) return
+    const room = document.createElement('div')
+    room.setAttribute('aria-hidden', 'true')
+    room.dataset.slot = 'rich-text-keyboard-room'
+    room.style.height = `${(row.current?.offsetHeight ?? 48) + (panel ? panelHeight : 0)}px`
+    document.body.append(room)
+    return () => room.remove()
+  }, [view, placed, ready, fullScreen, panel, panelHeight])
 
   const selection = state?.selection
   const words = Boolean(selection && !selection.empty && !selection.$from.parent.type.spec.code)

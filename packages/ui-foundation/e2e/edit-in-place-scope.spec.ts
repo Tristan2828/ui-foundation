@@ -455,3 +455,45 @@ test.describe('EditInPlaceScope, a note that fills a phone\'s window', () => {
     await expect(keep).toHaveCount(0)
   })
 })
+
+// The same page with a note longer than the window. While the text has
+// focus, the page gains room under its end as tall as the row of tools,
+// so scrolled to its end the last line sits clear of the row, not under
+// it; the room goes with the row.
+test.describe('EditInPlaceScope, a long note that fills a phone\'s window', () => {
+  test.use({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true })
+
+  const editor = (page: Page) => page.getByRole('textbox', { name: 'Long Note' })
+  const bar = (page: Page) => page.locator('[data-slot=rich-text-keyboard-bar]').getByRole('toolbar', { name: 'Formatting' })
+  const pageEnd = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight)
+  const toEnd = (page: Page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  // How far the text's last line runs under the row's top (0 or less: clear of it).
+  const under = async (page: Page) => {
+    const last = (await editor(page).locator('p').last().boundingBox())!
+    const row = (await bar(page).boundingBox())!
+    return last.y + last.height - row.y
+  }
+
+  test('scrolled to its end, the last line is clear of the row of tools, typing there too', async ({ page }) => {
+    await page.goto(story('filled-long-page'))
+    await expect(editor(page)).toBeVisible()
+    const before = await pageEnd(page)
+    await editor(page).locator('p').last().tap()
+    await expect(editor(page)).toBeFocused()
+    await expect(bar(page)).toBeVisible()
+    expect(await pageEnd(page)).toBeGreaterThan(before)
+
+    await toEnd(page)
+    await expect.poll(() => under(page)).toBeLessThanOrEqual(0)
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.type(' The end.')
+    await toEnd(page)
+    await expect(editor(page).locator('p').last()).toHaveText(/The end\.$/)
+    await expect.poll(() => under(page)).toBeLessThanOrEqual(0)
+
+    // Left, the row goes and its room with it.
+    await editor(page).evaluate((element) => (element as HTMLElement).blur())
+    await expect(bar(page)).toHaveCount(0)
+    await expect.poll(() => pageEnd(page)).toBe(before)
+  })
+})
