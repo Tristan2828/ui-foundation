@@ -17,7 +17,7 @@
 // connection, a server error, too many attempts, a record changed
 // elsewhere). Not found, not authorized and check-the-form never do,
 // whether or not the screen passed `onRetry`. `back` is the way out
-// instead ("Back To Widgets"): a link, or a button such as a dialog's
+// instead ("Back to Widgets"): a link, or a button such as a dialog's
 // close, as PartEmpty's action is. A missing record (`notfound`) shows a
 // search icon in place of the alert, and its `data-state` is `notfound`.
 //
@@ -101,7 +101,7 @@ export function RetryButton({
 }
 
 function BackButton({ back, size = 'sm' }: { back: ErrorStateBack; size?: 'sm' | 'xs' }) {
-  const label = `Back To ${back.label}`
+  const label = `Back to ${back.label}`
   return back.to !== undefined ? (
     <Button size={size} variant="outline" nativeButton={false} render={<Link to={back.to} />}>
       {label}
@@ -126,7 +126,7 @@ export function ErrorState({
    * query's `refetch()`) shows the button busy until it settles.
    */
   onRetry?: RetryHandler
-  /** The way out ("Back To {label}"): a link, or a button such as a dialog's close. */
+  /** The way out ("Back to {label}"): a link, or a button such as a dialog's close. */
   back?: ErrorStateBack
   /** `compact` inside a small container such as a WidgetCard; `line` for a record's section. */
   size?: 'default' | 'compact' | 'line'

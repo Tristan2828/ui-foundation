@@ -58,13 +58,13 @@ test('a missing record: Not found and its way back, a link or a button, never a 
   await page.goto(story('not-found-with-back'))
   const [linked, dialog] = [page.locator('[data-state=notfound]').nth(0), page.locator('[data-state=notfound]').nth(1)]
   // A link drawn as a button (Base UI gives it the button role), as EntityView's was.
-  await expect(linked.locator('a', { hasText: 'Back To Widgets' })).toHaveAttribute('href', '/widgets')
-  await expect(dialog.getByRole('button', { name: 'Back To Projects' })).toBeVisible()
+  await expect(linked.locator('a', { hasText: 'Back to Widgets' })).toHaveAttribute('href', '/widgets')
+  await expect(dialog.getByRole('button', { name: 'Back to Projects' })).toBeVisible()
   await expect(page.locator('[data-state=notfound]').getByRole('button', { name: 'Try Again' })).toHaveCount(0)
   // A connection problem with `back` offers both.
   const both = page.locator('[data-state=error]')
   await expect(both.getByRole('button', { name: 'Try Again' })).toBeVisible()
-  await expect(both.locator('a', { hasText: 'Back To Widgets' })).toBeVisible()
+  await expect(both.locator('a', { hasText: 'Back to Widgets' })).toBeVisible()
 })
 
 test('a retry that returns a promise: busy with a spinner until it settles, and a second press starts nothing', async ({ page }) => {

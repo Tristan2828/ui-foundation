@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.64.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `design-language.md`); the way-out link or button of a not-found state now reads "Back to …" (a test that looks for "Back To …" looks for the new casing) |
 | 6.63.0 | None | Nothing; optional: React Router 8 (Node 22.22 or later) and MSW 3 (`onUnhandledRequest` becomes `onUnhandledFrame`, a new worker file), each on its own (the entry below) |
 | 6.62.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `timed-screens.md`, `upgrading.md`); optional: `viewport-fit=cover` in `index.html` to fill a phone's screen, `backend/requirements-lock.txt` to lock what the image installs (`docs/consuming.md`) |
 | 6.61.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's last line scrolls clear of the editor's keyboard row again |
@@ -97,6 +98,16 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.64.0 — "Back to", not "Back To"
+
+npm package and `ui-foundation-backend` 6.64.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- The way out of `ErrorState` (a record's not-found state, `EntityView`'s
+  included, and `NotFound`) read "Back To {label}"; it now reads
+  "Back to {label}". A test that finds the link or button by its old
+  name changes its casing. The `testing` helper that clicks it follows.
 
 ## 6.63.0 — React Router 8 and MSW 3 are accepted beside 7 and 2
 

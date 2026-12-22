@@ -9,7 +9,7 @@ import type { To } from 'react-router'
 import { ErrorState } from '@/components/app/error-state'
 
 export type NotFoundRouteProps = {
-  /** The way out ("Back To {label}"). Defaults to the app's home, `/`. */
+  /** The way out ("Back to {label}"). Defaults to the app's home, `/`. */
   home?: { label: string; to: To }
   /** What the page says under its title. */
   message?: string
