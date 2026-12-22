@@ -701,6 +701,10 @@ function PhoneBack({ back }: { back: { label: string; to: string } }) {
   )
 }
 
+// The page's bottom padding: its 24px, or the phone's bottom inset where
+// that is more, so the last row clears the home bar.
+const PAGE_BOTTOM_PADDING = 'pb-[max(--spacing(6),env(safe-area-inset-bottom))]'
+
 // While the session is checked. A bare shell's has no sidebar's column.
 function AppShellSkeleton({ bare }: { bare: boolean }) {
   return (
@@ -806,9 +810,13 @@ export function AppShell({
         <LogOutContext.Provider value={logOut}>
           {/* No PageTrailContext: with no bar to show a trail, usePageTrail
               says so and a view draws its own. */}
-          <div data-slot="app-shell-column" data-frame="bare" className="flex min-h-svh w-full min-w-0 flex-col bg-background">
+          <div
+            data-slot="app-shell-column"
+            data-frame="bare"
+            className="flex min-h-svh w-full min-w-0 flex-col bg-background pt-(--page-inset-top) pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+          >
             <OfflineNotice />
-            <main data-slot="app-shell-main" className={cn('min-w-0 flex-1 p-6', sidePadding)}>
+            <main data-slot="app-shell-main" className={cn('min-w-0 flex-1 p-6', PAGE_BOTTOM_PADDING, sidePadding)}>
               <PagePaddingContext.Provider value={paddingSlot}>
                 <Outlet />
               </PagePaddingContext.Provider>
@@ -914,7 +922,9 @@ export function AppShell({
             off-screen. */}
         <PageTrailContext.Provider value={trailSlot}>
         <div data-slot="app-shell-column" className="flex w-full min-w-0 flex-1 flex-col bg-background">
-          <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
+          {/* 56px, plus the phone's top inset. From md up the sidebar is
+              between it and the left inset. */}
+          <header className="flex h-[calc(--spacing(14)+var(--page-inset-top))] shrink-0 items-center gap-2 border-b border-border pt-(--page-inset-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pl-[calc(--spacing(4)+env(safe-area-inset-left))] md:pl-4">
             {/* On a phone, a page below a nav entry gets a way back up to
                 it: "‹ Accounts" on a record. With a bottom bar to get
                 around by, it takes the menu button's place; without one
@@ -933,8 +943,8 @@ export function AppShell({
           </header>
           {/* "You're offline", over every page while the server can't be reached. */}
           <OfflineNotice />
-          <SidebarInset className="min-w-0">
-            <div data-slot="app-shell-page" className={cn('flex-1 p-6', sidePadding, hasBar && BOTTOM_BAR_PADDING)}>
+          <SidebarInset className="min-w-0 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:pl-0">
+            <div data-slot="app-shell-page" className={cn('flex-1 p-6', PAGE_BOTTOM_PADDING, sidePadding, hasBar && BOTTOM_BAR_PADDING)}>
               <PagePaddingContext.Provider value={paddingSlot}>
                 <BottomBarPickerContext.Provider value={barPicker}>
                   <Outlet />

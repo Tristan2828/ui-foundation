@@ -257,7 +257,9 @@ export function RichTextKeyboardBar({ view, state, readOnly, controls, onFormat,
         aria-controls={controls}
         style={edge ? { top: bottom, left: edge.left, width: edge.width } : undefined}
         className={cn(
-          'fixed z-50 flex h-12 -translate-y-full touch-manipulation items-center gap-0.5 border-t border-border bg-card px-1 text-card-foreground',
+          'fixed z-50 flex h-12 -translate-y-full touch-manipulation items-center gap-0.5 border-t border-border bg-card pr-[max(--spacing(1),env(safe-area-inset-right))] pl-[max(--spacing(1),env(safe-area-inset-left))] text-card-foreground',
+          // With no keyboard or panel under it, the row is at the screen's bottom edge: its buttons clear the home bar.
+          !panel && edge?.keyboard === 0 && 'h-[calc(--spacing(12)+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)]',
           !shown && 'invisible',
         )}
       >
@@ -340,7 +342,7 @@ export function RichTextKeyboardBar({ view, state, readOnly, controls, onFormat,
           aria-label="All Formats"
           data-slot="rich-text-keyboard-panel"
           style={{ top: edge.bottom - panelHeight, left: edge.left, width: edge.width, height: panelHeight }}
-          className="fixed z-50 flex touch-manipulation flex-col gap-3 overflow-y-auto bg-card px-3 py-3 text-card-foreground"
+          className="fixed z-50 flex touch-manipulation flex-col gap-3 overflow-y-auto bg-card pt-3 pr-[max(--spacing(3),env(safe-area-inset-right))] pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] pl-[max(--spacing(3),env(safe-area-inset-left))] text-card-foreground"
           onMouseDown={keep}
         >
           <p className="type-caption text-muted-foreground">Words</p>

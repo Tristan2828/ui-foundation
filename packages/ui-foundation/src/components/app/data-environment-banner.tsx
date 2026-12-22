@@ -28,8 +28,10 @@ export function DataEnvironmentNotice({ label }: { label: string | null }) {
     // like it, a solid fill that stands apart from the rest of the UI.
     <div
       role="status"
+      // The page's first thing: it takes the top inset, so the shell under it doesn't (styles/core.css).
+      data-top-banner=""
       data-slot="data-environment-banner"
-      className="flex h-9 items-center justify-center gap-1.5 border-b border-border bg-info px-4 text-sm text-info-foreground"
+      className="flex h-[calc(--spacing(9)+env(safe-area-inset-top))] items-center justify-center gap-1.5 border-b border-border pt-[env(safe-area-inset-top)] [[data-top-banner]+&]:h-9 [[data-top-banner]+&]:pt-0 bg-info px-4 text-sm text-info-foreground"
     >
       <DatabaseIcon className="size-4 shrink-0" aria-hidden="true" />
       <span className="truncate">

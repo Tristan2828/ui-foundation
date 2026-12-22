@@ -1614,7 +1614,7 @@ export default function MilkdownEditor({
         aria-label={fullScreen && !ariaLabelledBy ? (ariaLabel ?? 'Text') : undefined}
         onKeyDown={leaveFullScreen}
         className={cn(
-          fullScreen ? 'fixed inset-0 z-50 h-dvh rounded-none! border-0! bg-background! ring-0!' : 'relative',
+          fullScreen ? 'fixed inset-0 z-50 h-dvh pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] rounded-none! border-0! bg-background! ring-0!' : 'relative',
           'flex w-full min-w-0 flex-col bg-transparent type-body text-foreground break-words',
           fill && !fullScreen && 'flex-1',
           // Inline, it's the text itself: the caret shows where it's

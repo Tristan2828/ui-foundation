@@ -3,14 +3,14 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The view](#the-view) · lines 39–128
-  - [The dark stage](#the-dark-stage) · lines 93–128
-- [The clock](#the-clock) · lines 130–160
-- [Sound](#sound) · lines 162–230
-- [Background tabs](#background-tabs) · lines 232–304
-  - [Interruptions](#interruptions) · lines 267–304
-- [Motion](#motion) · lines 306–310
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 312–470
+- [The view](#the-view) · lines 39–130
+  - [The dark stage](#the-dark-stage) · lines 95–130
+- [The clock](#the-clock) · lines 132–162
+- [Sound](#sound) · lines 164–232
+- [Background tabs](#background-tabs) · lines 234–306
+  - [Interruptions](#interruptions) · lines 269–306
+- [Motion](#motion) · lines 308–312
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 314–472
 
 <!-- /index -->
 
@@ -84,8 +84,10 @@ const primary = useRef<HTMLButtonElement>(null)
   comic page or video is this, not a fork of the view.
 - **Safe areas.** The view pads itself by the phone's safe-area insets.
   They are zero unless the app's `index.html` viewport meta has
-  `viewport-fit=cover`. Without it the browser keeps the page out of the
-  notch on its own. With it, check the rest of the app at phone width too.
+  `viewport-fit=cover`, as the template's does. Without it the browser
+  keeps the page out of the notch on its own. With it, AppShell, the
+  sheets and the dialogs clear the insets too; anything the app pins to
+  the window's edges itself (`fixed`, `sticky`) pads for its own.
 - **Never build this from `DialogContent`** with its classes overridden
   piece by piece. That fights the primitive's own classes on every
   upgrade, and gets the details above wrong.

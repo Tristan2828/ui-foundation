@@ -769,7 +769,7 @@ export function EditableField({
             // Beside the value, a refusal takes the line under it.
             beside && (lineError ? 'basis-full' : 'flex items-center'),
             under !== null && 'absolute left-0 z-10 max-w-full',
-            pin && 'fixed bottom-3 z-30 w-fit rounded-md border border-border bg-popover px-2 py-1 text-popover-foreground shadow-md',
+            pin && 'fixed bottom-[calc(--spacing(3)+env(safe-area-inset-bottom))] z-30 w-fit rounded-md border border-border bg-popover px-2 py-1 text-popover-foreground shadow-md',
           )}
         >
           {autosave ? (
