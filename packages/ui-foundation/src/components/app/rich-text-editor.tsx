@@ -163,8 +163,9 @@ export type RichTextEditorProps = {
    * line under a last block that isn't a plain line, or at the end of one
    * that is. For an editor that is the page (a note's text down to the
    * window's bottom); in place, give the EditableValue around it
-   * `className="flex-1"` too. Default `false`: as tall as its text (an
-   * `inline` one) or its box.
+   * `className="flex-1"` too, and its status line shows right under the
+   * text, not at the field's bottom. Default `false`: as tall as its text
+   * (an `inline` one) or its box.
    */
   fill?: boolean
   /**

@@ -62,7 +62,8 @@
 //   for notes that are always editable where they're read. `fill`: the
 //   field and its text's frame grow to the height their parent gives, so
 //   the edges' press under the last block (rich-text-edges.ts) reaches the
-//   whole space under a short note.
+//   whole space under a short note. The text is marked `data-fill-text`,
+//   so an EditableValue's status line shows under it.
 // - Images show at most the field's width. With `upload`, an image pasted,
 //   dropped or picked is uploaded through it and goes in as `![](url)`
 //   (rich-text-image-upload.ts), a picture carried in pasted HTML in its
@@ -609,6 +610,9 @@ export default function MilkdownEditor({
   if (ariaInvalid || refused) attributes['aria-invalid'] = 'true'
   if (placeholder) attributes['aria-placeholder'] = placeholder
   if (menus) attributes['aria-keyshortcuts'] = 'Alt+F10'
+  // Filling its parent, the text says where it ends: an EditableValue
+  // around it puts its status line there, not at the field's bottom.
+  if (fill && !fullScreen) attributes['data-fill-text'] = ''
 
   // The slash menu: open while a "/" typed at a line's start is followed
   // by something some block answers to, and the field has focus.

@@ -27,27 +27,27 @@
 - [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 721–762
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 764–813
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 815–887
-- [18. Editable value](#18-editable-value) · lines 889–1964
+- [18. Editable value](#18-editable-value) · lines 889–1968
   - [Presets: one line per field](#presets-one-line-per-field) · lines 1421–1494
   - [Several fields edited as one](#several-fields-edited-as-one) · lines 1496–1532
   - [A link and its label](#a-link-and-its-label) · lines 1534–1558
   - [A list of sub-items](#a-list-of-sub-items) · lines 1560–1742
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1744–1874
-  - [In a table's rows](#in-a-tables-rows) · lines 1876–1956
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1958–1964
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1966–2037
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2039–2102
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2104–2194
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2196–2227
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2229–2262
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2264–2315
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2317–2391
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2337–2391
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2393–2706
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2645–2706
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2708–2847
-  - [A record's own rows](#a-records-own-rows) · lines 2741–2847
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2849–2896
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1744–1878
+  - [In a table's rows](#in-a-tables-rows) · lines 1880–1960
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1962–1968
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1970–2041
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2043–2106
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2108–2198
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2200–2231
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2233–2266
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2268–2319
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2321–2395
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2341–2395
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2397–2710
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2649–2710
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2712–2851
+  - [A record's own rows](#a-records-own-rows) · lines 2745–2851
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2853–2900
 
 <!-- /index -->
 
@@ -1820,7 +1820,11 @@ const body = editInPlace<string>({
   `fill` and its EditableValue `className="flex-1"`, in a pane laid out
   as a column down to the window's bottom (`flex flex-col`), and a press
   anywhere under a short note puts the caret on a line under its last
-  block (at the end of a last plain line), not on the page.
+  block (at the end of a last plain line), not on the page. Its line (a
+  refused save, Keep Mine and Show Saved) shows right under the text,
+  over the space the field fills, not at the window's bottom, where a
+  phone pins the editor's row of tools and its toasts; on every width,
+  so `fill` needs no condition.
 - **Tabs that are URLs** (`/notes/1`, `/notes/2`, the one in front
   being the route) pass `staysOnPage`, given the next location (and the
   current one), true for a move that only brings another of the scope's

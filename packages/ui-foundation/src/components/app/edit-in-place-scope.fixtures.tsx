@@ -26,7 +26,10 @@ import { useSaveStatusPlace } from './save-status-place'
 // "Filled note" is two short notes whose text fills a pane taller than
 // they are (`fill`, and the EditableValue's `flex-1`), one ending in a
 // code block and one in a plain line: a press anywhere under the text is
-// the editor's.
+// the editor's. "Filled page" is one short note whose text fills the
+// window down to its bottom, as a notes app's page: a refused save's line
+// and a conflict's Keep Mine and Show Saved show right under the text,
+// clear of the row of tools a phone pins to the bottom and its toasts.
 
 type NoteSeed = { id: string; title: string; body: string }
 
@@ -199,6 +202,29 @@ function FilledNotePage() {
   )
 }
 
+function FilledWindowPage() {
+  const note = useSavedNote(SHOPPING, true)
+  return (
+    <div className="flex h-dvh flex-col gap-3 p-4">
+      <nav className="flex flex-wrap items-center gap-3">
+        <Link to="/notes" className="text-link underline">
+          All Notes
+        </Link>
+        <Button variant="outline" size="sm" onClick={note.changeElsewhere}>
+          Change Shopping Elsewhere
+        </Button>
+      </nav>
+      <EditInPlaceScope>
+        <EditableValue label="Shopping" edit={note.edit} className="flex-1" />
+      </EditInPlaceScope>
+      <p className="sr-only" data-testid="shopping-saved">
+        {note.saved}
+      </p>
+      <Toaster />
+    </div>
+  )
+}
+
 // Two notes open in one scope, as a notes app's tabs: both editors stay
 // mounted and only the one in front shows (the other is `hidden`), so each
 // keeps its caret and undo. One scope around both means one leave guard.
@@ -354,6 +380,8 @@ export const TwoNotes: StoryObj = { render: () => <InRouter page={TwoNotesPage} 
 export const PlacedStatus: StoryObj = { render: () => <InRouter page={PlacedStatusPage} /> }
 
 export const FilledNote: StoryObj = { render: () => <InRouter page={FilledNotePage} /> }
+
+export const FilledPage: StoryObj = { render: () => <InRouter page={FilledWindowPage} /> }
 
 function NoteTabsRouter() {
   const [router] = useState(() =>
