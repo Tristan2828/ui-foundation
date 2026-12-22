@@ -491,9 +491,12 @@ test.describe('EditInPlaceScope, a long note that fills a phone\'s window', () =
     await expect(editor(page).locator('p').last()).toHaveText(/The end\.$/)
     await expect.poll(() => under(page)).toBeLessThanOrEqual(0)
 
-    // Left, the row goes and its room with it.
+    // Left, the row goes and its room with it (the typed words may have
+    // added a line, so the end is measured against the one with the room).
+    const withRoom = await pageEnd(page)
     await editor(page).evaluate((element) => (element as HTMLElement).blur())
     await expect(bar(page)).toHaveCount(0)
-    await expect.poll(() => pageEnd(page)).toBe(before)
+    await expect(page.locator('[data-slot="rich-text-keyboard-room"]')).toHaveCount(0)
+    await expect.poll(() => pageEnd(page)).toBeLessThanOrEqual(withRoom - 48)
   })
 })
