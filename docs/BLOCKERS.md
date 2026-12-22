@@ -24,6 +24,20 @@ This is the only place a question for the developer goes, never a PR
   from `pip install -e ".[dev]"`, pinned where `pyproject.toml` names
   them. Locking them too instead would mean a second hashed file to
   regenerate with each change.
+- **React Router 7 and MSW 2 beside 8 and 3: went ahead with checking the
+  older pair by hand.** The package takes either major of both, and this
+  repo's own tests now run on the newer pair only, so a later change could
+  break an app still on 7 or 2 with every check green. Both suites passed
+  on 7.18.4 and 2.15.0 when the ranges were widened. A CI part that
+  installs the older pair and runs `verify:fast` instead would mean a few
+  more minutes on every PR, until support for 7 and 2 ends with the next
+  major.
+- **Node 22.22 for a new app: went ahead with it as a line in
+  `create-an-app.md`.** React Router 8 asks for Node 22.22.0 or later.
+  An older 22 installs with a warning and has passed everything here
+  (22.20.0 on this PC), but React Router doesn't support it. Updating Node
+  on the PC clears the warning; `create-app.sh` refusing an older Node
+  instead would mean nobody misses it.
 - **A refused pick's line (`SaveOnPick`): went ahead with these where the
   plan left a choice.** (1) Beside a settings row's words the control stays
   at the row's end and the line, 12rem wide, sits under it, its text from
@@ -90,9 +104,10 @@ This is the only place a question for the developer goes, never a PR
   package's peer at `react-router ^7.18.4`.** 7.18.4 is inside two high
   advisories fixed in 7.18.5 (GHSA-2rq8-3rm6-2w8f, route discovery;
   GHSA-qhgm-jj2j-75wj, data deserialization), both in framework-mode
-  server code that an app built on the package doesn't run. The template's
-  own range moved to `^7.18.8`, so every new app starts patched, and an
-  existing app gets 7.18.8 from any `npm update`. Raising the peer to
+  server code that an app built on the package doesn't run. The template
+  is on 8, so every new app starts patched (the peer's 8 side starts at
+  8.5.1, the first 8 with both fixes), and an existing app on 7 gets
+  7.18.8 from any `npm update`. Raising the 7 side to
   `^7.18.5` instead would mean a narrowed peer range, which AGENTS.md
   treats as breaking: a major of ours, for apps that are almost certainly
   on 7.18.5 or later already.

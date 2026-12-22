@@ -666,14 +666,15 @@ by the mock service worker in the browser. Two things keep it that way.
   whose `index.html` would read as a lost session. Add the handler; a
   test about a missing one allows the line by its text. An app in mock
   mode that wants unhandled `/api` requests passed on passes
-  `{ onUnhandledRequest: 'bypass' }` to `startMockWorker`.
+  `{ onUnhandledFrame: 'bypass' }` to `startMockWorker`
+  (`onUnhandledRequest` on MSW 2).
 - **A page settles before it navigates.** The same `test`'s `goto()` and
   `reload()` (`withBootWait`) first wait until none of the page's own
   `/api/` requests has been in flight for 150 ms, at most 3 s; reaching
   the cap only ends the wait, it never fails the test. Without it, a test
   that leaves a page right after a save could fail the check above: the
   save is answered by the mocks, but its follow-up refresh is sent once
-  the page has started to unload, when MSW has already told the worker
+  the page has started to unload, when MSW 2 has already told the worker
   the page is gone, so it goes to the network. A navigation the test makes
   some other way (a click on a link, `location.assign`) doesn't wait;
   wait for what the save changes on screen before it.

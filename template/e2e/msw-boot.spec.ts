@@ -4,17 +4,35 @@ import { expect, expectDataViewsLoaded, test } from '@tristan2828/ui-foundation/
 
 // Mock mode's boot (startMockWorker in the foundation's mocks): a mock
 // service worker that the browser stops and starts again after the page
-// joined it forgets the page and passes every request to the network, so
+// joined it can forget the page and pass every request to the network, so
 // an app's first queries came back from the network instead of the mocks.
-// Forced here: the page's first fetch waits until the test has stopped
-// every service worker over CDP, so it meets a restarted worker. The app
+// Forced here (makeWorkerForget): the page's first fetch waits until then,
+// so it meets a restarted worker that doesn't know the page. The app
 // still boots on the mocks, and no /api/ answer comes from anywhere else.
 
 test.skip(process.env.VITE_API === 'real', 'Mock mode only: the real build has no MSW.')
 
+// MSW's worker keeps the pages it mocks for in Cache Storage, to know them
+// after a restart: clear that and stop the worker, and it has forgotten.
+async function makeWorkerForget(page: Page) {
+  const cleared = await page.evaluate(async () => {
+    const names = (await caches.keys()).filter((name) => name.startsWith('msw:active-clients:'))
+    await Promise.all(names.map((name) => caches.delete(name)))
+    return names.length
+  })
+  expect(cleared, "MSW's stored client list was there to clear").toBeGreaterThan(0)
+  await stopWorkers(page)
+}
+
+async function stopWorkers(page: Page) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('ServiceWorker.enable')
+  await cdp.send('ServiceWorker.stopAllWorkers')
+}
+
 type Held = { __firstFetchHeld?: boolean; __releaseFirstFetch?: () => void }
 
-test('a mock worker restarted before the first request still serves the app', async ({ page }) => {
+test('a mock worker that forgot the page before the first request still serves the app', async ({ page }) => {
   await page.addInitScript(() => {
     const real = window.fetch.bind(window)
     let release = () => {}
@@ -34,9 +52,7 @@ test('a mock worker restarted before the first request still serves the app', as
 
   const loaded = page.goto('/')
   await page.waitForFunction(() => (window as unknown as Held).__firstFetchHeld === true)
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send('ServiceWorker.enable')
-  await cdp.send('ServiceWorker.stopAllWorkers')
+  await makeWorkerForget(page)
   await page.evaluate(() => (window as unknown as Held).__releaseFirstFetch?.())
   await loaded
 
@@ -45,20 +61,23 @@ test('a mock worker restarted before the first request still serves the app', as
   expect(pastMsw).toEqual([])
 })
 
-// The same restart after boot: the worker forgets the page mid-session
+// The same after boot: the worker forgets the page mid-session
 // and passes its next requests to the network (the preview's proxy, which
 // points at a dead port during e2e). The page notices a request the worker
 // never handed to MSW, joins again, and makes it once more, so the screen
 // still shows the mocks' data. The test's own fixture (watchMswBypass) then
 // passes, since every bypassed request was answered by the worker after.
 
-// What reached the network past the worker, and the rejoin's probes, from
-// the moment it's called.
+// What reached the network, and the rejoin's probes, from the moment it's
+// called. A worker that has just restarted without knowing the page fetches
+// the first request itself, so that answer counts as the worker's: the 502
+// of the preview's dead proxy tells it from a mocked one.
 function watchWorker(page: Page) {
   const pastMsw: string[] = []
   let probes = 0
   page.on('response', (response) => {
-    if (response.url().includes('/api/') && !response.fromServiceWorker()) pastMsw.push(response.url())
+    if (!response.url().includes('/api/')) return
+    if (!response.fromServiceWorker() || response.status() === 502) pastMsw.push(`${response.status()} ${response.url()}`)
   })
   page.on('request', (request) => {
     if (request.url().includes(MOCK_PROBE_PATH)) probes += 1
@@ -72,20 +91,30 @@ async function openWidgets(page: Page) {
   await expect(page.getByRole('row').nth(1)).toBeVisible()
 }
 
-test('a mock worker restarted after boot rejoins, and the next page still runs on the mocks', async ({ page }) => {
+test('a mock worker that forgot the page after boot is rejoined, and the next page still runs on the mocks', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('main').first()).toBeVisible()
   const worker = watchWorker(page)
 
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send('ServiceWorker.enable')
-  await cdp.send('ServiceWorker.stopAllWorkers')
+  await makeWorkerForget(page)
   await openWidgets(page)
 
-  // The restart really happened: something went past the worker, and the
-  // page probed its way back.
+  // It really forgot: something reached the network, and the page probed
+  // its way back.
   expect(worker.pastMsw.length).toBeGreaterThan(0)
   expect(worker.probes()).toBeGreaterThan(0)
+})
+
+test('a mock worker that is only restarted still knows the page', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('main').first()).toBeVisible()
+  const worker = watchWorker(page)
+
+  await stopWorkers(page)
+  await openWidgets(page)
+
+  expect(worker.pastMsw).toEqual([])
+  expect(worker.probes()).toBe(0)
 })
 
 test('a page whose worker never restarts never probes after boot', async ({ page }) => {

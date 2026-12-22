@@ -12,6 +12,12 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Follows the Node that CI and releases run on (the workflows'
+      # node-version), not the newest: a later major's types offer APIs that
+      # Node doesn't have. Moves by hand, with node-version.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   # Both pyproject.toml files, and requirements-lock.txt, the lock CI
   # installs with (packages/backend-foundation/scripts/check_lock.py).
