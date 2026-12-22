@@ -54,6 +54,9 @@ one has a changelog entry and its upgrade steps in this file.
 run, `check-contract` fails if the foundation's part of the contract
 changed, and the lint rules and types flag whatever the release changed.
 
+An app with a backend moves its `ui-foundation-backend` pin to the same
+version and relocks ("Locking the backend's dependencies" below).
+
 ## Moving an entity onto the scaffolding
 
 Four pieces replace the code every entity used to copy from the
@@ -111,6 +114,58 @@ records keyed by something other than `id`, a scope that is neither one
 owner nor shared (a team, a parent record's owner), a delete that does
 more than mark the row, or a mutation with cache handling of its own.
 Only that piece stays hand-written; the others still apply.
+
+## Locking the backend's dependencies
+
+`backend/requirements-lock.txt` holds everything the app's image installs,
+indirect dependencies included, each at one version with its hashes, so
+two builds of one commit install the same files. `pyproject.toml` still
+says what the app depends on, and `deps-allowlist.json`'s `python` list
+what it may. An app made from a template with the lock has all of this.
+
+**When the `ui-foundation-backend` pin moves, or any other dependency in
+`backend/pyproject.toml`,** relock, in `backend/`, with the venv's Python
+(`.venv/Scripts/python`, or `.venv/bin/python`):
+
+```bash
+python -m foundation_backend.scripts.lock_deps
+python -m pip install --require-hashes -r requirements-lock.txt
+python -m pip install -e ".[dev]"
+```
+
+Commit `requirements-lock.txt` with the change. Versions already locked
+stay where they are while they fit; `--upgrade` takes the newest of
+everything `pyproject.toml` doesn't pin, which is how an indirect
+dependency gets a security fix with no foundation release.
+
+**Adopting it in an existing app** (no migration, nothing in `src/`):
+
+1. Take the release (both pins, "Taking a later release" above), and
+   `pip install -e ".[dev]"` in `backend/`, which brings the command.
+2. Write the lock and install it: the three commands above. If the image
+   installs an optional group (`pip install "./backend[push]"`), name it
+   the first time: `lock_deps --extra push`. The file remembers it.
+   Spoken cues need no group: put the extra on the pin,
+   `ui-foundation-backend[voice]==<version>`.
+3. **Check it in the gate.** Copy the template's
+   `backend/scripts/verify.sh` line,
+   `"$PY" -m foundation_backend.scripts.lock_deps --check`, after the
+   `check_deps` one.
+4. **Install from it.** In the `Dockerfile`, replace
+   `COPY backend/pyproject.toml`, `COPY backend/app` and
+   `RUN pip install ./backend` with:
+   ```dockerfile
+   COPY backend/requirements-lock.txt backend/requirements-lock.txt
+   RUN pip install --require-hashes -r backend/requirements-lock.txt
+   ```
+   The app itself isn't installed: `uvicorn --app-dir backend` and
+   `alembic` run in `backend/` import it from the folder. A script run
+   from elsewhere that imports `app` needs `PYTHONPATH=/app/backend`.
+5. **Everywhere else that installs the backend** (`backend/scripts/dev.sh`,
+   as the template's has it, and the app's CI): the lock first, then
+   `pip install -e ".[dev]"`. Without the first, an indirect dependency
+   takes its newest version and the check fails.
+6. `npm run verify:backend`, and build the image once.
 
 ## Each app's own local database (6.51)
 
@@ -611,14 +666,15 @@ by the mock service worker in the browser. Two things keep it that way.
   whose `index.html` would read as a lost session. Add the handler; a
   test about a missing one allows the line by its text. An app in mock
   mode that wants unhandled `/api` requests passed on passes
-  `{ onUnhandledRequest: 'bypass' }` to `startMockWorker`.
+  `{ onUnhandledFrame: 'bypass' }` to `startMockWorker`
+  (`onUnhandledRequest` on MSW 2).
 - **A page settles before it navigates.** The same `test`'s `goto()` and
   `reload()` (`withBootWait`) first wait until none of the page's own
   `/api/` requests has been in flight for 150 ms, at most 3 s; reaching
   the cap only ends the wait, it never fails the test. Without it, a test
   that leaves a page right after a save could fail the check above: the
   save is answered by the mocks, but its follow-up refresh is sent once
-  the page has started to unload, when MSW has already told the worker
+  the page has started to unload, when MSW 2 has already told the worker
   the page is gone, so it goes to the network. A navigation the test makes
   some other way (a click on a link, `location.assign`) doesn't wait;
   wait for what the save changes on screen before it.

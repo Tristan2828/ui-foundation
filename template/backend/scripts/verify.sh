@@ -13,6 +13,9 @@ if [ ! -x "$PY" ]; then PY="$(command -v python)"; fi
 # Every Python dependency is in ../deps-allowlist.json's "python" list and
 # pinned (ui-foundation-backend's check, like check-deps on the npm side).
 "$PY" -m foundation_backend.scripts.check_deps
+# requirements-lock.txt, what the image installs, still answers
+# pyproject.toml, and this venv holds the same versions.
+"$PY" -m foundation_backend.scripts.lock_deps --check
 "$PY" -m mypy app scripts/check_spec_conformance.py scripts/check_db_comments.py \
   scripts/check_mcp_live.py scripts/seed_demo.py
 "$PY" -m pytest -q

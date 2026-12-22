@@ -10,6 +10,34 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The template has no Dockerfile: went ahead with the lock and the
+  install lines, not a new file.** Issue 816 says the template's
+  Dockerfile installs with `pip install ./backend`, but each app wrote its
+  own; the template never had one. `template/docs/deploy.md` "Installing
+  the backend" has the lines that install from the lock, and
+  `docs/consuming.md` the change to an existing app's Dockerfile. Shipping
+  a `template/Dockerfile` instead would mean every new app starts with the
+  whole image (frontend build, migrations on start) and this repo keeps it
+  building.
+- **Dev tools aren't in the backend's lock: went ahead with only what the
+  image installs.** pytest, mypy and their own dependencies still come
+  from `pip install -e ".[dev]"`, pinned where `pyproject.toml` names
+  them. Locking them too instead would mean a second hashed file to
+  regenerate with each change.
+- **React Router 7 and MSW 2 beside 8 and 3: went ahead with checking the
+  older pair by hand.** The package takes either major of both, and this
+  repo's own tests now run on the newer pair only, so a later change could
+  break an app still on 7 or 2 with every check green. Both suites passed
+  on 7.18.4 and 2.15.0 when the ranges were widened. A CI part that
+  installs the older pair and runs `verify:fast` instead would mean a few
+  more minutes on every PR, until support for 7 and 2 ends with the next
+  major.
+- **Node 22.22 for a new app: went ahead with it as a line in
+  `create-an-app.md`.** React Router 8 asks for Node 22.22.0 or later.
+  An older 22 installs with a warning and has passed everything here
+  (22.20.0 on this PC), but React Router doesn't support it. Updating Node
+  on the PC clears the warning; `create-app.sh` refusing an older Node
+  instead would mean nobody misses it.
 - **A refused pick's line (`SaveOnPick`): went ahead with these where the
   plan left a choice.** (1) Beside a settings row's words the control stays
   at the row's end and the line, 12rem wide, sits under it, its text from
@@ -76,9 +104,10 @@ This is the only place a question for the developer goes, never a PR
   package's peer at `react-router ^7.18.4`.** 7.18.4 is inside two high
   advisories fixed in 7.18.5 (GHSA-2rq8-3rm6-2w8f, route discovery;
   GHSA-qhgm-jj2j-75wj, data deserialization), both in framework-mode
-  server code that an app built on the package doesn't run. The template's
-  own range moved to `^7.18.8`, so every new app starts patched, and an
-  existing app gets 7.18.8 from any `npm update`. Raising the peer to
+  server code that an app built on the package doesn't run. The template
+  is on 8, so every new app starts patched (the peer's 8 side starts at
+  8.5.1, the first 8 with both fixes), and an existing app on 7 gets
+  7.18.8 from any `npm update`. Raising the 7 side to
   `^7.18.5` instead would mean a narrowed peer range, which AGENTS.md
   treats as breaking: a major of ours, for apps that are almost certainly
   on 7.18.5 or later already.
@@ -464,12 +493,30 @@ This is the only place a question for the developer goes, never a PR
   the fix left out. Since 6.4.0 the same code is `PrintNotes`, which Quick
   Jot's Print uses too, so a try of either covers both.
 - **AppShell edge to edge on a phone** (the AppShell review, #631).
-  Blocked: needs the template's `index.html` (`viewport-fit=cover`), which
-  this lane was told to leave alone while review step 14 works in
-  `template/`, and a real iPhone, in landscape and as a home-screen app,
-  before and after. The shell's header and sidebar-sheet insets wait with
-  it: without `viewport-fit=cover` every inset is zero, so nothing could
-  check them.
+  Blocked: needs a real-iPhone check: an iPhone with a notch, portrait and
+  landscape, in Safari and as a home-screen app. Chromium's emulated
+  insets are all that has checked it. Look at:
+  - Landscape: the sidebar's icons (open and as the rail) and the header's
+    right-hand buttons clear the notch either way round, and the page
+    colour, SessionView's dark stage and ImageViewer reach the screen's
+    edges.
+  - Portrait, as a home-screen app: the header sits under the clock, not
+    behind it and with no empty band above it; the bottom bar's labels sit
+    just over the home bar.
+  - A note being edited: the format row sits right on the keyboard, with
+    no gap, and clears the home bar once the keyboard is hidden.
+
+  Went ahead with each of these; the first two are looks:
+  - The desktop sidebar grows by the notch (a 16rem sidebar is 16rem plus
+    59px in landscape), so its icons keep their width. Keeping it 16rem
+    instead would squeeze the labels.
+  - A sheet from the bottom stands clear of the side insets, the dimmed
+    page showing beside it. Full width instead would mean every sheet's
+    content padding for the notch itself.
+  - The header isn't pinned, so where a phone reports a top inset the page
+    scrolls behind the clock. The app asks for no see-through status bar,
+    so iOS should keep the page below it. Pinning the header instead would
+    cost every page 56px while scrolling.
 - **Reading a value off a chart by pointer, touch or keys** (the
   2026-12-09 charts review, #576). Blocked: needs a look. The issue says
   so itself: the rule drawn at the point, and where the readout sits on

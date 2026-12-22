@@ -10,7 +10,7 @@ lint rules, Playwright suites, and the conventions an AI agent follows to
 build on it. Apps upgrade by bumping the version.
 
 Built for Vite + React 19 + TypeScript, Tailwind v4, shadcn/ui on Base UI,
-React Router 7 and TanStack Query. Start a new app from the template rather
+React Router 8 (or 7) and TanStack Query. Start a new app from the template rather
 than installing this by hand:
 [docs/create-an-app.md](https://github.com/Tristan2828/ui-foundation/blob/main/docs/create-an-app.md).
 

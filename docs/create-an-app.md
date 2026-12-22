@@ -14,7 +14,7 @@ is known to work at every tag.
 
 ## Before you start
 
-- **You need:** Node.js 22+ and npm, git with `user.name`/`user.email` set,
+- **You need:** Node.js 22.22+ (React Router 8's floor) and npm, git with `user.name`/`user.email` set,
   curl and tar. On Windows, run everything in **Git Bash**.
 - **From the developer:** the app's name (kebab-case: `game-list`) and the
   folder to create it in. Ask if either is missing; don't pick them.
@@ -43,7 +43,8 @@ and ending your turn while one is still running leaves a half-built app.
    ```
    It copies `template/` at that tag into `./<app-name>`, names the app
    (and its local database and Docker Compose project),
-   pins the package at that version, runs `npm install`, proves the new
+   pins the package at that version (and adds the backend package's hashes
+   to `backend/requirements-lock.txt`, from PyPI), runs `npm install`, proves the new
    `package-lock.json` passes `npm ci` (repairing it with one more
    `npm install` if not), confirms the synced conventions match the
    package, and makes the first commit. It

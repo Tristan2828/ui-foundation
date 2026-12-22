@@ -17,7 +17,7 @@ const server = setupServer(...authHandlers)
 // MSW's fetch, taken once it is listening.
 let realFetch: typeof fetch
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: 'error' })
+  server.listen({ onUnhandledFrame: 'error' })
   realFetch = globalThis.fetch
 })
 afterEach(() => server.resetHandlers())
