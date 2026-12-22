@@ -188,6 +188,7 @@ export {
   type EditInPlaceOptions,
   type EditKind,
   type EditListAddProps,
+  type EditListFold,
   type EditListItemProps,
 } from '@/components/app/edit-in-place'
 export { formEdits, type FormEdits, type FormEditSetup, type FormEditsOptions } from '@/components/app/form-edits'

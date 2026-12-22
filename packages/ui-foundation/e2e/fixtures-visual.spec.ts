@@ -155,6 +155,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-editinplacepresets--links', mustShow: 'docs.example.com' },
   // A list in place under group headings, and its filter beside it.
   { id: 'app-editablelist--grouped-and-filtered', mustShow: 'By room' },
+  { id: 'app-editablelist--folding-groups', mustShow: 'Market list' },
   // A record open in a dialog over its list, and the dialog's loading and not-found states.
   { id: 'app-recorddialog--open', mustShow: 'after a dry day' },
   { id: 'app-recorddialog--loading', mustShow: 'Open Full Page' },

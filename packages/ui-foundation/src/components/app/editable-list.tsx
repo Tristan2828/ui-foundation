@@ -20,16 +20,23 @@
 //   Add; `filter` shows only some. Both only change what's shown: the
 //   list saves as one, in its own order, and a move swaps an item with the
 //   next one shown. `duplicate` adds ListEditor's Duplicate button.
+// - `groupBy.fold` makes each heading a button that folds its group (its
+//   rows and its Add) and shows its count. A group is open while one of
+//   its items is being edited, and while `filter` keeps any of its items
+//   (until folded by hand); otherwise as opened or folded by hand, kept
+//   on this device under `storageKey`, else as `defaultOpen` says.
 // - A refusal about an item's own field (the schema's, or a 422 at
 //   `<name>.2.text`) goes to the row as `errors`; `itemForm` hands the row
 //   a react-hook-form form of the list instead, with those errors set on it.
-import { PlusIcon } from 'lucide-react'
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { ChevronDownIcon, PlusIcon } from 'lucide-react'
+import { useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { FormProvider, useForm, type FieldValues } from 'react-hook-form'
 import type { AppError } from '@/api/contracts'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
+import { useFolds } from '@/hooks/fold-store'
+import { cn } from 'cn'
 import {
   EditInPlaceContext,
   type EditControlProps,
@@ -142,6 +149,21 @@ function ListAdd({ render, ...props }: EditListAddProps<unknown> & { render: (pr
   return <div data-list-add-slot="">{render(props)}</div>
 }
 
+// Mounted inside an item's row while it's edited (or being added): tells
+// the list which group has an open item, so that group can't fold.
+function EditingIn({ group, onEditing }: { group: string; onEditing: (group: string, change: 1 | -1) => void }) {
+  useEffect(() => {
+    onEditing(group, 1)
+    return () => onEditing(group, -1)
+  }, [group, onEditing])
+  return null
+}
+
+// What this device remembers of a folding list's groups: the ones opened
+// and the ones folded by hand (any other follows `defaultOpen`).
+const openedId = (key: string) => `open:${key}`
+const foldedId = (key: string) => `folded:${key}`
+
 // The items one ListEditor shows: positions in the whole list, under a
 // heading when grouped.
 type Run = { key: string | null; heading: string | null; indices: number[] }
@@ -165,6 +187,48 @@ export function EditableList({ label, edit, emptyLabel }: { label: string; edit:
   const statusId = useId()
   const headingId = useId()
   const [status, setStatus] = useState<{ saving: boolean; inFlight: number; error: string | null }>({ saving: false, inFlight: 0, error: null })
+
+  // Folding groups: what this device remembers, the groups with an item
+  // open (counted, as a row being added and one closing can overlap), and
+  // the ones folded by hand while a filter would hold them open (forgotten
+  // once nothing is filtered).
+  const fold = edit.groupBy?.fold
+  const [remembered, setRemembered] = useFolds(fold?.storageKey)
+  const [editingIn, setEditingIn] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const onEditing = useCallback((group: string, change: 1 | -1) => {
+    setEditingIn((now) => {
+      const next = new Map(now)
+      const count = (next.get(group) ?? 0) + change
+      if (count > 0) next.set(group, count)
+      else next.delete(group)
+      return next
+    })
+  }, [])
+  const filtering = Boolean(edit.filter)
+  const [foldedWhileFiltered, setFoldedWhileFiltered] = useState<{ filtering: boolean; keys: ReadonlySet<string> }>(() => ({ filtering, keys: new Set() }))
+  if (foldedWhileFiltered.filtering !== filtering) setFoldedWhileFiltered({ filtering, keys: new Set() })
+  const isOpen = (key: string, at: number, shownCount: number) => {
+    if (!fold || editingIn.has(key)) return true
+    if (filtering && shownCount > 0 && !foldedWhileFiltered.keys.has(key)) return true
+    if (remembered.has(openedId(key))) return true
+    if (remembered.has(foldedId(key))) return false
+    return fold.defaultOpen === 'all' || (fold.defaultOpen === 'first' && at === 0)
+  }
+  const toggle = (key: string, open: boolean) => {
+    const next = new Set(remembered)
+    next.delete(openedId(key))
+    next.delete(foldedId(key))
+    next.add(open ? foldedId(key) : openedId(key))
+    setRemembered(next)
+    if (filtering) {
+      setFoldedWhileFiltered((now) => {
+        const keys = new Set(now.keys)
+        if (open) keys.add(key)
+        else keys.delete(key)
+        return { filtering: now.filtering, keys }
+      })
+    }
+  }
 
   // The buttons are disabled while a change saves, which drops the caret.
   // Once the list shows the outcome it goes to the first of these buttons
@@ -280,11 +344,15 @@ export function EditableList({ label, edit, emptyLabel }: { label: string; edit:
   // with the draft in it, with `itemForm`.
   const row = (props: EditControlProps<unknown>, index: number, isNew: boolean, group?: string) => {
     const itemProps: EditListItemProps<unknown> = { ...props, index, isNew, ...(group !== undefined ? { group } : {}) }
-    if (!itemForm) return <ItemRow>{edit.renderItem(itemProps)}</ItemRow>
+    // Which group the open row is in: an item's own, or the one it's added to.
+    const inGroup = fold && edit.groupBy ? (isNew ? group : edit.groupBy.key(items[index])) : undefined
+    const editing = inGroup !== undefined ? <EditingIn group={inGroup} onEditing={onEditing} /> : null
+    if (!itemForm) return <ItemRow>{edit.renderItem(itemProps)}{editing}</ItemRow>
     const list = isNew ? [...items, props.value] : items.map((item, i) => (i === index ? props.value : item))
     return (
       <ItemRow>
         <ItemForm name={edit.name!} index={index} list={list} props={itemProps} render={edit.renderItem} />
+        {editing}
       </ItemRow>
     )
   }
@@ -323,10 +391,12 @@ export function EditableList({ label, edit, emptyLabel }: { label: string; edit:
     errorsOnFields,
   })
 
+  const appAdd = edit.add ? <ListAdd render={edit.add} add={addItems} items={items} disabled={status.saving} onProblem={onProblem} /> : null
   const addBox = (run: Run, last: boolean) => {
     if (edit.add) {
-      // The app's own add is the list's, once, at the end.
-      return last ? <ListAdd render={edit.add} add={addItems} items={items} disabled={status.saving} onProblem={onProblem} /> : <></>
+      // The app's own add is the list's, once, at the end (after the
+      // groups when they fold, so a folded last group doesn't hide it).
+      return last && !(fold && grouped) ? appAdd : <></>
     }
     const group = run.key ?? undefined
     return (
@@ -386,16 +456,43 @@ export function EditableList({ label, edit, emptyLabel }: { label: string; edit:
             />
           )
           if (!grouped) return <div key="list" className="contents">{list}</div>
+          if (!fold) {
+            return (
+              <div key={run.key} role="group" aria-labelledby={`${headingId}-${at}`} className="flex flex-col gap-2">
+                <h3 id={`${headingId}-${at}`} className="type-label text-muted-foreground">
+                  {run.heading}
+                </h3>
+                {list}
+              </div>
+            )
+          }
+          const key = run.key ?? ''
+          const open = isOpen(key, at, run.indices.length)
           return (
-            <div key={run.key} role="group" aria-labelledby={`${headingId}-${at}`} className="flex flex-col gap-2">
-              <h3 id={`${headingId}-${at}`} className="type-label text-muted-foreground">
-                {run.heading}
+            <div key={run.key} role="group" aria-labelledby={`${headingId}-${at}`} className="flex flex-col gap-2" data-folded={open ? undefined : ''}>
+              <h3 className="type-label text-muted-foreground">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={open ? `${headingId}-${at}-items` : undefined}
+                  onClick={() => toggle(key, open)}
+                  className="-mx-1 inline-flex items-baseline gap-2 rounded-sm px-1 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11"
+                >
+                  <ChevronDownIcon aria-hidden="true" className={cn('size-4 self-center transition-transform', !open && '-rotate-90')} />
+                  <span id={`${headingId}-${at}`}>{run.heading}</span>
+                  <span className="type-caption tabular-nums">{run.indices.length}</span>
+                </button>
               </h3>
-              {list}
+              {open && (
+                <div id={`${headingId}-${at}-items`}>
+                  {list}
+                </div>
+              )}
             </div>
           )
         })}
       </div>
+      {fold && grouped && appAdd}
       <span id={statusId} className="type-body">
         {status.saving ? (
           <span role="status" className="inline-flex items-center gap-1.5 type-caption text-muted-foreground">
