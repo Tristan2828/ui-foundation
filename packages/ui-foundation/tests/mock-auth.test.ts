@@ -14,7 +14,7 @@ import {
 // The mock session's current user, as an app's own handlers read it: the
 // same answer GET /auth/me gives, through register, login and logout.
 const server = setupServer(...authHandlers)
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterAll(() => server.close())
 beforeEach(() => resetMockAuth())
 

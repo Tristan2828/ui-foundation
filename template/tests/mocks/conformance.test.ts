@@ -70,7 +70,7 @@ function upload(body: BodyInit, contentType = "image/png") {
   return fetch("http://localhost/api/files", { method: "POST", headers: { "content-type": contentType }, body });
 }
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   server.resetHandlers();
   resetMockData();

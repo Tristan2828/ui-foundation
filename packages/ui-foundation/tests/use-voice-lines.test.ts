@@ -59,7 +59,7 @@ describe('loadVoiceLines', () => {
 
 describe('voice mocks', () => {
   const server = setupServer(...authHandlers, ...voiceHandlers)
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
   afterAll(() => server.close())
   beforeEach(() => {
     resetMockAuth()

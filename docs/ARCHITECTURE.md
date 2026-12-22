@@ -10,7 +10,7 @@ and how releases happen. Read this first in any session here, then
 Shared code for a family of small, contract-first, database-backed apps —
 tables that display and edit rows — built and maintained mostly by AI
 agents. Stack: Vite + React 19 + TypeScript, Tailwind v4, shadcn/ui on Base
-UI, React Router 7, TanStack Query; an optional FastAPI backend.
+UI, React Router 8, TanStack Query; an optional FastAPI backend.
 
 Three things ship from this repo, under one version number:
 
@@ -437,7 +437,7 @@ release confirmed and handed to Homebase.
 |---|---|
 | shadcn/ui on Base UI | Open-code primitives an AI can read. Base UI is shadcn's default, so it's what the CLI, docs and `llms.txt` describe |
 | Vite SPA, not Next.js | Server features would duplicate the backend, and RSC boundaries are a top source of AI errors |
-| React Router 7, TanStack Query | Densest training data; all server state in one cache |
+| React Router, TanStack Query | Densest training data; all server state in one cache |
 | Contract-first OpenAPI + anti-corruption gateway | The protocol is sealed, so a backend is one implementation of a contract the app owns, and the UI builds with no backend at all |
 | FastAPI + SQLModel reference backend | Least code per entity and the best OpenAPI story. mypy strict replaces the compiler |
 | Session cookies | Same-origin deployment (FastAPI serves the SPA), stdlib-only, no token storage |

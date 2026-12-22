@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.63.0 | None | Nothing; optional: React Router 8 (Node 22.22 or later) and MSW 3 (`onUnhandledRequest` becomes `onUnhandledFrame`, a new worker file), each on its own (the entry below) |
 | 6.62.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `timed-screens.md`, `upgrading.md`); optional: `viewport-fit=cover` in `index.html` to fill a phone's screen, `backend/requirements-lock.txt` to lock what the image installs (`docs/consuming.md`) |
 | 6.61.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's last line scrolls clear of the editor's keyboard row again |
 | 6.61.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); nothing else; optional: `groupBy.fold` on a list edited in place |
@@ -96,6 +97,38 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.63.0 — React Router 8 and MSW 3 are accepted beside 7 and 2
+
+npm package and `ui-foundation-backend` 6.63.0 (the backend doesn't
+change). No migration. An app on React Router 7 and MSW 2 does nothing.
+
+- **The package's peers** are now `react-router ^7.18.4 || ^8.5.1` and
+  `msw ^2.15.0 || ^3.0.0`. New apps start on 8 and 3. `startMockWorker`
+  passes its answer to an unhandled request under the option name each
+  MSW major reads.
+- **`@types/node` in the template is `^22`**, the Node that CI runs on,
+  and Dependabot leaves its majors alone.
+
+**Optional, to move to React Router 8:**
+
+1. Run Node 22.22 or later.
+2. `npm install react-router@8`, and import from `react-router`, not
+   `react-router-dom`, which is gone.
+
+**Optional, to move to MSW 3:**
+
+1. `npm install -D msw@3`, then `npx msw init public` (3 no longer updates
+   `public/mockServiceWorker.js` on install).
+2. Rename `onUnhandledRequest` to `onUnhandledFrame` in the tests'
+   `server.listen()` and in any options passed to `startMockWorker`.
+3. In Node, MSW 3 no longer fills in a request's `cookie` header: a
+   handler reads the resolver's `cookies`.
+4. MSW 3 also sends page navigations through the mock handlers, and
+   remembers the page when the browser restarts its worker. A spec that
+   forces a worker restart, or holds a document over CDP, takes the
+   template's version of `e2e/msw-boot.spec.ts` or
+   `e2e/msw-leave-after-save.spec.ts`.
 
 ## 6.62.0 — Edge to edge on a phone, and a lock for the backend image
 

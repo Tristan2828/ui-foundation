@@ -14,7 +14,7 @@ is known to work at every tag.
 
 ## Before you start
 
-- **You need:** Node.js 22+ and npm, git with `user.name`/`user.email` set,
+- **You need:** Node.js 22.22+ (React Router 8's floor) and npm, git with `user.name`/`user.email` set,
   curl and tar. On Windows, run everything in **Git Bash**.
 - **From the developer:** the app's name (kebab-case: `game-list`) and the
   folder to create it in. Ask if either is missing; don't pick them.

@@ -115,8 +115,6 @@ app's first entities moved onto it are the trial the plan measures.
 | [A light palette is never in the picker](deferred/a-light-palette-is-never-in-the-picker.md) |
 | [Major versions not taken](deferred/major-versions-not-taken.md) |
 | [TypeScript 7 (native compiler)](deferred/typescript-7-native-compiler.md) |
-| [MSW 3](deferred/msw-3.md) |
-| [React Router 8](deferred/react-router-8.md) |
 | [@types/node 26](deferred/types-node-26.md) |
 | [Vite warns of a chunk cycle through the mocks entry](deferred/vite-warns-of-a-chunk-cycle-through-the-mocks-entry.md) |
 | [No Widget example of a small set (`MultiPick`, 4.19)](deferred/no-widget-example-of-a-small-set-multipick-4-19.md) |
