@@ -54,7 +54,7 @@ describe('ErrorState', () => {
     }
   })
 
-  it('a missing record with `back` as a link: Not found, its message, Back To Widgets, data-state notfound', () => {
+  it('a missing record with `back` as a link: Not found, its message, Back to Widgets, data-state notfound', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <ErrorState error={{ kind: 'notfound', message: 'No widget 7.' }} onRetry={() => {}} back={{ label: 'Widgets', to: '/widgets' }} />
@@ -62,7 +62,7 @@ describe('ErrorState', () => {
     )
     expect(html).toContain('Not found')
     expect(html).toContain('No widget 7.')
-    expect(html).toMatch(/<a[^>]*href="\/widgets"[^>]*>Back To Widgets<\/a>/)
+    expect(html).toMatch(/<a[^>]*href="\/widgets"[^>]*>Back to Widgets<\/a>/)
     expect(html).toContain('data-state="notfound"')
     expect(html).not.toContain('Try Again')
   })
@@ -72,7 +72,7 @@ describe('ErrorState', () => {
       <ErrorState error={{ kind: 'network', message: 'x' }} onRetry={() => {}} back={{ label: 'Projects', onClick: () => {} }} />,
     )
     expect(html).toContain('Try Again')
-    expect(html).toMatch(/<button[^>]*>Back To Projects<\/button>/)
+    expect(html).toMatch(/<button[^>]*>Back to Projects<\/button>/)
     expect(html).toContain('data-state="error"')
   })
 })

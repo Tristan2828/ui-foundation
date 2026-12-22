@@ -988,7 +988,7 @@ export function defineNotFoundSuite({
     await expect(main.getByRole('heading', { name: 'Page not found' })).toBeAttached()
     await expect(main.getByText('Not found', { exact: true })).toBeVisible()
     await expect(page.getByText('Unexpected Application Error')).toHaveCount(0)
-    await main.getByRole('button', { name: `Back To ${home.label}` }).click()
+    await main.getByRole('button', { name: `Back to ${home.label}` }).click()
     await expect(page).toHaveURL((url) => url.pathname === home.path)
     await expect(main.getByRole('heading', { name: 'Page not found' })).toHaveCount(0)
   })

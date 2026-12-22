@@ -1361,7 +1361,7 @@ Try Again is offered; the message under the title is the error's own.
   spinner and is busy until it settles: a query keeps its error up while
   it refetches, so without it the button looks dead.
 - **A way out: `back`.** `back={{ label: 'Widgets', to: '/widgets' }}`
-  adds "Back To Widgets"; `back={{ label, onClick }}` is a button (a
+  adds "Back to Widgets"; `back={{ label, onClick }}` is a button (a
   dialog's close). A missing record is `notfound` with `back`, never a
   card of the app's own: `EntityView` draws its not-found this way.
 - **`size="compact"`** inside a small container (a `WidgetCard`, a

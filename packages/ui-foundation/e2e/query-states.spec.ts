@@ -34,7 +34,7 @@ test('EntityView: loading, the error with Try Again, not found with no retry, an
   await page.goto(story('entity-view-from-query'))
   await expect(section(page, 'Loading').locator('[data-state="loading"]')).toBeVisible()
   const notFound = section(page, 'Not found')
-  await expect(notFound.getByRole('button', { name: 'Back To Books' })).toBeVisible()
+  await expect(notFound.getByRole('button', { name: 'Back to Books' })).toBeVisible()
   await expect(notFound.getByRole('button', { name: 'Try Again' })).toHaveCount(0)
   await expect(section(page, 'Loaded').getByRole('heading', { name: 'Piranesi' })).toBeVisible()
 

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.62.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `design-language.md`); the way-out link or button of a not-found state now reads "Back to …" (a test that looks for "Back To …" looks for the new casing) |
 | 6.61.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); nothing else; optional: `groupBy.fold` on a list edited in place |
 | 6.60.0 | None | Nothing; optional: `afterRecordSaves(queryClient, detailKey)` in place of reading a record's saves by their mutation key |
 | 6.59.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); a filled field's status line now shows right under its text (a test that looked for it at the field's bottom looks again); optional: drop a width condition on the editor's `fill` |
@@ -94,6 +95,16 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.62.0 — "Back to", not "Back To"
+
+npm package and `ui-foundation-backend` 6.62.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- The way out of `ErrorState` (a record's not-found state, `EntityView`'s
+  included, and `NotFound`) read "Back To {label}"; it now reads
+  "Back to {label}". A test that finds the link or button by its old
+  name changes its casing. The `testing` helper that clicks it follows.
 
 ## 6.61.0 — A list edited in place folds its groups
 
