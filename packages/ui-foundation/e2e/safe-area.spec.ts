@@ -303,4 +303,39 @@ test.describe('the rich-text editor on a touch screen', () => {
     })
     expect(padding).toEqual([`${PORTRAIT.insets.top}px`, `${PORTRAIT.insets.bottom}px`])
   })
+
+  test('the room under a long note follows the row as the keyboard hides and the row grows over the home bar', async ({ page }) => {
+    // The visible area, with a keyboard the test puts up and down.
+    await page.addInitScript(() => {
+      let keyboard = 300
+      const viewport = Object.defineProperties(new EventTarget(), {
+        offsetTop: { value: 0 },
+        offsetLeft: { value: 0 },
+        pageTop: { get: () => window.scrollY },
+        pageLeft: { value: 0 },
+        scale: { value: 1 },
+        width: { get: () => window.innerWidth },
+        height: { get: () => window.innerHeight - keyboard },
+      })
+      Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => viewport })
+      window.addEventListener('test-keyboard-down', () => {
+        keyboard = 0
+        viewport.dispatchEvent(new Event('resize'))
+      })
+    })
+    await open(page, 'app-editinplacescope--filled-long-page', PORTRAIT)
+    const text = page.getByRole('textbox', { name: 'Long Note' })
+    await text.locator('p').last().tap()
+    const row = page.getByRole('toolbar', { name: 'Formatting' })
+    const room = page.locator('[data-slot=rich-text-keyboard-room]')
+    await expect(row).toBeVisible()
+    expect((await boxOf(row)).height).toBe(48)
+    expect((await boxOf(room)).height).toBe(48)
+
+    await page.evaluate(() => window.dispatchEvent(new Event('test-keyboard-down')))
+    await expect.poll(async () => (await boxOf(row)).height).toBe(48 + PORTRAIT.insets.bottom)
+    await expect.poll(async () => (await boxOf(room)).height).toBe(48 + PORTRAIT.insets.bottom)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await expect.poll(async () => (await boxOf(text.locator('p').last())).bottom - (await boxOf(row)).y).toBeLessThanOrEqual(0)
+  })
 })

@@ -18,6 +18,7 @@ app's chain, renumbered, and run before the new version serves.
 | Version | Migration | What else an app must do |
 |---|---|---|
 | 6.62.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `timed-screens.md`, `upgrading.md`); optional: `viewport-fit=cover` in `index.html` to fill a phone's screen, `backend/requirements-lock.txt` to lock what the image installs (`docs/consuming.md`) |
+| 6.61.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's last line scrolls clear of the editor's keyboard row again |
 | 6.61.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); nothing else; optional: `groupBy.fold` on a list edited in place |
 | 6.60.0 | None | Nothing; optional: `afterRecordSaves(queryClient, detailKey)` in place of reading a record's saves by their mutation key |
 | 6.59.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); a filled field's status line now shows right under its text (a test that looked for it at the field's bottom looks again); optional: drop a width condition on the editor's `fill` |
@@ -134,6 +135,26 @@ npm package and `ui-foundation-backend` 6.62.0. No migration.
    line to `backend/scripts/verify.sh`, and have the Dockerfile, `dev.sh`
    and CI install with `pip install --require-hashes -r requirements-lock.txt`.
    From then on, relock whenever the `ui-foundation-backend` pin moves.
+
+## 6.61.1 — A long note's last line clears the keyboard row
+
+npm package and `ui-foundation-backend` 6.61.1 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **On a touch screen, while the editor's row of tools shows** (pinned to
+  the keyboard's top, or the screen's bottom), the page gains room under
+  its end as tall as the row (and the Aa panel, while it's open), so the
+  text's last line scrolls clear of it. 6.59.0 broke this for a filled
+  note: its status line, empty, no longer took room under the text, so a
+  long note scrolled to its end had its last line under the row, where no
+  scroll could reach it. Before, that room was only the empty line's
+  height, which happened to be enough.
+- The room is added at the page's very end and goes with the row, so
+  nothing above it moves. An editor in a box of its own that scrolls (a
+  dialog, full screen) is left as it is.
+
+**An app may need to:** nothing.
 
 ## 6.61.0 — A list edited in place folds its groups
 
