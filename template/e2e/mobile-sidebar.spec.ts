@@ -18,6 +18,12 @@ test.describe('mobile sidebar sheet', () => {
     return sheet
   }
 
+  // Without it every env(safe-area-inset-*) is zero and the browser keeps
+  // the page out of the notch in a letterbox (index.html).
+  test('the page asks for the whole screen, edge to edge', async ({ page }) => {
+    await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit=cover/)
+  })
+
   test('opens from the header trigger and closes on Escape', async ({ page }) => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await openSheet(page)

@@ -296,7 +296,7 @@ export function BottomBar({
       <nav
         aria-label="Bottom Bar"
         data-slot="app-shell-bottom-bar"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
       >
         <ul className="flex h-16 items-stretch gap-1 px-2 py-1.5">
           {items.map((item, index) => {

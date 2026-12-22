@@ -95,6 +95,11 @@ jobs:
             echo "Not installable from PyPI yet (attempt $attempt); retrying in 30s."
             sleep 30
           done
+          # What its image installs, by hash, then the dev extra on top. A
+          # release before the lock has no such file.
+          if [ -f requirements-lock.txt ]; then
+            python -m pip install --require-hashes -r requirements-lock.txt
+          fi
           python -m pip install -e ".[dev]"
           bash scripts/verify.sh
 

@@ -23,6 +23,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 // sonner's own gap from the window's edge is 24px (16px on its narrow
 // layout); 16px here, plus whatever is pinned to the bottom.
 const EDGE = "16px"
+const TOP = `calc(env(safe-area-inset-top, 0px) + ${EDGE})`
 const BOTTOM = `calc(var(--toast-bottom-offset, var(--toast-bottom-base, 0px)) + ${EDGE})`
 
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -34,8 +35,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       position={phone ? "bottom-center" : "top-center"}
-      offset={{ top: EDGE, bottom: BOTTOM, left: EDGE, right: EDGE }}
-      mobileOffset={{ top: EDGE, bottom: BOTTOM, left: EDGE, right: EDGE }}
+      offset={{ top: TOP, bottom: BOTTOM, left: EDGE, right: EDGE }}
+      mobileOffset={{ top: TOP, bottom: BOTTOM, left: EDGE, right: EDGE }}
       duration={4000}
       icons={{
         success: (

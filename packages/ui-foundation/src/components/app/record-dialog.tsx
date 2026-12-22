@@ -256,7 +256,7 @@ export function RecordDialogRoute({
           data-slot="record-dialog"
           size={card ? 'confirm' : 'record'}
           data-look={look}
-          className={cn('gap-0 overflow-hidden p-0 data-closed:hidden', card && 'flex max-h-[calc(100dvh-2rem)] flex-col', className)}
+          className={cn('gap-0 overflow-hidden p-0 data-closed:hidden', card && 'flex max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)))] flex-col md:max-h-[calc(100dvh-2*max(1rem,env(safe-area-inset-top),env(safe-area-inset-bottom)))]', className)}
         >
           {!card && (
           <div className={cn('flex items-center gap-2 border-b px-2 py-2', fullPage ? 'justify-between' : 'justify-end')}>

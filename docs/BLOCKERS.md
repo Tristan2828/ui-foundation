@@ -10,6 +10,20 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **The template has no Dockerfile: went ahead with the lock and the
+  install lines, not a new file.** Issue 816 says the template's
+  Dockerfile installs with `pip install ./backend`, but each app wrote its
+  own; the template never had one. `template/docs/deploy.md` "Installing
+  the backend" has the lines that install from the lock, and
+  `docs/consuming.md` the change to an existing app's Dockerfile. Shipping
+  a `template/Dockerfile` instead would mean every new app starts with the
+  whole image (frontend build, migrations on start) and this repo keeps it
+  building.
+- **Dev tools aren't in the backend's lock: went ahead with only what the
+  image installs.** pytest, mypy and their own dependencies still come
+  from `pip install -e ".[dev]"`, pinned where `pyproject.toml` names
+  them. Locking them too instead would mean a second hashed file to
+  regenerate with each change.
 - **A refused pick's line (`SaveOnPick`): went ahead with these where the
   plan left a choice.** (1) Beside a settings row's words the control stays
   at the row's end and the line, 12rem wide, sits under it, its text from
@@ -464,12 +478,30 @@ This is the only place a question for the developer goes, never a PR
   the fix left out. Since 6.4.0 the same code is `PrintNotes`, which Quick
   Jot's Print uses too, so a try of either covers both.
 - **AppShell edge to edge on a phone** (the AppShell review, #631).
-  Blocked: needs the template's `index.html` (`viewport-fit=cover`), which
-  this lane was told to leave alone while review step 14 works in
-  `template/`, and a real iPhone, in landscape and as a home-screen app,
-  before and after. The shell's header and sidebar-sheet insets wait with
-  it: without `viewport-fit=cover` every inset is zero, so nothing could
-  check them.
+  Blocked: needs a real-iPhone check: an iPhone with a notch, portrait and
+  landscape, in Safari and as a home-screen app. Chromium's emulated
+  insets are all that has checked it. Look at:
+  - Landscape: the sidebar's icons (open and as the rail) and the header's
+    right-hand buttons clear the notch either way round, and the page
+    colour, SessionView's dark stage and ImageViewer reach the screen's
+    edges.
+  - Portrait, as a home-screen app: the header sits under the clock, not
+    behind it and with no empty band above it; the bottom bar's labels sit
+    just over the home bar.
+  - A note being edited: the format row sits right on the keyboard, with
+    no gap, and clears the home bar once the keyboard is hidden.
+
+  Went ahead with each of these; the first two are looks:
+  - The desktop sidebar grows by the notch (a 16rem sidebar is 16rem plus
+    59px in landscape), so its icons keep their width. Keeping it 16rem
+    instead would squeeze the labels.
+  - A sheet from the bottom stands clear of the side insets, the dimmed
+    page showing beside it. Full width instead would mean every sheet's
+    content padding for the notch itself.
+  - The header isn't pinned, so where a phone reports a top inset the page
+    scrolls behind the clock. The app asks for no see-through status bar,
+    so iOS should keep the page below it. Pinning the header instead would
+    cost every page 56px while scrolling.
 - **Reading a value off a chart by pointer, touch or keys** (the
   2026-12-09 charts review, #576). Blocked: needs a look. The issue says
   so itself: the rule drawn at the point, and where the readout sits on

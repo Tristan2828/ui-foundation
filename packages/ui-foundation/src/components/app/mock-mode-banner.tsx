@@ -22,7 +22,9 @@ export function MockModeBanner({ active }: { active: boolean }) {
     // at a glance, not blend into it.
     <div
       role="status"
-      className="flex h-9 items-center justify-center gap-1.5 border-b border-border bg-warning px-4 text-sm font-semibold text-warning-foreground"
+      // The page's first thing: it takes the top inset, so the shell under it doesn't (styles/core.css).
+      data-top-banner=""
+      className="flex h-[calc(--spacing(9)+env(safe-area-inset-top))] items-center justify-center gap-1.5 border-b border-border pt-[env(safe-area-inset-top)] bg-warning px-4 text-sm font-semibold text-warning-foreground"
     >
       <FlaskConicalIcon className="size-4" aria-hidden="true" />
       Mock data — not connected to the real backend

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.62.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `timed-screens.md`, `upgrading.md`); optional: `viewport-fit=cover` in `index.html` to fill a phone's screen, `backend/requirements-lock.txt` to lock what the image installs (`docs/consuming.md`) |
 | 6.61.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's last line scrolls clear of the editor's keyboard row again |
 | 6.61.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); nothing else; optional: `groupBy.fold` on a list edited in place |
 | 6.60.0 | None | Nothing; optional: `afterRecordSaves(queryClient, detailKey)` in place of reading a record's saves by their mutation key |
@@ -95,6 +96,45 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.62.0 — Edge to edge on a phone, and a lock for the backend image
+
+npm package and `ui-foundation-backend` 6.62.0. No migration.
+
+- **Edge to edge on a phone** (#631). With `viewport-fit=cover`, an app
+  fills the screen on a phone with a notch or a home bar, and AppShell
+  clears both: the header, the sidebar (its sheet, and the fixed one a big
+  phone shows on its side), the page, the bottom bar and the bare frame.
+  So do the banners above the router, sheets, FormDialog, record dialogs,
+  toasts and the rich-text editor's full screen and phone row. Without
+  the line every inset is zero and nothing changes. Checked with
+  Chromium's emulated insets, not yet on a real iPhone.
+- **The backend image's dependencies are locked, indirect ones included**
+  (#816). A new app starts with `backend/requirements-lock.txt`:
+  everything its image installs, each at one version with its hashes, so
+  two builds of one commit install the same files.
+  `python -m foundation_backend.scripts.lock_deps` writes it from
+  `backend/pyproject.toml`, and `--check`, in the template's
+  `backend/scripts/verify.sh`, fails when it is stale.
+- **The synced AGENTS.md block is slightly shorter** (#812): the scope rule
+  and "Adding an Entity" lose wording an ablation showed redundant.
+
+**How an app adopts it:**
+
+1. Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md
+   block, `timed-screens.md`, `upgrading.md`).
+2. Optional, edge to edge: in `index.html`, change the viewport meta to
+   `<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />`.
+   Then check anything the app itself pins to the window's edges (`fixed`,
+   `sticky`, a full-height page in a bare frame): it pads for
+   `env(safe-area-inset-*)` on its own.
+3. Optional, recommended for an app that builds an image: adopt the lock
+   (`docs/consuming.md`, "Locking the backend's dependencies").
+   `pip install -e ".[dev]"` on this release, run `lock_deps` (with
+   `--extra push` if the image installs that group), add the `--check`
+   line to `backend/scripts/verify.sh`, and have the Dockerfile, `dev.sh`
+   and CI install with `pip install --require-hashes -r requirements-lock.txt`.
+   From then on, relock whenever the `ui-foundation-backend` pin moves.
 
 ## 6.61.1 — A long note's last line clears the keyboard row
 

@@ -127,6 +127,28 @@ const fs = require('fs')
 const toml = fs.readFileSync('backend/pyproject.toml', 'utf8')
 fs.writeFileSync('backend/pyproject.toml', toml.replace(/^  \"ui-foundation-backend\",$/m, '  \"ui-foundation-backend==' + process.env.BACKEND_VERSION + '\",'))
 "
+  # And into the lock the image installs from, with the release's hashes:
+  # the template's lock can't hold them, since the release was published
+  # after it was committed. PyPI can take minutes to list a new release.
+  # A tarball test's version isn't on PyPI, so its lock stays without it.
+  if [ -f backend/requirements-lock.txt ] && [ -z "${FOUNDATION_TARBALL:-}" ]; then
+    echo "create-app: backend/requirements-lock.txt locks ui-foundation-backend $BACKEND_VERSION"
+    curl -fsSL --retry 20 --retry-delay 30 --retry-all-errors \
+      "https://pypi.org/pypi/ui-foundation-backend/$BACKEND_VERSION/json" -o "$DOWNLOAD/pypi.json" ||
+      fail "PyPI doesn't list ui-foundation-backend $BACKEND_VERSION"
+    BACKEND_VERSION="$BACKEND_VERSION" node -e "
+const fs = require('fs')
+const name = 'ui-foundation-backend'
+const files = JSON.parse(fs.readFileSync(0, 'utf8')).urls
+if (!files.length) throw new Error('PyPI lists no files for ' + name)
+const hashes = files.map((file) => '--hash=sha256:' + file.digests.sha256).sort()
+const entry = [name + '==' + process.env.BACKEND_VERSION, ...hashes].join(' \\\\\n    ') + '\n'
+const lines = fs.readFileSync('backend/requirements-lock.txt', 'utf8').split(/(?<=\n)/)
+const next = lines.findIndex((line) => /^[a-z0-9]/.test(line) && line.split('==')[0] > name)
+lines.splice(next < 0 ? lines.length : next, 0, entry)
+fs.writeFileSync('backend/requirements-lock.txt', lines.join(''))
+" < "$DOWNLOAD/pypi.json"
+  fi
 fi
 
 # The package's reference migrations (its tables), each only where the

@@ -30,12 +30,14 @@ if [ ! -x "$PY" ]; then PY=".venv/bin/python"; fi
 # In the ui-foundation repo, its backend package (ui-foundation-backend) is
 # installed editable from packages/backend-foundation in the same pip call,
 # never from PyPI, and the repo's lock holds everything else to the
-# versions CI tested. In an app that folder isn't there, and the package
-# comes from PyPI at the pin in pyproject.toml.
+# versions CI tested. In an app that folder isn't there: requirements-lock.txt
+# (what the image installs, the package included) goes in first, by hash,
+# and the dev extra on top of it.
 FOUNDATION_BACKEND="../../packages/backend-foundation"
 if [ -f "$FOUNDATION_BACKEND/pyproject.toml" ]; then
   "$PY" -m pip install -c "$FOUNDATION_BACKEND/requirements-lock.txt" -e "$FOUNDATION_BACKEND" -e ".[dev]" -q
 else
+  "$PY" -m pip install --require-hashes -r requirements-lock.txt -q
   "$PY" -m pip install -e ".[dev]" -q
 fi
 

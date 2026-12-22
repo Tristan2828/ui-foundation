@@ -132,7 +132,7 @@ export function FormDialog({
         }
       }}
     >
-      <DialogContent size="form" dirty={dirty && !isSubmitting} data-slot="form-dialog" className={cn('gap-0 p-0', className)}>
+      <DialogContent size="form" dirty={dirty && !isSubmitting} data-slot="form-dialog" className={cn('gap-0 p-0 pt-(--dialog-inset-top) pr-(--dialog-inset-right) pl-(--dialog-inset-left)', className)}>
         <div data-slot="form-dialog-header" className="flex flex-col gap-1 px-4 pt-4 pb-2 pr-12 md:px-6 md:pt-5 md:pr-14">
           <DialogTitle className="type-section-title">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
@@ -158,7 +158,7 @@ export function FormDialog({
               </FieldGroup>
             </FormWaitsContext.Provider>
           </div>
-          <div data-slot="form-dialog-bar" className="flex flex-col gap-3 border-t px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 md:pb-3">
+          <div data-slot="form-dialog-bar" className="flex flex-col gap-3 border-t px-4 py-3 pb-[calc(0.75rem+var(--dialog-inset-bottom))] md:px-6">
             {/* Always there, so a failure that appears is announced. */}
             <FormConflictNotice
               show={Boolean(conflict)}
