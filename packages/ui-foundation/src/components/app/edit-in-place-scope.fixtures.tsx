@@ -391,6 +391,35 @@ function FilledLongWindowPage() {
 
 export const FilledLongPage: StoryObj = { render: () => <InRouter page={FilledLongWindowPage} /> }
 
+// The long note's page with a submit button as the last thing on it, and a
+// plain block under that: what the room under the row (while the text has
+// focus) must not move out from under a tap on either.
+function FilledLongEndPage() {
+  const note = useSavedNote(LONG_NOTE, true)
+  const [taps, setTaps] = useState({ submit: 0, footer: 0 })
+  return (
+    <div className="flex min-h-dvh flex-col gap-3 p-4">
+      <EditInPlaceScope>
+        <EditableValue label={LONG_NOTE.title} edit={note.edit} className="flex-1" />
+      </EditInPlaceScope>
+      <Button onClick={() => setTaps((previous) => ({ ...previous, submit: previous.submit + 1 }))}>Submit</Button>
+      <div
+        data-testid="footer-block"
+        className="rounded-md border border-border p-3 type-caption text-muted-foreground"
+        onClick={() => setTaps((previous) => ({ ...previous, footer: previous.footer + 1 }))}
+      >
+        Footer block
+      </div>
+      <p data-testid="taps" className="type-caption text-muted-foreground">
+        Submit taps: {taps.submit}, footer taps: {taps.footer}
+      </p>
+      <Toaster />
+    </div>
+  )
+}
+
+export const FilledLongPageEnd: StoryObj = { render: () => <InRouter page={FilledLongEndPage} /> }
+
 function NoteTabsRouter() {
   const [router] = useState(() =>
     createMemoryRouter(

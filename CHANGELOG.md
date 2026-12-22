@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.64.1 | None | Nothing: a tap on a button under a note, with the page scrolled to its end while the note has the focus, lands on a touch screen again |
 | 6.64.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `design-language.md`); the way-out link or button of a not-found state now reads "Back to …" (a test that looks for "Back To …" looks for the new casing) |
 | 6.63.0 | None | Nothing; optional: React Router 8 (Node 22.22 or later) and MSW 3 (`onUnhandledRequest` becomes `onUnhandledFrame`, a new worker file), each on its own (the entry below) |
 | 6.62.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `timed-screens.md`, `upgrading.md`); optional: `viewport-fit=cover` in `index.html` to fill a phone's screen, `backend/requirements-lock.txt` to lock what the image installs (`docs/consuming.md`) |
@@ -98,6 +99,23 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.64.1 — A tap under a focused note lands
+
+npm package and `ui-foundation-backend` 6.64.1 (the backend doesn't
+change). No migration. Nothing to do.
+
+- 6.61.1's room under the page, added while the editor's row of tools
+  shows, went the moment the text lost the focus. A tap on a button under
+  the text takes the focus on its mousedown, which on a touch screen comes
+  after the finger is up. With the page scrolled into the room, the page
+  shrank there, the button moved, and the click landed on something else:
+  a form whose submit button is last on the page needed a second tap. The
+  room now stays until that tap's click (or a moment, for a gesture that
+  never clicks, and past a press still held), and a focus that comes back
+  first keeps the one room.
+
+**An app may need to:** nothing.
 
 ## 6.64.0 — "Back to", not "Back To"
 
