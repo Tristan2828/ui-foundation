@@ -26,28 +26,28 @@
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 640–719
 - [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 721–762
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 764–813
-- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 815–887
-- [18. Editable value](#18-editable-value) · lines 889–1968
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1421–1494
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1496–1532
-  - [A link and its label](#a-link-and-its-label) · lines 1534–1558
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1560–1742
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1744–1878
-  - [In a table's rows](#in-a-tables-rows) · lines 1880–1960
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1962–1968
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1970–2041
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2043–2106
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2108–2198
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2200–2231
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2233–2266
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2268–2319
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2321–2395
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2341–2395
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2397–2710
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2649–2710
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2712–2851
-  - [A record's own rows](#a-records-own-rows) · lines 2745–2851
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2853–2900
+- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 815–892
+- [18. Editable value](#18-editable-value) · lines 894–1973
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1426–1499
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1501–1537
+  - [A link and its label](#a-link-and-its-label) · lines 1539–1563
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1565–1747
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1749–1883
+  - [In a table's rows](#in-a-tables-rows) · lines 1885–1965
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1967–1973
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1975–2046
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2048–2111
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2113–2203
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2205–2236
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2238–2271
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2273–2324
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2326–2400
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2346–2400
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2402–2715
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2654–2715
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2717–2856
+  - [A record's own rows](#a-records-own-rows) · lines 2750–2856
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2858–2905
 
 <!-- /index -->
 
@@ -865,6 +865,11 @@ const save = useSaveWidgetField(widget.id) // one per control
   which TanStack skips once the control unmounts (a popover closed
   mid-save). Per-call effects (navigate, a toast in the call's words)
   stay on `mutate()`.
+- **Something that must come after the record's last save**, and isn't
+  part of any one save (erasing a record closed empty once the server has
+  what was typed), awaits `afterRecordSaves(queryClient, detailKey)`: it
+  resolves once none of that record's saves is in flight or waiting its
+  turn, refused ones included. Never read the saves' mutation key.
 - **A list is sent whole, built from the latest record**: pass a function
   of the record (`(current) => ({ checklist: ... })`), not a list read from
   props. Saves of one record run one at a time and each request is built
