@@ -158,6 +158,36 @@ function resolve<TRecord, TUpdate>(change: RecordChange<TRecord, TUpdate>, recor
 
 export { refusalReason }
 
+// The mutation key every save of one record carries, by its detail key:
+// what afterRecordSaves waits on.
+function recordSavesKey(detailKey: QueryKey): QueryKey {
+  return ['record-update', detailKey]
+}
+
+/**
+ * Resolves once no save of the record (`useRecordUpdate` with this
+ * `detailKey`) is in flight or waiting its turn; at once when there's
+ * none. A refused save counts as settled: it resolves either way, as the
+ * refusal is the save's own to show. A save held offline is waited for
+ * until it's sent and answered.
+ *
+ * For a follow-up that must come after the record's last save and isn't
+ * part of any one save: erasing a record closed empty only once the server
+ * has the text that was typed, so the server judges what it holds.
+ * Another record's saves aren't waited for.
+ */
+export function afterRecordSaves(queryClient: QueryClient, detailKey: QueryKey): Promise<void> {
+  const saves = { mutationKey: recordSavesKey(detailKey), exact: true }
+  return new Promise((resolve) => {
+    if (queryClient.isMutating(saves) === 0) return resolve()
+    const unsubscribe = queryClient.getMutationCache().subscribe(() => {
+      if (queryClient.isMutating(saves) > 0) return
+      unsubscribe()
+      resolve()
+    })
+  })
+}
+
 /**
  * The mutation options behind `useRecordUpdate`, for a given QueryClient.
  * Exported for tests and for code outside React; screens use the hook.
@@ -238,7 +268,7 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
     // Per record, so when the hook's id changes (a route that isn't keyed
     // by it) TanStack's observer lets go of a save still pending instead of
     // handing it the new record's options: it finishes with this record's.
-    mutationKey: ['record-update', detailKey],
+    mutationKey: recordSavesKey(detailKey),
     mutationFn: (change) => {
       const state = map.get(key)
       // Saves of a record run in order, so the oldest waiting entry with
