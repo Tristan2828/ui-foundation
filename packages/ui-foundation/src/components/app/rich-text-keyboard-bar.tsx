@@ -54,6 +54,11 @@ import { FormatButtons } from './rich-text-toolbar'
 // The panel's height when no keyboard has been seen yet (a phone's is
 // about 260 to 330px).
 const PANEL = 280
+// How long the room under the page waits for the click of a tap that took the focus from the text.
+const ROOM_LINGER = 400
+// The one room under the page, shared: the row's own component goes when the
+// text loses the focus, and the room outlives it for the tap's click.
+let room: { element: HTMLElement; release: (() => void) | null } | null = null
 
 type Edge = {
   /** The visible area's bottom, in the bar's containing block. */
@@ -238,18 +243,55 @@ export function RichTextKeyboardBar({ view, state, readOnly, controls, onFormat,
   // (a dialog, full screen) is left as it is. Added at the very end of the
   // page, so nothing above it moves. Measured again when the keyboard
   // hides under a row that stays: the row is taller over the home bar.
+  //
+  // It does not go the moment the row does. A tap on a button under the
+  // text takes the focus from the text on its mousedown, and on a touch
+  // screen that comes after the finger is up: the page, scrolled into the
+  // room, would shrink and move the button before the click, and the tap
+  // would land on something else. So the room stays until that tap's click
+  // (or, for a gesture that never clicks, a moment, and the end of a press
+  // that is still held), and a focus that comes back first keeps it. It ends
+  // by itself, so an editor that unmounts leaves nothing behind.
   const placed = edge !== null
   const overHomeBar = !panel && edge?.keyboard === 0
   useLayoutEffect(() => {
     if (!placed || !ready || fullScreen || scroller(view.dom as HTMLElement)) return
-    const room = document.createElement('div')
-    room.setAttribute('aria-hidden', 'true')
-    room.dataset.slot = 'rich-text-keyboard-room'
-    room.style.height = `${(row.current?.offsetHeight ?? 48) + (panel ? panelHeight : 0)}px`
-    document.body.append(room)
-    return () => room.remove()
+    if (room) {
+      room.release?.()
+    } else {
+      const element = document.createElement('div')
+      element.setAttribute('aria-hidden', 'true')
+      element.dataset.slot = 'rich-text-keyboard-room'
+      document.body.append(element)
+      room = { element, release: null }
+    }
+    const mine = room
+    mine.element.style.height = `${(row.current?.offsetHeight ?? 48) + (panel ? panelHeight : 0)}px`
+    return () => {
+      const remove = () => {
+        mine.release = null
+        mine.element.remove()
+        if (room === mine) room = null
+      }
+      let timer = 0
+      const done = () => {
+        clearTimeout(timer)
+        document.removeEventListener('click', done)
+        remove()
+      }
+      const wait = () => {
+        // A press still held (a long press on a mouse) is not over yet.
+        timer = window.setTimeout(() => (document.documentElement.matches(':active') ? wait() : done()), ROOM_LINGER)
+      }
+      document.addEventListener('click', done)
+      wait()
+      mine.release = () => {
+        clearTimeout(timer)
+        document.removeEventListener('click', done)
+        mine.release = null
+      }
+    }
   }, [view, placed, ready, fullScreen, panel, panelHeight, overHomeBar])
-
   const selection = state?.selection
   const words = Boolean(selection && !selection.empty && !selection.$from.parent.type.spec.code)
   const inCode = Boolean(selection?.$from.parent.type.spec.code)

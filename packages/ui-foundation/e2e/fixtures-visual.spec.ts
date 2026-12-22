@@ -237,6 +237,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-editinplacescope--filled-note', mustShow: 'Pack the shared shelves first.' },
   { id: 'app-editinplacescope--filled-page', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--filled-long-page', mustShow: 'Line 60 of a note longer than the screen.' },
+  { id: 'app-editinplacescope--filled-long-page-end', mustShow: 'Footer block' },
   { id: 'app-entityview--print-notes', mustShow: 'Climbing the stairs' },
   // A note's page with its Print icon, PrintNotes in words, and printing
   // from a menu item (usePrintNotes).

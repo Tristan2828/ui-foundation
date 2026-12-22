@@ -499,4 +499,55 @@ test.describe('EditInPlaceScope, a long note that fills a phone\'s window', () =
     await expect(page.locator('[data-slot="rich-text-keyboard-room"]')).toHaveCount(0)
     await expect.poll(() => pageEnd(page)).toBeLessThanOrEqual(withRoom - 48)
   })
+
+  // A tap on what sits under the editor, with the page scrolled into the
+  // room: the focus leaving the text takes the room away, and the tap
+  // must still land where it was aimed (a form whose submit button is
+  // last on the page).
+  const taps = (page: Page) => page.getByTestId('taps')
+  const scrolledIntoRoom = async (page: Page) => {
+    await page.goto(story('filled-long-page-end'))
+    await expect(editor(page)).toBeVisible()
+    await editor(page).locator('p').last().tap()
+    await expect(editor(page)).toBeFocused()
+    await expect(bar(page)).toBeVisible()
+    await toEnd(page)
+    await expect(page.locator('[data-slot="rich-text-keyboard-room"]')).toHaveCount(1)
+  }
+
+  test('a tap on the button last on the page lands though it takes the focus from the text', async ({ page }) => {
+    await scrolledIntoRoom(page)
+    const button = page.getByRole('button', { name: 'Submit' })
+    const box = (await button.boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(taps(page)).toHaveText('Submit taps: 1, footer taps: 0')
+    // The room goes once the tap is done.
+    await expect(page.locator('[data-slot="rich-text-keyboard-room"]')).toHaveCount(0)
+  })
+
+  test('a tap on a block that is not a button lands too', async ({ page }) => {
+    await scrolledIntoRoom(page)
+    const box = (await page.getByTestId('footer-block').boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(taps(page)).toHaveText('Submit taps: 0, footer taps: 1')
+    await expect(page.locator('[data-slot="rich-text-keyboard-room"]')).toHaveCount(0)
+  })
+
+  test('a gesture that never clicks (a scroll) still lets the room go', async ({ page }) => {
+    await scrolledIntoRoom(page)
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await expect(bar(page)).toHaveCount(0)
+    await expect(page.locator('[data-slot="rich-text-keyboard-room"]')).toHaveCount(0, { timeout: 3000 })
+  })
+
+  test('taking the focus back before the room has gone keeps the one room', async ({ page }) => {
+    await scrolledIntoRoom(page)
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await editor(page).locator('p').last().tap()
+    await expect(editor(page)).toBeFocused()
+    await expect(bar(page)).toBeVisible()
+    // Past the time the room would have waited for a click, on the page's own clock.
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 800)))
+    await expect(page.locator('[data-slot="rich-text-keyboard-room"]')).toHaveCount(1)
+  })
 })
