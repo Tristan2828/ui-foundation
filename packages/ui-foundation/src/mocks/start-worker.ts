@@ -16,10 +16,9 @@
 //    only a runtime handler answers is made first; until it comes back
 //    mocked, the page joins the list again.
 //
-// That is MSW 2's worker. MSW 3's keeps its list in Cache Storage and reads
-// it back when it restarts, so it forgets the page only when that storage
-// fails or is cleared. The package supports both, and the same steps cover
-// both: on 3 the probe comes back mocked the first time.
+// That is MSW 2's worker. MSW 3's (from 3.0.4) keeps its list in Cache
+// Storage too and reads it back when it restarts, so it forgets the page
+// only when that storage fails or is cleared. The same steps cover both.
 //
 // After boot the same restart can happen mid-session (requests from a
 // booted page go to the network). Nothing in
