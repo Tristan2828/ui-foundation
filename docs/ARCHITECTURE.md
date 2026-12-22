@@ -203,7 +203,8 @@ src/main.tsx                           FoundationProviders (theme, query client,
   record the server returns, and rolled back with a toast on a refusal.
   Saves of one record run in order (a TanStack mutation scope per record)
   and each request is built from the server's latest record when it's
-  sent, so quick changes never lose each other.
+  sent, so quick changes never lose each other. `afterRecordSaves` waits
+  for a record's saves to settle, for a follow-up that must come after them.
 - **Editing in place** (3.13) is that same save, not optimistic and with
   no toast: a field marked `edit` on `EntityView` turns into the form's
   own control where it's shown and saves when you leave it. The rules

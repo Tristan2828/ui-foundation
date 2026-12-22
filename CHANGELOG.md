@@ -17,7 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.59.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's last line scrolls clear of the editor's keyboard row again |
+| 6.60.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's last line scrolls clear of the editor's keyboard row again |
+| 6.60.0 | None | Nothing; optional: `afterRecordSaves(queryClient, detailKey)` in place of reading a record's saves by their mutation key |
 | 6.59.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); a filled field's status line now shows right under its text (a test that looked for it at the field's bottom looks again); optional: drop a width condition on the editor's `fill` |
 | 6.58.0 | None | Run `npx ui-foundation sync` and commit what it writes (cell pattern 29, the feedback table in `add-an-entity.md`, a line of `design-language.md`); a `kind: 'switch'` fact whose save both rejects and toasts says it twice, so drop the toast (`toastOnError: false`); an app that pins SQLModel moves to 0.0.51; nothing for the editor (Milkdown 7.26 and its two list fixes) or the voice model's download; optional: `SaveOnPick` and `ActionError look="line"` for a refused pick |
 | 6.57.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A picked button" in `design-language.md`, a line of `cell-patterns.md`); drop any class of the app's own that colours a picked outline `Toggle` or `ToggleGroupItem` (`aria-pressed:bg-…`, `aria-pressed:text-…`), or check it sets both the fill and the words; a coloured icon inside one needs a colour for the picked button |
@@ -94,9 +95,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.59.1 — A long note's last line clears the keyboard row
+## 6.60.1 — A long note's last line clears the keyboard row
 
-npm package and `ui-foundation-backend` 6.59.1 (the backend doesn't
+npm package and `ui-foundation-backend` 6.60.1 (the backend doesn't
 change). No migration. An app runs `npx ui-foundation sync` and commits
 what it writes.
 
@@ -113,6 +114,24 @@ what it writes.
   dialog, full screen) is left as it is.
 
 **An app may need to:** nothing.
+## 6.60.0 — The package says when a record's saves have landed
+
+npm package and `ui-foundation-backend` 6.60.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes (a line of
+`cell-patterns.md`).
+
+- **`afterRecordSaves(queryClient, detailKey)`** resolves once none of
+  a record's saves (`useRecordUpdate` with that `detailKey`, editing in
+  place included) is in flight or waiting its turn; at once when there's
+  none. A refused save counts as settled, and another record's saves
+  aren't waited for. It's for a follow-up that must come after the
+  record's last save and isn't part of any one save: erasing a record
+  closed empty only once the server holds what was typed. Before, an app
+  had to read the saves' mutation key, which the package didn't export.
+
+**Optional:** an app that waits on `['record-update', detailKey]` itself
+uses `afterRecordSaves` instead, and drops any test that reads the
+package's build to check that key.
 
 ## 6.59.0 — A filled note's status line sits under its text
 
