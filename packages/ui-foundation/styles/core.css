@@ -746,6 +746,16 @@
   }
 }
 
+/* The top inset for whatever starts the page (AppShell's header, a bare
+   shell): the phone's, or none under a banner above the router, which
+   takes it itself. */
+:root {
+  --page-inset-top: env(safe-area-inset-top, 0px);
+}
+:root:has([data-top-banner]) {
+  --page-inset-top: 0px;
+}
+
 /* Toasts on a phone sit at the bottom (ui/sonner.tsx), above
    whatever is pinned there: EntityForm's stuck bar sets
    --toast-bottom-offset itself; failing that, the shell's bottom bar is
