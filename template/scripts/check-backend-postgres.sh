@@ -61,7 +61,7 @@ docker compose version >/dev/null 2>&1 ||
 
 PY="backend/.venv/Scripts/python"
 [ -x "$PY" ] || PY="backend/.venv/bin/python"
-[ -x "$PY" ] || fail "backend/.venv not found — run: cd backend && python -m venv .venv && .venv/*/pip install -e '.[dev]' (in the ui-foundation repo: .venv/*/pip install -c ../../packages/backend-foundation/requirements-lock.txt -e ../../packages/backend-foundation -e '.[dev]')"
+[ -x "$PY" ] || fail "backend/.venv not found — run: cd backend && python -m venv .venv && .venv/*/pip install --require-hashes -r requirements-lock.txt && .venv/*/pip install -e '.[dev]' (in the ui-foundation repo: .venv/*/pip install -c ../../packages/backend-foundation/requirements-lock.txt -e ../../packages/backend-foundation -e '.[dev]')"
 
 cleanup() {
   # -v: the volume is this run's alone; the next run migrates a fresh one.

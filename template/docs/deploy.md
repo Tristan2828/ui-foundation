@@ -53,6 +53,31 @@ Step 6 is a decision only you can make.
    values: anything else (`prod`, `Production`) refuses to start, in any
    environment.
 
+## Installing the backend
+
+`backend/requirements-lock.txt` lists everything the running backend
+needs, indirect dependencies included, each at one version with its
+hashes. Install that, never `pip install ./backend`, which takes the
+newest indirect dependencies of the day. In a Dockerfile, on a Python
+image (`python:3.11-slim`):
+
+```dockerfile
+WORKDIR /app
+COPY backend/requirements-lock.txt backend/requirements-lock.txt
+RUN pip install --no-cache-dir --require-hashes -r backend/requirements-lock.txt
+COPY backend backend
+```
+
+The app itself isn't installed: run `alembic upgrade head` in `backend/`,
+and `uvicorn --app-dir backend app.main:app`.
+
+After changing a dependency in `backend/pyproject.toml`, write the lock
+again and commit it (`docs/foundation/upgrading.md`, step 2, has the
+commands). `npm run verify:backend` fails while it is stale. An image
+that needs an optional group (`push`) locks it once with
+`python -m foundation_backend.scripts.lock_deps --extra push`; the file
+remembers it.
+
 ## Which build is live
 
 The sidebar's footer names the build that's running: `Version 3655449 ·
@@ -699,7 +724,9 @@ answers 404 and nothing else changes. To turn it on:
 
 1. **Install the push extra** where the backend runs:
    `pip install -e ".[push]"` (PyCA's `cryptography`, with `cffi` and
-   `pycparser`; prebuilt for Linux, macOS and Windows).
+   `pycparser`; prebuilt for Linux, macOS and Windows). An image installs
+   it from the lock: `python -m foundation_backend.scripts.lock_deps --extra push`
+   ("Installing the backend" above).
 2. **Make the VAPID key pair, once:**
    `cd backend && .venv/Scripts/python -m foundation_backend.scripts.generate_vapid_keys`.
    Set the `VAPID_PRIVATE_KEY` it prints as a secret in the deployment's
@@ -742,7 +769,9 @@ by the browser instead. To turn it on:
    `kokoro-onnx`, with `onnxruntime`, `numpy`, `phonemizer` and
    `espeakng-loader`; prebuilt for Linux, macOS and Windows). Kokoro's
    weights are Apache-2.0; `phonemizer` and the espeak-ng library are
-   GPL-3.
+   GPL-3. For an image, put the extra on the pin in
+   `backend/pyproject.toml` (`ui-foundation-backend[voice]==<version>`) and
+   relock ("Installing the backend" above).
 2. **Fetch the model, once per image or machine:**
    `python -m foundation_backend.scripts.fetch_voice_model <folder>`
    (about 120 MB, checked against pinned hashes), and set

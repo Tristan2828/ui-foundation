@@ -86,6 +86,17 @@ as constraints
 "In this repo" has the command and why). That file is the Python lock:
 `verify:backend` fails when the venv holds anything else.
 
+**What an app's image installs has a lock of its own**,
+`template/backend/requirements-lock.txt`: the backend's dependencies,
+indirect ones included, each at one version with its hashes, no dev tools.
+`python -m foundation_backend.scripts.lock_deps` writes it from
+`pyproject.toml` with pip alone, and `deps-allowlist.json`'s `python` list
+still says what may be a direct dependency. In this repo it takes the
+Python lock's versions and leaves `ui-foundation-backend` out; `create-app.sh`
+adds that entry from PyPI, since a release's hashes exist only once it is
+published. `verify:backend` fails when it is stale
+([README](../packages/backend-foundation/README.md) "In this repo").
+
 ## The layers (in an app)
 
 ```
@@ -263,7 +274,8 @@ Its modules, what stays the app's own, how an app uses and upgrades it,
 and why `register_router` is a separate router are in
 [its README](../packages/backend-foundation/README.md). Moving an older
 app onto it is [`consuming.md`](consuming.md) "Adopting the backend
-package". `create-app.sh` writes the pin for a new app.
+package". `create-app.sh` writes the pin, and its
+hashes in `requirements-lock.txt`, for a new app.
 
 **Migrations stay the app's.** The package's `migrations/` are reference
 copies, never run from the package
@@ -275,7 +287,7 @@ copies, never run from the package
 |---|---|---|
 | `npm run verify:fast` (root) | every change | the package: codegen drift, the docs' index, the comment rule (`scripts/check-comment-rule.mjs`: no release tag, issue number, review ID or date in a code comment anywhere in the repo or in `conventions/`, past the lines in its baseline), the repo's written rules (`scripts/check-repo-rules.mjs`: every `e2e/` spec in the harness config's `testMatch`, the template's tool pins matching what is installed and every `<tool>@<version>` in the docs, no `@latest`, the template's range taking the package's version, both packages at one version), `check-lint-disables`, `tsc -b`, ESLint, allowlist (its own `package.json` and the root's), the copy of shadcn's CSS, build, vitest. Then the template: codegen drift, `sync --check`, `check-contract`, `check-deps`, `check-lint-disables`, `tsc -b`, ESLint, vitest |
 | `npm run verify` (root) | before any PR; CI (`verify`, in parts: below) and on every push to `main` before a release | + the package's fixtures checks on every primitive (axe in both themes; every colour it paints resolves to a token; every icon in the design-language fixtures clears 3:1 against what's behind it, which axe doesn't measure), the rich-text editor's Markdown round trip on the real editor, and the template's Playwright suite (every screen's states, auth, `a11y.spec.ts` in the template's palette and the plain light and dark themes, a phone-width project) |
-| `npm run verify:backend` | backend changes; CI (`verify-backend`), on PRs and on `main` | the venv against `requirements-lock.txt`, then `packages/backend-foundation`'s mypy strict and pytest (SQLite, against the package alone), then the template backend's mypy strict, pytest (SQLite; the MCP/OAuth flow in `tests/test_mcp.py`), spec conformance. In CI the job then runs `template/scripts/check-backend-live.sh` against a `postgres:19` service: the migrations, `check_db_comments.py` (every table and column has a `COMMENT ON`), `alembic check` (the models match the migrations: a model column with no migration fails) and a live server sent requests with curl |
+| `npm run verify:backend` | backend changes; CI (`verify-backend`), on PRs and on `main` | the venv against `requirements-lock.txt`, then `packages/backend-foundation`'s mypy strict and pytest (SQLite, against the package alone), then the template backend's dependencies (`check_deps`: allowlisted and pinned; `lock_deps --check`: `requirements-lock.txt` answers `pyproject.toml` and matches the venv), mypy strict, pytest (SQLite; the MCP/OAuth flow in `tests/test_mcp.py`), spec conformance. In CI the job then runs `template/scripts/check-backend-live.sh` against a `postgres:19` service: the migrations, `check_db_comments.py` (every table and column has a `COMMENT ON`), `alembic check` (the models match the migrations: a model column with no migration fails) and a live server sent requests with curl |
 | `template/scripts/check-backend-postgres.sh` | backend changes (needs Docker) | all of the above + `check-backend-live.sh` + real-mode Playwright on real Postgres (its own throwaway compose project per checkout, on a free port, deleted after the run, so worktrees and dev databases don't collide) |
 | `template/scripts/check-cloud-postgres.sh` | DB connection changes | TLS against a hosted Postgres (`CLOUD_DATABASE_URL`) |
 | `scripts/consume-test.sh --install-only` | **automatic**: the `package` workflow, on every PR (a required check on `main`) | `npm pack`, then `create-app.sh` builds an app outside the repo from the tarball (installed, not linked), and that app's full `verify` and a mock-free `build:real` must pass |
