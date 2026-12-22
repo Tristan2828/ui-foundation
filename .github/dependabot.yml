@@ -18,6 +18,10 @@ updates:
       # Node doesn't have. Moves by hand, with node-version.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Waits for the tools built on its API
+      # (docs/deferred/typescript-7-native-compiler.md): drop this then.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   # Both pyproject.toml files, and requirements-lock.txt, the lock CI
   # installs with (packages/backend-foundation/scripts/check_lock.py).
@@ -28,6 +32,11 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Pinned in the template's pyproject.toml and in the shared lock, so
+      # one PR has to move both or neither installs. Their date versions
+      # aren't semver, so the group takes every update type.
+      pip-type-stubs:
+        patterns: ["types-*"]
       pip-minor-and-patch:
         update-types: [minor, patch]
     ignore:
