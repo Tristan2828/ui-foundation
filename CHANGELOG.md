@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.60.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); nothing else; optional: `groupBy.fold` on a list edited in place |
 | 6.59.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); a filled field's status line now shows right under its text (a test that looked for it at the field's bottom looks again); optional: drop a width condition on the editor's `fill` |
 | 6.58.0 | None | Run `npx ui-foundation sync` and commit what it writes (cell pattern 29, the feedback table in `add-an-entity.md`, a line of `design-language.md`); a `kind: 'switch'` fact whose save both rejects and toasts says it twice, so drop the toast (`toastOnError: false`); an app that pins SQLModel moves to 0.0.51; nothing for the editor (Milkdown 7.26 and its two list fixes) or the voice model's download; optional: `SaveOnPick` and `ActionError look="line"` for a refused pick |
 | 6.57.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A picked button" in `design-language.md`, a line of `cell-patterns.md`); drop any class of the app's own that colours a picked outline `Toggle` or `ToggleGroupItem` (`aria-pressed:bg-…`, `aria-pressed:text-…`), or check it sets both the fill and the words; a coloured icon inside one needs a colour for the picked button |
@@ -92,6 +93,23 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.60.0 — A list edited in place folds its groups
+
+npm package and `ui-foundation-backend` 6.60.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- **`groupBy.fold`** on `editInPlace({ kind: 'list' })`
+  (`{ storageKey, defaultOpen: 'first' | 'all' | 'none' }`, the type
+  `EditListFold`): each group's heading is a button that folds its rows
+  and its Add, with the group's count beside it. Which groups were opened
+  or folded by hand is remembered on this device under `storageKey`; the
+  others follow `defaultOpen`. A group stays open while one of its items
+  is being edited or added, and opens while the list's `filter` keeps any
+  of its items. An app's own `add` sits after the groups.
+- Without `fold` a grouped list is exactly as it was.
+
+**Optional:** `fold` on a grouped list long enough to want it.
 
 ## 6.59.0 — A filled note's status line sits under its text
 

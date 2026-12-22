@@ -382,6 +382,71 @@ function FormRowsRecord() {
   return <EntityView isLoading={false} back={{ to: '/', label: 'Projects' }} title="Shed roof" sections={sections} />
 }
 
+// Groups that fold (`groupBy.fold`): Fruit starts open (`defaultOpen:
+// 'first'`), the others folded, each heading a button with its count.
+// The list's schema refuses an empty name, so an item stays open; its
+// group stays open with it. Typing in Find filters the list, and a folded
+// group with a match opens. e2e/editable-list.spec.ts checks each, and
+// that a reload keeps what was opened and folded.
+
+type Produce = { text: string; kind: string }
+
+const PRODUCE_SCHEMA = z.array(z.object({ text: z.string().trim().min(1, 'An item needs a name'), kind: z.string() }))
+
+const FOLD_STORAGE_KEY = 'fixtures-editable-list-fold'
+
+function FoldingRecord() {
+  const produce = useSaved<Produce>([
+    { text: 'Apple', kind: 'Fruit' },
+    { text: 'Carrot', kind: 'Vegetables' },
+    { text: 'Pear', kind: 'Fruit' },
+    { text: 'Leek', kind: 'Vegetables' },
+    { text: 'Plum', kind: 'Fruit' },
+  ])
+  const [find, setFind] = useState('')
+  const query = find.trim().toLowerCase()
+  const list = editInPlace<Produce>({
+    kind: 'list',
+    value: produce.items,
+    save: produce.save,
+    schema: PRODUCE_SCHEMA,
+    groupBy: {
+      key: (item) => item.kind,
+      order: ['Fruit', 'Vegetables', 'Grains'],
+      fold: { storageKey: FOLD_STORAGE_KEY, defaultOpen: 'first' },
+    },
+    filter: query ? (item) => item.text.toLowerCase().includes(query) : undefined,
+    newItem: (kind) => ({ text: '', kind: kind ?? 'Fruit' }),
+    itemName: (index) => `item ${index + 1}`,
+    addLabel: 'Add Item',
+    renderShown: (item) => <span>{item.text}</span>,
+    renderItem: ({ value, onChange, disabled, invalid, describedBy, index }) => (
+      <Field data-invalid={invalid} className="min-w-0 flex-1">
+        <Input
+          value={value.text}
+          readOnly={disabled}
+          aria-invalid={invalid || undefined}
+          aria-label={`Item ${index + 1} name`}
+          aria-describedby={describedBy}
+          onChange={(event) => onChange({ ...value, text: event.target.value })}
+        />
+      </Field>
+    ),
+  })
+  const sections: EntityViewSection[] = [
+    {
+      title: 'Find',
+      content: (
+        <Field className="max-w-64">
+          <Input aria-label="Find" value={find} onChange={(event) => setFind(event.target.value)} />
+        </Field>
+      ),
+    },
+    { title: 'Shopping', content: null, emptyLabel: 'Nothing here', edit: list },
+  ]
+  return <EntityView isLoading={false} back={{ to: '/', label: 'Lists' }} title="Market list" sections={sections} />
+}
+
 function InRouter({ Record }: { Record: () => ReactElement }) {
   const [router] = useState(() => createMemoryRouter([{ path: '/', element: <Record /> }]))
   return <RouterProvider router={router} />
@@ -401,3 +466,5 @@ export const AddedByUpload: StoryObj = { render: () => <FilesInRouter /> }
 export const GroupedAndFiltered: StoryObj = { render: () => <InRouter Record={GroupedRecord} /> }
 
 export const FormRows: StoryObj = { render: () => <InRouter Record={FormRowsRecord} /> }
+
+export const FoldingGroups: StoryObj = { render: () => <InRouter Record={FoldingRecord} /> }

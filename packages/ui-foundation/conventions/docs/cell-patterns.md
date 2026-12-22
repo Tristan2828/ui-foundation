@@ -27,27 +27,27 @@
 - [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 721–762
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 764–813
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 815–887
-- [18. Editable value](#18-editable-value) · lines 889–1968
+- [18. Editable value](#18-editable-value) · lines 889–1978
   - [Presets: one line per field](#presets-one-line-per-field) · lines 1421–1494
   - [Several fields edited as one](#several-fields-edited-as-one) · lines 1496–1532
   - [A link and its label](#a-link-and-its-label) · lines 1534–1558
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1560–1742
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1744–1878
-  - [In a table's rows](#in-a-tables-rows) · lines 1880–1960
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1962–1968
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1970–2041
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2043–2106
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2108–2198
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2200–2231
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2233–2266
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2268–2319
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2321–2395
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2341–2395
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2397–2710
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2649–2710
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2712–2851
-  - [A record's own rows](#a-records-own-rows) · lines 2745–2851
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2853–2900
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1560–1752
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1754–1888
+  - [In a table's rows](#in-a-tables-rows) · lines 1890–1970
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1972–1978
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1980–2051
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2053–2116
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2118–2208
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2210–2241
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2243–2276
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2278–2329
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2331–2405
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2351–2405
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2407–2720
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2659–2720
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2722–2861
+  - [A record's own rows](#a-records-own-rows) · lines 2755–2861
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2863–2910
 
 <!-- /index -->
 
@@ -1611,6 +1611,16 @@ Checklist is the reference (`checklist` in `widgetEdits`). It's built on
   one, never into another group, and the first of a group can't go up.
   `order` names the groups in order and shows each even when empty (so
   its Add is there); others follow as their first item comes.
+- **Groups that fold** (`groupBy.fold: { storageKey, defaultOpen }`,
+  for a long list under many headings): each heading is a button
+  (`aria-expanded`, a chevron, the group's count) that folds its rows
+  and its Add. `defaultOpen` is `'first'`, `'all'` or `'none'`; a group
+  opened or folded by hand is remembered on this device under
+  `storageKey`, and a group that comes later follows `defaultOpen`. A
+  group stays open while one of its items is being edited or added
+  (folding it waits until that item saves), and opens while `filter`
+  keeps any of its items, until folded by hand; so pass `filter` only
+  while something is filtered. An app's own `add` sits after the groups.
 - **Filtered** (`filter`, the view's "Hide done"): only the items it
   keeps show; the others stay in the list as they are, and a move swaps
   with the next item shown, over the hidden ones. A new item the filter
@@ -1641,7 +1651,7 @@ const rooms = editInPlace<Task>({
   name: 'tasks',                                            // the record's field: 422s land on the item's fields
   value: house.tasks,
   save: (change) => editField.mutateAsync((current) => ({ tasks: change(current.tasks) })),
-  groupBy: { key: (task) => task.room, label: (room) => ROOM_LABELS[room], order: ROOMS },
+  groupBy: { key: (task) => task.room, label: (room) => ROOM_LABELS[room], order: ROOMS, fold: { storageKey: 'house-tasks-rooms', defaultOpen: 'first' } },
   filter: hideDone ? (task) => !task.done : undefined,
   duplicate: ({ id: _id, ...task }) => ({ ...task, done: false }),
   newItem: (room) => ({ text: '', room: room ?? ROOMS[0], done: false }),
