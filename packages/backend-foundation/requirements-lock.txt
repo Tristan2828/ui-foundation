@@ -12,8 +12,9 @@
 # To change it (a bump in either pyproject.toml, or a transitive update):
 # install into a fresh venv without -c, `pip freeze --exclude-editable`,
 # and merge the result here, keeping the other platform's own entries
-# (colorama is Windows-only, uvloop Linux-only). Not in an app: an app's
-# backend installs ui-foundation-backend from PyPI and has no lock of ours.
+# (colorama is Windows-only, uvloop Linux-only). Then
+# relock the template's own, what an app's image installs, from this one
+# (README.md "In this repo"). Not in an app: an app has that one only.
 aiosqlite==0.22.1
 alembic==1.20.1
 annotated-doc==0.0.7

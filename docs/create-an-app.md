@@ -43,7 +43,8 @@ and ending your turn while one is still running leaves a half-built app.
    ```
    It copies `template/` at that tag into `./<app-name>`, names the app
    (and its local database and Docker Compose project),
-   pins the package at that version, runs `npm install`, proves the new
+   pins the package at that version (and adds the backend package's hashes
+   to `backend/requirements-lock.txt`, from PyPI), runs `npm install`, proves the new
    `package-lock.json` passes `npm ci` (repairing it with one more
    `npm install` if not), confirms the synced conventions match the
    package, and makes the first commit. It

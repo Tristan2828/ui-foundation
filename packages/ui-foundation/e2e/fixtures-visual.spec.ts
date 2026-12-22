@@ -155,6 +155,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-editinplacepresets--links', mustShow: 'docs.example.com' },
   // A list in place under group headings, and its filter beside it.
   { id: 'app-editablelist--grouped-and-filtered', mustShow: 'By room' },
+  { id: 'app-editablelist--folding-groups', mustShow: 'Market list' },
   // A record open in a dialog over its list, and the dialog's loading and not-found states.
   { id: 'app-recorddialog--open', mustShow: 'after a dry day' },
   { id: 'app-recorddialog--loading', mustShow: 'Open Full Page' },
@@ -235,6 +236,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-editinplacescope--placed-status', mustShow: 'Updated just now' },
   { id: 'app-editinplacescope--filled-note', mustShow: 'Pack the shared shelves first.' },
   { id: 'app-editinplacescope--filled-page', mustShow: 'Milk, eggs and bread.' },
+  { id: 'app-editinplacescope--filled-long-page', mustShow: 'Line 60 of a note longer than the screen.' },
   { id: 'app-entityview--print-notes', mustShow: 'Climbing the stairs' },
   // A note's page with its Print icon, PrintNotes in words, and printing
   // from a menu item (usePrintNotes).

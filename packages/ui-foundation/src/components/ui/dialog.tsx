@@ -136,18 +136,24 @@ const DIALOG_SIZE: Record<DialogSize, string> = {
   // and 40px, stacked with the action (the footer's last child) on top,
   // clear of the home indicator.
   confirm: cn(
-    "top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none sm:max-w-none data-open:slide-in-from-bottom-8 data-closed:slide-out-to-bottom-8",
+    "top-auto bottom-0 left-[env(safe-area-inset-left)] w-[calc(100%-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-none translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none sm:max-w-none data-open:slide-in-from-bottom-8 data-closed:slide-out-to-bottom-8",
     "max-md:[&_[data-slot=dialog-footer]]:flex-col-reverse max-md:[&_[data-slot=dialog-footer]]:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:[&_[data-slot=dialog-footer]>*]:h-10 max-md:[&_[data-slot=dialog-footer]>*]:w-full",
-    "md:top-1/2 md:bottom-auto md:left-1/2 md:max-w-[26.25rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:data-open:slide-in-from-bottom-0 md:data-closed:slide-out-to-bottom-0"
+    "md:top-1/2 md:bottom-auto md:left-1/2 md:w-full md:max-w-[26.25rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:data-open:slide-in-from-bottom-0 md:data-closed:slide-out-to-bottom-0"
   ),
   // A column whose children decide what scrolls (FormDialog's body). A
-  // phone: the whole screen.
+  // phone: the whole screen, its padding (and the close button) inside
+  // the safe-area insets; `p-0` leaves them to the caller (FormDialog).
   form: cn(
+    "[--dialog-inset-top:env(safe-area-inset-top)] [--dialog-inset-right:env(safe-area-inset-right)] [--dialog-inset-bottom:env(safe-area-inset-bottom)] [--dialog-inset-left:env(safe-area-inset-left)]",
+    "md:[--dialog-inset-top:0px] md:[--dialog-inset-right:0px] md:[--dialog-inset-bottom:0px] md:[--dialog-inset-left:0px]",
+    "pt-[calc(--spacing(4)+var(--dialog-inset-top))] pr-[calc(--spacing(4)+var(--dialog-inset-right))] pb-[calc(--spacing(4)+var(--dialog-inset-bottom))] pl-[calc(--spacing(4)+var(--dialog-inset-left))]",
     "inset-0 flex h-dvh max-h-none max-w-none translate-x-0 translate-y-0 flex-col rounded-none ring-0 sm:max-w-none",
-    "md:inset-auto md:top-1/2 md:left-1/2 md:h-auto md:max-h-[calc(100dvh-2rem)] md:max-w-[40rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:ring-1"
+    "md:inset-auto md:top-1/2 md:left-1/2 md:h-auto md:max-h-[calc(100dvh-2*max(1rem,env(safe-area-inset-top),env(safe-area-inset-bottom)))] md:max-w-[40rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:ring-1"
   ),
   // A phone keeps the 1rem margin round it, the rail under the main column.
-  record: "flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-[70rem]",
+  // Centred, so it clears the larger safe-area inset on both sides.
+  record:
+    "flex max-h-[calc(100dvh-2*max(1rem,env(safe-area-inset-top),env(safe-area-inset-bottom)))] flex-col sm:max-w-[min(70rem,calc(100%-2*max(env(safe-area-inset-left),env(safe-area-inset-right))))]",
 }
 
 function DialogContent({
@@ -192,7 +198,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2"
+                className="absolute top-[calc(--spacing(2)+var(--dialog-inset-top,0px))] right-[calc(--spacing(2)+var(--dialog-inset-right,0px))]"
                 size="icon-sm"
               />
             }

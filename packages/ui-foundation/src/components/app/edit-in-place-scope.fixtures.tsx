@@ -30,6 +30,8 @@ import { useSaveStatusPlace } from './save-status-place'
 // window down to its bottom, as a notes app's page: a refused save's line
 // and a conflict's Keep Mine and Show Saved show right under the text,
 // clear of the row of tools a phone pins to the bottom and its toasts.
+// "Filled long page" is the same page with a note longer than the
+// window: on a phone, scrolled to its end, its last line clears that row.
 
 type NoteSeed = { id: string; title: string; body: string }
 
@@ -202,22 +204,22 @@ function FilledNotePage() {
   )
 }
 
-function FilledWindowPage() {
-  const note = useSavedNote(SHOPPING, true)
+function FilledWindowPage({ seed = SHOPPING }: { seed?: NoteSeed }) {
+  const note = useSavedNote(seed, true)
   return (
-    <div className="flex h-dvh flex-col gap-3 p-4">
+    <div className="flex min-h-dvh flex-col gap-3 p-4">
       <nav className="flex flex-wrap items-center gap-3">
         <Link to="/notes" className="text-link underline">
           All Notes
         </Link>
         <Button variant="outline" size="sm" onClick={note.changeElsewhere}>
-          Change Shopping Elsewhere
+          Change {seed.title} Elsewhere
         </Button>
       </nav>
       <EditInPlaceScope>
-        <EditableValue label="Shopping" edit={note.edit} className="flex-1" />
+        <EditableValue label={seed.title} edit={note.edit} className="flex-1" />
       </EditInPlaceScope>
-      <p className="sr-only" data-testid="shopping-saved">
+      <p className="sr-only" data-testid={`${seed.id}-saved`}>
         {note.saved}
       </p>
       <Toaster />
@@ -382,6 +384,12 @@ export const PlacedStatus: StoryObj = { render: () => <InRouter page={PlacedStat
 export const FilledNote: StoryObj = { render: () => <InRouter page={FilledNotePage} /> }
 
 export const FilledPage: StoryObj = { render: () => <InRouter page={FilledWindowPage} /> }
+
+function FilledLongWindowPage() {
+  return <FilledWindowPage seed={LONG_NOTE} />
+}
+
+export const FilledLongPage: StoryObj = { render: () => <InRouter page={FilledLongWindowPage} /> }
 
 function NoteTabsRouter() {
   const [router] = useState(() =>

@@ -22,6 +22,8 @@
 //   the keyboard button in its place brings the keyboard back. Focus stays
 //   in the text the whole time (`inputmode="none"` hides the keyboard), so
 //   the selection and the caret are kept.
+// - While it shows, the page gains room under its end as tall as the row
+//   (and the panel), so the text's last line can scroll clear of it.
 // - Its buttons are 44px, a finger's (the row is 48px tall, and the
 //   buttons between Aa and Hide keyboard scroll sideways on a narrow
 //   phone), on semantic tokens only.
@@ -228,6 +230,26 @@ export function RichTextKeyboardBar({ view, state, readOnly, controls, onFormat,
     }
   }, [view, edge, panel, ready])
 
+  // Room under the page for the row (and the panel), while it shows: the
+  // page ends no sooner than the row's top, so the text's last line can
+  // scroll clear of it. Without it a note that runs to the page's end had
+  // its last line under the row, where no scroll could reach it. Only
+  // when the page itself scrolls the text: an editor in a scrolling box
+  // (a dialog, full screen) is left as it is. Added at the very end of the
+  // page, so nothing above it moves. Measured again when the keyboard
+  // hides under a row that stays: the row is taller over the home bar.
+  const placed = edge !== null
+  const overHomeBar = !panel && edge?.keyboard === 0
+  useLayoutEffect(() => {
+    if (!placed || !ready || fullScreen || scroller(view.dom as HTMLElement)) return
+    const room = document.createElement('div')
+    room.setAttribute('aria-hidden', 'true')
+    room.dataset.slot = 'rich-text-keyboard-room'
+    room.style.height = `${(row.current?.offsetHeight ?? 48) + (panel ? panelHeight : 0)}px`
+    document.body.append(room)
+    return () => room.remove()
+  }, [view, placed, ready, fullScreen, panel, panelHeight, overHomeBar])
+
   const selection = state?.selection
   const words = Boolean(selection && !selection.empty && !selection.$from.parent.type.spec.code)
   const inCode = Boolean(selection?.$from.parent.type.spec.code)
@@ -257,7 +279,9 @@ export function RichTextKeyboardBar({ view, state, readOnly, controls, onFormat,
         aria-controls={controls}
         style={edge ? { top: bottom, left: edge.left, width: edge.width } : undefined}
         className={cn(
-          'fixed z-50 flex h-12 -translate-y-full touch-manipulation items-center gap-0.5 border-t border-border bg-card px-1 text-card-foreground',
+          'fixed z-50 flex h-12 -translate-y-full touch-manipulation items-center gap-0.5 border-t border-border bg-card pr-[max(--spacing(1),env(safe-area-inset-right))] pl-[max(--spacing(1),env(safe-area-inset-left))] text-card-foreground',
+          // With no keyboard or panel under it, the row is at the screen's bottom edge: its buttons clear the home bar.
+          overHomeBar && 'h-[calc(--spacing(12)+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)]',
           !shown && 'invisible',
         )}
       >
@@ -340,7 +364,7 @@ export function RichTextKeyboardBar({ view, state, readOnly, controls, onFormat,
           aria-label="All Formats"
           data-slot="rich-text-keyboard-panel"
           style={{ top: edge.bottom - panelHeight, left: edge.left, width: edge.width, height: panelHeight }}
-          className="fixed z-50 flex touch-manipulation flex-col gap-3 overflow-y-auto bg-card px-3 py-3 text-card-foreground"
+          className="fixed z-50 flex touch-manipulation flex-col gap-3 overflow-y-auto bg-card pt-3 pr-[max(--spacing(3),env(safe-area-inset-right))] pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] pl-[max(--spacing(3),env(safe-area-inset-left))] text-card-foreground"
           onMouseDown={keep}
         >
           <p className="type-caption text-muted-foreground">Words</p>

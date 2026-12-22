@@ -253,3 +253,120 @@ for (const theme of ['light', 'dark'] as const) {
     expect((await axe()).violations).toEqual([])
   })
 }
+
+// Groups that fold (app/EditableList FoldingGroups, `groupBy.fold`):
+// Fruit starts open (`defaultOpen: 'first'`), Vegetables and Grains
+// folded. Each heading is a button with the group's count; which groups
+// are open is remembered on this device; a group with an item being
+// edited stays open; a folded group with a filter match opens.
+const folding = 'http://localhost:6180/story.html?id=app-editablelist--folding-groups'
+
+async function openFolding(page: Page, theme: 'light' | 'dark' = 'light') {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(`${folding}&theme=${theme}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Market list' })).toBeVisible()
+}
+
+const toggle = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name} \\d+$`) })
+
+test('folding: each heading is a button with its count; defaultOpen first opens only the first', async ({ page }) => {
+  await openFolding(page)
+  await expect(toggle(page, 'Fruit')).toHaveAccessibleName('Fruit 3')
+  await expect(toggle(page, 'Vegetables')).toHaveAccessibleName('Vegetables 2')
+  await expect(toggle(page, 'Grains')).toHaveAccessibleName('Grains 0')
+  await expect(toggle(page, 'Fruit')).toHaveAttribute('aria-expanded', 'true')
+  await expect(toggle(page, 'Vegetables')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('list', { name: 'Shopping: Fruit' }).getByRole('listitem')).toHaveCount(3)
+  await expect(page.getByRole('list', { name: 'Shopping: Vegetables' })).toHaveCount(0)
+  // The group keeps its name (the heading's words, not the count).
+  await expect(page.getByRole('group', { name: 'Fruit', exact: true })).toBeVisible()
+
+  // A click folds and unfolds; so do Enter and Space from the keyboard.
+  await toggle(page, 'Vegetables').click()
+  await expect(toggle(page, 'Vegetables')).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('list', { name: 'Shopping: Vegetables' }).getByRole('listitem')).toHaveText(['Carrot', 'Leek'])
+  await toggle(page, 'Fruit').focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle(page, 'Fruit')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('list', { name: 'Shopping: Fruit' })).toHaveCount(0)
+  // A folded group's Add folds with it.
+  await expect(page.getByRole('button', { name: 'Add Item to Fruit' })).toHaveCount(0)
+  await page.keyboard.press('Space')
+  await expect(toggle(page, 'Fruit')).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: 'Add Item to Fruit' })).toBeVisible()
+})
+
+test('folding: which groups are open is remembered on this device', async ({ page }) => {
+  await openFolding(page)
+  await toggle(page, 'Fruit').click()
+  await toggle(page, 'Grains').click()
+  await expect(toggle(page, 'Fruit')).toHaveAttribute('aria-expanded', 'false')
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Market list' })).toBeVisible()
+  await expect(toggle(page, 'Fruit')).toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle(page, 'Vegetables')).toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle(page, 'Grains')).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: 'Add Item to Grains' })).toBeVisible()
+})
+
+test('folding: a group stays open while one of its items is being edited', async ({ page }) => {
+  await openFolding(page)
+  const fruit = page.getByRole('list', { name: 'Shopping: Fruit' })
+  await fruit.getByRole('button', { name: 'Edit item 1' }).click()
+  const name = page.getByRole('textbox', { name: 'Item 1 name' })
+  await name.fill('')
+  // Folding it tries to save the item first; the empty name is refused,
+  // so the item stays open, and so does its group.
+  await toggle(page, 'Fruit').click()
+  await expect(page.getByText('An item needs a name')).toBeVisible()
+  await expect(toggle(page, 'Fruit')).toHaveAttribute('aria-expanded', 'true')
+  await expect(name).toBeVisible()
+  // Once the item saves, the fold asked for takes effect.
+  await name.fill('Quince')
+  await page.keyboard.press('Enter')
+  await expect(toggle(page, 'Fruit')).toHaveAttribute('aria-expanded', 'false')
+  await toggle(page, 'Fruit').click()
+  await expect(fruit.getByRole('listitem').first()).toHaveText('Quince')
+
+  // The item being added counts too: Grains, opened, adding, stays open.
+  await toggle(page, 'Grains').click()
+  await page.getByRole('button', { name: 'Add Item to Grains' }).click()
+  await expect(page.getByRole('textbox', { name: 'Item 6 name' })).toBeFocused()
+  await page.getByRole('textbox', { name: 'Item 6 name' }).fill('  ')
+  await toggle(page, 'Grains').click()
+  await expect(toggle(page, 'Grains')).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('textbox', { name: 'Item 6 name' })).toBeVisible()
+})
+
+test('folding: a folded group opens when the filter matches inside it, and folds again after', async ({ page }) => {
+  await openFolding(page)
+  await expect(toggle(page, 'Vegetables')).toHaveAttribute('aria-expanded', 'false')
+  await page.getByRole('textbox', { name: 'Find' }).fill('car')
+  await expect(toggle(page, 'Vegetables')).toHaveAttribute('aria-expanded', 'true')
+  await expect(toggle(page, 'Vegetables')).toHaveAccessibleName('Vegetables 1')
+  await expect(page.getByRole('list', { name: 'Shopping: Vegetables' }).getByRole('listitem')).toHaveText(['Carrot'])
+  // No match inside Grains: it stays as it was.
+  await expect(toggle(page, 'Grains')).toHaveAttribute('aria-expanded', 'false')
+  // Folded by hand while filtered, it stays folded.
+  await toggle(page, 'Vegetables').click()
+  await expect(toggle(page, 'Vegetables')).toHaveAttribute('aria-expanded', 'false')
+  await toggle(page, 'Vegetables').click()
+  await expect(toggle(page, 'Vegetables')).toHaveAttribute('aria-expanded', 'true')
+  await toggle(page, 'Vegetables').click()
+  // With nothing filtered, it is as remembered: folded.
+  await page.getByRole('textbox', { name: 'Find' }).fill('')
+  await expect(toggle(page, 'Vegetables')).toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle(page, 'Fruit')).toHaveAttribute('aria-expanded', 'true')
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`folding headings, open and folded, pass axe (${theme})`, async ({ page }) => {
+    const axe = () => new AxeBuilder({ page }).disableRules(['landmark-one-main', 'region']).analyze()
+    await openFolding(page, theme)
+    expect((await axe()).violations).toEqual([])
+    await toggle(page, 'Vegetables').hover()
+    expect((await axe()).violations).toEqual([])
+    await toggle(page, 'Vegetables').focus()
+    expect((await axe()).violations).toEqual([])
+  })
+}

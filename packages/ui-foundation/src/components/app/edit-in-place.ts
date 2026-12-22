@@ -171,6 +171,14 @@ export type EditListItemProps<TItem> = EditControlProps<TItem> & {
   group?: string
 }
 
+/** How a grouped list's headings fold: `groupBy.fold` on `editInPlace({ kind: 'list' })`. */
+export type EditListFold = {
+  /** Where this device remembers which groups are open (localStorage), e.g. `'recipe-links-groups'`. */
+  storageKey: string
+  /** Which groups start open, until opened or folded by hand: the first shown, all, or none. */
+  defaultOpen: 'first' | 'all' | 'none'
+}
+
 /** What a list's own `add` is given: how to put new items at the end, saved as the list's other changes are. */
 export type EditListAddProps<TItem> = {
   /**
@@ -258,6 +266,14 @@ export type EditInPlaceListOptions<TItem> = {
      * is there). Groups not named follow, in the order their first item comes.
      */
     order?: readonly string[]
+    /**
+     * Makes each heading a button that folds its group (its items and its
+     * Add) and shows how many items it has. A group stays open while one
+     * of its items is being edited, and opens while `filter` keeps any of
+     * its items (pass `filter` only while something is filtered). Which
+     * groups were opened or folded is remembered on this device.
+     */
+    fold?: EditListFold
   }
   /**
    * Shows only the items this keeps (the view's filter, a pill's value).
@@ -302,7 +318,7 @@ export type EditInPlaceList = Omit<
   renderShown: (item: unknown, index: number) => ReactNode
   schema?: { safeParse: (value: unknown) => SafeParseResult<unknown[]> }
   save: (change: (current: unknown[]) => unknown[]) => Promise<unknown>
-  groupBy?: { key: (item: unknown) => string; label?: (key: string) => string; order?: readonly string[] }
+  groupBy?: { key: (item: unknown) => string; label?: (key: string) => string; order?: readonly string[]; fold?: EditListFold }
   filter?: (item: unknown, index: number) => boolean
   duplicate?: (item: unknown) => unknown
 }
