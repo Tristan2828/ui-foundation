@@ -6,6 +6,7 @@ import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-qu
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppError, Page } from '../src/api/contracts'
 import {
+  afterRecordSaves,
   recordUpdateMutationOptions,
   refusalReason,
   type RecordChange,
@@ -541,5 +542,81 @@ describe('useRecordUpdate and a refetch of the detail that starts mid-save', () 
     expect(detail()).toEqual(server.record)
     expect(detail()?.status).toBe('done')
     unsubscribe()
+  })
+})
+
+describe('afterRecordSaves', () => {
+  // Resolves to true once settled, so a test can see it hasn't yet.
+  function watch(promise: Promise<void>) {
+    let landed = false
+    void promise.then(() => (landed = true))
+    return () => landed
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('resolves at once with no save of the record going', async () => {
+    const { client } = setup()
+    await expect(afterRecordSaves(client, detailKey)).resolves.toBeUndefined()
+  })
+
+  it('waits for the save in flight and every one waiting its turn behind it', async () => {
+    const { server, save, client } = setup()
+    const first = save({ status: 'todo' })
+    const second = save({ flagged: false })
+    const landed = watch(afterRecordSaves(client, detailKey))
+    await vi.waitFor(() => expect(server.requests).toHaveLength(1))
+
+    server.requests[0].answer()
+    await first
+    await settle()
+    expect(landed()).toBe(false)
+
+    await vi.waitFor(() => expect(server.requests).toHaveLength(2))
+    server.requests[1].answer()
+    await second
+    await vi.waitFor(() => expect(landed()).toBe(true))
+  })
+
+  it('resolves when the last save is refused', async () => {
+    const { server, save, client } = setup({ toastOnError: false })
+    const saved = save({ flagged: false })
+    const landed = watch(afterRecordSaves(client, detailKey))
+    await vi.waitFor(() => expect(server.requests).toHaveLength(1))
+    await settle()
+    expect(landed()).toBe(false)
+
+    server.requests[0].refuse({ kind: 'server', message: 'Database is down' })
+    await saved
+    await vi.waitFor(() => expect(landed()).toBe(true))
+  })
+
+  it("doesn't wait for another record's saves", async () => {
+    const { client } = setup()
+    const server = fakeServer(OTHER)
+    const otherSave = new MutationObserver(
+      client,
+      recordUpdateMutationOptions<Task, TaskUpdate>(client, {
+        id: 2,
+        detailKey: ['tasks', 'detail', 2],
+        listsKey,
+        update: server.update,
+        name: (task) => task.name,
+      }),
+    ).mutate({ status: 'done' })
+    await vi.waitFor(() => expect(server.requests).toHaveLength(1))
+
+    await expect(afterRecordSaves(client, detailKey)).resolves.toBeUndefined()
+    server.requests[0].answer()
+    await otherSave
+  })
+
+  it("doesn't take a key that only starts like the record's for its own", async () => {
+    // ['tasks', 'detail'] isn't record 1's detail key: nothing of its own to wait for.
+    const { server, save, client } = setup()
+    const saved = save({ status: 'todo' })
+    await vi.waitFor(() => expect(server.requests).toHaveLength(1))
+    await expect(afterRecordSaves(client, ['tasks', 'detail'])).resolves.toBeUndefined()
+    server.requests[0].answer()
+    await saved
   })
 })

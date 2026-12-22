@@ -558,6 +558,7 @@ export type { FilterChoices, TableView, UrlChanges } from '@/hooks/table-url-cha
 export { useDebouncedValue } from '@/hooks/use-debounced-value'
 export { useDocumentTitle } from '@/hooks/use-document-title'
 export {
+  afterRecordSaves,
   useRecordUpdate,
   type RecordChange,
   type RecordUpdateOptions,
