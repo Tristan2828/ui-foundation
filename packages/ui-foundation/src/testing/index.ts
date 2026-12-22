@@ -123,13 +123,14 @@ function trackApi(page: Page): ApiTracker {
  * after MSW 2's client has told the worker the page is gone, so the worker
  * passes it to the network and the bypass check fails the test (about 1 run
  * in 20 in one app; MSW 3's client says so only once the page has gone).
- * Waiting lets the page that sent the refresh get its answer on the mocks. They then return once the app has
- * booted (its first render into `#root`), not at the load event, and load
- * the page once more when one of the app's own files is refused before
- * then; a second refusal fails naming the file. The wait is bounded by
- * the test's timeout like any navigation, and the page's own expects keep
- * their time from there. The `test` exported here applies it to every
- * test's `page`; this is for a page an app's own fixture opens.
+ * Waiting lets the page that sent the refresh get its answer on the mocks.
+ * They then return once the app has booted (its first render into `#root`),
+ * not at the load event, and load the page once more when one of the app's
+ * own files is refused before then; a second refusal fails naming the file.
+ * The wait is bounded by the test's timeout like any navigation, and the
+ * page's own expects keep their time from there. The `test` exported here
+ * applies it to every test's `page`; this is for a page an app's own
+ * fixture opens.
  */
 export function withBootWait(page: Page): Page {
   const goto = page.goto.bind(page)
