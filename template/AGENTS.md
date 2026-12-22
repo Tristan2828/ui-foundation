@@ -127,9 +127,8 @@ Follow `docs/foundation/reminders.md`. Never ask for notification
 permission on page load: only from the click on "Allow Reminders".
 
 ## Scope and Stopping
-- Do the task you were given. Its tests, its docs and anything it breaks
-  are part of it; a refactor or a feature nobody asked for is not. Ideas
-  beyond the task go in the app's backlog, not in code.
+- Do the task you were given, with its tests, its docs and anything it
+  breaks. Ideas beyond it go in the app's backlog, not in code.
 - A task is done when the app's gate passes, not when it feels complete:
   `npm run verify`, unless the app's own section below names its gate. Do
   not report a task complete on a failing gate. The developer reviews
@@ -171,8 +170,7 @@ data lags them. The package's own props are in its type declarations
 ## Adding an Entity
 Follow `docs/foundation/add-an-entity.md` (in Claude Code, `/new-entity
 <Name>` is a shortcut to it). It builds from the entity's plan,
-`docs/entities/<entity>.md`; if there's no plan, work one out with the
-developer first. Never guess the fields. The files it copies are the
+`docs/entities/<entity>.md`. The files it copies are the
 Widgets demo's until the app removes it; after that, the `### Reference
 files` section below names the app's own.
 
