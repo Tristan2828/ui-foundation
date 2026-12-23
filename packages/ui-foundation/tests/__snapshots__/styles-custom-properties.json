@@ -820,6 +820,8 @@
   ":root | --toast-icon-info": "var(--info-text)",
   ":root | --toast-icon-success": "var(--success-text)",
   ":root | --toast-icon-warning": "var(--warning-text)",
+  ":root | --tv-key-gap": "0.625rem",
+  ":root | --tv-key-size": "4rem",
   ":root | --tv-ring-gap": "0.3125rem",
   ":root | --tv-ring-ms": "150ms",
   ":root | --tv-ring-width": "0.25rem",
