@@ -64,6 +64,43 @@ test("the page's own Log Out is a deliberate logout: /login, sent back nowhere",
   await expect(page.getByText('Login page, back to: nowhere')).toBeVisible()
 })
 
+// `fill`: <main> is a column, so a page whose root says flex-1 takes what
+// the shell leaves, with the offline notice above it or without, and the
+// shell is never taller than the window. The story's own padding is
+// around the shell, so it's the shell that is measured, not the page.
+for (const width of [1280, 390]) {
+  test(`fill: the page reaches the bottom of <main>, and the offline notice takes its room from the page (${width}px)`, async ({ page, context }) => {
+    await open(page, 'bare-fill', width)
+    const heights = () =>
+      page.evaluate(() => {
+        const main = document.querySelector('main')!
+        const box = main.getBoundingClientRect()
+        const inside = document.querySelector('[data-testid="bare-page"]')!.getBoundingClientRect()
+        return {
+          column: document.querySelector('[data-slot="app-shell-column"]')!.getBoundingClientRect().height,
+          page: inside.height,
+          left: box.bottom - parseFloat(getComputedStyle(main).paddingBottom) - inside.bottom,
+        }
+      })
+    const online = await heights()
+    expect(online.column).toBe(800)
+    expect(online.left).toBeCloseTo(0, 1)
+
+    await context.setOffline(true)
+    const notice = page.locator('[data-slot="offline-notice"]')
+    await expect(notice).toContainText('You’re offline')
+    const offline = await heights()
+    expect(offline.column).toBe(800)
+    expect(offline.left).toBeCloseTo(0, 1)
+    expect(online.page - offline.page).toBeCloseTo((await notice.boundingBox())!.height, 1)
+  })
+}
+
+test('without fill, <main> stays a block: a page is as tall as what it holds', async ({ page }) => {
+  await open(page, 'bare')
+  await expect(page.getByRole('main')).toHaveCSS('display', 'block')
+})
+
 test('on a phone: the same, with no bottom bar and nothing sideways', async ({ page }) => {
   await open(page, 'bare', 390)
   await expect(page.getByRole('navigation')).toHaveCount(0)
