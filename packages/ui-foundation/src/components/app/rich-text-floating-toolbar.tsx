@@ -137,8 +137,12 @@ export function RichTextFloatingToolbar({
       className={cn(
         'absolute z-50 flex items-center gap-0.5 rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10',
         'animate-in fade-in-0 zoom-in-95 duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2',
+        // Its place glides; the entrance's `duration-100` would time every property.
+        'transition-[top,left]',
         // Measured before it's seen, so it never shows in the wrong place.
-        !placement && 'invisible',
+        // Not `invisible`: its buttons' own transitions would hold them hidden
+        // for a frame after it's placed, when Alt+F10 can't focus them.
+        !placement && 'pointer-events-none opacity-0',
       )}
       onKeyDown={onKeyDown}
       onBlur={onBlur}

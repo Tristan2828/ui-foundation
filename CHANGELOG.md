@@ -126,6 +126,9 @@ what it writes (#856).
   before.
 - **An outline's rows are 44px on a touch screen**, as 6.50.0 said; they
   were 41px (`NotesOutline`, `NotesOutlineSheet`).
+- **Alt+F10 reaches the rich-text editor's floating toolbar and a
+  picture's bar from the moment they show.** For a frame after either
+  appeared the key did nothing.
 - **Also in this release, not finished:** the first parts of a kit for
   couch screens, behind the new `/tv` entry (its styles are in
   `styles/core.css`, its test helpers in `/testing`), and `useControls`'
