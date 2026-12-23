@@ -1,7 +1,8 @@
 import { cn } from 'cn'
 import { ArrowBigUpIcon, DeleteIcon } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
-import { FocusGroup } from '../focus'
+import { FocusGroup, useInputMode, type InputSource } from '../focus'
+import { useFocusContext } from '../focus/focus-context'
 import { Focusable } from '../focus/focusable'
 import type { FocusActions } from '../focus/engine'
 import {
@@ -68,6 +69,8 @@ export function KeyGrid({
   opened,
   ignore,
 }: KeyGridProps & { opened: string; ignore?: () => boolean }) {
+  const { engine } = useFocusContext()
+  const pad = useInputMode() === 'pad'
   const full = layout === 'full'
   const empty = value === ''
   const [shift, setShift] = useState<Shift>(autoCapitalize === 'first' && empty ? 'next' : 'off')
@@ -97,6 +100,15 @@ export function KeyGrid({
     },
   })
   const deletes = !empty && value !== opened
+  // The pad's button deletes, then cancels, and so does Backspace. Escape cancels at once.
+  const back = (source: InputSource) => {
+    const atOnce = source === 'key' && engine.pressedKey() !== 'Backspace'
+    if (!atOnce && ignore?.()) return
+    if (deletes && !atOnce) remove()
+    else if (onCancel) onCancel()
+    else return false
+  }
+  const backDoes = pad && deletes ? 'Delete' : onCancel && 'Cancel'
   const actions: FocusActions<string> = {
     [spaceAction]: shortcut('Space', space),
     [submitAction]: shortcut(submitLabel, submit),
@@ -104,7 +116,7 @@ export function KeyGrid({
       [shiftAction]: shortcut('Shift', nextShift),
       [pageAction]: shortcut(symbols ? 'Letters' : 'Symbols', changePage),
     }),
-    ...(deletes ? { back: shortcut('Delete', remove) } : onCancel && { back: shortcut('Cancel', onCancel) }),
+    back: backDoes ? { does: backDoes, run: back } : back,
   }
 
   const rows = !full ? SEARCH_KEYS : symbols ? SYMBOL_KEYS : LETTER_KEYS

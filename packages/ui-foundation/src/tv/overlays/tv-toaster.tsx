@@ -1,6 +1,9 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { Toaster } from '@/components/ui/sonner'
+import type { PadState } from '@/hooks/use-controls'
+import { usePad } from '../focus'
 import { FocusGroupContext } from '../focus/focus-context'
+import { tvNotify } from './tv-notify'
 import { UndoActionContext } from './undo-action'
 
 export type TvToasterProps = {
@@ -8,16 +11,35 @@ export type TvToasterProps = {
   undoAction?: string
 }
 
-// Clear of the hint bar.
-const OFFSET = { bottom: '5rem' }
+// Above a player's chrome while it shows (PlayerChrome sets the variable), else above the hint bar.
+const OFFSET = { bottom: 'calc(var(--tv-chrome-inset, var(--tv-hint-height)) + 1rem)' }
+
+const PAD_SAYS: Record<PadState, string> = {
+  connected: 'Controller connected',
+  none: 'Controller disconnected',
+  unsupported: "This controller can't be read. Try its X-input mode.",
+}
+
+function useControllerToasts() {
+  const pad = usePad()
+  const last = useRef(pad)
+  useEffect(() => {
+    if (pad === last.current) return
+    last.current = pad
+    tvNotify(PAD_SAYS[pad])
+  }, [pad])
+}
 
 /**
- * Where `tvNotify`'s toasts show: bottom centre, above the hint bar. Once
+ * Where `tvNotify`'s toasts show: bottom centre, above the hint bar or a
+ * player's chrome. It also says when a controller comes, goes or can't be
+ * read. Once
  * per app, inside the FocusProvider. Focus never goes to a toast: its Undo
  * is the app's action, taken at the page level, so an open menu or dialog
  * keeps it to itself.
  */
 export function TvToaster({ undoAction = 'undo' }: TvToasterProps) {
+  useControllerToasts()
   return (
     <UndoActionContext value={undoAction}>
       <FocusGroupContext value={null}>

@@ -2,6 +2,7 @@
 // the clock's words and where a seek bar's parts go. In a browser:
 // e2e/tv-player.spec.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { chapterStep, currentChapter } from '../src/tv/player/chapters'
 import { formatClock } from '../src/tv/player/format-clock'
 import { createIdleChrome } from '../src/tv/player/idle-chrome'
 import { chapterMask, seekPercent } from '../src/tv/player/seek-layout'
@@ -18,6 +19,44 @@ describe('formatClock', () => {
   ])('%d seconds is %s', (seconds, words) => expect(formatClock(seconds)).toBe(words))
 
   it.each([NaN, Infinity, -5])('%d, a time not known yet, is 0:00', (seconds) => expect(formatClock(seconds)).toBe('0:00'))
+})
+
+describe('chapters', () => {
+  // Out of order, as a file may list them; the first starts late.
+  const CHAPTERS = [{ start: 300, title: 'Two' }, { start: 10, title: 'One' }, { start: 600, title: 'Three' }]
+
+  it.each([
+    [9, undefined],
+    [10, 'One'],
+    [299.9, 'One'],
+    [300, 'Two'],
+    [9000, 'Three'],
+  ])('at %d the chapter is %s', (position, title) => expect(currentChapter(position, CHAPTERS)?.title).toBe(title))
+
+  it.each([
+    [450, 300],
+    [303.1, 300],
+    // Within 3 seconds of its start: the one before.
+    [303, 10],
+    [300, 10],
+    // Nothing before the first.
+    [11, 10],
+    [200, 10],
+    [5, null],
+  ])('previous at %d goes to %s', (position, to) => expect(chapterStep(position, CHAPTERS, 'previous')).toBe(to))
+
+  it.each([
+    [0, 10],
+    [10, 300],
+    // Landed just short of where the last press went.
+    [299.7, 600],
+    [299, 300],
+    [600, null],
+  ])('next at %d goes to %s', (position, to) => expect(chapterStep(position, CHAPTERS, 'next')).toBe(to))
+
+  it('with none, there is nowhere to go', () => {
+    expect([currentChapter(5, []), chapterStep(5, [], 'previous'), chapterStep(5, [], 'next')]).toEqual([null, null, null])
+  })
 })
 
 describe('the chrome', () => {

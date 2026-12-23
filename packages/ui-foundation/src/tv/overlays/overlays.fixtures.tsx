@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
 import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
-import { ActionMenu, TvDialog, tvNotify, TvToaster, type MenuItem } from '.'
+import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router'
+import { ActionMenu, TvDialog, tvNotify, TvToaster, useDiscardGuard, type MenuItem } from '.'
 import { FocusGroup, FocusProvider, Focusable, useFocusActions, useFocusRestore } from '../focus'
 import type { Control } from '@/hooks/use-controls'
 
@@ -17,7 +17,7 @@ function Box({ className = '', ...props }: ComponentProps<typeof Focusable>) {
 }
 
 // As a couch app is: the largest density, sized by the screen.
-function Couch({ children }: { children: ReactNode }) {
+function Couch({ onBack, children }: { onBack?: () => void; children: ReactNode }) {
   useLayoutEffect(() => {
     const root = document.documentElement
     const density = root.dataset.density
@@ -30,7 +30,7 @@ function Couch({ children }: { children: ReactNode }) {
     }
   }, [])
   return (
-    <FocusProvider controls={CONTROLS}>
+    <FocusProvider controls={CONTROLS} onBack={onBack}>
       <div className="fixed inset-0 bg-background text-foreground">{children}</div>
       <TvToaster />
     </FocusProvider>
@@ -144,6 +144,57 @@ function Toasts() {
   )
 }
 
+function Shelf() {
+  const navigate = useNavigate()
+  useFocusRestore({ ready: true, fallback: ['edit'] })
+  return (
+    <FocusGroup name="content" role="main" className="flex h-full flex-col items-start gap-6 p-12">
+      <h1 className="type-page-title">Shelf</h1>
+      <Box id="edit" onSelect={() => navigate('/edit')}>
+        Edit the Shelf
+      </Box>
+    </FocusGroup>
+  )
+}
+
+function EditShelf() {
+  const navigate = useNavigate()
+  const [colour, setColour] = useState('Blue')
+  const { guard } = useDiscardGuard({ dirty: colour !== 'Blue', onDiscard: () => navigate(-1) })
+  useFocusRestore({ ready: true, fallback: ['Blue'] })
+  return (
+    <FocusGroup name="content" role="main" className="flex h-full flex-col gap-6 p-12">
+      <h1 className="type-page-title">Edit the Shelf</h1>
+      <p className="text-sm text-muted-foreground">
+        Colour: <span data-testid="colour">{colour}</span>
+      </p>
+      <FocusGroup name="colours" className="grid grid-cols-4 gap-6">
+        {['Blue', 'Green', 'Red'].map((name) => (
+          <Box key={name} id={name} onSelect={() => setColour(name)}>
+            {name}
+          </Box>
+        ))}
+      </FocusGroup>
+      {guard}
+    </FocusGroup>
+  )
+}
+
+function GuardedCouch({ children }: { children: ReactNode }) {
+  const navigate = useNavigate()
+  return <Couch onBack={() => navigate(-1)}>{children}</Couch>
+}
+
+function Guarded() {
+  const [router] = useState(() =>
+    createMemoryRouter([
+      { path: '/', element: <GuardedCouch><Shelf /></GuardedCouch> },
+      { path: '/edit', element: <GuardedCouch><EditShelf /></GuardedCouch> },
+    ]),
+  )
+  return <RouterProvider router={router} />
+}
+
 const meta: Meta = {
   title: 'TV/Overlays',
   parameters: { layout: 'fullscreen' },
@@ -183,4 +234,9 @@ export const ToastWithUndo: StoryObj = {
       <Toasts />
     </Routed>
   ),
+}
+
+export const DiscardGuard: StoryObj = {
+  name: 'Discard guard',
+  render: () => <Guarded />,
 }

@@ -44,7 +44,7 @@ function Search() {
   return (
     <div className="flex gap-12">
       <div className="flex shrink-0 flex-col gap-6">
-        <TvTextField id="query" label="Search" placeholder="Search titles" value={query} onChange={setQuery} />
+        <TvTextField id="query" label="Search" placeholder="Search titles" value={query} onChange={setQuery} onSubmit={setSearched} />
         <OnScreenKeyboard name="keys" layout="search" submitLabel="Search" value={query} onChange={setQuery} onSubmit={setSearched} />
         <p className="text-muted-foreground">
           Searched for <span data-testid="searched">{searched}</span>

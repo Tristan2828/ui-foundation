@@ -1,4 +1,6 @@
+export { chapterStep, currentChapter, type Chapter } from './chapters'
 export { formatClock } from './format-clock'
 export { PlayerChrome, type PlayerChromeProps } from './player-chrome'
+export { PLAYER_CONTROLS, SEEK_LONG_SECONDS, SEEK_SECONDS, type PlayerAction } from './player-controls'
 export { SeekBar, type SeekBarProps } from './seek-bar'
 export { useIdleChrome, type UseIdleChrome, type UseIdleChromeOptions } from './use-idle-chrome'
