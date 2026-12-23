@@ -834,6 +834,7 @@
   ":root | --tv-row-landscape-width": "11rem",
   ":root | --tv-row-portrait-width": "5rem",
   ":root | --tv-scroll-pad": "3.75rem",
+  ":root | --tv-seek-gap": "0.25rem",
   ":root | --type-body-leading": "1.5",
   ":root | --type-body-size": "0.875rem",
   ":root | --type-body-weight": "400",

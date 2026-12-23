@@ -110,6 +110,19 @@ left open.)
   - In `pad` mode a `TvTextField` isn't a focus item: focus passes it by.
   - `onSubmit` is given the text, and `TextEntry`'s `onCancel` the text as
     it was at open.
+- **E, the player's chrome (902): built**, `src/tv/player/` and
+  `styles/tv/player.css`. The public API is the one in "The Parts". What
+  the build settled:
+  - `bump()` in an action's handler answers for the press being handled,
+    though the engine has bumped by then. A click isn't covered: its
+    pointer-down has already brought the chrome back.
+  - `seek` is `SeekBar`'s props as an object. `badge`, `note` and `upNext`
+    are elements.
+  - The chrome takes the app's own theme, a light one included: a `.dark`
+    around it would lose a palette's accent in the played part.
+  - The played part is drawn over a segment, so the position always reads.
+  - The back hint is `PlayerChrome`'s own, top left: a player that gives
+    `back` words too shows it twice, there and in the `HintBar`.
 - **Any step without a line here:** not built.
 
 ## Done Looks Like

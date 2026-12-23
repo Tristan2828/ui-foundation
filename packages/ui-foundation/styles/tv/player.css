@@ -1,0 +1,12 @@
+/* The player's chrome (src/tv/player/). */
+
+:root {
+  /* The gap in a seek bar at each chapter's start. */
+  --tv-seek-gap: 0.25rem;
+}
+
+/* Set by useIdleChrome while the chrome is hidden. */
+html[data-tv-idle],
+html[data-tv-idle] * {
+  cursor: none;
+}
