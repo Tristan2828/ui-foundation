@@ -17,7 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.70.0 | None | Run `npx ui-foundation sync` and commit what it writes ("The line that matched" in `cell-patterns.md`, "A list of summaries" in `add-an-entity.md`); nothing else; optional: `titleLine` and `MarkedWords` for a list whose search looks through long text, and a list of summaries (`entityGateway`'s fifth type, `summaryRows`) for one that sends every row's long text |
+| 6.69.0 | None | Run `npx ui-foundation sync` and commit what it writes ("The line that matched" in `cell-patterns.md`, "A list of summaries" in `add-an-entity.md`); nothing else; optional: `titleLine` and `MarkedWords` for a list whose search looks through long text, and a list of summaries (`entityGateway`'s fifth type, `summaryRows`) for one that sends every row's long text |
+| 6.68.0 | None | Run `npx ui-foundation sync` and commit what it writes ("When the sign-in ends" in `design-language.md`, lines of `cell-patterns.md` and `add-an-entity.md`); a test that expects `/login` after a 401 mid-page expects the box instead; a key listener of the app's own on the window ignores keys while `useAuth()`'s `signInEnded` is true |
 | 6.67.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: a field open for editing shows a text it sent itself when that text is put back later (a version restored, an Undo) |
 | 6.67.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `design-language.md`, a line of `controls.md`); nothing else; optional: `fill` on a bare `AppShell`, for a page that reaches the window's bottom |
 | 6.66.2 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's pinned status line sits above the editor's row of tools, and a phone's toasts above both |
@@ -107,9 +108,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.70.0 — A search result shows the line that matched, and a list needn't carry whole records
+## 6.69.0 — A search result shows the line that matched, and a list needn't carry whole records
 
-npm package and `ui-foundation-backend` 6.70.0 (the backend doesn't
+npm package and `ui-foundation-backend` 6.69.0 (the backend doesn't
 change). No migration. An app runs `npx ui-foundation sync` and commits
 what it writes (#865).
 
@@ -142,6 +143,49 @@ what it writes (#865).
 as it did. A list that searches long text adds a `matchedLine` to its rows
 and passes `titleLine`. A list that sends a long text it doesn't show
 answers a summary instead, one entity at a time ("A list of summaries").
+## 6.68.0 — A sign-in that ends takes no typed text with it
+
+npm package and `ui-foundation-backend` 6.68.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes (#861).
+
+Before, the first 401 in an open page dropped everything cached and went
+to `/login`, and whatever had been typed and not saved went with it.
+
+- **`AppShell` asks for the password over the page**, in both frames, in a
+  box titled "Your Sign-In Ended": the email, the password, the code for
+  an account with two-step sign-in, Sign In and Sign Out. The page stays
+  behind it with everything typed in it. Esc and a click outside don't
+  close it, and keys still being typed as it opens reach neither the
+  password nor a shortcut of the shell's.
+- **Refused requests wait.** `safeFetch` holds a request answered 401 (not
+  `/auth/*`), and any made meanwhile, and makes it again once the same
+  person has signed in, once each and in the order they were made. The
+  lists then load again and the caret goes back where it was.
+- **Never for anyone else.** Signing out, or another person signing in
+  from another tab, refuses what waited, drops every cache and toast, and
+  mounts the page afresh. One person's unsaved text is never sent, shown
+  or offered to the next.
+- **Sign Out in the box asks first** when something typed isn't saved, and
+  closing the tab asks as it does for any unsaved text.
+- **`useAuth()` has `signInEnded`**; `user` and `status` still say who was
+  signed in while it's true. `useControls` stands down by itself.
+- **A 401's message is "Your sign-in ended."** in place of the backend's
+  "Not authenticated" or "Session expired or invalid". A wrong password's
+  message, and one an app's own route gives, are as they were.
+- **A lost edit's toast reads as two sentences**, whatever the reason ends
+  with.
+- **`endSignIn(page)`** in `/testing` ends the mock sign-in in an open page.
+- `DialogContent` takes `overlayClassName`.
+
+**An app may need to:** change a test that expects `/login` after a 401
+in an open page (the page stays, and the box shows), and one that reads
+"Not authenticated"; have its own key listeners on the window ignore keys
+while `signInEnded` is true. A page opened with no sign-in still goes to
+`/login`, and so does one with no `AppShell` around it when its sign-in
+ends. The case left: a page that goes before anyone signs in loses what
+hadn't saved (`cell-patterns.md` "Leaving the page").
+
 ## 6.67.1 — A text put back shows in the field that once sent it
 
 npm package and `ui-foundation-backend` 6.67.1 (the backend doesn't

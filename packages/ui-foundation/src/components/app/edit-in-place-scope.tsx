@@ -28,7 +28,7 @@ import type { Location } from 'react-router'
 import { EditInPlaceContext } from './edit-in-place'
 import { EditInPlaceStore, type LostEdit } from './edit-in-place-store'
 import { LeaveGuard } from './editable-value'
-import { toastLostEdit } from './lost-edit-toast'
+import { onlyForThisPerson, toastLostEdit } from './lost-edit-toast'
 
 export type { LostEdit }
 
@@ -51,8 +51,8 @@ export type EditInPlaceScopeProps = {
 }
 
 export function EditInPlaceScope({ children, staysOnPage, onLostEdit }: EditInPlaceScopeProps) {
-  const [store] = useState(() => new EditInPlaceStore({ onLost: toastLostEdit }))
-  useEffect(() => (onLostEdit ? store.subscribeLost(onLostEdit) : undefined), [store, onLostEdit])
+  const [store] = useState(() => new EditInPlaceStore({ onLost: onlyForThisPerson(toastLostEdit) }))
+  useEffect(() => (onLostEdit ? store.subscribeLost(onlyForThisPerson(onLostEdit)) : undefined), [store, onLostEdit])
   // The leave-page prompt only while a value is open (or one is always
   // editable), so a page nobody's editing never blocks anything.
   const editing = useSyncExternalStore(

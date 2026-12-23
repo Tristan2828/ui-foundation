@@ -75,6 +75,7 @@ import {
 import { toast } from 'sonner'
 import type { AppError, Page } from '@/api/contracts'
 import { refusalReason } from '@/lib/refusal'
+import { isLeftBehind } from '@/lib/sign-in-hold'
 
 type RecordId = string | number
 
@@ -404,7 +405,7 @@ export function recordUpdateMutationOptions<
         const known = context.entry.base ?? state.confirmed
         const sent = resolve(change, known)
         settle(state, context.entry)
-        if (toastOnError) toast.error(`Couldn't update ${known ? name(known.record) : 'this record'}: ${refusalReason(error, sent)}`)
+        if (toastOnError && !isLeftBehind(error)) toast.error(`Couldn't update ${known ? name(known.record) : 'this record'}: ${refusalReason(error, sent)}`)
         // Another writer saved since: show what they saved. The save
         // rejects only once the detail and the lists have it, so a Keep
         // Mine pressed the moment the conflict shows is built on the newer
