@@ -50,6 +50,12 @@ Nothing queued from a review. What step 1 of the December 2026 review
 still waits on (the `release` environment, protection for admins, a tag
 ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 
+**The TV kit**, planned in [`plans/tv-kit.md`](plans/tv-kit.md): planned,
+not built. Whole-app controller focus and the couch components, as one
+new entry, `@tristan2828/ui-foundation/tv`. Six PRs: the focus engine
+first, four sets of parts side by side, then the couch app fixture, the
+guide and the one release.
+
 **Entity scaffolding**, planned in
 [`plans/entity-scaffolding.md`](plans/entity-scaffolding.md): finished.
 PRs 1 and 2 shipped in 6.38.0, PR 3 (the list helpers) in 6.39.0, PR 4
