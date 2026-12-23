@@ -555,6 +555,20 @@ test.describe('DataTable list look (4.83)', () => {
     expect(lit).toEqual(lit.map(() => hover))
   })
 
+  test('a star pressed in a row that opens a record saves the rating and opens nothing', async ({ page }) => {
+    await page.goto(story('rated-rows'))
+    const tart = page.getByRole('row').filter({ hasText: 'Lemon tart' })
+    await tart.getByRole('radio', { name: '3 of 5' }).click()
+    await expect(tart.getByRole('radio', { name: '3 of 5' })).toBeChecked()
+    await expect(page.getByRole('heading', { name: 'Rated recipes' })).toBeVisible()
+    // Pressing it again clears it, the row still closed.
+    await tart.getByRole('radio', { name: '3 of 5' }).click()
+    await expect(tart.getByRole('radio', { checked: true })).toHaveCount(0)
+    // The rest of the row opens it.
+    await tart.getByRole('cell').first().click({ position: { x: 4, y: 4 } })
+    await expect(page.getByText("A recipe's page.")).toBeVisible()
+  })
+
   test('no zebra by default; `striped` tints every other row, pinned cell included', async ({ page }) => {
     await page.goto(story('list-look'))
     await expect(recipeRow(page, 'Recipe 2')).toBeVisible()

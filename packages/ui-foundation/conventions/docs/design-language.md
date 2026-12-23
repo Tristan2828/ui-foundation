@@ -28,36 +28,36 @@
 - [Error states](#error-states) · lines 1340–1377
 - [Notices](#notices) · lines 1379–1419
 - [Which chart](#which-chart) · lines 1421–1433
-- [A value over time](#a-value-over-time) · lines 1435–1593
-  - [Several values over time](#several-values-over-time) · lines 1506–1547
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1549–1593
-- [A list as a board](#a-list-as-a-board) · lines 1595–1717
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1660–1717
-- [A list as cards](#a-list-as-cards) · lines 1719–1766
-- [Images full screen](#images-full-screen) · lines 1768–1816
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1818–1868
-- [A value against named marks](#a-value-against-named-marks) · lines 1870–1919
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1921–1972
-- [A record's dated history](#a-records-dated-history) · lines 1974–2033
-- [A few equal things](#a-few-equal-things) · lines 2035–2155
-- [An overview page](#an-overview-page) · lines 2157–2230
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2232–2296
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2298–2396
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2398–2463
-- [Picking at random](#picking-at-random) · lines 2465–2496
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2498–2565
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2567–2586
-- [A quick add line](#a-quick-add-line) · lines 2588–2621
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2623–2648
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2650–2691
-- [A month calendar](#a-month-calendar) · lines 2693–2726
-- [A settings page](#a-settings-page) · lines 2728–2786
-- [A guide page](#a-guide-page) · lines 2788–2935
-  - [The pictures](#the-pictures) · lines 2891–2935
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2937–3036
-- [A bare shell](#a-bare-shell) · lines 3038–3078
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3080–3146
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3112–3146
+- [A value over time](#a-value-over-time) · lines 1435–1624
+  - [Several values over time](#several-values-over-time) · lines 1506–1578
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1580–1624
+- [A list as a board](#a-list-as-a-board) · lines 1626–1748
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1691–1748
+- [A list as cards](#a-list-as-cards) · lines 1750–1797
+- [Images full screen](#images-full-screen) · lines 1799–1847
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1849–1899
+- [A value against named marks](#a-value-against-named-marks) · lines 1901–1950
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1952–2003
+- [A record's dated history](#a-records-dated-history) · lines 2005–2064
+- [A few equal things](#a-few-equal-things) · lines 2066–2186
+- [An overview page](#an-overview-page) · lines 2188–2261
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2263–2327
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2329–2427
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2429–2494
+- [Picking at random](#picking-at-random) · lines 2496–2527
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2529–2596
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2598–2617
+- [A quick add line](#a-quick-add-line) · lines 2619–2652
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2654–2679
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2681–2722
+- [A month calendar](#a-month-calendar) · lines 2724–2757
+- [A settings page](#a-settings-page) · lines 2759–2817
+- [A guide page](#a-guide-page) · lines 2819–2966
+  - [The pictures](#the-pictures) · lines 2922–2966
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2968–3067
+- [A bare shell](#a-bare-shell) · lines 3069–3109
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3111–3177
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3143–3177
 
 <!-- /index -->
 
@@ -1427,7 +1427,7 @@ the foundation, never a chart drawn in the app.
 | What it shows | Use | Not | Always set |
 |---|---|---|---|
 | One value over time (a price, a weight, a balance) | `LineChart` ("A value over time") | a table of dates, a hand-drawn SVG | `label`, `formatX`, `formatY` (or `levels`), `mark`, `query`; `height` in a card |
-| Several values over time on one scale (net worth beside assets and debts) | `MultiLineChart` ("Several values over time") | several LineCharts stacked, more than five series | `label`, a `tone` per series by meaning, `formatX`, `formatY`, `query`; `height` in a card |
+| Several values over time on one scale (net worth beside assets and debts) | `MultiLineChart` ("Several values over time") | several LineCharts stacked, more than five series | `label`, a `tone` per series by meaning, `formatX`, `formatY`, `query`; `height` in a card; `lanes` for what happened on the same dates |
 | Amounts that add up to a total, over time (a portfolio by class) | `StackedAreaChart` ("Parts of a whole over time") | MultiLineChart (the total gets lost), more than six bands | `label`, one shared `xs`, `formatX`, `formatY`, `query`; `height` in a card |
 | One value against named points (a reading against its thresholds, a price against a target) | `MarkedScale` ("A value against named marks") | a Progress bar, a row of numbers | `label`, `min`, `max`, `value`, `marks`, the page's own `format` |
 | Done of total (steps, items) | `ProgressRing` (cell-patterns.md "The compact form") | a percentage in words alone | `done`, `total` |
@@ -1542,6 +1542,37 @@ balance's history beside low, middle and high projections.
 - **It reads point by point** as `LineChart` does: at each x, a dot on
   every series with a point there and each one's value on the plate, in
   the legend's order.
+- **What happened on the same dates goes in `lanes`**: rows under the
+  plot, one per kind of thing that might have moved the line (a price
+  change, a promotion, an outage), each thing a mark at its own date.
+
+  ```tsx
+  lanes={{
+    query: shopLog,
+    rows: [
+      { label: 'Prices', tone: 'info', marks: prices },
+      { label: 'Outages', tone: 'destructive', shape: 'square', marks: outages },
+    ],
+  }}
+  ```
+
+  - A mark is `{ x, title, detail?, when?, to? }`: `x` on the chart's own
+    dates, `to` the record it came from, `when` the date in words when the
+    day isn't known ("Nov 2026"). One outside the points' dates widens the
+    plot to hold it.
+  - A click or a tap anywhere in a row reads the nearest mark, in a line
+    under the lanes; by keys the marks are one Tab stop, Left and Right in
+    date order, and Tab goes on to the link. Nothing to wire up.
+  - The label says the kind, so the tone never does alone: `muted` unless
+    it means something, and `shape: 'square'` for the one lane that must
+    stand apart (what went wrong).
+  - The lanes load, fail and are empty on their own (`query`,
+    `emptyMessage`), the lines staying drawn. Keep `rows` with their labels
+    and no marks while they load. An empty row stays: that nothing
+    happened is worth seeing.
+  - Up to five lanes, over points whose `x` is a day, a timestamp or a
+    number. Things with dates and no line to compare them with are a
+    `Timeline`.
 - Up to four or five series. More than that, or bars, are a request for
   the foundation. Amounts that add up to a total are a stacked area:
   `StackedAreaChart`, "Parts of a whole over time" below.
