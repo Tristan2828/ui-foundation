@@ -1,10 +1,12 @@
 // The rules of editing in place (src/components/app/edit-in-place-store.ts):
 // nothing typed is ever lost. A field's save is a promise the test settles
 // by hand, like a server that answers when told.
+import { MutationObserver, QueryClient } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { AppError } from '../src/api/contracts'
 import { CONFLICT_MESSAGE, EditInPlaceStore, type EditFieldConfig } from '../src/components/app/edit-in-place-store'
+import { recordUpdateMutationOptions } from '../src/hooks/use-record-update'
 import { applyTextChange, type TextChange } from '../src/lib/text-change'
 
 function deferredSave() {
@@ -705,6 +707,256 @@ describe('an always-editable field', () => {
     const notes = always(store)
     notes.unregister()
     expect(store.editing).toBe(false)
+  })
+})
+
+// A text this field sent can become the saved one again on purpose: an
+// earlier version restored, an Undo, another device putting it back.
+describe('a saved value going back to one this field sent', () => {
+  function pane(value = 'Opened') {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const save = deferredSave()
+    let current = value
+    store.register('notes', () => ({ value: current, alwaysEditable: true, save: save.save }))
+    /** Typed and sent; its answer is still to come. */
+    const send = (text: string) => {
+      store.change('notes', text)
+      const saved = store.saveNow('notes')
+      return { saved, call: save.calls[save.calls.length - 1] }
+    }
+    /** The record's saved value is `text` now, however it came. */
+    const arrives = (text: string) => {
+      current = text
+      return store.refresh('notes')
+    }
+    /** Typed, saved, and seen coming back. */
+    const typed = async (text: string) => {
+      const { saved, call } = send(text)
+      call.resolve()
+      await saved
+      expect(arrives(text)).toBe(false)
+    }
+    return { store, save, send, arrives, typed, state: () => store.state('notes') }
+  }
+
+  it('one it never sent is shown (negative control)', async () => {
+    const { typed, arrives, state } = pane()
+    await typed('Typed')
+    expect(arrives('Last week')).toBe(true)
+    expect(state()).toMatchObject({ draft: 'Last week', initial: 'Last week', revision: 1 })
+  })
+
+  it('one it sent before the last is shown: the text from before a cut, restored', async () => {
+    const { typed, arrives, state, store } = pane()
+    await typed('Everything')
+    await typed('Cut')
+    expect(arrives('Everything')).toBe(true)
+    expect(state()).toMatchObject({ draft: 'Everything', initial: 'Everything', revision: 1 })
+    expect(store.dirty).toBe(false)
+  })
+
+  it('the last one it sent is shown again after another took its place: Undo of a restore', async () => {
+    const { typed, arrives, state } = pane()
+    await typed('Typed today')
+    expect(arrives('Last week')).toBe(true)
+    expect(arrives('Typed today')).toBe(true)
+    expect(state()).toMatchObject({ draft: 'Typed today', initial: 'Typed today', revision: 2 })
+    // And the restore again.
+    expect(arrives('Last week')).toBe(true)
+  })
+
+  it('one it sent, typed away and back before either came back, is shown', async () => {
+    const { send, arrives, state } = pane('One')
+    for (const text of ['One two', 'One']) {
+      const { saved, call } = send(text)
+      call.resolve()
+      await saved
+    }
+    // The record reads what it did before both: nothing to see come back.
+    expect(arrives('One')).toBe(false)
+    expect(arrives('One two')).toBe(true)
+    expect(state()).toMatchObject({ draft: 'One two', revision: 1 })
+  })
+
+  it('under unsaved typing it is a conflict, and nothing saves until the person picks', async () => {
+    const { store, save, typed, arrives, state } = pane()
+    await typed('Everything')
+    await typed('Cut')
+    store.change('notes', 'Cut and more')
+    expect(arrives('Everything')).toBe(false)
+    expect(state()).toMatchObject({ conflict: true, draft: 'Cut and more', error: CONFLICT_MESSAGE })
+    expect(await store.saveAll()).toBe(false)
+    expect(save.calls).toHaveLength(2)
+    store.takeSaved('notes')
+    expect(state()).toMatchObject({ draft: 'Everything', initial: 'Everything' })
+    // The one it replaced, put back: shown too.
+    expect(arrives('Cut')).toBe(true)
+  })
+
+  it('under typing whose save failed it is a conflict, not a retry over it', async () => {
+    const { store, save, send, typed, arrives, state } = pane()
+    await typed('Everything')
+    await typed('Cut')
+    const { saved, call } = send('Cut and more')
+    call.reject({ kind: 'network', message: 'Network error' })
+    await saved
+    arrives('Everything')
+    expect(state()).toMatchObject({ conflict: true, draft: 'Cut and more' })
+    expect(await store.saveAll()).toBe(false)
+    expect(save.calls).toHaveLength(3)
+  })
+
+  it('after "keep mine", the text both replaced is shown when it comes back', async () => {
+    const { store, save, typed, arrives, state } = pane()
+    await typed('Typed today')
+    store.change('notes', 'Typed today, more')
+    arrives('Last week')
+    const kept = store.keepMine('notes')
+    save.calls[1].resolve()
+    expect(await kept).toBe(true)
+    expect(arrives('Typed today, more')).toBe(false)
+    expect(arrives('Typed today')).toBe(true)
+    expect(state()).toMatchObject({ draft: 'Typed today' })
+  })
+
+  it("a save's text that failed, typed away, then found saved after all, is shown", async () => {
+    const { store, send, typed, arrives, state } = pane()
+    await typed('One')
+    const { saved, call } = send('One two')
+    call.reject({ kind: 'network', message: 'Network error' })
+    await saved
+    store.change('notes', 'One')
+    expect(await store.saveNow('notes')).toBe(true)
+    expect(arrives('One two')).toBe(true)
+    expect(state()).toMatchObject({ draft: 'One two', error: null })
+  })
+
+  describe("its own saves coming back late still aren't a change", () => {
+    it('an earlier one while a later one is in flight, with newer typing', async () => {
+      const { store, send, arrives, state } = pane()
+      const first = send('One')
+      first.call.resolve()
+      await first.saved
+      const second = send('One two')
+      store.change('notes', 'One two three')
+      expect(arrives('One')).toBe(false)
+      expect(state()).toMatchObject({ draft: 'One two three', error: null })
+      expect(state()).not.toMatchObject({ conflict: true })
+      second.call.resolve()
+      await second.saved
+      expect(arrives('One two')).toBe(false)
+      expect(state()).toMatchObject({ draft: 'One two three' })
+      expect(state()).not.toMatchObject({ conflict: true })
+      expect(state()).not.toHaveProperty('revision')
+    })
+
+    it('an earlier one after a later one landed, from a refetch: the later text stays', async () => {
+      const { send, arrives, state, store } = pane()
+      for (const text of ['One', 'One two']) {
+        const { saved, call } = send(text)
+        call.resolve()
+        await saved
+      }
+      expect(arrives('One')).toBe(false)
+      expect(arrives('One two')).toBe(false)
+      expect(state()).toMatchObject({ draft: 'One two', error: null })
+      expect(state()).not.toHaveProperty('revision')
+      expect(store.dirty).toBe(false)
+    })
+
+    it('one whose answer was lost, with newer typing', async () => {
+      const { store, send, typed, arrives, state } = pane()
+      await typed('One')
+      const { saved, call } = send('One two')
+      call.reject({ kind: 'network', message: 'Network error' })
+      await saved
+      store.change('notes', 'One two three')
+      expect(arrives('One two')).toBe(false)
+      expect(state()).toMatchObject({ draft: 'One two three' })
+      expect(state()).not.toMatchObject({ conflict: true })
+    })
+
+    it('one seen as sent, then as the server trimmed it', async () => {
+      const { typed, arrives, state } = pane()
+      await typed('One two  \n')
+      expect(arrives('One two')).toBe(false)
+      expect(state()).not.toHaveProperty('revision')
+    })
+  })
+
+  // The field as an app wires it: useRecordUpdate over a server that
+  // refuses a save built on a version that's no longer the record's.
+  describe('saving on from it', () => {
+    type Note = { id: number; body: string; updatedAt: number }
+
+    function wired() {
+      const server: Note = { id: 1, body: 'Opened', updatedAt: 1 }
+      const queryClient = new QueryClient()
+      const detailKey = ['notes', 'detail', 1]
+      queryClient.setQueryData(detailKey, { ...server })
+      const update = (_id: number, input: Partial<Note> & { baseUpdatedAt?: number }) => {
+        if (input.baseUpdatedAt !== server.updatedAt) return Promise.reject<Note>({ kind: 'conflict', message: 'Changed' })
+        Object.assign(server, { body: input.body, updatedAt: server.updatedAt + 1 })
+        return Promise.resolve({ ...server })
+      }
+      const saves = new MutationObserver(
+        queryClient,
+        recordUpdateMutationOptions<Note, Partial<Note> & { baseUpdatedAt?: number }>(queryClient, {
+          id: 1,
+          detailKey,
+          listsKey: ['notes', 'list'],
+          update,
+          name: () => 'Note',
+          optimistic: false,
+          toastOnError: false,
+          withVersion: (change, note) => ({ ...change, baseUpdatedAt: note.updatedAt }),
+        }),
+      )
+      const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+      store.register('notes', () => ({
+        value: queryClient.getQueryData<Note>(detailKey)?.body,
+        alwaysEditable: true,
+        save: (body) => saves.mutate({ body: body as string }),
+      }))
+      const type = async (text: string) => {
+        store.change('notes', text)
+        const saved = await store.saveNow('notes')
+        store.refresh('notes')
+        return saved
+      }
+      const restore = (text: string) => {
+        Object.assign(server, { body: text, updatedAt: server.updatedAt + 1 })
+        queryClient.setQueryData(detailKey, { ...server })
+        store.refresh('notes')
+      }
+      return { server, store, type, restore }
+    }
+
+    it('the next save is built on the text put back, with no conflict', async () => {
+      const { server, store, type, restore } = wired()
+      await type('Everything')
+      await type('Cut')
+      restore('Everything')
+      expect(store.state('notes')).toMatchObject({ draft: 'Everything' })
+      expect(await type('Everything, and more')).toBe(true)
+      expect(server.body).toBe('Everything, and more')
+      restore('Cut')
+      expect(store.state('notes')).toMatchObject({ draft: 'Cut' })
+      restore('Everything, and more')
+      expect(await type('Everything, and more again')).toBe(true)
+      expect(server.body).toBe('Everything, and more again')
+    })
+
+    it('typing not yet saved never goes over it unasked', async () => {
+      const { server, store, type, restore } = wired()
+      await type('Everything')
+      await type('Cut')
+      store.change('notes', 'Cut, typing')
+      restore('Everything')
+      expect(await store.saveNow('notes')).toBe(false)
+      expect(server.body).toBe('Everything')
+      expect(store.state('notes')).toMatchObject({ conflict: true, draft: 'Cut, typing' })
+    })
   })
 })
 

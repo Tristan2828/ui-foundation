@@ -37,7 +37,11 @@
 //   caret in it (`refresh`). Under unsaved typing it's a conflict: nothing
 //   saves until the person picks theirs or the saved one (`keepMine`,
 //   `takeSaved`). The server echoing a save back, even normalised
-//   (trimmed), is not a change.
+//   (trimmed), is not a change, and nor is an earlier save's echo landing
+//   late. Once a save's echo has been seen, the ones before it are done
+//   with: one of those texts turning up again was put back on purpose (an
+//   earlier version restored, an Undo, another device), and is a change
+//   like any other.
 // - The server refusing a save because the record changed since the
 //   version it was built on (a 409, AppError kind `conflict`: a writer this
 //   tab hadn't heard from yet) is the same conflict: nothing was written,
@@ -575,12 +579,34 @@ export class EditInPlaceStore {
     this.sent.set(key, [...(this.sent.get(key) ?? []), value].slice(-ECHOES))
   }
 
-  private isEcho(key: string, value: unknown, isEqual: (a: unknown, b: unknown) => boolean) {
-    return (this.sent.get(key) ?? []).some(
-      (sent) =>
-        isEqual(value, sent) ||
-        (typeof value === 'string' && typeof sent === 'string' && normalisedText(value) === normalisedText(sent)),
-    )
+  // The latest value this field sent that `value` is, as sent or as the
+  // server normalised it: its place in `sent`, or -1.
+  private sentAt(key: string, value: unknown, isEqual: (a: unknown, b: unknown) => boolean) {
+    return (this.sent.get(key) ?? [])
+      .map(
+        (sent) =>
+          isEqual(value, sent) ||
+          (typeof value === 'string' && typeof sent === 'string' && normalisedText(value) === normalisedText(sent)),
+      )
+      .lastIndexOf(true)
+  }
+
+  // Whether `value` is one of this field's saves coming back. The ones sent
+  // before it are done with: saves are answered in turn, so any of those
+  // texts seen after this isn't an echo. This one is kept, as it can come
+  // back twice (as sent, then normalised).
+  private cameBack(key: string, value: unknown, isEqual: (a: unknown, b: unknown) => boolean) {
+    const at = this.sentAt(key, value, isEqual)
+    if (at === -1) return false
+    this.sent.set(key, (this.sent.get(key) ?? []).slice(at))
+    return true
+  }
+
+  // The field starts over from a value saved elsewhere: what it sent before
+  // is no longer what the server has, so none of it is an echo to come.
+  // With a save in flight, its own still is.
+  private forgetSent(key: string) {
+    if (!this.autosaving.has(key)) this.sent.delete(key)
   }
 
   private clearTimer(key: string) {
@@ -624,7 +650,12 @@ export class EditInPlaceStore {
     }
     const isEqual = config.isEqual ?? sameAsJson
     if (isEqual(state.draft, state.initial)) {
-      if (state.error !== null) this.set(key, { ...state, error: null })
+      if (state.error !== null) {
+        // Typed back to what's saved after a save failed: that save's text
+        // isn't on screen any more, so the server having it after all is a change.
+        this.sent.set(key, (this.sent.get(key) ?? []).slice(0, this.sentAt(key, state.initial, isEqual) + 1))
+        this.set(key, { ...state, error: null })
+      }
       return Promise.resolve(true)
     }
     const parsed = config.schema ? config.schema.safeParse(state.draft) : { success: true as const, data: state.draft }
@@ -759,7 +790,8 @@ export class EditInPlaceStore {
    * conflict (`conflict`, its message), and nothing saves until the person
    * picks. The field's own save coming back, as sent or as the server
    * normalised it (trimmed), is no change: the control keeps its text and
-   * its undo.
+   * its undo. A text it sent before its last save, saved again elsewhere
+   * once that save has come back, is a change.
    */
   refresh(key: string): boolean {
     // Typing an editor holds back counts as unsaved (a conflict, not a reload).
@@ -772,9 +804,12 @@ export class EditInPlaceStore {
     if (state.status === 'closed' || !config || !this.autosaves(key)) return false
     const isEqual = config.isEqual ?? sameAsJson
     const seen = this.seen.has(key) ? this.seen.get(key) : state.initial
+    // With nothing in flight, the value seen last has answered every save
+    // it can: typed away and back, the last save changed nothing to see.
+    if (!this.autosaving.has(key)) this.cameBack(key, seen, isEqual)
     if (isEqual(config.value, seen)) return false
     this.seen.set(key, config.value)
-    if (this.isEcho(key, config.value, isEqual) || isEqual(config.value, state.initial)) return false
+    if (this.cameBack(key, config.value, isEqual) || isEqual(config.value, state.initial)) return false
     const busy = this.timers.has(key) || this.autosaving.has(key) || this.queued.has(key) || state.status === 'saving'
     const clean = !busy && state.error === null && state.problem === null && isEqual(state.draft, state.initial)
     if (!clean) {
@@ -783,6 +818,7 @@ export class EditInPlaceStore {
       this.set(key, { ...state, conflict: true, overlap: false, error: conflictMessage(config) })
       return false
     }
+    this.forgetSent(key)
     const revision = (state.revision ?? 0) + 1
     this.set(key, { status: 'open', draft: config.value, initial: config.value, error: null, problem: null, revision })
     return true
@@ -827,6 +863,7 @@ export class EditInPlaceStore {
       }
     }
     this.seen.set(key, config.value)
+    this.forgetSent(key)
     this.set(key, { ...state, draft, revision, conflict: false, overlap: false, error: null, initial: config.value })
     return this.autosaves(key) ? this.flush(key) : this.commit(key)
   }
@@ -837,6 +874,7 @@ export class EditInPlaceStore {
     const config = this.configs.get(key)?.()
     if (state.status !== 'open' || !state.conflict || !config) return
     this.clearTimer(key)
+    this.forgetSent(key)
     const revision = (state.revision ?? 0) + 1
     this.set(key, { status: 'open', draft: config.value, initial: config.value, error: null, problem: null, revision })
   }

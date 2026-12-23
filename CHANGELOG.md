@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.67.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: a field open for editing shows a text it sent itself when that text is put back later (a version restored, an Undo) |
 | 6.66.2 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's pinned status line sits above the editor's row of tools, and a phone's toasts above both |
 | 6.66.1 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); a long text's `saveChange` sends through `sendNow`, not `mutateAsync`; nothing else |
 | 6.66.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Leaving the page" in `cell-patterns.md`); nothing else; optional: `saveChange` on a long text, with `apply_text_change` in its router, so a long note closed mid-sentence keeps its last words |
@@ -103,6 +104,30 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.67.1 — A text put back shows in the field that once sent it
+
+npm package and `ui-foundation-backend` 6.67.1 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **An open field takes a saved value put back to one it sent itself.**
+  A long text open for editing shows what another tab, a phone or a chat
+  saves, unless the value is its own save coming back. It took any of the
+  last four texts it had sent for that, however long ago their saves had
+  landed. So when an earlier version of a note was restored, or a restore
+  was undone, in the tab that had typed it, the field kept its old text
+  and the next key typed saved that over the one put back. The save was
+  built on the record's latest version, so nothing refused it (no 409).
+- Once a save has been seen coming back, the texts sent before it are done
+  with, and starting over from a value saved elsewhere forgets the rest.
+  One of them turning up later shows at once, and under unsaved typing it
+  asks, with Keep Mine and Show Saved, as any change elsewhere does.
+- The field's own saves coming back are still no change: as sent, as the
+  server trimmed them, an earlier one landing late behind a newer one, or
+  one whose answer was lost.
+
+**An app may need to:** nothing.
 
 ## 6.66.2 — A long note's pinned line clears the row of tools
 
