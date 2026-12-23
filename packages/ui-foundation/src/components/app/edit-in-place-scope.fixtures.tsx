@@ -4,6 +4,7 @@ import { createMemoryRouter, Link, matchPath, RouterProvider, useNavigate, usePa
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import type { AppError } from '@/api/contracts'
+import { applyTextChange } from '@/lib/text-change'
 import { editInPlace } from './edit-in-place'
 import { EditInPlaceScope, type LostEdit } from './edit-in-place-scope'
 import { EditableValue } from './editable-value'
@@ -32,6 +33,10 @@ import { useSaveStatusPlace } from './save-status-place'
 // clear of the row of tools a phone pins to the bottom and its toasts.
 // "Filled long page" is the same page with a note longer than the
 // window: on a phone, scrolled to its end, its last line clears that row.
+// "Leaving note" gives `saveChange`: an ordinary save is held until
+// "Answer Held Save", then refused as a 409 (a save the leaving one
+// overtook), and the change sent as the page goes is made at once against
+// what's saved (`applyTextChange`). Its log lists each request.
 
 type NoteSeed = { id: string; title: string; body: string }
 
@@ -358,6 +363,93 @@ function NoteTabsPage() {
   )
 }
 
+const OVERTAKEN: AppError = { kind: 'conflict', message: 'This changed since you opened it. Nothing was saved.' }
+
+// The story's server: what it holds and the answers it's holding back.
+// One per page load (the harness loads a story afresh for each test).
+const leavingServer = { text: SHOPPING.body, held: [] as (() => void)[] }
+
+// The change made against what the story's server holds, or null (a 409).
+function takeChange(changes: Parameters<typeof applyTextChange>[1]): string | null {
+  const next = applyTextChange(leavingServer.text, changes)
+  if (next !== null) leavingServer.text = next
+  return next
+}
+
+function answerHeldSaves() {
+  for (const answer of leavingServer.held.splice(0)) answer()
+}
+
+function LeavingNotePage() {
+  const [saved, setSaved] = useState(SHOPPING.body)
+  const [log, setLog] = useState<string[]>([])
+  const note = (line: string) => setLog((lines) => [...lines, line])
+  const edit = editInPlace<string>({
+    kind: 'long-text',
+    inline: true,
+    value: saved,
+    save: (text) =>
+      new Promise<void>((_resolve, reject) => {
+        note(`whole: ${text}`)
+        leavingServer.held.push(() => reject(OVERTAKEN))
+      }),
+    saveChange: (changes) => {
+      const next = takeChange(changes)
+      const bytes = new TextEncoder().encode(JSON.stringify(changes)).length
+      note(`change: ${changes.length} against the server's texts, ${bytes} bytes, ${next === null ? 'refused' : 'made'}`)
+      if (next === null) return Promise.reject(OVERTAKEN)
+      setSaved(next)
+      return Promise.resolve()
+    },
+    control: (props) => (
+      <RichTextEditor
+        id={props.id}
+        defaultValue={props.value}
+        onChange={props.onChange}
+        onProblem={props.onProblem}
+        readOnly={props.disabled}
+        inline={props.inline}
+        toolbar="floating"
+        aria-invalid={props.invalid || undefined}
+        aria-label={props.label}
+        aria-describedby={props.describedBy}
+      />
+    ),
+  })
+  return (
+    <div className="flex max-w-3xl flex-col gap-6 p-6">
+      <nav>
+        <Link to="/notes" className="text-link underline">
+          All Notes
+        </Link>
+      </nav>
+      <EditInPlaceScope>
+        <EditableValue label="Shopping" edit={edit} />
+      </EditInPlaceScope>
+      <section aria-label="Shopping facts" className="flex flex-col gap-2 rounded-md border border-border p-3 type-body-sm">
+        <p className="whitespace-pre-wrap">
+          Saved: <span data-testid="shopping-saved">{saved}</span>
+        </p>
+        <ol data-testid="requests" aria-label="Requests" className="list-decimal pl-5">
+          {log.map((line, index) => (
+            <li key={index}>{line}</li>
+          ))}
+        </ol>
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={answerHeldSaves}
+          >
+            Answer Held Save
+          </Button>
+        </div>
+      </section>
+      <Toaster />
+    </div>
+  )
+}
+
 function InRouter({ page }: { page: ComponentType }) {
   const [router] = useState(() =>
     createMemoryRouter([
@@ -434,3 +526,5 @@ function NoteTabsRouter() {
 }
 
 export const NoteTabs: StoryObj = { render: () => <NoteTabsRouter /> }
+
+export const LeavingNote: StoryObj = { render: () => <InRouter page={LeavingNotePage} /> }
