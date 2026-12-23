@@ -259,14 +259,26 @@ const PAGES = [
   ['the player', '/play/synth', null],
 ] as const
 
-// Where everything someone looks at is drawn, as a share of the screen's width.
+// Where everything someone looks at is drawn, in 1920ths of the screen's
+// width. `words`: as wide as its own text, or beside one that is.
 const places = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('h1, h2, [data-focus-item], [data-focus-ring], [data-slot="hint-bar"], [data-slot="player-bottom"]')].map((el) => {
+    [...document.querySelectorAll<HTMLElement>('h1, h2, [data-focus-item], [data-focus-ring], [data-slot="hint-bar"], [data-slot="player-bottom"]')].map((el) => {
       const { left, top, width, height } = el.getBoundingClientRect()
-      return [left, top, width, height].map((px) => px / window.innerWidth)
+      const share = (px: number) => (px / window.innerWidth) * 1920
+      return {
+        name: el.dataset.focusItem ?? el.dataset.slot ?? el.textContent,
+        words: el.matches('h1, h2, [role="tab"], [data-focus-group$="-buttons"] button'),
+        sides: { left: share(left), top: share(top), width: share(width), height: share(height) },
+      }
     }),
   )
+
+// Linux draws each letter a whole number of pixels wide, which is a larger
+// share of a 1920 screen than of a 3840 one: a word is a few pixels off
+// there with its layout the same. Only sideways, and only for words.
+const LIMIT = 2
+const WORDS_SIDEWAYS_LIMIT = 8
 
 test('keeps its proportions at 3840 and 1920 wide', async ({ page }) => {
   // So the page is at its start at once, not gliding there.
@@ -279,11 +291,16 @@ test('keeps its proportions at 3840 and 1920 wide', async ({ page }) => {
     await expect
       .poll(async () => {
         const at3840 = await places(page)
-        if (at3840.length !== at1920.length) return Infinity
-        return Math.max(...at3840.flatMap((box, i) => box.map((share, side) => Math.abs(share - at1920[i][side]))))
+        if (at3840.length !== at1920.length) return [`${at1920.length} items at 1920, ${at3840.length} at 3840`]
+        return at1920.flatMap(({ name: item, words, sides }, i) =>
+          (['left', 'top', 'width', 'height'] as const).flatMap((side) => {
+            const off = at3840[i].sides[side] - sides[side]
+            const limit = words && (side === 'left' || side === 'width') ? WORDS_SIDEWAYS_LIMIT : LIMIT
+            return Math.abs(off) < limit ? [] : [`${item}: ${side} off by ${off.toFixed(1)}`]
+          }),
+        )
       }, { message: name })
-      // Two of 1920 pixels.
-      .toBeLessThan(2 / 1920)
+      .toEqual([])
   }
 })
 
