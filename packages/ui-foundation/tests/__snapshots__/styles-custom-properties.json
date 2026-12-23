@@ -821,6 +821,8 @@
   ":root | --toast-icon-success": "var(--success-text)",
   ":root | --toast-icon-warning": "var(--warning-text)",
   ":root | --tv-hint-height": "4.75rem",
+  ":root | --tv-key-gap": "0.625rem",
+  ":root | --tv-key-size": "4rem",
   ":root | --tv-landscape-width": "22rem",
   ":root | --tv-page-pad": "3rem",
   ":root | --tv-page-title": "4rem",

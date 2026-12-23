@@ -72,7 +72,23 @@ left open.)
     Text in `topLeft` or `bottomRight` gets the kit's badge; a node is
     drawn as it is. A tab's item key is `<name>:<key>`, a rail section's
     `rail:<key>`.
-- **C to G:** not built.
+- **D, typing (901): built**, `src/tv/typing/`. What the build settled:
+  - A character typed on a physical keyboard while `TextEntry` shows the
+    key grid is typed and brings the text box. Backspace is the kit's
+    `back` key, so it switches the input mode in any case, and the letters
+    do the same rather than differ from it.
+  - In the text box Up and Down leave the box (to the Done button, or the
+    page), since a text field's keys never reach the engine by themselves.
+    Enter there does nothing until step G.
+  - Escape in `TextEntry`'s text box already cancels: that is Base UI's
+    dialog. On the grid it only brings the text box, being the press that
+    switches.
+  - `back` with the text emptied cancels, whatever it opened with, so B
+    always gets out.
+  - In `pad` mode a `TvTextField` isn't a focus item: focus passes it by.
+  - `onSubmit` is given the text, and `TextEntry`'s `onCancel` the text as
+    it was at open.
+- **Any step without a line here:** not built.
 
 ## Done Looks Like
 
