@@ -1,0 +1,95 @@
+import { cn } from 'cn'
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { Input } from '@/components/ui/input'
+import { useFocusable, useInputMode } from '../focus'
+import { useFocusContext } from '../focus/focus-context'
+
+export type TvTextFieldProps = {
+  /** The box's focus key, while it is one. */
+  id: string
+  value: string
+  onChange: (value: string) => void
+  /** What the text is, for a screen reader. */
+  label: string
+  placeholder?: string
+}
+
+const LOOK = 'h-12 w-full rounded-lg px-4 text-lg md:text-lg'
+
+/**
+ * The text being typed: with the pad, a display of it with a caret, which
+ * focus passes by (the keyboard beside it types); with the keys or the
+ * mouse, a text box, focused as it appears. Up and down leave the box.
+ */
+export function TvTextField(props: TvTextFieldProps) {
+  return useInputMode() === 'pad' ? <TextDisplay {...props} /> : <TextBox {...props} />
+}
+
+function TextDisplay({ value, label, placeholder }: TvTextFieldProps) {
+  return (
+    <div
+      role="textbox"
+      aria-readonly
+      aria-label={label}
+      aria-placeholder={placeholder}
+      data-slot="tv-text-display"
+      className={cn(LOOK, 'flex items-center justify-end overflow-hidden border border-input text-foreground dark:bg-input/30')}
+    >
+      {/* At least the field's width, so short text starts at the left; longer text runs off that end and the caret stays in view. */}
+      <span className="flex min-w-full shrink-0 items-center whitespace-pre">
+        {value}
+        <span aria-hidden className="h-[1.2em] w-0.5 shrink-0 animate-pulse bg-foreground motion-reduce:animate-none" />
+        {value === '' && placeholder && (
+          <span aria-hidden className="text-muted-foreground">
+            {placeholder}
+          </span>
+        )}
+      </span>
+    </div>
+  )
+}
+
+function TextBox({ id, value, onChange, label, placeholder }: TvTextFieldProps) {
+  const { engine } = useFocusContext()
+  const { props: item } = useFocusable({ id })
+  const box = useRef<HTMLInputElement>(null)
+  const pressed = useRef<string | null>(null)
+
+  useLayoutEffect(() => {
+    engine.focus(id)
+    const end = box.current?.value.length ?? 0
+    box.current?.setSelectionRange(end, end)
+  }, [engine, id])
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // A key held since before the box was there (the one that opened it) types nothing.
+    if (!event.repeat) pressed.current = event.key
+    else if (pressed.current !== event.key) {
+      event.preventDefault()
+      return
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
+    // One line has no use for them, and a text box's keys never reach the engine by themselves.
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    if (engine.focusedKey() !== id) engine.focus(id)
+    engine.act(event.key === 'ArrowUp' ? 'up' : 'down', 'key', { repeat: event.repeat })
+  }
+
+  return (
+    <Input
+      ref={box}
+      data-focus-item={item['data-focus-item']}
+      tabIndex={item.tabIndex}
+      type="text"
+      aria-label={label}
+      autoComplete="off"
+      spellCheck={false}
+      placeholder={placeholder}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      onKeyDown={onKeyDown}
+      className={cn(LOOK, 'focus-visible:ring-0 input-mouse:focus-visible:ring-3')}
+    />
+  )
+}
