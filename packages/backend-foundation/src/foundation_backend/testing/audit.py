@@ -2,16 +2,17 @@
 
 An app's test asserts `unlogged_write_routes(app)` equals the routes it
 means to leave out, each with its reason. A new write route then fails
-that test until it asks for `get_audit` or is named there. It proves the
-route asked for the log, not that it wrote a row: the route's own test
-proves the row.
+that test until it asks for the log (`get_audit`, or a dependency the app
+built with `audit_dependency`) or is named there. It proves the route
+asked for the log, not that it wrote a row: the route's own test proves
+the row.
 """
 
 from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute, iter_route_contexts
 
-from foundation_backend.audit import get_audit
+from foundation_backend.audit import is_audit_dependency
 
 WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
@@ -19,12 +20,13 @@ WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 def _asks_for_audit(dependant: Dependant | None) -> bool:
     if dependant is None:
         return False
-    return any(dep.call is get_audit or _asks_for_audit(dep) for dep in dependant.dependencies)
+    return any(is_audit_dependency(dep.call) or _asks_for_audit(dep) for dep in dependant.dependencies)
 
 
 def unlogged_write_routes(app: FastAPI) -> list[str]:
     """Every POST, PUT, PATCH and DELETE route of the app's own (the
-    package's routes left out) that doesn't depend on `get_audit`, as
+    package's routes left out) that depends on neither `get_audit` nor
+    another dependency `audit_dependency` built, as
     "PATCH /api/widgets/{widget_id}", sorted. A route is read as it is
     served: its full path, and its router's dependencies with its own."""
     found: set[str] = set()
