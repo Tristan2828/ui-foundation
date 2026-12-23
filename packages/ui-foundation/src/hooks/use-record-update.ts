@@ -131,7 +131,18 @@ export type RecordUpdateOptions<TRecord extends { id: RecordId }, TUpdate extend
 // `base`: the record a change waiting when another save of the record hit
 // a conflict is sent on, the version it was made on rather than the newer
 // one, so it can't overwrite the other writer unseen.
-type Entry<TRecord, TUpdate> = { change: RecordChange<TRecord, TUpdate>; optimistic: boolean; base?: TRecord }
+// `atOnce`: sent with `sendNow`, not waiting its turn. `sent`: its request
+// has gone. `overtaken`: sent before a `sendNow` save the server has since
+// accepted, so its own answer, landing later, is of an older record and
+// changes nothing.
+type Entry<TRecord, TUpdate> = {
+  change: RecordChange<TRecord, TUpdate>
+  optimistic: boolean
+  base?: TRecord
+  atOnce?: boolean
+  sent?: boolean
+  overtaken?: boolean
+}
 
 // Per record (by detail key) while any of its saves is in flight: the
 // server's latest record, and the changes not yet answered, oldest first.
@@ -194,7 +205,10 @@ export function afterRecordSaves(queryClient: QueryClient, detailKey: QueryKey):
  */
 export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TUpdate extends Partial<TRecord>>(
   queryClient: QueryClient,
-  {
+  options: RecordUpdateOptions<TRecord, TUpdate>,
+  { atOnce = false }: { atOnce?: boolean } = {},
+): MutationOptions<TRecord, AppError, RecordChange<TRecord, TUpdate>, { entry: Entry<TRecord, TUpdate> }> {
+  const {
     id,
     detailKey,
     listsKey,
@@ -206,8 +220,7 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
     onSuccess,
     onError,
     onSettled,
-  }: RecordUpdateOptions<TRecord, TUpdate>,
-): MutationOptions<TRecord, AppError, RecordChange<TRecord, TUpdate>, { entry: Entry<TRecord, TUpdate> }> {
+  } = options
   const key = hashKey(detailKey)
   const lists = { queryKey: listsKey }
   const map = recordStates(queryClient) as Map<string, RecordState<TRecord, TUpdate>>
@@ -264,7 +277,8 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
   return {
     // One save of this record at a time: the next waits for the last
     // one's answer, so its request is built on the server's latest record.
-    scope: { id: `record-update:${key}` },
+    // A `sendNow` save has no scope: it goes at once, beside one in flight.
+    ...(atOnce ? {} : { scope: { id: `record-update:${key}` } }),
     // Per record, so when the hook's id changes (a route that isn't keyed
     // by it) TanStack's observer lets go of a save still pending instead of
     // handing it the new record's options: it finishes with this record's.
@@ -273,7 +287,8 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
       const state = map.get(key)
       // Saves of a record run in order, so the oldest waiting entry with
       // this change is the one being sent.
-      const entry = state?.pending.find((waiting) => waiting.change === change)
+      const entry = state?.pending.find((waiting) => waiting.change === change && Boolean(waiting.atOnce) === atOnce)
+      if (entry) entry.sent = true
       const confirmed = entry?.base ?? state?.confirmed ?? cached()
       if (confirmed) {
         const built = resolve(change, confirmed)
@@ -295,7 +310,7 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
     onMutate: async (change) => {
       let state = map.get(key)
       if (!state) map.set(key, (state = { confirmed: undefined, pending: [] }))
-      const entry: Entry<TRecord, TUpdate> = { change, optimistic }
+      const entry: Entry<TRecord, TUpdate> = { change, optimistic, ...(atOnce ? { atOnce } : {}) }
       state.pending.push(entry)
       // A refetch landing now would overwrite the change on screen.
       await Promise.all([
@@ -309,7 +324,11 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
     },
     onError: async (error, change, context) => {
       const state = map.get(key)
-      if (state && context) {
+      if (state && context?.entry.overtaken) {
+        // Overtaken by a `sendNow` save the server took: its refusal (a
+        // 409, its version old) isn't news. Nothing shown, nothing fetched.
+        settle(state, context.entry)
+      } else if (state && context) {
         // What was sent: the change built on the record it was sent against.
         const record = context.entry.base ?? state.confirmed
         const sent = record ? resolve(change, record) : typeof change === 'function' ? undefined : change
@@ -345,7 +364,18 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
         // A refetch that started while the save was out would answer with
         // the record from before it, over the saved one.
         await queryClient.cancelQueries({ queryKey: detailKey })
-        state.confirmed = saved
+        // Overtaken: the record it saved is older than the one the cache
+        // has from the `sendNow` save that went past it.
+        if (!context.entry.overtaken) state.confirmed = saved
+        // A `sendNow` save the server took: the saves sent before it are
+        // answered with older records, which mustn't come back.
+        if (context.entry.atOnce) {
+          for (const pending of state.pending) {
+            if (pending === context.entry) break
+            // One still waiting its turn will be built on this save's record.
+            if (pending.sent) pending.overtaken = true
+          }
+        }
         settle(state, context.entry)
       }
       return onSuccess?.(saved, change)
@@ -362,10 +392,24 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
  * `isPending` is that control's own save in flight. A refusal rolls back
  * and shows a toast by itself. A refresh every save needs goes in the
  * options' `onSuccess`, which runs even if the control has unmounted.
+ *
+ * `sendNow(change)` is the one save that doesn't wait its turn: it's sent
+ * at once, even with another of the record's saves in flight, for a save
+ * that can't wait for that one's answer, the one a page sends as it goes
+ * (a long text's `saveChange`: `(changes) => edit.sendNow({ bodyChange:
+ * changes })`, cell-patterns.md "Leaving the page"). It's built on the
+ * server's latest record this tab knows, and goes through the caches as
+ * any save does. Once the server takes it, the saves sent before it are
+ * overtaken: their answers, landing later, put no older record back, and
+ * a refusal of one shows nothing. `afterRecordSaves` waits for it too. It
+ * must hold everything the saves it may overtake did: a change made
+ * against each text the server may have does.
  */
 export function useRecordUpdate<TRecord extends { id: RecordId }, TUpdate extends Partial<TRecord>>(
   options: RecordUpdateOptions<TRecord, TUpdate>,
 ) {
   const queryClient = useQueryClient()
-  return useMutation(recordUpdateMutationOptions(queryClient, options))
+  const inTurn = useMutation(recordUpdateMutationOptions(queryClient, options))
+  const atOnce = useMutation(recordUpdateMutationOptions(queryClient, options, { atOnce: true }))
+  return { ...inTurn, sendNow: atOnce.mutateAsync }
 }

@@ -161,8 +161,11 @@ export type EditInPlaceOptions<TDraft, TValue> = {
    * against each text the server may have (the last it confirmed, and a
    * save still in flight), all ending at what's typed: send them as the
    * record's field's change (`bodyChange`), which the backend makes with
-   * `foundation_backend.versions.apply_text_change`, e.g.
-   * `(changes) => edit.mutateAsync({ bodyChange: changes })`. Every other
+   * `foundation_backend.versions.apply_text_change`, through the record
+   * save's `sendNow`, which doesn't wait its turn behind a save in flight:
+   * `(changes) => edit.sendNow({ bodyChange: changes })`. Never through
+   * `mutateAsync`, which would hold it in the browser until that save's
+   * answer, which a page that's gone never hears. Every other
    * save still goes through `save`, whole. cell-patterns.md "Leaving the page".
    */
   saveChange?: (changes: readonly TextChange[]) => Promise<unknown>
