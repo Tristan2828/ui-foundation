@@ -79,7 +79,7 @@ void fromFactory.useDelete;
 // @ts-expect-error a gateway without restore gives no useRestore
 void fromFactory.useRestore;
 
-// @ts-expect-error list must page the record get returns
+// @ts-expect-error a list that pages less than the record get returns says summaryRows
 entityQueries({ key: "things", gateway: { list: listOthers, get: getThing }, name: (thing) => thing.name });
 
 // @ts-expect-error a record needs an id
@@ -88,4 +88,33 @@ entityQueries({ key: "things", gateway: { list: listThings, get: getNoId }, name
 // @ts-expect-error withVersion returns the update body
 entityQueries({ key: "things", gateway: { list: listThings, get: getThing, update: updateThing }, name: (thing) => thing.name, withVersion: () => ({ name: 1 }) });
 
+// A list whose rows are a summary of the record: summaryRows, useList by the row, the rest by the record.
+type Doc = Thing & { text: string };
+type DocRow = Thing & { line: string | null };
+declare const listDocs: (query: QuerySpec) => Promise<Page<DocRow>>;
+declare const getDoc: (id: number) => Promise<Doc>;
+declare const updateDoc: (id: number, input: ThingUpdate & { text?: string }) => Promise<Doc>;
+const docs = entityQueries({
+  key: "docs",
+  gateway: { list: listDocs, get: getDoc, update: updateDoc },
+  summaryRows: true,
+  name: (doc) => doc.name,
+  withVersion: (update, doc) => ({ ...update, baseUpdatedAt: doc.updatedAt }),
+});
+const docRows: UseQueryResult<Page<DocRow>, AppError> = docs.useList({ page: 1, pageSize: 20 });
+const oneDoc: UseQueryResult<Doc, AppError> = docs.useOne(1);
+docs.useEditField(1).mutate((doc) => ({ text: doc.text.trim() }));
+
+entityQueries({
+  key: "docs",
+  gateway: { list: listDocs, get: getDoc },
+  summaryRows: true,
+  // @ts-expect-error the name may be read from a row, which has no text
+  name: (doc) => doc.text,
+});
+declare const listOddDocs: (query: QuerySpec) => Promise<Page<{ id: number; name: { en: string } }>>;
+// @ts-expect-error a field a row shares with the record is the record's type
+entityQueries({ key: "docs", gateway: { list: listOddDocs, get: getDoc }, summaryRows: true, name: () => "x" });
+
+export { docRows, oneDoc };
 export { allKey, created, deleted, detailKey, listResult, oneResult, restored };

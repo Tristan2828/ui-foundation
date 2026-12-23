@@ -424,6 +424,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable-tools--list-tools', mustShow: 'Needs a look' },
   { id: 'app-datatable-tools--list-tools-filtered', mustShow: 'Status: Thriving' },
   { id: 'app-datatable-tools--phone-row-lead', mustShow: 'Needs a look' },
+  // A search's rows: the line that matched under the name, the words marked in it, in the name and in the highlighted row.
+  { id: 'app-datatable-title-line--search', mustShow: 'Harbor walk' },
+  { id: 'app-datatable-title-line--marked', mustShow: 'Take the early' },
   { id: 'app-datatable-tools--related', mustShow: 'View All 19' },
   { id: 'app-datatable-tools--framed', mustShow: 'Seeds' },
   // Views that fill the filters: the default view's statuses in the Status filter.
