@@ -21,6 +21,7 @@ import { waitForTransitions } from './transitions'
 
 export type { MswHandle, MswOverride } from '../mocks/override'
 export { fakeGamepad, type FakeGamepad, type FakeGamepadOptions, type FakeStick } from './gamepad'
+export { pressOnClock, tvFocus, type TvFocus } from './tv'
 export { watchPageErrors, type PageErrorsOption, type PageErrorsWatch } from './page-errors'
 export { expect }
 

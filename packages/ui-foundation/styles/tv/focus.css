@@ -1,0 +1,59 @@
+/* The focus engine's look (src/tv/focus/): the couch sizing, the one ring
+   and the lift of a focused picture. */
+
+/* `focused:text-foreground` on an item or anything in it, and
+   `input-mouse:hover:bg-muted` while the mouse is what's in use. */
+@custom-variant focused (&:where([data-focused], [data-focused] *));
+@custom-variant input-mouse (&:where([data-input="mouse"] *));
+
+:root {
+  --tv-scroll-pad: 3.75rem;
+  --tv-ring-gap: 0.3125rem;
+  --tv-ring-width: 0.25rem;
+  --tv-ring-ms: 150ms;
+}
+
+/* A couch app's sizes follow the screen's width: 16px at 1920, twice that
+   at 3840, whatever the display scaling. Everything is in rem. */
+html[data-tv] {
+  font-size: clamp(12px, calc(100vw / 120), 32px);
+}
+
+/* The one ring in place of the browser's own. */
+[data-focus-item]:focus,
+[data-focus-item]:focus-visible {
+  outline: none;
+}
+
+/* Drawn on <body>, above every popup, placed by FocusRing each frame: its
+   box is the target's, out by the gap, and the line is outside it. */
+[data-tv-ring] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  outline: var(--tv-ring-width) solid var(--ring);
+}
+
+[data-tv-ring][hidden] {
+  display: none;
+}
+
+[data-focus-ring][data-focus-lift] {
+  transition: transform 140ms ease-out;
+}
+
+[data-focused] [data-focus-ring][data-focus-lift] {
+  transform: scale(1.045);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-focus-ring][data-focus-lift] {
+    transition: none;
+  }
+
+  [data-focused] [data-focus-ring][data-focus-lift] {
+    transform: none;
+  }
+}

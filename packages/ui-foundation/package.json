@@ -34,6 +34,10 @@
       "types": "./dist/components/ui/*.d.ts",
       "default": "./dist/components/ui/*.js"
     },
+    "./tv": {
+      "types": "./dist/tv/index.d.ts",
+      "default": "./dist/tv/index.js"
+    },
     "./gateway": {
       "types": "./dist/gateway.d.ts",
       "default": "./dist/gateway.js"

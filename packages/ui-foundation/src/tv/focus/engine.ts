@@ -1,0 +1,476 @@
+import { createEntries } from './entries'
+import {
+  afterLoss,
+  enterGroup,
+  meetRequest,
+  nextFocus,
+  placeOf,
+  remember,
+  restoreRequest,
+  trapsAfter,
+  type Direction,
+  type Enter,
+  type FocusRequest,
+  type GroupBox,
+  type OpenTrap,
+  type Place,
+  type Rect,
+  type Snapshot,
+} from './rules'
+import { bringIntoView } from './scroll'
+
+// The focus engine: one focused item across a whole app, moved by a pad, the
+// arrow keys and the mouse. Nothing registers an item: the page is the
+// registry. An item is a drawn element with `data-focus-item`, a group one
+// with `data-focus-group`, and both are read, with where they are, at each
+// press, so a place is never stale. rules.ts decides, this applies: it marks
+// the item `data-focused`, gives it the browser's focus, scrolls to it,
+// remembers it, and watches the page for a request met, a trap opened or
+// closed and the focused item leaving. React-free; focus-provider.tsx owns one.
+
+export type InputMode = 'pad' | 'keys' | 'mouse'
+export type InputSource = 'pad' | 'key'
+
+/** What an action does; `does` is its words in a hint bar. A handler that returns `false` passes the action on. */
+export type FocusAction = (() => boolean | void) | { does: string; run: () => boolean | void }
+export type FocusActions<A extends string> = Partial<Record<A | 'select' | 'back' | Direction, FocusAction>>
+
+/** An item's, a group's or the page's handlers, changed in place each render. */
+export type Handlers = { actions?: FocusActions<string>; does?: string; onClose?: () => void }
+
+/** A page's restore, from its mount until it is met or dropped. */
+export type RestoreHold = { readonly saved: string | null }
+
+type Pending = {
+  request: FocusRequest
+  /** A page's restore, asked for but not ready yet: nothing meets it. */
+  hold?: RestoreHold
+  waiting: boolean
+  /** The root it was asked in: a trap opening over it doesn't wait for it. */
+  root: string
+}
+
+type Page = { root: Element; snapshot: Snapshot; elements: Map<string, HTMLElement> }
+
+const ITEM = '[data-focus-item]'
+const GROUP = '[data-focus-group]'
+const TRAP = '[data-focus-trap]'
+const FOCUSED = 'data-focused'
+const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+
+/** The mouse takes over after this far with no pause... */
+export const MOUSE_TRAVEL = 24
+/** ...longer than this, so a knocked table doesn't. */
+export const MOUSE_PAUSE_MS = 400
+
+const DIRECTIONS: readonly string[] = ['up', 'down', 'left', 'right'] satisfies Direction[]
+const isDirection = (action: string): action is Direction => DIRECTIONS.includes(action)
+
+const isDrawn = (el: Element) => el.getClientRects().length > 0
+const keyOf = (el: HTMLElement) => el.dataset.focusItem ?? ''
+
+const run = (action: FocusAction) => (typeof action === 'function' ? action() : action.run()) !== false
+const wordsOf = (action: FocusAction) => (typeof action === 'function' ? undefined : action.does)
+
+function rectOf(el: Element): Rect {
+  const { top, bottom, left, right } = el.getBoundingClientRect()
+  return { top, bottom, left, right }
+}
+
+function groupBox(el: HTMLElement): GroupBox {
+  return {
+    kind: 'group',
+    key: el.dataset.focusGroup ?? '',
+    rect: rectOf(el),
+    enter: (el.dataset.focusEnter as Enter | undefined) ?? 'remembered',
+    trap: el.matches(TRAP),
+    children: [],
+  }
+}
+
+const drawnTraps = () => Array.from(document.querySelectorAll<HTMLElement>(GROUP + TRAP)).filter(isDrawn)
+
+export type FocusEngine = ReturnType<typeof createFocusEngine>
+
+export function createFocusEngine() {
+  const entries = createEntries()
+  const listeners = new Set<() => void>()
+  const activity = new Set<() => void>()
+  const itemHandlers = new Map<string, Handlers>()
+  const groupHandlers = new Map<string, Handlers[]>()
+  const pageHandlers: Handlers[] = []
+
+  let entryKey = ''
+  let mode: InputMode = 'pad'
+  let traps: OpenTrap[] = []
+  let place: Place | null = null
+  let focusedEl: HTMLElement | null = null
+  let pending: Pending | null = null
+  let onBack: (() => void) | undefined
+  let mouse: { x: number; y: number; at: number; travel: number } | null = null
+
+  const emit = () => {
+    for (const listener of listeners) listener()
+  }
+  const active = () => {
+    for (const listener of activity) listener()
+  }
+
+  // The element focus is kept in: the trap on top, else the page.
+  const rootElement = (): Element => {
+    const top = traps.at(-1)?.key
+    return (top !== undefined && drawnTraps().find((el) => el.dataset.focusGroup === top)) || document.body
+  }
+
+  const read = (): Page => {
+    const root = rootElement()
+    const viewport: Rect = { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth }
+    const rootBox: GroupBox =
+      root === document.body
+        ? { kind: 'group', key: '', rect: viewport, enter: 'remembered', trap: false, children: [] }
+        : groupBox(root as HTMLElement)
+    const boxes = new Map<Element, GroupBox>([[root, rootBox]])
+    const elements = new Map<string, HTMLElement>()
+    for (const el of root.querySelectorAll<HTMLElement>(`${ITEM}, ${GROUP}`)) {
+      const around = el.parentElement?.closest(GROUP)
+      const parent = (around && boxes.get(around)) ?? rootBox
+      if (el.matches(GROUP)) {
+        const box = groupBox(el)
+        boxes.set(el, box)
+        parent.children.push(box)
+      }
+      if (el.matches(ITEM) && isDrawn(el) && !elements.has(keyOf(el))) {
+        elements.set(keyOf(el), el)
+        parent.children.push({
+          kind: 'item',
+          key: keyOf(el),
+          rect: rectOf(el),
+          current: el.hasAttribute('data-focus-current'),
+          start: el.hasAttribute('data-focus-start'),
+        })
+      }
+    }
+    return { root, snapshot: { root: rootBox, viewport }, elements }
+  }
+
+  const memory = () => entries.get(entryKey).memory
+
+  const mark = (el: HTMLElement | null) => {
+    if (el === focusedEl) return
+    focusedEl?.removeAttribute(FOCUSED)
+    el?.setAttribute(FOCUSED, '')
+    focusedEl = el
+  }
+
+  // A mouse passing over the page never takes the caret out of a text field.
+  const takeFocus = (el: HTMLElement) => {
+    if (mode === 'mouse' && document.activeElement?.matches(TYPING)) return
+    if (document.activeElement !== el) el.focus({ preventScroll: true })
+  }
+
+  const settle = (page: Page, key: string, scroll: 'smooth' | 'jump' | 'none') => {
+    const el = page.elements.get(key)
+    if (!el) return false
+    mark(el)
+    place = placeOf(page.snapshot, key)
+    entries.set(entryKey, {
+      memory: remember(page.snapshot, memory(), key),
+      last: traps.length > 0 ? entries.get(entryKey).last : key,
+    })
+    takeFocus(el)
+    if (scroll !== 'none') bringIntoView(el, page.root, scroll === 'smooth')
+    emit()
+    return true
+  }
+
+  const clear = () => {
+    if (!focusedEl && !place) return
+    mark(null)
+    place = null
+    emit()
+  }
+
+  // Brings the engine level with the page: traps that came or went, a
+  // request that can be met, the focused item gone. Every press starts with
+  // it, and every change of the page.
+  const check = (): Page => {
+    const change = trapsAfter(
+      traps,
+      drawnTraps().map((el) => el.dataset.focusGroup ?? ''),
+      place,
+    )
+    traps = change.traps
+    const page = read()
+    const { snapshot, elements } = page
+
+    if (pending && !pending.waiting) {
+      const key = meetRequest(snapshot, memory(), pending.request)
+      if (key !== null) {
+        pending = null
+        settle(page, key, 'jump')
+        return page
+      }
+    }
+
+    const el = place && elements.get(place.key)
+    if (place && el) {
+      if (el !== focusedEl) {
+        // The same item, drawn afresh.
+        mark(el)
+        takeFocus(el)
+      }
+      place = placeOf(snapshot, place.key)
+      return page
+    }
+
+    const went = change.returnTo !== undefined
+    if (!place && !went && traps.length === 0) return page
+    if (pending && pending.root === snapshot.root.key && !change.opened) {
+      clear()
+      return page
+    }
+    const lost = went ? (change.returnTo ?? null) : change.opened ? null : place
+    const back = lost && elements.has(lost.key) ? lost.key : null
+    const key = back ?? (lost ? afterLoss(snapshot, memory(), lost) : enterGroup(snapshot, memory(), snapshot.root))
+    if (key === null) clear()
+    else settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
+    return page
+  }
+
+  const setMode = (next: InputMode) => {
+    if (next !== 'mouse') mouse = null
+    if (next === mode) return
+    mode = next
+    document.documentElement.dataset.input = next
+    emit()
+  }
+
+  // Who hears an action, in order: the focused item, its groups from the
+  // inside out, then the page, which an open trap keeps out.
+  const chain = (): Handlers[] => {
+    const trap = traps.at(-1)
+    const groups = place ? place.levels.map((level) => level.group) : trap ? [trap.key] : []
+    const item = place && itemHandlers.get(place.key)
+    return [...(item ? [item] : []), ...groups.flatMap((group) => groupHandlers.get(group) ?? []), ...(trap ? [] : pageHandlers)]
+  }
+
+  const move = (page: Page, direction: Direction, repeat: boolean) => {
+    if (!place) {
+      // Nothing focused: a fresh press starts somewhere; a press held since
+      // before the page was there leaves its restore to land.
+      if (repeat) return
+      const key = enterGroup(page.snapshot, memory(), page.snapshot.root)
+      if (key === null) return
+      pending = null
+      settle(page, key, 'smooth')
+      return
+    }
+    const key = nextFocus(page.snapshot, memory(), place.key, direction, { repeat })
+    if (key === null) return
+    pending = null
+    settle(page, key, repeat ? 'jump' : 'smooth')
+  }
+
+  /** An action from the pad or a key. Its answer is `useControls`': `false` leaves a key's default alone. */
+  const act = (action: string, source: InputSource, { repeat = false }: { repeat?: boolean } = {}): boolean => {
+    active()
+    const next: InputMode = source === 'pad' ? 'pad' : 'keys'
+    if (mode === 'mouse') {
+      // The press that puts the mouse down only shows where focus is.
+      setMode(next)
+      return true
+    }
+    setMode(next)
+    const page = check()
+    for (const { actions } of chain()) {
+      const handler = actions?.[action]
+      if (handler && run(handler)) return true
+    }
+    if (isDirection(action)) {
+      move(page, action, repeat)
+      return true
+    }
+    if (action === 'select') {
+      const target = focusedEl?.querySelector<HTMLElement>('[data-focus-main]') ?? focusedEl
+      target?.click()
+      return true
+    }
+    if (action === 'back') {
+      const trap = traps.at(-1)
+      if (trap) groupHandlers.get(trap.key)?.find((handlers) => handlers.onClose)?.onClose?.()
+      else onBack?.()
+      return true
+    }
+    // Nobody took it: a trap keeps it from the page behind; elsewhere the key keeps its default.
+    return traps.length > 0
+  }
+
+  const itemAt = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(ITEM) : null)
+
+  // Enter on an item goes the way the pad's button does. Space presses a
+  // native button by itself; a held one of either never presses twice.
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const item = itemAt(event.target)
+    if (!item || (event.target as Element).closest(TYPING)) return
+    if (event.key === ' ' && !event.repeat && mode !== 'mouse') {
+      active()
+      setMode('keys')
+      return
+    }
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (!event.repeat) act('select', 'key')
+  }
+
+  const hover = (target: EventTarget | null) => {
+    const el = itemAt(target)
+    if (!el || el === focusedEl) return
+    const page = read()
+    if (page.elements.get(keyOf(el)) !== el) return
+    pending = null
+    settle(page, keyOf(el), 'none')
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    active()
+    const { clientX: x, clientY: y, timeStamp: at } = event
+    const step = mouse ? Math.hypot(x - mouse.x, y - mouse.y) : 0
+    const travel = mouse && at - mouse.at <= MOUSE_PAUSE_MS ? mouse.travel + step : 0
+    mouse = { x, y, at, travel }
+    if (mode !== 'mouse' && travel >= MOUSE_TRAVEL) setMode('mouse')
+    if (mode === 'mouse') hover(event.target)
+  }
+
+  const onPointerDown = () => {
+    active()
+    setMode('mouse')
+  }
+
+  // Every way an item is pressed ends in a click. Outside an open trap it is
+  // stopped here, before the item hears it.
+  const onClick = (event: MouseEvent) => {
+    const el = itemAt(event.target)
+    if (!el) return
+    const page = check()
+    if (!page.root.contains(el)) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    pending = null
+    if (el !== focusedEl) settle(page, keyOf(el), mode === 'mouse' ? 'none' : 'smooth')
+  }
+
+  const without = <T>(list: T[], entry: T) => {
+    const at = list.indexOf(entry)
+    if (at !== -1) list.splice(at, 1)
+  }
+
+  return {
+    act,
+    /** Starts listening to the page. Returns the stop. Called before `useControls` listens, so Enter on an item is taken here. */
+    start(): () => void {
+      document.documentElement.dataset.input = mode
+      const observer = new MutationObserver(() => void check())
+      observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-focus-item', 'data-focus-trap'] })
+      window.addEventListener('keydown', onKeyDown, true)
+      window.addEventListener('pointermove', onPointerMove, true)
+      window.addEventListener('pointerdown', onPointerDown, true)
+      document.addEventListener('click', onClick, true)
+      return () => {
+        observer.disconnect()
+        window.removeEventListener('keydown', onKeyDown, true)
+        window.removeEventListener('pointermove', onPointerMove, true)
+        window.removeEventListener('pointerdown', onPointerDown, true)
+        document.removeEventListener('click', onClick, true)
+        delete document.documentElement.dataset.input
+      }
+    },
+    /** The history entry the page is on: its memory is used from here, and a request made on the last one ends. */
+    setEntry(key: string) {
+      if (key === entryKey) return
+      entryKey = key
+      pending = null
+    },
+    setOnBack(next: (() => void) | undefined) {
+      onBack = next
+    },
+    /** Focuses a drawn item; false when it isn't. */
+    focus(key: string): boolean {
+      const page = check()
+      if (!page.elements.has(key)) return false
+      pending = null
+      return settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
+    },
+    /** Focuses the first of `keys` that is drawn, or enters `group`, as soon as one can be. */
+    request(keys: readonly string[], { group }: { group?: string } = {}) {
+      pending = { request: { keys, group }, waiting: false, root: traps.at(-1)?.key ?? '' }
+      check()
+    },
+    /**
+     * Holds focus for a page that isn't ready: a lost item isn't replaced
+     * meanwhile. `stay`: the page was already here and only its history
+     * entry changed, so without a saved key a focused item keeps focus.
+     */
+    hold({ stay = false }: { stay?: boolean } = {}): RestoreHold | null {
+      const saved = entries.get(entryKey).last
+      if (stay && saved === null && focusedEl && isDrawn(focusedEl)) return null
+      const hold: RestoreHold = { saved }
+      pending = { request: { keys: [] }, hold, waiting: true, root: '' }
+      return hold
+    },
+    /** The held page is ready: its request is made, unless the user has moved since. */
+    release(hold: RestoreHold, fallback: readonly string[]) {
+      if (pending?.hold !== hold || !pending.waiting) return
+      pending = { ...pending, waiting: false, request: restoreRequest(read().snapshot, hold.saved, fallback) }
+      check()
+    },
+    drop(hold: RestoreHold) {
+      if (pending?.hold === hold) pending = null
+    },
+    /** Looks at the page again, for a change no observer sees (an item hidden by a style). */
+    check: () => void check(),
+    focusedKey: () => place?.key ?? null,
+    focusedElement: () => focusedEl,
+    mode: () => mode,
+    /** What each action does now, first the focused item's words, then its groups', then the page's. `select` without words of its own takes the item's `does`. */
+    doesNow(action: string): string | undefined {
+      for (const { actions, does } of chain()) {
+        const handler = actions?.[action]
+        const words = (handler && wordsOf(handler)) ?? (action === 'select' ? does : undefined)
+        if (words) return words
+      }
+      return undefined
+    },
+    /** Called when the focused item, the input mode or a handler's words may have changed. */
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+    /** Called on every action and every mouse move, whatever they do. */
+    onActivity(listener: () => void) {
+      activity.add(listener)
+      return () => void activity.delete(listener)
+    },
+    addItem(key: string, handlers: Handlers) {
+      itemHandlers.set(key, handlers)
+      return () => {
+        if (itemHandlers.get(key) === handlers) itemHandlers.delete(key)
+      }
+    },
+    /** A group's handlers, or the page's (`null`), the newest first. */
+    addGroup(key: string | null, handlers: Handlers) {
+      const list = key === null ? pageHandlers : (groupHandlers.get(key) ?? [])
+      if (key !== null) groupHandlers.set(key, list)
+      list.unshift(handlers)
+      return () => without(list, handlers)
+    },
+    /** An item's (`item`) or a group's (`group`, null for the page) handlers have new words. */
+    handlersChanged({ item, group }: { item?: string; group?: string | null }) {
+      const heard = group === null || (item !== undefined && item === place?.key) || place?.levels.some((level) => level.group === group)
+      if (heard) emit()
+    },
+  }
+}
