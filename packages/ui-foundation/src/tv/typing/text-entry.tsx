@@ -33,7 +33,8 @@ function characterOf(event: KeyboardEvent): string | null {
  * Asks for a line of text over the page: the on-screen keyboard while the
  * pad is in use, a text box and a button while the keys or the mouse are.
  * The text is kept as one turns into the other, and the press that turns it
- * does nothing else, except that a character typed is typed.
+ * does nothing else, except that a character typed is typed and Escape
+ * cancels. In the text box Enter submits and Escape cancels.
  */
 export function TextEntry({ open, label, value, layout, submitLabel = 'Done', autoCapitalize, onSubmit, onCancel }: TextEntryProps) {
   const { engine } = useFocusContext()
@@ -103,7 +104,7 @@ export function TextEntry({ open, label, value, layout, submitLabel = 'Done', au
           className="tv-text-entry flex flex-col gap-4"
         >
           <DialogTitle>{label}</DialogTitle>
-          <TvTextField id="text-entry:field" label={label} value={text} onChange={setText} />
+          <TvTextField id="text-entry:field" label={label} value={text} onChange={setText} onSubmit={onSubmit} onCancel={cancel} />
           {pad ? (
             <KeyGrid
               name="text-entry:keys"

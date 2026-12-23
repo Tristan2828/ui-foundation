@@ -31,12 +31,12 @@ import { bringIntoView } from './scroll'
 export type InputMode = 'pad' | 'keys' | 'mouse'
 export type InputSource = 'pad' | 'key'
 
-/** What an action does; `does` is its words in a hint bar. A handler that returns `false` passes the action on. */
-export type FocusAction = (() => boolean | void) | { does: string; run: () => boolean | void }
+/** What an action does, told whether the pad or a key asked for it; `does` is its words in a hint bar. A handler that returns `false` passes the action on. */
+export type FocusAction = ((source: InputSource) => boolean | void) | { does: string; run: (source: InputSource) => boolean | void }
 export type FocusActions<A extends string> = Partial<Record<A | 'select' | 'back' | Direction, FocusAction>>
 
 /** An item's, a group's or the page's handlers, changed in place each render. */
-export type Handlers = { actions?: FocusActions<string>; does?: string; onClose?: () => void }
+export type Handlers = { actions?: FocusActions<string>; does?: string; onClose?: () => void; backTo?: string }
 
 /** A page's restore, from its mount until it is met or dropped. */
 export type RestoreHold = { readonly saved: string | null }
@@ -46,6 +46,8 @@ type Pending = {
   /** A page's restore, asked for but not ready yet: nothing meets it. */
   hold?: RestoreHold
   waiting: boolean
+  /** The item offered focus while a page's restore waits: pressing it leaves the restore to land. */
+  offered?: string
   /** The root it was asked in: a trap opening over it doesn't wait for it. */
   root: string
 }
@@ -69,7 +71,7 @@ const isDirection = (action: string): action is Direction => DIRECTIONS.includes
 const isDrawn = (el: Element) => el.getClientRects().length > 0
 const keyOf = (el: HTMLElement) => el.dataset.focusItem ?? ''
 
-const run = (action: FocusAction) => (typeof action === 'function' ? action() : action.run()) !== false
+const run = (action: FocusAction, source: InputSource) => (typeof action === 'function' ? action(source) : action.run(source)) !== false
 const wordsOf = (action: FocusAction) => (typeof action === 'function' ? undefined : action.does)
 
 function rectOf(el: Element): Rect {
@@ -108,6 +110,7 @@ export function createFocusEngine() {
   let pending: Pending | null = null
   let onBack: (() => void) | undefined
   let mouse: { x: number; y: number; at: number; travel: number } | null = null
+  let pressedKey: string | null = null
 
   const emit = () => {
     for (const listener of listeners) listener()
@@ -175,7 +178,8 @@ export function createFocusEngine() {
     place = placeOf(page.snapshot, key)
     entries.set(entryKey, {
       memory: remember(page.snapshot, memory(), key),
-      last: traps.length > 0 ? entries.get(entryKey).last : key,
+      // What a waiting restore is for stays saved, for a reload meanwhile.
+      last: traps.length > 0 || pending?.waiting ? entries.get(entryKey).last : key,
     })
     takeFocus(el)
     if (scroll !== 'none') bringIntoView(el, page.root, scroll === 'smooth')
@@ -245,13 +249,29 @@ export function createFocusEngine() {
     emit()
   }
 
+  // Focus into a group, as a request for it lands; false when that leads nowhere else.
+  const enter = (group: string): boolean => {
+    const page = read()
+    const key = meetRequest(page.snapshot, memory(), { keys: [], group })
+    if (key === null || key === place?.key) return false
+    pending = null
+    return settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
+  }
+
+  // A group's `backTo` comes after everything in the group that takes back.
+  const handlersOf = (group: string): Handlers[] => {
+    const list = groupHandlers.get(group) ?? []
+    const backTo = list.find((handlers) => handlers.backTo !== undefined)?.backTo
+    return backTo === undefined ? list : [...list, { actions: { back: () => enter(backTo) } }]
+  }
+
   // Who hears an action, in order: the focused item, its groups from the
   // inside out, then the page, which an open trap keeps out.
   const chain = (): Handlers[] => {
     const trap = traps.at(-1)
     const groups = place ? place.levels.map((level) => level.group) : trap ? [trap.key] : []
     const item = place && itemHandlers.get(place.key)
-    return [...(item ? [item] : []), ...groups.flatMap((group) => groupHandlers.get(group) ?? []), ...(trap ? [] : pageHandlers)]
+    return [...(item ? [item] : []), ...groups.flatMap(handlersOf), ...(trap ? [] : pageHandlers)]
   }
 
   const move = (page: Page, direction: Direction, repeat: boolean) => {
@@ -271,20 +291,12 @@ export function createFocusEngine() {
     settle(page, key, repeat ? 'jump' : 'smooth')
   }
 
-  /** An action from the pad or a key. Its answer is `useControls`': `false` leaves a key's default alone. */
-  const act = (action: string, source: InputSource, { repeat = false }: { repeat?: boolean } = {}): boolean => {
-    active()
-    const next: InputMode = source === 'pad' ? 'pad' : 'keys'
-    if (mode === 'mouse') {
-      // The press that puts the mouse down only shows where focus is.
-      setMode(next)
-      return true
-    }
-    setMode(next)
+  // An action, whatever asked for it: its handlers in turn, then its default.
+  const perform = (action: string, source: InputSource, repeat = false): boolean => {
     const page = check()
     for (const { actions } of chain()) {
       const handler = actions?.[action]
-      if (handler && run(handler)) return true
+      if (handler && run(handler, source)) return true
     }
     if (isDirection(action)) {
       move(page, action, repeat)
@@ -305,11 +317,25 @@ export function createFocusEngine() {
     return traps.length > 0
   }
 
+  /** An action from the pad or a key. Its answer is `useControls`': `false` leaves a key's default alone. */
+  const act = (action: string, source: InputSource, { repeat = false }: { repeat?: boolean } = {}): boolean => {
+    active()
+    const next: InputMode = source === 'pad' ? 'pad' : 'keys'
+    if (mode === 'mouse') {
+      // The press that puts the mouse down only shows where focus is.
+      setMode(next)
+      return true
+    }
+    setMode(next)
+    return perform(action, source, repeat)
+  }
+
   const itemAt = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(ITEM) : null)
 
   // Enter on an item goes the way the pad's button does. Space presses a
   // native button by itself; a held one of either never presses twice.
   const onKeyDown = (event: KeyboardEvent) => {
+    pressedKey = event.key
     if (event.key !== 'Enter' && event.key !== ' ') return
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const item = itemAt(event.target)
@@ -359,7 +385,7 @@ export function createFocusEngine() {
       event.stopPropagation()
       return
     }
-    pending = null
+    if (pending?.offered !== keyOf(el)) pending = null
     if (el !== focusedEl) settle(page, keyOf(el), mode === 'mouse' ? 'none' : 'smooth')
   }
 
@@ -370,6 +396,10 @@ export function createFocusEngine() {
 
   return {
     act,
+    /** Goes back, as the action does, for a button that says so: with the mouse too. */
+    back: () => void perform('back', mode === 'pad' ? 'pad' : 'key'),
+    /** The key of the last key press: an action bound to several keys can ask which it was. */
+    pressedKey: () => pressedKey,
     /** Starts listening to the page. Returns the stop. Called before `useControls` listens, so Enter on an item is taken here. */
     start(): () => void {
       document.documentElement.dataset.input = mode
@@ -427,6 +457,19 @@ export function createFocusEngine() {
       pending = { ...pending, waiting: false, request: restoreRequest(read().snapshot, hold.saved, fallback) }
       check()
     },
+    /**
+     * Focuses a drawn item if focus is nowhere: nothing focused, or a page
+     * still holding it for its restore, which lands all the same once the
+     * page is ready.
+     */
+    offer(key: string) {
+      const nowhere = pending?.waiting === true || !focusedEl || !isDrawn(focusedEl)
+      if (!nowhere) return
+      const page = read()
+      if (!page.elements.has(key)) return
+      if (pending?.waiting) pending = { ...pending, offered: key }
+      settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
+    },
     drop(hold: RestoreHold) {
       if (pending?.hold === hold) pending = null
     },
@@ -434,6 +477,14 @@ export function createFocusEngine() {
     check: () => void check(),
     focusedKey: () => place?.key ?? null,
     focusedElement: () => focusedEl,
+    /** Whether focus is in the group, however deep. */
+    isWithin: (group: string) => place?.levels.some((level) => level.group === group) ?? false,
+    /** How many of a paged row a history entry had loaded; undefined before `keepCount`. */
+    countOf: (entry: string, name: string): number | undefined => entries.get(entry).counts[name],
+    keepCount(entry: string, name: string, count: number) {
+      entries.set(entry, { counts: { ...entries.get(entry).counts, [name]: count } })
+      emit()
+    },
     mode: () => mode,
     /** What each action does now, first the focused item's words, then its groups', then the page's. `select` without words of its own takes the item's `does`. */
     doesNow(action: string): string | undefined {

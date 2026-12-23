@@ -3,12 +3,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { FocusProvider, useFocusActions } from '../focus'
-import { PlayerChrome, SeekBar, useIdleChrome } from '.'
+import { tvNotify, TvToaster } from '../overlays'
+import { chapterStep, currentChapter, PLAYER_CONTROLS, PlayerChrome, SEEK_LONG_SECONDS, SEEK_SECONDS, SeekBar, useIdleChrome } from '.'
 
 // The player's chrome (docs/plans/tv-kit.md "The Parts"), driven in
 // e2e/tv-player.spec.ts at the couch density. Chrome: over a drawn picture,
 // where A (Enter) pauses, but only reveals the chrome when it was hidden, a
-// pause holds it, and left and right seek. Seek Bars: every part, and the
+// pause holds it, and left and right seek. Controls: the kit's whole set of
+// player keys and buttons, and a toast above the chrome (Captions says one;
+// e2e/tv-additions.spec.ts). Seek Bars: every part, and the
 // edges (nothing loaded, hours, the end).
 
 const CHAPTERS = [{ start: 0 }, { start: 300 }, { start: 600 }, { start: 900 }]
@@ -84,6 +87,69 @@ function Player() {
   )
 }
 
+const TITLED = [
+  { start: 0, title: 'The Gate' },
+  { start: 300, title: 'Low Tide' },
+  { start: 600, title: 'The Steps' },
+  { start: 900, title: 'Lamps On' },
+]
+
+function ControlledPlayer() {
+  const [paused, setPaused] = useState(false)
+  const [captions, setCaptions] = useState(false)
+  const [position, setPosition] = useState(450)
+  const { visible } = useIdleChrome({ hold: paused })
+  const to = (seconds: number) => setPosition(Math.min(DURATION, Math.max(0, seconds)))
+  const chapter = (direction: 'previous' | 'next') => () => to(chapterStep(position, TITLED, direction) ?? position)
+  useFocusActions({
+    playPause: { does: paused ? 'Play' : 'Pause', run: () => setPaused((now) => !now) },
+    seekBack: { does: 'Seek', run: () => to(position - SEEK_SECONDS) },
+    seekForward: { does: 'Seek', run: () => to(position + SEEK_SECONDS) },
+    seekBackLong: { does: 'A Minute', run: () => to(position - SEEK_LONG_SECONDS) },
+    seekForwardLong: { does: 'A Minute', run: () => to(position + SEEK_LONG_SECONDS) },
+    chapterPrev: { does: 'Chapter', run: chapter('previous') },
+    chapterNext: { does: 'Chapter', run: chapter('next') },
+    captions: {
+      does: 'Captions',
+      run: () => {
+        setCaptions(!captions)
+        tvNotify(captions ? 'Captions off' : 'Captions on')
+      },
+    },
+  })
+  return (
+    <main className="fixed inset-0">
+      <PlayerChrome
+        visible={visible}
+        title="A Walk Along the Harbour Wall"
+        subtitle={currentChapter(position, TITLED)?.title}
+        seek={{ position, duration: DURATION, chapters: TITLED }}
+        note={paused ? 'Paused' : 'Playing'}
+        upNext={<UpNext />}
+      >
+        <Still />
+      </PlayerChrome>
+    </main>
+  )
+}
+
+function ControlledApp() {
+  const [router] = useState(() =>
+    createMemoryRouter([
+      {
+        path: '*',
+        element: (
+          <FocusProvider controls={PLAYER_CONTROLS}>
+            <ControlledPlayer />
+            <TvToaster />
+          </FocusProvider>
+        ),
+      },
+    ]),
+  )
+  return <RouterProvider router={router} />
+}
+
 function InApp() {
   const [router] = useState(() =>
     createMemoryRouter([
@@ -118,6 +184,14 @@ export const Chrome: StoryObj = {
   render: () => (
     <Couch>
       <InApp />
+    </Couch>
+  ),
+}
+
+export const Controls: StoryObj = {
+  render: () => (
+    <Couch>
+      <ControlledApp />
     </Couch>
   ),
 }

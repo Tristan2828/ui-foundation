@@ -1,18 +1,19 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { useLocation } from 'react-router'
+import type { PadState } from '@/hooks/use-controls'
 import type { FocusActions, Handlers, InputMode, RestoreHold } from './engine'
-import { FocusGroupContext, useFocusContext } from './focus-context'
+import { FocusGroupContext, PadContext, useFocusContext } from './focus-context'
 
 const wordsIn = ({ actions, does }: Handlers) =>
   JSON.stringify([does, Object.entries(actions ?? {}).map(([action, handler]) => [action, typeof handler === 'object' ? handler.does : undefined])])
 
 /** Keeps a group's handlers (null: the page's) in the engine while the caller is mounted. */
-export function useGroupHandlers(group: string | null, { actions, onClose }: Pick<Handlers, 'actions' | 'onClose'>) {
+export function useGroupHandlers(group: string | null, { actions, onClose, backTo }: Pick<Handlers, 'actions' | 'onClose' | 'backTo'>) {
   const { engine } = useFocusContext()
   const handlers = useRef<Handlers>({})
   useLayoutEffect(() => {
     const changed = wordsIn(handlers.current) !== wordsIn({ actions })
-    Object.assign(handlers.current, { actions, onClose })
+    Object.assign(handlers.current, { actions, onClose, backTo })
     if (changed) engine.handlersChanged({ group })
   })
   useLayoutEffect(() => {
@@ -89,6 +90,18 @@ export function useFocus(): UseFocus {
 export function useFocusedKey(): string | null {
   const { engine } = useFocusContext()
   return useSyncExternalStore(engine.subscribe, engine.focusedKey, engine.focusedKey)
+}
+
+/** Whether focus is in the group with this name, however deep. */
+export function useFocusWithin(name: string): boolean {
+  const { engine } = useFocusContext()
+  const read = () => engine.isWithin(name)
+  return useSyncExternalStore(engine.subscribe, read, read)
+}
+
+/** Whether a controller is there: `connected`, `none`, or `unsupported` for one the browser can't map. */
+export function usePad(): PadState {
+  return useContext(PadContext)
 }
 
 /** Which of the pad, the keys and the mouse is in use. */

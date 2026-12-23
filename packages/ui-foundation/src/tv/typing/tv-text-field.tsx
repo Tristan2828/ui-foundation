@@ -12,6 +12,10 @@ export type TvTextFieldProps = {
   /** What the text is, for a screen reader. */
   label: string
   placeholder?: string
+  /** Enter in the text box. */
+  onSubmit?: (value: string) => void
+  /** Escape in the text box. */
+  onCancel?: () => void
 }
 
 const LOOK = 'h-12 w-full rounded-lg px-4 text-lg md:text-lg'
@@ -49,7 +53,7 @@ function TextDisplay({ value, label, placeholder }: TvTextFieldProps) {
   )
 }
 
-function TextBox({ id, value, onChange, label, placeholder }: TvTextFieldProps) {
+function TextBox({ id, value, onChange, label, placeholder, onSubmit, onCancel }: TvTextFieldProps) {
   const { engine } = useFocusContext()
   const { props: item } = useFocusable({ id })
   const box = useRef<HTMLInputElement>(null)
@@ -69,6 +73,13 @@ function TextBox({ id, value, onChange, label, placeholder }: TvTextFieldProps) 
       return
     }
     if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
+    // Taken here: the engine leaves a text box's keys alone.
+    const ends = event.key === 'Enter' ? onSubmit && (() => onSubmit(value)) : event.key === 'Escape' ? onCancel : undefined
+    if (ends) {
+      event.preventDefault()
+      if (!event.repeat) ends()
+      return
+    }
     // One line has no use for them, and a text box's keys never reach the engine by themselves.
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
     event.preventDefault()

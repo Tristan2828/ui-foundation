@@ -1,3 +1,4 @@
+import type { Chapter } from './chapters'
 import { formatClock } from './format-clock'
 import { chapterMask, seekPercent } from './seek-layout'
 
@@ -8,7 +9,7 @@ export type SeekBarProps = {
   /** How far the video has loaded. */
   buffered?: number
   /** A gap is cut at each start. */
-  chapters?: readonly { start: number }[]
+  chapters?: readonly Chapter[]
   /** Stretches to mark, such as ones the player skips. */
   segments?: readonly { start: number; end: number }[]
 }

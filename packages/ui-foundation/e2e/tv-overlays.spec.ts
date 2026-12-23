@@ -152,7 +152,7 @@ for (const [name, pressing] of [
       await tv.expectKey('Paper Boats')
     })
 
-    test("a toast's Undo is the app's action, newest first, and focus never goes to it", async ({ page }) => {
+    test("a toast's Undo is the app's action, the newest toast's only, and focus never goes to it", async ({ page }) => {
       const { pad, tv } = await open(page, 'toast-with-undo')
       const press = pressing(page, pad)
       const removed = page.getByTestId('removed')
@@ -163,15 +163,12 @@ for (const [name, pressing] of [
       await tv.expectKey('The Long Walk')
       await expect(card(page, 'The Long Walk')).toBeFocused()
 
-      // Each toast's own, once; then the page has its action back.
+      // Once; the one before it was retired, so the page has its action back.
       await press('west')
       await expect(removed).toHaveText('Harbor Light')
-      await press('west')
-      await expect(removed).toHaveText('none')
       await tv.expectKey('The Long Walk')
       await press('west')
-      await expect(removed).toHaveText('the page')
-      await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+      await expect(removed).toHaveText('Harbor Light, the page')
     })
   })
 }
@@ -250,7 +247,7 @@ test('a long page scrolls to the focused item and stays inside the screen', asyn
 test('a toast shows its button for the pad and its key for the keys, and a failed undo says so', async ({ page }) => {
   const { pad } = await open(page, 'toast-with-undo')
   await pad.press('south')
-  const toasts = page.locator('[data-sonner-toast]')
+  const toasts = page.locator('[data-sonner-toast]').filter({ hasText: 'Removed Harbor Light' })
   await expect(toasts.getByRole('img', { name: 'X button' })).toBeVisible()
   await expect(toasts).not.toHaveAttribute('tabindex')
   // A press on a toast takes nothing from the card.
@@ -271,7 +268,7 @@ test('a toast shows its button for the pad and its key for the keys, and a faile
 test('a toast with nothing to undo leaves the action to the page', async ({ page }) => {
   const { tv } = await open(page, 'toast-with-undo')
   await card(page, 'plain').click()
-  const toast = page.locator('[data-sonner-toast]')
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Added' })
   await expect(toast).toHaveText('Added to Queue')
   await page.keyboard.press('x')
   await page.keyboard.press('x')
@@ -296,7 +293,7 @@ for (const theme of ['light', 'dark'] as const) {
     for (const [id, down] of pages) {
       const { on } = await open(page, id, { theme })
       await page.keyboard.press('Enter')
-      if (id === 'toast-with-undo') await expect(page.locator('[data-sonner-toast]')).toBeVisible()
+      if (id === 'toast-with-undo') await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Removed' })).toBeVisible()
       else await expect(dialog(page)).toBeVisible()
       await check()
       for (let i = 0; i < down; i++) await page.keyboard.press('ArrowDown')
