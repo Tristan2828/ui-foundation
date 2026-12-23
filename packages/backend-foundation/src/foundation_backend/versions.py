@@ -18,13 +18,24 @@ never ordered, so clocks never matter; a write sets it to a new instant
 
 docs/foundation/add-an-entity.md "Saves that don't overwrite" has the
 whole pattern; the template's Widgets entity uses it.
+
+A long text's save sent as the page goes is a change, not the whole text
+(`TextChange`, the npm package's `textChange`): `apply_text_change` makes
+it or raises the same 409. It checks the text itself, so it stands in for
+the version, which a page can't have for a save still in flight.
+docs/foundation/cell-patterns.md "Leaving the page" has the whole pattern.
 """
 
 import threading
+import zlib
+from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import HTTPException
+from pydantic import Field
+
+from foundation_backend.schemas import CamelModel
 
 CONFLICT_DETAIL = "This changed since you opened it (another tab, device or chat saved it). Nothing was saved."
 
@@ -79,3 +90,93 @@ def pop_base_version(updates: dict[str, Any], key: str = "base_updated_at") -> d
     not a column to set), returning it or None."""
     value = updates.pop(key, None)
     return value if isinstance(value, datetime) or value is None else None
+
+
+# A long text's change (the npm package's `TextChange`, lib/text-change.ts).
+# Positions are byte offsets into the text's UTF-8, at whole characters;
+# the checksums are zlib's CRC-32 of the texts' UTF-8. Both sides are
+# checked against one fixture (ui-foundation/tests/fixtures/text-changes.json).
+
+
+class TextChange(CamelModel):
+    """One edit of a long text: `at` and `remove` in UTF-8 bytes of the text
+    before, `insert` the new words, and the CRC-32 of the text before and
+    after. On the wire: `{at, remove, insert, beforeCrc32, afterCrc32}`."""
+
+    at: int = Field(ge=0)
+    remove: int = Field(ge=0)
+    insert: str
+    before_crc32: int = Field(ge=0, le=0xFFFFFFFF)
+    after_crc32: int = Field(ge=0, le=0xFFFFFFFF)
+
+
+def _crc32(data: bytes) -> int:
+    return zlib.crc32(data) & 0xFFFFFFFF
+
+
+def _inside(data: bytes, index: int) -> bool:
+    # A UTF-8 continuation byte (10xxxxxx): inside a character.
+    return index < len(data) and (data[index] & 0xC0) == 0x80
+
+
+def text_change(before: str, after: str) -> TextChange:
+    """The change that turns `before` into `after`: one edit between what
+    they share at either end, as the npm package's `textChange` makes it."""
+    a = before.encode("utf-8")
+    b = after.encode("utf-8")
+    most = min(len(a), len(b))
+    start = 0
+    while start < most and a[start] == b[start]:
+        start += 1
+    while start > 0 and _inside(a, start):
+        start -= 1
+    end = 0
+    while end < most - start and a[len(a) - 1 - end] == b[len(b) - 1 - end]:
+        end += 1
+    while end > 0 and (_inside(a, len(a) - end) or _inside(b, len(b) - end)):
+        end -= 1
+    return TextChange(
+        at=start,
+        remove=len(a) - end - start,
+        insert=b[start : len(b) - end].decode("utf-8"),
+        before_crc32=_crc32(a),
+        after_crc32=_crc32(b),
+    )
+
+
+def _applied(data: bytes, change: TextChange) -> str | None:
+    at, remove = change.at, change.remove
+    if at + remove > len(data) or _inside(data, at) or _inside(data, at + remove):
+        return None
+    result = data[:at] + change.insert.encode("utf-8") + data[at + remove :]
+    if _crc32(result) != change.after_crc32:
+        return None
+    return result.decode("utf-8")
+
+
+def apply_text_change(
+    text: str, changes: TextChange | Sequence[TextChange], *, detail: str = CONFLICT_DETAIL
+) -> str:
+    """The record's `text` with the change made: the text to save.
+
+    `changes` is one change, or several made against each text the server
+    may have (the page's last confirmed save, and one still in flight); all
+    end at the same text. Already that text: it's returned as it is, and
+    nothing needs writing. A change whose before is `text`: made, and its
+    result checked against its after. Anything else (another writer saved
+    since): `VersionConflict` (409), nothing to write. Call it with the row
+    locked (`SELECT ... FOR UPDATE`), after the 404 check, in place of
+    `check_version`."""
+    candidates = [changes] if isinstance(changes, TextChange) else list(changes)
+    if not candidates:
+        raise VersionConflict(detail)
+    data = text.encode("utf-8")
+    crc = _crc32(data)
+    if any(change.after_crc32 == crc and change.before_crc32 != crc for change in candidates):
+        return text
+    for change in candidates:
+        if change.before_crc32 == crc:
+            result = _applied(data, change)
+            if result is not None:
+                return result
+    raise VersionConflict(detail)

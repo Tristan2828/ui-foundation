@@ -196,6 +196,7 @@ export { formEdits, type FormEdits, type FormEditSetup, type FormEditsOptions } 
 // block by block, or null when they touch the same part (an `editInPlace`'s
 // `rebase`; long text has it by default).
 export { rebaseMarkdown } from '@/lib/markdown-merge'
+export { applyTextChange, crc32, textChange, type TextChange } from '@/lib/text-change'
 export {
   inPlace,
   type InPlaceDateConfig,

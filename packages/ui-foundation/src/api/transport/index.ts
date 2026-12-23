@@ -21,7 +21,7 @@ export type ApiResponse = {
   foreign?: "html" | "not-json" | "cross-origin-redirect" | "opaque-redirect";
 };
 
-import { keepaliveFor } from "@/lib/page-leaving";
+import { reserveKeepalive } from "@/lib/page-leaving";
 
 const BASE_URL = "/api";
 
@@ -59,8 +59,19 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<ApiRes
   // back as an opaque redirect the gateway can name. A caller can still
   // pass `redirect: "follow"`.
   // Started as the page goes (an autosave on closing the tab): the browser
-  // finishes it after the page is gone, when the body fits (lib/page-leaving.ts).
-  const keepalive = init?.keepalive ?? (keepaliveFor(init?.body) || undefined);
+  // finishes it after the page is gone, when the body fits the budget
+  // still free across the page's keepalive requests (lib/page-leaving.ts),
+  // its bytes counted until it's answered.
+  const reserved = init?.keepalive === undefined ? reserveKeepalive(init?.body) : null;
+  const keepalive = init?.keepalive ?? (reserved ? true : undefined);
+  try {
+    return await send(path, init, headers, keepalive);
+  } finally {
+    reserved?.();
+  }
+}
+
+async function send(path: string, init: RequestInit | undefined, headers: Headers, keepalive: boolean | undefined): Promise<ApiResponse> {
   const response = await fetch(`${BASE_URL}${path}`, {
     ...init,
     headers,

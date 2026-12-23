@@ -48,11 +48,24 @@
 //   saved value, and the control shows the result as it saves. When both
 //   changed the same part, it says so, and only a second "keep mine"
 //   replaces the other one.
+// - Leaving the page (`saveAll({ leaving: true })`, LeaveGuard), a field
+//   that gives `saveChange` (long text) sends the change since the text the
+//   server has, not the whole text, so it fits the browser's `keepalive`
+//   budget and is finished after the page is gone. It goes at once, never
+//   behind a save in flight (whose answer a page that's gone never hears),
+//   and holds the change against each text the server may have: the last
+//   one it confirmed and the one in flight. The server makes the one that
+//   matches (`foundation_backend.versions.apply_text_change`). The save it
+//   overtook, refused when it lands later (its version is old), isn't a
+//   conflict: the change held its words. A change over the cap goes whole,
+//   in turn, as before. Every other save sends the whole value.
 // A field marked `alwaysEditable` is also open from the moment it joins:
 // it's the value itself, never "the open field", so it never closes and
 // opening another field leaves it alone.
 import { messageOf } from '@/lib/refusal'
 import { flushPendingEdits } from '@/lib/pending-edits'
+import { KEEPALIVE_MAX_BYTES } from '@/lib/page-leaving'
+import { textChange, type TextChange } from '@/lib/text-change'
 
 type SafeParse = (
   value: unknown,
@@ -88,6 +101,14 @@ export type EditFieldConfig = {
   rebase?: ((base: unknown, mine: unknown, theirs: unknown) => unknown) | false
   /** The field's name as the person knows it ("Notes"), for `onLost`'s words. */
   label?: string
+  /**
+   * For long text (a string): sends a change in place of the whole text,
+   * used only for the save sent as the page goes. Given one change against
+   * each text the server may have (`TextChange`, all ending at the draft);
+   * the server makes the one that matches or refuses with a 409. Resolves
+   * once saved; rejects with an AppError.
+   */
+  saveChange?: (changes: readonly TextChange[]) => Promise<unknown>
 }
 
 /** A field that left the view holding something that couldn't be saved (`onLost`). */
@@ -187,8 +208,9 @@ const ECHOES = 4
 
 const sameAsJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-// A save in flight: what it sent, and why it failed once it has.
-type InFlight = { promise: Promise<boolean>; draft: unknown; failure?: string }
+// A save in flight: what it sent (the draft, and the schema's output of
+// it), and why it failed once it has.
+type InFlight = { promise: Promise<boolean>; draft: unknown; data: unknown; leaving?: boolean; failure?: string }
 
 // The refusal's messages for the value's own fields, or null for none.
 function fieldErrorsOf(config: EditFieldConfig | undefined, cause: unknown): Record<string, string> | undefined {
@@ -223,6 +245,11 @@ export class EditInPlaceStore {
   // The page is hidden: an autosave doesn't wait for the pause.
   private hurried = false
   private lostListeners = new Set<(lost: LostEdit) => void>()
+  // What each field's last save that landed sent (the schema's output):
+  // a text the server has, for a change sent as the page goes.
+  private confirmed = new Map<string, unknown>()
+  // Saves a leaving save overtook: their answer changes nothing on screen.
+  private overtaken = new WeakSet<InFlight>()
 
   constructor(options: EditInPlaceStoreOptions = {}) {
     this.autosaveDelay = options.autosaveDelay ?? AUTOSAVE_DELAY_MS
@@ -279,6 +306,7 @@ export class EditInPlaceStore {
       this.states.delete(key)
       this.seen.delete(key)
       this.sent.delete(key)
+      this.confirmed.delete(key)
       if (this.openKey === key) this.openKey = null
       if (this.always.delete(key)) this.emit()
     }
@@ -606,15 +634,33 @@ export class EditInPlaceStore {
       return Promise.resolve(false)
     }
 
+    return this.startFlight(key, state, config, parsed.data, () => config.save(parsed.data))
+  }
+
+  // Sends an autosaving field's draft (`data`, the schema's output of it)
+  // with `send`, as the field's save in flight. A save it overtakes (a
+  // leaving save sent at once) is marked, so its answer changes nothing.
+  private startFlight(
+    key: string,
+    state: OpenFieldState,
+    config: EditFieldConfig,
+    data: unknown,
+    send: () => Promise<unknown>,
+    leaving = false,
+  ): Promise<boolean> {
+    const isEqual = config.isEqual ?? sameAsJson
     const sent = state.draft
     this.remember(key, sent)
-    if (parsed.data !== sent) this.remember(key, parsed.data)
+    if (data !== sent) this.remember(key, data)
     this.set(key, { ...state, error: null, fieldErrors: undefined, autosave: 'saving' })
-    const flight: InFlight = { promise: Promise.resolve(true), draft: sent }
-    flight.promise = config
-      .save(parsed.data)
+    const before = this.autosaving.get(key)
+    if (before) this.overtaken.add(before)
+    const flight: InFlight = { promise: Promise.resolve(true), draft: sent, data, leaving }
+    flight.promise = send()
       .then(
         () => {
+          this.confirmed.set(key, data)
+          if (this.overtaken.has(flight)) return true
           const now = this.state(key)
           if (now.status === 'open') {
             const status = isEqual(now.draft, sent) ? 'saved' : this.queued.has(key) ? 'saving' : undefined
@@ -624,6 +670,9 @@ export class EditInPlaceStore {
         },
         (error: unknown) => {
           flight.failure = isConflict(error) ? conflictMessage(config) : messageOf(error)
+          // Overtaken by a leaving save, which holds these words too: its
+          // own answer says whether they're saved.
+          if (this.overtaken.has(flight)) return false
           const now = this.state(key)
           if (now.status !== 'open') return false
           // Another writer saved since (a 409): nothing was written, and
@@ -635,9 +684,45 @@ export class EditInPlaceStore {
           return false
         },
       )
-      .finally(() => this.autosaving.delete(key))
+      .finally(() => {
+        if (this.autosaving.get(key) === flight) this.autosaving.delete(key)
+      })
     this.autosaving.set(key, flight)
     return flight.promise
+  }
+
+  /**
+   * The save sent as the page goes, for a field that gives `saveChange`:
+   * the change since each text the server may have, sent at once, even
+   * with a save in flight. Anything else (no `saveChange`, not text, a
+   * change over the keepalive cap, a problem or a conflict) saves as
+   * `flush` does.
+   */
+  private flushLeaving(key: string): Promise<boolean> {
+    flushPendingEdits()
+    this.clearTimer(key)
+    const state = this.state(key)
+    const config = this.configs.get(key)?.()
+    if (state.status !== 'open' || !config?.saveChange || state.problem || state.conflict) return this.flush(key)
+    const { saveChange } = config
+    const parsed = config.schema ? config.schema.safeParse(state.draft) : { success: true as const, data: state.draft }
+    if (!parsed.success || typeof parsed.data !== 'string') return this.flush(key)
+    const inFlight = this.autosaving.get(key)
+    const isEqual = config.isEqual ?? sameAsJson
+    if (!inFlight && isEqual(state.draft, state.initial)) return this.flush(key)
+    // Already sent as the page goes (`beforeunload`, then `pagehide`).
+    if (inFlight?.leaving && isEqual(state.draft, inFlight.draft)) return inFlight.promise
+    const after = parsed.data
+    // The texts the server may have: as last read, as last confirmed, and
+    // the one in flight (its answer may never be heard).
+    const befores = [config.value, this.confirmed.get(key), inFlight?.data].filter(
+      (text, at, all): text is string => typeof text === 'string' && all.indexOf(text) === at,
+    )
+    if (befores.length === 0) return this.flush(key)
+    const changes = befores.map((before) => textChange(before, after))
+    // Past the cap the change can't be kept alive either: whole, in turn.
+    if (new TextEncoder().encode(JSON.stringify(changes)).length > KEEPALIVE_MAX_BYTES) return this.flush(key)
+    return this.startFlight(key, state, config, after, () => saveChange(changes), true)
   }
 
   /**
@@ -653,12 +738,15 @@ export class EditInPlaceStore {
   /**
    * Saves every autosaving field that holds something unsaved, now
    * (leaving the page), and waits for any other field's save in flight.
-   * Resolves true once nothing unsaved is left.
+   * Resolves true once nothing unsaved is left. `leaving`: the page is
+   * going (closing, reloading, hidden), so a field with `saveChange` sends
+   * its change at once, even with a save in flight.
    */
-  async saveAll(): Promise<boolean> {
+  async saveAll(options: { leaving?: boolean } = {}): Promise<boolean> {
     flushPendingEdits()
     const keys = this.unsaved().filter((key) => this.autosaves(key))
-    const results = await Promise.all([...keys.map((key) => this.flush(key)), ...this.saving.values(), ...this.detached])
+    const save = (key: string) => (options.leaving ? this.flushLeaving(key) : this.flush(key))
+    const results = await Promise.all([...keys.map(save), ...this.saving.values(), ...this.detached])
     return results.every(Boolean) && !this.dirty
   }
 

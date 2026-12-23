@@ -903,9 +903,10 @@ export function LeaveGuard({
     if (!dirty && !holding) return
     // Saves started as the page goes ask the browser to finish them
     // (`keepalive`, lib/page-leaving.ts).
+    // A long text with `saveChange` sends only its change, at once.
     const saveAsLeaving = () => {
       markPageLeaving()
-      void store.saveAll()
+      void store.saveAll({ leaving: true })
     }
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       saveAsLeaving()
@@ -917,9 +918,10 @@ export function LeaveGuard({
     // pause. iOS gives no leave prompt, only these.
     const onVisibilityChange = () => {
       const hidden = document.visibilityState === 'hidden'
-      store.hurry(hidden)
+      // Saved as leaving first, so what waits for the pause goes kept alive.
       if (hidden) saveAsLeaving()
       else clearPageLeaving()
+      store.hurry(hidden)
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     window.addEventListener('pagehide', saveAsLeaving)

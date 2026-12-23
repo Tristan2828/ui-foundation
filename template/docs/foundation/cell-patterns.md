@@ -3,51 +3,52 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The rules that apply to every cell](#the-rules-that-apply-to-every-cell) · lines 66–89
-- [1. Plain text](#1-plain-text) · lines 91–140
-- [2. Icon + label](#2-icon--label) · lines 142–165
-- [3. Icon in a badge](#3-icon-in-a-badge) · lines 167–180
-- [4. Icon only, label in a tooltip](#4-icon-only-label-in-a-tooltip) · lines 182–258
-  - [Several values: the icons side by side, every name in one tooltip](#several-values-the-icons-side-by-side-every-name-in-one-tooltip) · lines 207–258
-- [5. Enum → tone-mapped badge](#5-enum--tone-mapped-badge) · lines 260–280
-- [6. Multi-value enum, clustered](#6-multi-value-enum-clustered) · lines 282–294
-- [7. Link as an outline button](#7-link-as-an-outline-button) · lines 296–317
-- [8. Date, relative](#8-date-relative) · lines 319–356
-- [9. Ordinal scale (bounded integer)](#9-ordinal-scale-bounded-integer) · lines 358–434
-  - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 376–434
-- [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 436–485
-  - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 454–485
-- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 487–529
-- [12. Boolean](#12-boolean) · lines 531–559
-- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 561–595
-  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 580–595
-- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 597–615
-- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 617–719
-  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 640–719
-- [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 721–762
-- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 764–813
-- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 815–892
-- [18. Editable value](#18-editable-value) · lines 894–1984
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1427–1500
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1502–1538
-  - [A link and its label](#a-link-and-its-label) · lines 1540–1564
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1566–1758
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1760–1894
-  - [In a table's rows](#in-a-tables-rows) · lines 1896–1976
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 1978–1984
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 1986–2057
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2059–2122
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2124–2214
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2216–2247
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2249–2282
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2284–2335
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2337–2411
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2357–2411
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2413–2726
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2665–2726
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2728–2867
-  - [A record's own rows](#a-records-own-rows) · lines 2761–2867
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2869–2916
+- [The rules that apply to every cell](#the-rules-that-apply-to-every-cell) · lines 67–90
+- [1. Plain text](#1-plain-text) · lines 92–141
+- [2. Icon + label](#2-icon--label) · lines 143–166
+- [3. Icon in a badge](#3-icon-in-a-badge) · lines 168–181
+- [4. Icon only, label in a tooltip](#4-icon-only-label-in-a-tooltip) · lines 183–259
+  - [Several values: the icons side by side, every name in one tooltip](#several-values-the-icons-side-by-side-every-name-in-one-tooltip) · lines 208–259
+- [5. Enum → tone-mapped badge](#5-enum--tone-mapped-badge) · lines 261–281
+- [6. Multi-value enum, clustered](#6-multi-value-enum-clustered) · lines 283–295
+- [7. Link as an outline button](#7-link-as-an-outline-button) · lines 297–318
+- [8. Date, relative](#8-date-relative) · lines 320–357
+- [9. Ordinal scale (bounded integer)](#9-ordinal-scale-bounded-integer) · lines 359–435
+  - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 377–435
+- [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 437–486
+  - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 455–486
+- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 488–530
+- [12. Boolean](#12-boolean) · lines 532–560
+- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 562–596
+  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 581–596
+- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 598–616
+- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 618–720
+  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 641–720
+- [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 722–763
+- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 765–814
+- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 816–893
+- [18. Editable value](#18-editable-value) · lines 895–2048
+  - [Leaving the page](#leaving-the-page) · lines 1430–1489
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1491–1564
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1566–1602
+  - [A link and its label](#a-link-and-its-label) · lines 1604–1628
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1630–1822
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1824–1958
+  - [In a table's rows](#in-a-tables-rows) · lines 1960–2040
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2042–2048
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2050–2121
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2123–2186
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2188–2278
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2280–2311
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2313–2346
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2348–2399
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2401–2475
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2421–2475
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2477–2790
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2729–2790
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2792–2931
+  - [A record's own rows](#a-records-own-rows) · lines 2825–2931
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2933–2980
 
 <!-- /index -->
 
@@ -1174,7 +1175,9 @@ nobody has to click away to save notes. Opt in per field:
   page (another tab, a phone's home screen) saves at once, with no pause.
   A save started as the page goes is sent with `keepalive` when its body
   fits (about 30 KB of JSON), so the browser finishes it after the page
-  is gone; a longer note's save goes as an ordinary request.
+  is gone. A long text that gives `saveChange` sends only its change
+  then, whatever its length, and never waits behind a save in flight:
+  "Leaving the page" below.
 
 **Notes are edited where they're read by default (`inline: true`)**: a
 record's notes, a description, any long text
@@ -1423,6 +1426,67 @@ const price = editInPlace({
 - **Cost:** a value that looks like text but edits on click can surprise.
   Keep it to the fields the plan names, and leave the form for everything
   else.
+
+### Leaving the page
+
+A save sent as the page goes (closing the tab, a reload, a phone putting
+the app away) is finished by the browser after the page is gone only
+when it's sent with `keepalive`, and Chrome allows 64 KB of those in
+flight across the page, refusing the one that goes over. The transport
+sends a save that way when its JSON is 30,000 bytes or less and the bytes
+still in flight leave room (`lib/page-leaving.ts`, 60,000 across them);
+anything else goes as an ordinary request, which the browser drops with
+the page unless the leave prompt gives it time. So a long text whose
+every save carries the whole text loses its last second of typing once
+it's past about 30 KB, and a leaving save that waited for a save in
+flight is never sent at all: that answer never runs anything on a page
+that's gone.
+
+**Give a long text `saveChange` beside `save`.** As the page goes (and
+only then), the field sends the change since the text the server has, a
+few hundred bytes for typing in one place:
+
+```tsx
+const body = editInPlace({
+  kind: 'long-text',
+  value: note.body,
+  inline: true,
+  control: (props) => <RichTextEditor {...props} />,
+  save: (text) => editField.mutateAsync({ body: text }),
+  // As the page goes: the change, not the whole text.
+  saveChange: (changes) => editField.mutateAsync({ bodyChange: changes }),
+})
+```
+
+- **The change** (`TextChange`, `textChange(before, after)`): one edit,
+  `{ at, remove, insert, beforeCrc32, afterCrc32 }`, found from what the
+  two texts share at the start and at the end. `at` and `remove` count
+  the texts' UTF-8 bytes, moved out to whole characters, and the
+  checksums are CRC-32 of the UTF-8 (Python's `zlib.crc32`), so a browser
+  and the backend agree on a text with emoji.
+- **Sent at once**, never behind a save in flight, with one change
+  against each text the server may have: the last it confirmed and the
+  one in flight. All end at what's on screen. The save it overtook,
+  arriving later and refused by its version (a 409), isn't shown as a
+  conflict: the change held its words.
+- **The backend** takes the change in place of the field (never both),
+  with the row locked, and makes it with
+  `foundation_backend.versions.apply_text_change(text, changes)`: the
+  text already the result returns it as it is (nothing to write, a
+  200); a change whose before is the text is made and its result checked;
+  anything else raises `VersionConflict`, the 409, nothing written. It
+  checks the text itself, so it stands in for `baseUpdatedAt`, which a
+  page can't have for a save still in flight. An app's mocks use the
+  package's `applyTextChange` the same way.
+- **Every other save sends the whole text**, so the server holds exactly
+  what's on screen while the page is there, and the change can't harm
+  everyday saving. Leaving within the app (a link, Back) saves whole too:
+  the page is still there to hear the answer.
+- **The one case left:** a change that is itself over the cap (a 30 KB
+  paste closed within the second) goes whole as an ordinary request, as
+  any save did before.
+- A field without `saveChange` saves as before: whole, behind a save in
+  flight.
 
 ### Presets: one line per field
 
