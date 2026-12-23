@@ -93,6 +93,8 @@ export const REPEAT_EVERY_MS = 130
 export const STICK_PRESS = 0.6
 /** ...and up again under this far, so a stick resting near the edge doesn't chatter. */
 export const STICK_RELEASE = 0.4
+/** With `dominantStick`, the other axis takes over once it is this much further, so a stick held on the diagonal doesn't flip between the two. */
+export const STICK_TAKEOVER = 0.1
 /** A stick's handler hears nothing nearer the middle than this. */
 export const STICK_DEAD_ZONE = 0.2
 
@@ -122,6 +124,8 @@ export type ControlsOptions<A extends string> = {
   controls: () => readonly Control<A>[]
   onAction: ControlHandler<A>
   sticks?: () => ControlSticks | undefined
+  /** Of a stick's two axes only the further one counts as down, so a diagonal is one direction. Default false. */
+  dominantStick?: boolean
 }
 
 export type ControlsEngine = {
@@ -198,7 +202,7 @@ export function stickPosition(x: number, y: number): [number, number] | null {
 
 /** The rules of `useControls`, React-free: the hook owns the listeners and the frame loop around it. */
 export function createControls<A extends string>(options: ControlsOptions<A>): ControlsEngine {
-  const { now, readPads, controls, onAction, sticks } = options
+  const { now, readPads, controls, onAction, sticks, dominantStick = false } = options
   const listeners = new Set<() => void>()
   const held = new Map<PadButton, Held>()
   // Stick directions down by the hysteresis, carried between frames.
@@ -246,6 +250,17 @@ export function createControls<A extends string>(options: ControlsOptions<A>): C
     } else keptKeys.add(id)
   }
 
+  // Takes a stick's weaker axis out of the reading; an axis already down stays the stronger one until clearly passed.
+  const keepDominant = (reach: Map<PadButton, number>) => {
+    for (const stick of STICKS) {
+      const lead = (names: readonly PadButton[]) =>
+        Math.max(...names.map((name) => reach.get(name) ?? 0)) + (names.some((name) => stickDown.has(name)) ? STICK_TAKEOVER : 0)
+      const across = [stick.left, stick.right]
+      const along = [stick.up, stick.down]
+      for (const name of lead(across) > lead(along) ? along : across) reach.set(name, 0)
+    }
+  }
+
   // Every name down on any standard pad this frame.
   const readDown = (pads: readonly PadReading[]): Set<PadButton> => {
     const down = new Set<PadButton>()
@@ -267,6 +282,7 @@ export function createControls<A extends string>(options: ControlsOptions<A>): C
         for (const [name, value] of reach) stickReach.set(name, Math.max(stickReach.get(name) ?? 0, value))
       }
     }
+    if (dominantStick) keepDominant(stickReach)
     for (const [name, value] of stickReach) {
       if (value > STICK_PRESS || (stickDown.has(name) && value >= STICK_RELEASE)) stickDown.add(name)
       else stickDown.delete(name)
@@ -351,6 +367,8 @@ export type UseControlsOptions<A extends string> = {
   /** Default true. Off, nothing is listened to and `pad` is `none`. */
   enabled?: boolean
   sticks?: ControlSticks
+  /** Of a stick's two axes only the further one counts as down: a diagonal moves one way, not two. Default false. */
+  dominantStick?: boolean
 }
 
 /**
@@ -358,7 +376,7 @@ export type UseControlsOptions<A extends string> = {
  * `sticks` are read through refs, so new ones each render subscribe
  * nothing again. Returns the pad's state, for glyphs and messages.
  */
-export function useControls<A extends string>({ controls, onAction, enabled = true, sticks }: UseControlsOptions<A>): { pad: PadState } {
+export function useControls<A extends string>({ controls, onAction, enabled = true, sticks, dominantStick = false }: UseControlsOptions<A>): { pad: PadState } {
   const latest = useRef({ controls, onAction, sticks })
   useEffect(() => {
     latest.current = { controls, onAction, sticks }
@@ -373,6 +391,7 @@ export function useControls<A extends string>({ controls, onAction, enabled = tr
       controls: () => latest.current.controls,
       onAction: (action, source) => latest.current.onAction(action, source),
       sticks: () => latest.current.sticks,
+      dominantStick,
     })
     const unsubscribe = engine.subscribe(() => setPad(engine.pad()))
 
@@ -410,7 +429,7 @@ export function useControls<A extends string>({ controls, onAction, enabled = tr
       unsubscribe()
       setPad('none')
     }
-  }, [enabled])
+  }, [enabled, dominantStick])
 
   return { pad: enabled ? pad : 'none' }
 }

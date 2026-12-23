@@ -15,6 +15,7 @@
 @import "./shadcn.css";
 @import "@fontsource-variable/geist";
 @import "./theme.css";
+@import "./tv.css";
 
 @source "../dist";
 

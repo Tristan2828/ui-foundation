@@ -50,7 +50,11 @@ function fakePad(mapping = 'standard'): PadReading & { hold: (b: PadButton, valu
   }
 }
 
-function setup({ controls = CONTROLS, answer }: { controls?: Control<Action>[]; answer?: (action: Action) => boolean | void } = {}) {
+function setup({
+  controls = CONTROLS,
+  answer,
+  dominantStick,
+}: { controls?: Control<Action>[]; answer?: (action: Action) => boolean | void; dominantStick?: boolean } = {}) {
   let time = 1_000
   let pads: (PadReading | null)[] = []
   const fired: string[] = []
@@ -64,6 +68,7 @@ function setup({ controls = CONTROLS, answer }: { controls?: Control<Action>[]; 
       return answer?.(action)
     },
     sticks: () => ({ right: (x, y, ms) => sticks.push([x, y, ms]) }),
+    dominantStick,
   })
   return {
     engine,
@@ -414,5 +419,50 @@ describe('keyLabel and legendRows', () => {
       { does: 'Switch the fit', keys: ['A'], buttons: ['west'] },
       { does: 'Open the menu', keys: [], buttons: ['start'] },
     ])
+  })
+})
+
+describe('dominantStick', () => {
+  const MOVES: Control<Action>[] = [
+    { action: 'next', buttons: ['lsRight'], repeat: true },
+    { action: 'back', buttons: ['lsDown'], repeat: true },
+  ]
+
+  it('off, a diagonal is both directions', () => {
+    const { pad, fired, frame } = connected({ controls: MOVES })
+    pad.tilt(0, 0.8)
+    pad.tilt(1, 0.7)
+    frame()
+    expect(fired.sort()).toEqual(['back:pad', 'next:pad'])
+  })
+
+  it('on, a diagonal is one direction, its stronger axis', () => {
+    const { pad, fired, frame } = connected({ controls: MOVES, dominantStick: true })
+    pad.tilt(0, 0.8)
+    pad.tilt(1, 0.7)
+    frame()
+    pad.tilt(0, 0)
+    pad.tilt(1, 0)
+    frame()
+    pad.tilt(0, 0.7)
+    pad.tilt(1, 0.8)
+    frame()
+    expect(fired).toEqual(['next:pad', 'back:pad'])
+  })
+
+  it('on, a stick held near the diagonal does not flip; pushed clearly the other way, it turns', () => {
+    const { pad, fired, frame } = connected({ controls: MOVES, dominantStick: true })
+    pad.tilt(0, 0.72)
+    pad.tilt(1, 0.7)
+    frame()
+    pad.tilt(1, 0.75)
+    frame()
+    pad.tilt(0, 0.7)
+    frame()
+    expect(fired).toEqual(['next:pad'])
+    pad.tilt(0, 0.65)
+    pad.tilt(1, 0.8)
+    frame()
+    expect(fired).toEqual(['next:pad', 'back:pad'])
   })
 })

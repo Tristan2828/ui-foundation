@@ -14,9 +14,38 @@ this doc are Homebase's Roadmap, where the foundation's work is tracked.
 
 ## Where It Stands (2026-12-23)
 
-Planned, not built. Six build items, in "Order of Work". (Each worker
-rewrites its own line here once its step is built: what was built, in
-which PR, and what the build settled that the plan left open.)
+Six build items, in "Order of Work". (Each worker rewrites its own line
+here once its step is built: what was built, in which PR, and what the
+build settled that the plan left open.)
+
+- **A, the focus engine (898): built**, the `/tv` entry, `src/tv/focus/`
+  and `tvFocus` / `pressOnClock`. The public API is the one below. What the
+  build settled:
+  - The package has no jsdom and its dependency list allows none, so the
+    engine's tests run on a hand-made page (`tests/fake-page.ts`).
+  - Rule 2's "in the viewport" is asked only across the way focus is
+    moving: a row just below the screen's edge still keeps the column.
+  - Rule 7 enters what is left of a group before it leaves for the next
+    one: with the rows gone, the hero comes before the rail.
+  - `useFocusRestore` holds focus from the page's mount, so an item lost
+    while the page loads isn't replaced. A page that stays mounted while
+    its history entry changes (a tab kept in the URL) keeps its focused
+    item, unless the entry has one saved.
+  - With nothing focused, a fresh direction enters the page; a held one
+    does nothing, so a press held through a load doesn't take the
+    restore's place.
+  - Enter on an item goes through the engine as the pad's A does, so an
+    item's or a group's `select` action hears both.
+  - `dominantStick` keeps the axis already down until the other is 0.1
+    further, so a stick held on the diagonal doesn't flip.
+  - A request is met by what is drawn when it is made. After a
+    `navigate()` the old page is still drawn, so request once the new page
+    is there (an effect on the location).
+  - For the kit's own parts, not exported: `useDoesNow` (what `HintBar`
+    lists), `useFocusActivity` (what `useIdleChrome` bumps on), both in
+    `focus/hooks.ts`, and `useFocusContext` (`controls`, `letters`) in
+    `focus/focus-context.ts`.
+- **B to F:** not built.
 
 ## Done Looks Like
 
@@ -612,7 +641,7 @@ too).
   back; a removed card's neighbour; a row that empties hands focus to
   the next row, then the previous; a request met when its item appears
   and dropped when the user moves.
-- **Engine** (`tests/tv-focus-engine.test.tsx`, jsdom): memory per
+- **Engine** (`tests/tv-focus-engine.test.tsx`, on `tests/fake-page.ts`): memory per
   history entry, the `sessionStorage` mirror, the input mode's three
   transitions, the action order, a held Enter.
 - **Parts**: a fixture file and a `tv-<part>.spec.ts` per part, as

@@ -74,6 +74,9 @@ const { pad } = useControls({
   frame: for something that follows the stick, such as moving a large
   page. They and the stick's four direction names are independent: bind
   either, or both.
+- **`dominantStick`** (default false): of a stick's two axes only the
+  further one counts as down, so a diagonal is one direction, not two:
+  for moving a focus or a cursor one step at a time.
 
 `controls`, `onAction` and `sticks` are read through refs, so a new array
 or function each render subscribes nothing again.

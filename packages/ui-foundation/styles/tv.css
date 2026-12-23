@@ -1,0 +1,7 @@
+/* The couch parts (`@tristan2828/ui-foundation/tv`), one file per folder
+   of src/tv/. */
+@import "./tv/focus.css";
+@import "./tv/screens.css";
+@import "./tv/overlays.css";
+@import "./tv/typing.css";
+@import "./tv/player.css";
