@@ -1146,7 +1146,7 @@ const useIsWide = () =>
 // following it (a modified one still opens it, in a new tab).
 const ROW_CONTROL_SELECTOR =
   'a[href],button,input,select,textarea,label,summary,[contenteditable="true"],' +
-  '[role="button"],[role="checkbox"],[role="switch"],[role="combobox"],[role="link"],[role="slider"]'
+  '[role="button"],[role="checkbox"],[role="radio"],[role="switch"],[role="combobox"],[role="link"],[role="slider"]'
 
 // The first row, in whichever of the table, the phone's row list or a card
 // layout is drawn (a grouped table's heading rows aren't rows).

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.71.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `design-language.md`); nothing else: a star pressed in a row that opens a record no longer opens it too; optional: `lanes` on a `MultiLineChart`, for what happened on the same dates |
 | 6.67.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: a field open for editing shows a text it sent itself when that text is put back later (a version restored, an Undo) |
 | 6.67.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `design-language.md`, a line of `controls.md`); nothing else; optional: `fill` on a bare `AppShell`, for a page that reaches the window's bottom |
 | 6.66.2 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's pinned status line sits above the editor's row of tools, and a phone's toasts above both |
@@ -105,6 +106,32 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.71.0 — A chart shows what happened on its dates, and a star doesn't open its row
+
+npm package and `ui-foundation-backend` 6.71.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **`MultiLineChart` takes `lanes`:** rows under the plot, one per kind of
+  thing (prices, promotions, outages), each thing a mark at its own date
+  on the plot's scale. A click or a tap in a row reads the nearest mark in
+  a line under the lanes: its date, its lane, its title (a link with `to`)
+  and its detail. Two on one day are read together. By keys the marks are
+  one Tab stop, Left and Right in date order. A screen reader gets each
+  mark by name and a second table of them all.
+- A mark outside the points' dates widens the plot to hold it. The lanes
+  have their own loading, empty and error states, the lines staying drawn.
+  A chart without `lanes` renders as before. New types: `ChartLanes`,
+  `ChartLane`, `ChartLaneMark`.
+- **A star pressed in a table's row only saves.** In a `DataTable` whose
+  rows open a record, pressing a star of `RatingCell` saved the rating and
+  opened the record as well. A row's click now leaves radios alone, as it
+  does buttons, checkboxes and switches.
+
+**An app may need to:** nothing. A list that drew its own stars because of
+this can use `RatingCell`. Lanes: `design-language.md`, "Several values
+over time".
 
 ## 6.67.1 — A text put back shows in the field that once sent it
 

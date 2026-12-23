@@ -13,18 +13,26 @@
 // a skeleton at `height` while loading, one quiet line when no series has
 // a point, a dot for a series of one point, and the chart.
 //
+// `lanes` puts what happened on the same dates under the plot 
+// (chart-lanes.tsx): a row of marks per kind of thing, on the plot's own x,
+// which widens to hold them, and a second table of them all.
+//
 // It reads point by point as LineChart does (ChartReader): at each x, a
 // dot on every series that has a point there and each one's value on the
 // plate, in the legend's order. `readable={false}` leaves it out.
 import { useState } from 'react'
 import { cn } from 'cn'
+import { ChartLaneRows, ChartLanesTable } from '@/components/app/chart-lanes'
+import { placeMarks, type ChartLanes } from '@/components/app/chart-lanes-marks'
 import { ChartError, type ChartQueryProps } from '@/components/app/chart-states'
 import { queryFlags } from '@/components/app/query-state'
 import { ChartReader, type ChartReaderStop } from '@/components/app/chart-reader'
+import { CHART_TONE_TEXT as TONE, type ChartTone } from '@/components/app/chart-tones'
 import { Skeleton } from '@/components/ui/skeleton'
 import { labelPlaces, seriesLayout, type LineChartPoint } from '@/lib/line-chart-layout'
 
-export type ChartTone = 'info' | 'success' | 'warning' | 'destructive' | 'muted'
+export type { ChartTone } from '@/components/app/chart-tones'
+export type { ChartLane, ChartLaneMark, ChartLanes } from '@/components/app/chart-lanes-marks'
 
 export type ChartSeries = {
   /** The series' name in the legend and the table: "Net worth". */
@@ -54,16 +62,16 @@ export type MultiLineChartProps = ChartQueryProps & {
   emptyMessage?: string
   /** Read point by point with a pointer, a finger or the arrow keys. Defaults to true; false for a chart that is decoration. */
   readable?: boolean
+  /**
+   * What happened on the same dates, in rows under the plot: a mark each,
+   * at its own date, read with a click, a tap or the arrow keys. A mark
+   * outside the points' dates widens the plot. The points' `x` must be
+   * days, timestamps or numbers.
+   */
+  lanes?: ChartLanes
   className?: string
 }
 
-const TONE: Record<ChartTone, string> = {
-  info: 'text-info-text',
-  success: 'text-success-text',
-  warning: 'text-warning-text',
-  destructive: 'text-destructive-text',
-  muted: 'text-muted-foreground',
-}
 const DOT: Record<ChartTone, string> = {
   info: 'bg-info-text',
   success: 'bg-success-text',
@@ -90,6 +98,7 @@ export function MultiLineChart({
   onRetry: ownOnRetry,
   emptyMessage = 'No points yet',
   readable = true,
+  lanes,
   className,
 }: MultiLineChartProps) {
   const [reading, setReading] = useState<number | null>(null)
@@ -120,15 +129,24 @@ export function MultiLineChart({
     )
   }
 
+  // The lanes load and fail on their own; only marks that are drawn widen the plot.
+  const lanesFlags = queryFlags(lanes?.query, { isLoading: lanes?.isLoading, error: lanes?.error, onRetry: lanes?.onRetry })
+  const laneRows = lanes && !lanesFlags.isLoading && !lanesFlags.error ? lanes.rows : []
   const layout = seriesLayout(
     drawn.map((one) => one.points),
     target?.y,
+    laneRows.flatMap((row) => row.marks.map((mark) => mark.x)),
   )
+  const marks = placeMarks(laneRows, layout.marks, formatX)
   const targetBelow = labelPlaces({ height, targetY: layout.targetY, markBelow: false }).target.below
   // The x range's two ends, by where they sit on the plot.
   const ends = drawn.flatMap((one, s) => one.points.map((point, p) => ({ x: point.x, at: layout.places[s][p].x })))
-  const left = ends.reduce((a, b) => (b.at < a.at ? b : a))
-  const right = ends.reduce((a, b) => (b.at > a.at ? b : a))
+  const extent = [
+    ...ends.map((end) => ({ at: end.at, label: () => formatX(end.x) })),
+    ...marks.filter((one) => Number.isFinite(one.at)).map((one) => ({ at: one.at, label: () => one.when })),
+  ]
+  const left = extent.reduce((a, b) => (b.at < a.at ? b : a))
+  const right = extent.reduce((a, b) => (b.at > a.at ? b : a))
   // Every x once, in order along the plot, for the table's rows.
   const rows = [...new Map(ends.sort((a, b) => a.at - b.at).map((end) => [String(end.x), end.x])).values()]
   // Each x once, in order along the plot: every series' value there.
@@ -241,8 +259,8 @@ export function MultiLineChart({
         )}
       </div>
       <div aria-hidden="true" className="flex justify-between gap-3 type-caption text-muted-foreground tabular-nums">
-        <span>{formatX(left.x)}</span>
-        {right.at > left.at && <span>{formatX(right.x)}</span>}
+        <span>{left.label()}</span>
+        {right.at > left.at && <span>{right.label()}</span>}
       </div>
       <ul
         aria-hidden="true"
@@ -267,6 +285,16 @@ export function MultiLineChart({
           </li>
         ))}
       </ul>
+      {lanes && (
+        <ChartLaneRows
+          label={label}
+          rows={lanes.rows}
+          marks={marks}
+          {...lanesFlags}
+          emptyMessage={lanes.emptyMessage}
+          readable={readable}
+        />
+      )}
       <figcaption className="sr-only">{summary}</figcaption>
       {/* A table ignores its own width, so a hidden box holds it: a column per series would spill past a phone. */}
       <div className="sr-only">
@@ -295,6 +323,7 @@ export function MultiLineChart({
           </tbody>
         </table>
       </div>
+      {marks.length > 0 && <ChartLanesTable label={label} marks={marks} />}
     </figure>
   )
 }
