@@ -23,7 +23,9 @@
 //   in the text the whole time (`inputmode="none"` hides the keyboard), so
 //   the selection and the caret are kept.
 // - While it shows, the page gains room under its end as tall as the row
-//   (and the panel), so the text's last line can scroll clear of it.
+//   (and the panel), so the text's last line can scroll clear of it, and
+//   a field's status line pinned to the screen's bottom, and the toasts,
+//   sit above it (screen-bottom.ts).
 // - Its buttons are 44px, a finger's (the row is 48px tall, and the
 //   buttons between Aa and Hide keyboard scroll sideways on a narrow
 //   phone), on semantic tokens only.
@@ -47,6 +49,7 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Toggle } from '@/components/ui/toggle'
 import { layoutCorner } from './layout-corner'
+import { holdKeyboardRow, releaseKeyboardRow } from './screen-bottom'
 import { FORMAT_GROUPS } from './rich-text-format-items'
 import { formatOn, type FormatId } from './rich-text-formats'
 import { FormatButtons } from './rich-text-toolbar'
@@ -59,6 +62,28 @@ const ROOM_LINGER = 400
 // The one room under the page, shared: the row's own component goes when the
 // text loses the focus, and the room outlives it for the tap's click.
 let room: { element: HTMLElement; release: (() => void) | null } | null = null
+
+// Runs `done` once a tap that took the focus from the text has clicked (or,
+// for a gesture that never clicks, after a moment, and past a press still
+// held). Returns what cancels it.
+function afterTap(done: () => void): () => void {
+  let timer = 0
+  const cancel = () => {
+    clearTimeout(timer)
+    document.removeEventListener('click', finish)
+  }
+  function finish() {
+    cancel()
+    done()
+  }
+  const wait = () => {
+    // A press still held (a long press on a mouse) is not over yet.
+    timer = window.setTimeout(() => (document.documentElement.matches(':active') ? wait() : finish()), ROOM_LINGER)
+  }
+  document.addEventListener('click', finish)
+  wait()
+  return cancel
+}
 
 type Edge = {
   /** The visible area's bottom, in the bar's containing block. */
@@ -268,30 +293,33 @@ export function RichTextKeyboardBar({ view, state, readOnly, controls, onFormat,
     const mine = room
     mine.element.style.height = `${(row.current?.offsetHeight ?? 48) + (panel ? panelHeight : 0)}px`
     return () => {
-      const remove = () => {
+      const cancel = afterTap(() => {
         mine.release = null
         mine.element.remove()
         if (room === mine) room = null
-      }
-      let timer = 0
-      const done = () => {
-        clearTimeout(timer)
-        document.removeEventListener('click', done)
-        remove()
-      }
-      const wait = () => {
-        // A press still held (a long press on a mouse) is not over yet.
-        timer = window.setTimeout(() => (document.documentElement.matches(':active') ? wait() : done()), ROOM_LINGER)
-      }
-      document.addEventListener('click', done)
-      wait()
+      })
       mine.release = () => {
-        clearTimeout(timer)
-        document.removeEventListener('click', done)
+        cancel()
         mine.release = null
       }
     }
   }, [view, placed, ready, fullScreen, panel, panelHeight, overHomeBar])
+
+  // How far up from the window's bottom the row reaches (the keyboard and
+  // the panel under it included), for what else is pinned to the screen's
+  // bottom to sit above it: a field's status line, then the toasts
+  // (screen-bottom.ts). Kept, like the room, until the tap that took the
+  // focus has clicked, so a line that sat above the row doesn't drop from
+  // under the finger tapping its Keep Mine.
+  const shownAt = edge !== null && ready ? edge.keyboard + (panel ? panelHeight : 0) : null
+  useLayoutEffect(() => {
+    if (shownAt === null) return
+    const owner = {}
+    holdKeyboardRow(owner, shownAt + (row.current?.offsetHeight ?? 48))
+    return () => {
+      afterTap(() => releaseKeyboardRow(owner))
+    }
+  }, [shownAt, overHomeBar])
   const selection = state?.selection
   const words = Boolean(selection && !selection.empty && !selection.$from.parent.type.spec.code)
   const inCode = Boolean(selection?.$from.parent.type.spec.code)
