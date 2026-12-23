@@ -62,7 +62,7 @@ test('what was typed stays on the page, saves once signed in, and the caret goes
   expect(sent.map((save) => save.status)).toEqual([401, 200, 200])
 })
 
-test('someone else signed in meanwhile: what waited is never sent, and the page starts over as theirs', async ({ page }) => {
+test('someone else signed in meanwhile: what waited is never sent, and the page starts over as theirs', async ({ page, isMobile }) => {
   const sent = saves(page)
   await typeAsItEnds(page)
   await page.evaluate(async () => {
@@ -77,11 +77,13 @@ test('someone else signed in meanwhile: what waited is never sent, and the page 
   })
   await expect(box(page)).toHaveCount(0)
   await expect(page).toHaveURL('/widgets/1')
-  await expect(page.getByText('Robin Other')).toBeAttached()
   await expect(notes(page)).toBeVisible()
   await expect(notes(page)).not.toContainText('Two pages.')
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   expect(sent.map((save) => save.status)).toEqual([401])
+  // On a phone the name is in the sidebar's sheet.
+  if (isMobile) await page.getByRole('button', { name: 'Toggle Sidebar' }).first().click()
+  await expect(page.getByText('Robin Other')).toBeVisible()
 })
 
 test('Sign Out asks first, then leaves nothing of theirs for whoever signs in next', async ({ page }) => {
