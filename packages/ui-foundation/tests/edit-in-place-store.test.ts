@@ -757,7 +757,7 @@ describe('leaving the page while autosaving', () => {
 })
 
 // A long text that gives `saveChange`: as the page goes it sends the change
-// since each text the server may have, at once (B5, ui-foundation#845).
+// since each text the server may have, at once.
 function changeField(store: EditInPlaceStore, key: string, value: string) {
   const whole = deferredSave()
   const calls: { changes: readonly TextChange[]; resolve: () => void; reject: (error: unknown) => void }[] = []

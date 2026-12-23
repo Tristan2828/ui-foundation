@@ -552,7 +552,7 @@ test.describe('EditInPlaceScope, a long note that fills a phone\'s window', () =
   })
 })
 
-// B5 (#845): the save sent as the page goes, for a long text that gives
+// The save sent as the page goes, for a long text that gives
 // `saveChange`. The story's whole saves are held (the one in flight a page
 // that's going never hears back from); `pagehide` is dispatched, so the page
 // stays to be read. That the request is sent with `keepalive` and reaches a
