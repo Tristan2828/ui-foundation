@@ -658,15 +658,16 @@ E, so the steps already under way don't change.
   controller can't be read. Try its X-input mode." when it is
   `unsupported`.
 
-Two more of the review's behaviours were added to steps C and E
-themselves (on their Roadmap items, the same day), not to G:
+- **A toast's lifetime.** 4 seconds, 6.5 with `undo`.
+- **Clear of the player's chrome.** One variable, `--tv-chrome-inset`,
+  on `<html>`: `TvToaster` sits above
+  `var(--tv-chrome-inset, <the hint bar's height>)`, and `PlayerChrome`
+  sets it to its bottom chrome's height while it shows (a
+  `ResizeObserver`) and removes it when hidden or unmounted. An app's
+  captions use the same variable.
 
-- A toast shows for 4 seconds, 6.5 with `undo` (step C).
-- Toasts stay clear of the player's chrome. The one name both steps
-  use is `--tv-chrome-inset`, on `<html>`: `TvToaster` (step C) sits
-  above `var(--tv-chrome-inset, <the hint bar's height>)`, and
-  `PlayerChrome` (step E) sets it to its bottom chrome's height while
-  it shows and removes it when hidden or unmounted.
+If step C or E already built either of the last two, G checks it
+against this wording and leaves it.
 
 **Typing** (`src/tv/typing/`):
 
@@ -814,9 +815,9 @@ each of their folders, so it runs alone. Fixtures: a story or a control
 added to the `TV/…` fixture each piece belongs to.
 `e2e/tv-additions.spec.ts` (Back through two levels; a failed page's
 button takes focus; a row's count back after Back; the discard guard;
-a retired Undo; the controller toasts; the text box's Enter and Escape
-and the grid's Escape), with `chapterStep` and `currentChapter` unit
-tested.
+a toast's two lifetimes and a retired Undo; the controller toasts; the
+text box's Enter and Escape and the grid's Escape; a toast clear of the
+player's chrome), with `chapterStep` and `currentChapter` unit tested.
 
 **F. The couch app, the guide and the release** (Roadmap 880), after G
 
