@@ -500,6 +500,79 @@ test.describe('EditInPlaceScope, a long note that fills a phone\'s window', () =
     await expect.poll(() => pageEnd(page)).toBeLessThanOrEqual(withRoom - 48)
   })
 
+  // The note runs past the screen, so its status line is pinned to the
+  // screen's bottom: above the row of tools while the text has focus, and
+  // under the toast, which sits above it. Nothing covers Keep Mine.
+  const line = (page: Page) => page.locator('[data-slot="editable-value-status"]')
+  const toastOf = (page: Page, text: string) => page.locator('[data-sonner-toast]').filter({ hasText: text })
+  const onTop = (target: Locator) =>
+    target.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      return hit !== null && (hit === element || element.contains(hit))
+    })
+  async function typeAtTop(page: Page, text: string) {
+    await page.goto(story('filled-long-page'))
+    await expect(editor(page)).toBeVisible()
+    await editor(page).locator('p').first().tap()
+    await expect(editor(page)).toBeFocused()
+    await focusSettled(page)
+    await page.keyboard.press('End')
+    await page.keyboard.type(text)
+    await expect(bar(page)).toBeVisible()
+  }
+  // The pinned line's bottom at or above the row's top, and the toast's
+  // bottom at or above the line's top.
+  async function expectStacked(page: Page, toast: Locator) {
+    await expect(line(page)).toHaveAttribute('data-pinned', '')
+    await expect(toast).toBeVisible()
+    await expect.poll(async () => {
+      const row = (await bar(page).boundingBox())!
+      const status = (await line(page).boundingBox())!
+      return Math.round(status.y + status.height - row.y)
+    }).toBeLessThanOrEqual(0)
+    await expect.poll(async () => {
+      const status = (await line(page).boundingBox())!
+      const shown = (await toast.boundingBox())!
+      return Math.round(shown.y + shown.height - status.y)
+    }).toBeLessThanOrEqual(0)
+  }
+
+  test('a refused save\'s pinned line sits above the row of tools, and its toast above the line', async ({ page }) => {
+    await typeAtTop(page, ' refuse')
+    const reason = line(page).getByText('The server refused it, as a server would.')
+    await expect(reason).toBeVisible({ timeout: 5000 })
+    await expectStacked(page, toastOf(page, "Couldn't save Long Note"))
+    expect(await onTop(reason)).toBe(true)
+  })
+
+  test('a conflict\'s pinned Keep Mine sits above the row and under the toast, and a tap on it keeps both', async ({ page }) => {
+    await typeAtTop(page, ' Mine.')
+    await press(page, 'Change Long Note Elsewhere')
+    const keep = line(page).getByRole('button', { name: 'Keep Mine' })
+    await expect(keep).toBeVisible({ timeout: 5000 })
+    await expectStacked(page, toastOf(page, 'Long Note changed elsewhere'))
+    expect(await onTop(keep)).toBe(true)
+    expect(await onTop(line(page).getByRole('button', { name: 'Show Saved' }))).toBe(true)
+    await keep.tap()
+    await expect(saved(page, 'long')).toContainText('Mine.', { timeout: 5000 })
+    await expect(saved(page, 'long')).toContainText('Added in another tab.')
+    await expect(keep).toHaveCount(0)
+  })
+
+  test('with the text left, the row goes and the pinned line comes back down to the screen\'s bottom', async ({ page }) => {
+    await typeAtTop(page, ' refuse')
+    await expect(line(page).getByText('The server refused it, as a server would.')).toBeVisible({ timeout: 5000 })
+    const above = (await line(page).boundingBox())!
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await expect(bar(page)).toHaveCount(0)
+    await expect.poll(async () => {
+      const box = (await line(page).boundingBox())!
+      return Math.round(852 - (box.y + box.height))
+    }, { timeout: 3000 }).toBeLessThanOrEqual(16)
+    expect((await line(page).boundingBox())!.y).toBeGreaterThan(above.y + 40)
+  })
+
   // A tap on what sits under the editor, with the page scrolled into the
   // room: the focus leaving the text takes the room away, and the tap
   // must still land where it was aimed (a form whose submit button is

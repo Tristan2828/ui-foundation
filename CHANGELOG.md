@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.66.2 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's pinned status line sits above the editor's row of tools, and a phone's toasts above both |
 | 6.66.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Leaving the page" in `cell-patterns.md`); nothing else; optional: `saveChange` on a long text, with `apply_text_change` in its router, so a long note closed mid-sentence keeps its last words |
 | 6.65.0 | None | Run `npx ui-foundation sync` and commit what it writes (`timed-screens.md`); optional: `fit` and `SessionStageTime` on a timed screen that runs off a short, wide screen |
 | 6.64.1 | None | Nothing: a tap on a button under a note, with the page scrolled to its end while the note has the focus, lands on a touch screen again |
@@ -101,6 +102,32 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.66.2 — A long note's pinned line clears the row of tools
+
+npm package and `ui-foundation-backend` 6.66.2 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **On a touch screen, while the editor's row of tools shows**, a long
+  field's status line pinned to the screen's bottom (a refused save's
+  reason, a conflict's Keep Mine and Show Saved) sits above the row, the
+  keyboard and the Aa panel under it included. Before, it stayed at the
+  screen's bottom edge, under the row, so Keep Mine couldn't be tapped
+  until the text lost the focus. A line in place that the row would
+  cover is pinned above it too.
+- **A phone's toasts sit above the row and a pinned line**, so neither
+  covers the other; before, a bottom toast was drawn over both.
+- The row's reach stays until the tap that took the focus from the text
+  has clicked, as 6.64.1's room does, so the line doesn't drop from under
+  the finger tapping Keep Mine.
+- How: the row sets `--keyboard-row-inset` on `<html>` while it shows, and
+  a pinned line `--pinned-status-top`; the toaster's bottom offset clears
+  the larger of those and `--toast-bottom-offset`.
+
+**An app may need to:** nothing. A test that found a long field's pinned
+line at the screen's bottom edge on a touch screen, with the text
+focused, finds it above the row now.
 
 ## 6.66.0 — Closing mid-sentence saves a long text
 

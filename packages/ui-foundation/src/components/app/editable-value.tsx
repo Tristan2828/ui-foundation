@@ -81,6 +81,7 @@ import { KeepPencilRoomContext } from './keep-pencil-room'
 import { MarkdownTasksSaveContext } from './markdown-tasks-save'
 import { messageOf } from '@/lib/refusal'
 import type { SaveStatusPlace } from './save-status-place'
+import { holdPinnedLine, keyboardRowInset, onScreenBottomChange, releasePinnedLine } from './screen-bottom'
 
 // The save line's accessible name, on every live region it uses.
 const SAVE_STATUS = 'Save Status'
@@ -201,7 +202,9 @@ export type EditableFieldProps = EditableValueProps & {
 
 // While a field runs past the bottom of the screen, its status line (the
 // save's state, a refusal) is pinned to the screen's bottom edge, under the
-// field's left edge, so it's never off screen. Not CSS sticky: a
+// field's left edge, so it's never off screen. Above the editor's row of
+// tools while one shows on a touch screen, and below the toasts
+// (screen-bottom.ts). Not CSS sticky: a
 // section's card clips its content (`overflow-hidden`), which stops sticky
 // at the card. Returns where to pin it, or null while it shows in place.
 //
@@ -259,7 +262,11 @@ function usePinnedStatus(field: RefObject<HTMLElement | null>, enabled: boolean)
           reserve = Math.max(0, box.bottom - rest)
         }
       }
-      const runsPast = box !== undefined && bottom !== undefined && box.top < window.innerHeight - 48 && bottom > window.innerHeight
+      // The screen's bottom, or the top of the editor's row of tools
+      // while one shows there: a line in place under the row is pinned
+      // above it.
+      const limit = window.innerHeight - keyboardRowInset()
+      const runsPast = box !== undefined && bottom !== undefined && box.top < limit - 48 && bottom > limit
       setPlace((current) => {
         const pin = runsPast ? { left: Math.round(box.left), width: Math.round(box.width) } : null
         const samePin = pin === null ? current.pin === null : current.pin !== null && current.pin.left === pin.left && current.pin.width === pin.width
@@ -273,6 +280,7 @@ function usePinnedStatus(field: RefObject<HTMLElement | null>, enabled: boolean)
     measure()
     window.addEventListener('scroll', schedule, { capture: true, passive: true })
     window.addEventListener('resize', schedule)
+    const stopFollowingRow = onScreenBottomChange(schedule)
     if (field.current) {
       observer?.observe(field.current)
       // The line grows when it has something to say: measured again then.
@@ -283,10 +291,35 @@ function usePinnedStatus(field: RefObject<HTMLElement | null>, enabled: boolean)
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule, { capture: true })
       window.removeEventListener('resize', schedule)
+      stopFollowingRow()
       observer?.disconnect()
     }
   }, [field, enabled])
   return enabled ? place : IN_PLACE
+}
+
+// A pinned line's height, published for the toasts to sit above it
+// (screen-bottom.ts), for as long as it's pinned (`data-pinned`).
+function usePublishedPinnedLine(field: RefObject<HTMLElement | null>, enabled: boolean) {
+  useLayoutEffect(() => {
+    const line = enabled ? field.current?.querySelector<HTMLElement>(':scope > [data-slot="editable-value-status"]') : null
+    if (!line) return
+    const owner = {}
+    const publish = () => {
+      if (line.hasAttribute('data-pinned')) holdPinnedLine(owner, line.offsetHeight)
+      else releasePinnedLine(owner)
+    }
+    publish()
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish)
+    resized?.observe(line)
+    const marked = new MutationObserver(publish)
+    marked.observe(line, { attributes: true, attributeFilter: ['data-pinned'] })
+    return () => {
+      resized?.disconnect()
+      marked.disconnect()
+      releasePinnedLine(owner)
+    }
+  }, [field, enabled])
 }
 
 function useStore(): EditInPlaceStore {
@@ -442,6 +475,7 @@ export function EditableField({
 
   const isOpen = state.status !== 'closed'
   const statusPlace = usePinnedStatus(container, autosave && (isOpen || always))
+  usePublishedPinnedLine(container, autosave && (isOpen || always))
   const wasOpen = useRef(false)
   useEffect(() => {
     // Always open: the caret stays wherever the person put it.
@@ -761,7 +795,8 @@ export function EditableField({
           data-slot="editable-value-status"
           data-pinned={pin ? '' : undefined}
           // Pinned to the screen's bottom edge while the field runs past
-          // it, so the save's state and a refusal stay in view.
+          // it, so the save's state and a refusal stay in view: above the
+          // editor's row of tools while it shows (screen-bottom.ts).
           // Under a filled control's text, at the gap a line in place has.
           style={pin ? { left: pin.left, maxWidth: pin.width } : under !== null ? { top: `calc(${under}px + var(--spacing) * 1.5)` } : undefined}
           className={cn(
@@ -769,7 +804,7 @@ export function EditableField({
             // Beside the value, a refusal takes the line under it.
             beside && (lineError ? 'basis-full' : 'flex items-center'),
             under !== null && 'absolute left-0 z-10 max-w-full',
-            pin && 'fixed bottom-[calc(--spacing(3)+env(safe-area-inset-bottom))] z-30 w-fit rounded-md border border-border bg-popover px-2 py-1 text-popover-foreground shadow-md',
+            pin && 'fixed bottom-[calc(max(var(--keyboard-row-inset,0px),env(safe-area-inset-bottom,0px))+--spacing(3))] z-30 w-fit rounded-md border border-border bg-popover px-2 py-1 text-popover-foreground shadow-md',
           )}
         >
           {autosave ? (
