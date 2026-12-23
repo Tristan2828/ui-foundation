@@ -18,6 +18,7 @@ app's chain, renumbered, and run before the new version serves.
 | Version | Migration | What else an app must do |
 |---|---|---|
 | 6.66.2 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's pinned status line sits above the editor's row of tools, and a phone's toasts above both |
+| 6.66.1 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); a long text's `saveChange` sends through `sendNow`, not `mutateAsync`; nothing else |
 | 6.66.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Leaving the page" in `cell-patterns.md`); nothing else; optional: `saveChange` on a long text, with `apply_text_change` in its router, so a long note closed mid-sentence keeps its last words |
 | 6.65.0 | None | Run `npx ui-foundation sync` and commit what it writes (`timed-screens.md`); optional: `fit` and `SessionStageTime` on a timed screen that runs off a short, wide screen |
 | 6.64.1 | None | Nothing: a tap on a button under a note, with the page scrolled to its end while the note has the focus, lands on a touch screen again |
@@ -129,6 +130,29 @@ what it writes.
 line at the screen's bottom edge on a touch screen, with the text
 focused, finds it above the row now.
 
+## 6.66.1 — The leaving change goes beside a save in flight
+
+npm package and `ui-foundation-backend` 6.66.1 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes (`cell-patterns.md`).
+
+- **`useRecordUpdate` (and `entityQueries`' `useSaveField` and
+  `useEditField`) returns `sendNow`** beside `mutate` and `mutateAsync`:
+  a save that doesn't wait its turn. `mutateAsync` sends a record's saves
+  one at a time, each waiting for the last one's answer, so 6.66.0's
+  wiring, `saveChange: (changes) => edit.mutateAsync({ bodyChange:
+  changes })`, held the leaving change in the browser behind a save in
+  flight: with the page gone, it was never sent. `sendNow` goes at once,
+  through the caches as any save does; `afterRecordSaves` waits for it;
+  and once the server takes it, the saves it overtook put no older record
+  back in the caches when their answers land, and a refusal of one (its
+  version old) shows nothing and fetches nothing.
+- **`cell-patterns.md` "Leaving the page"** wires `saveChange` through
+  `sendNow`, and says the change goes alone in its request.
+
+**An app that gave a field `saveChange` on 6.66.0:** send it with
+`edit.sendNow(...)` in place of `edit.mutateAsync(...)`.
+
 ## 6.66.0 — Closing mid-sentence saves a long text
 
 npm package and `ui-foundation-backend` 6.66.0. No migration. An app runs
@@ -164,7 +188,8 @@ Nothing changes for a field that doesn't give `saveChange` (#845).
   paste closed within the second) goes whole as an ordinary request.
 
 **Optional, for a long text that can grow past about 30 KB:** give the
-field `saveChange` (`(changes) => edit.mutateAsync({ bodyChange: changes })`),
+field `saveChange` (6.66.1: `(changes) => edit.sendNow({ bodyChange: changes })`;
+`mutateAsync`, as first written here, holds it behind a save in flight),
 add the change to the update's schema in `openapi.yaml` (a list of
 `TextChange`, never sent with the text itself), and in the router lock
 the row and save `apply_text_change(row.body, update.body_change)`, as

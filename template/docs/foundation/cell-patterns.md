@@ -27,28 +27,28 @@
 - [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 722–763
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 765–814
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 816–893
-- [18. Editable value](#18-editable-value) · lines 895–2050
-  - [Leaving the page](#leaving-the-page) · lines 1432–1491
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1493–1566
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1568–1604
-  - [A link and its label](#a-link-and-its-label) · lines 1606–1630
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1632–1824
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1826–1960
-  - [In a table's rows](#in-a-tables-rows) · lines 1962–2042
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2044–2050
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2052–2123
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2125–2188
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2190–2280
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2282–2313
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2315–2348
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2350–2401
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2403–2477
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2423–2477
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2479–2792
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2731–2792
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2794–2933
-  - [A record's own rows](#a-records-own-rows) · lines 2827–2933
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2935–2982
+- [18. Editable value](#18-editable-value) · lines 895–2060
+  - [Leaving the page](#leaving-the-page) · lines 1432–1501
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1503–1576
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1578–1614
+  - [A link and its label](#a-link-and-its-label) · lines 1616–1640
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1642–1834
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1836–1970
+  - [In a table's rows](#in-a-tables-rows) · lines 1972–2052
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2054–2060
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2062–2133
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2135–2198
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2200–2290
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2292–2323
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2325–2358
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2360–2411
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2413–2487
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2433–2487
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2489–2802
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2741–2802
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2804–2943
+  - [A record's own rows](#a-records-own-rows) · lines 2837–2943
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2945–2992
 
 <!-- /index -->
 
@@ -1455,10 +1455,18 @@ const body = editInPlace({
   inline: true,
   control: (props) => <RichTextEditor {...props} />,
   save: (text) => editField.mutateAsync({ body: text }),
-  // As the page goes: the change, not the whole text.
-  saveChange: (changes) => editField.mutateAsync({ bodyChange: changes }),
+  // As the page goes: the change, not the whole text, sent at once.
+  saveChange: (changes) => editField.sendNow({ bodyChange: changes }),
 })
 ```
+
+`editField` is the record's in-place save (`entityQueries`' `useEditField`,
+`useRecordUpdate`). Its `mutateAsync` sends a record's saves one at a
+time, each waiting for the last one's answer; `sendNow` is the one that
+doesn't, so the change goes beside a save in flight rather than being
+held in the browser behind it. It goes through the caches as any save
+does, `afterRecordSaves` waits for it, and once the server takes it the
+saves it overtook put no older record back when their answers land.
 
 - **The change** (`TextChange`, `textChange(before, after)`): one edit,
   `{ at, remove, insert, beforeCrc32, afterCrc32 }`, found from what the
@@ -1472,6 +1480,8 @@ const body = editInPlace({
   arriving later and refused by its version (a 409), isn't shown as a
   conflict: the change held its words.
 - **The backend** takes the change in place of the field (never both),
+  and nothing else in the same request (the contract refuses another
+  field beside it, which would skip that field's version check too),
   with the row locked, and makes it with
   `foundation_backend.versions.apply_text_change(text, changes)`: the
   text already the result returns it as it is (nothing to write, a
