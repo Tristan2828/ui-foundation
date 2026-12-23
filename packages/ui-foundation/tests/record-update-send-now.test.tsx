@@ -87,7 +87,7 @@ function setUp(wiring: 'sendNow' | 'mutateAsync' = 'sendNow') {
     value: shown().body,
     alwaysEditable: true,
     save: (text) => hook.mutateAsync({ body: text as string }),
-    // 6.66.0's documented wiring was `mutateAsync`: it waits its turn.
+    // `mutateAsync` waits its turn behind a save in flight; `sendNow` doesn't.
     saveChange: (changes) =>
       wiring === 'sendNow' ? hook.sendNow({ bodyChange: changes }) : hook.mutateAsync({ bodyChange: changes }),
   }))
@@ -170,7 +170,7 @@ describe('the leaving save through useEditField and the store', () => {
     await vi.waitFor(() => expect(shown()).toMatchObject({ body: 'One two three', updatedAt: 'v3' }))
   })
 
-  it("6.66.0's wiring, saveChange through mutateAsync, waits behind the save in flight (negative control)", async () => {
+  it('saveChange through mutateAsync waits behind the save in flight (negative control)', async () => {
     const { server, store } = setUp('mutateAsync')
     store.change('body', 'Notes first')
     void store.saveNow('body')
