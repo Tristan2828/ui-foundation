@@ -94,6 +94,42 @@ describe('memory per history entry', () => {
     expect(engine.focusedKey()).toBe('b3')
   })
 
+  it("a paged row's count is the entry's own, kept through its focus and a reload", () => {
+    const { page, engine } = start()
+    expect(engine.countOf('e1', 'queue')).toBeUndefined()
+    engine.keepCount('e1', 'queue', 24)
+    engine.focus('a2')
+    expect([engine.countOf('e1', 'queue'), engine.countOf('e2', 'queue')]).toEqual([24, undefined])
+    stop()
+    const again = start(undefined, { storage: page.storage }).engine
+    expect(again.countOf('e1', 'queue')).toBe(24)
+    expect(again.hold()!.saved).toBe('a2')
+  })
+
+  it('an item offered focus takes it only when it is nowhere, and leaves a waiting restore to land', () => {
+    const { page, engine, content, find } = start()
+    engine.focus('b2')
+    engine.offer('a1')
+    expect(engine.focusedKey()).toBe('b2')
+    engine.setEntry('e2')
+    engine.setEntry('e1')
+    const hold = engine.hold()!
+    const row = find('b2').parentElement!
+    row.remove()
+    content().append(item('retry', 0, 300))
+    page.changed()
+    expect(engine.focusedKey()).toBeNull()
+    engine.offer('retry')
+    expect(engine.focusedKey()).toBe('retry')
+    find('retry').click()
+    find('retry').remove()
+    page.changed()
+    expect(engine.focusedKey()).toBeNull()
+    content().append(row)
+    engine.release(hold, [])
+    expect(engine.focusedKey()).toBe('b2')
+  })
+
   it('a restore waits for the page, then lands on the saved item', () => {
     const { page, engine, content } = start()
     engine.focus('b2')
@@ -319,6 +355,64 @@ describe('who hears an action', () => {
     take = false
     engine.act('down', 'pad')
     expect(engine.focusedKey()).toBe('b1')
+  })
+
+  it('a handler is told whether the pad or a key asked', () => {
+    const { engine } = start()
+    const run = vi.fn()
+    engine.addGroup(null, { actions: { play: run, stop: { does: 'Stop', run } } })
+    engine.focus('a1')
+    engine.act('play', 'pad')
+    engine.act('stop', 'key')
+    expect(run.mock.calls).toEqual([['pad'], ['key']])
+  })
+
+  it('backTo comes after everything in the group, before the page, and passes when it leads nowhere', () => {
+    const { engine, find } = start()
+    const [onBack, page] = [vi.fn(), vi.fn(() => false)]
+    let take = true
+    engine.setOnBack(onBack)
+    engine.addGroup(null, { actions: { back: page } })
+    // A hook's inside the group is there before the group's own.
+    engine.addGroup('b', { actions: { back: () => take } })
+    engine.addGroup('b', { backTo: 'a' })
+    engine.focus('a2')
+    engine.focus('b3')
+    engine.act('back', 'pad')
+    expect(engine.focusedKey()).toBe('b3')
+    take = false
+    engine.act('back', 'pad')
+    expect(engine.focusedKey()).toBe('a2')
+    expect(page).not.toHaveBeenCalled()
+    engine.act('back', 'pad')
+    expect([page.mock.calls.length, onBack.mock.calls.length]).toEqual([1, 1])
+    engine.focus('b1')
+    find('a1').parentElement!.remove()
+    engine.act('back', 'pad')
+    expect(engine.focusedKey()).toBe('b1')
+    expect(onBack).toHaveBeenCalledTimes(2)
+  })
+
+  it('says which groups focus is in, not those behind an open trap', () => {
+    const { page, engine } = start()
+    const within = () => ['rail', 'content', 'a', 'b', 'menu'].filter(engine.isWithin)
+    expect(within()).toEqual([])
+    engine.focus('a1')
+    expect(within()).toEqual(['content', 'a'])
+    page.body.append(group('menu', [item('close', 0, 0)], { 'data-focus-trap': true }))
+    page.changed()
+    expect(within()).toEqual(['menu'])
+  })
+
+  it('goes back for a button that says so, with the mouse in use too', () => {
+    const { page, engine } = start()
+    const onBack = vi.fn()
+    engine.setOnBack(onBack)
+    engine.focus('a1')
+    page.pointerDown()
+    engine.back()
+    expect(onBack).toHaveBeenCalledTimes(1)
+    expect(engine.mode()).toBe('mouse')
   })
 
   it("select clicks the item's main part, else the item", () => {

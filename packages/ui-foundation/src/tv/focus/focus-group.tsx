@@ -13,6 +13,8 @@ type FocusGroupProps = {
   trap?: boolean
   /** What back does in a trap. */
   onClose?: () => void
+  /** The group back goes to from this one, when nothing in this one took it: a panel's list. */
+  backTo?: string
   /** Actions taken while focus is in the group. */
   actions?: FocusActions<string>
   /** Scrolled to as one: a row with its title is centred whole. */
@@ -20,8 +22,8 @@ type FocusGroupProps = {
 } & ComponentProps<'div'>
 
 /** A row, a list, a grid, a dialog: items focus moves among before it leaves for the next group. */
-export function FocusGroup({ name, enter = 'remembered', trap = false, onClose, actions, block = false, ...props }: FocusGroupProps) {
-  useGroupHandlers(name, { actions, onClose })
+export function FocusGroup({ name, enter = 'remembered', trap = false, onClose, backTo, actions, block = false, ...props }: FocusGroupProps) {
+  useGroupHandlers(name, { actions, onClose, backTo })
   return (
     <FocusGroupContext value={name}>
       <div

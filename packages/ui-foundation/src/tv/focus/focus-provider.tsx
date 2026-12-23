@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { useLocation } from 'react-router'
 import { useControls, type Control } from '@/hooks/use-controls'
 import { createFocusEngine, type FocusEngine } from './engine'
-import { FocusContext, type FocusContextValue } from './focus-context'
+import { FocusContext, PadContext, type FocusContextValue } from './focus-context'
 import { FocusRing } from './focus-ring'
 
 // Fires on a direction's first press only: what repeats after it, without
@@ -53,7 +53,7 @@ export function FocusProvider<A extends string>({ controls, onBack, letters = 'x
   useLayoutEffect(() => engine.setOnBack(onBack), [engine, onBack])
 
   const fresh = useRef(false)
-  useControls({
+  const { pad } = useControls({
     controls: bound,
     dominantStick: true,
     onAction: (action, source) => {
@@ -69,9 +69,11 @@ export function FocusProvider<A extends string>({ controls, onBack, letters = 'x
 
   return (
     <FocusContext value={context}>
-      <EngineOnPage engine={engine} />
-      {children}
-      <FocusRing />
+      <PadContext value={pad}>
+        <EngineOnPage engine={engine} />
+        {children}
+        <FocusRing />
+      </PadContext>
     </FocusContext>
   )
 }

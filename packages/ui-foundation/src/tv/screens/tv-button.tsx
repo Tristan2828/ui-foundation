@@ -11,6 +11,8 @@ const VARIANTS = {
 
 type TvButtonProps = ItemProps & {
   variant: keyof typeof VARIANTS
+  /** Where a group with `enter="first"` starts. */
+  start?: boolean
   children: ReactNode
 }
 

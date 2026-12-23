@@ -1,4 +1,5 @@
 export { ActionMenu, type ActionMenuProps, type MenuItem } from './action-menu'
 export { TvDialog, type TvDialogAction, type TvDialogProps } from './tv-dialog'
 export { TvToaster, type TvToasterProps } from './tv-toaster'
+export { useDiscardGuard, type UseDiscardGuardOptions } from './use-discard-guard'
 export { tvNotify, type TvNotifyOptions } from './tv-notify'

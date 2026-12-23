@@ -249,7 +249,7 @@ test.describe('the look follows what is in use', () => {
     await expect(field(page, 'Shelf Name')).toHaveValue('Qqy t')
   })
 
-  for (const press of ['Enter', 'ArrowDown', 'Escape', 'F2']) {
+  for (const press of ['Enter', 'ArrowDown', 'F2']) {
     test(`${press} on the grid only turns it into the text box`, async ({ page }) => {
       const { pad } = await openEntry(page)
       await pad.press('south')

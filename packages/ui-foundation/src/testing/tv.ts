@@ -11,6 +11,8 @@ export type TvFocus = {
   key: () => Promise<string | null>
   /** Waits for the item with this key to have focus. */
   expectKey: (key: string) => Promise<void>
+  /** Waits for exactly one focused item to be drawn. */
+  expectOne: () => Promise<void>
   /** What is in use: the pad, the keys or the mouse. */
   mode: () => Promise<'pad' | 'keys' | 'mouse' | null>
 }
@@ -22,6 +24,7 @@ export function tvFocus(page: Page): TvFocus {
     focused,
     key: async () => ((await focused().count()) === 0 ? null : focused().getAttribute('data-focus-item')),
     expectKey: (key) => expect(focused()).toHaveAttribute('data-focus-item', key),
+    expectOne: () => expect(focused().filter({ visible: true })).toHaveCount(1),
     mode: async () => (await page.locator('html').getAttribute('data-input')) as 'pad' | 'keys' | 'mouse' | null,
   }
 }

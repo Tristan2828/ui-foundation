@@ -88,12 +88,9 @@ left open.)
     overlay and the page, never share one. A spec finds its items by role
     and name.
   - Toasts up at once are listed, up to three. Each with `undo` takes the
-    action for itself, the newest first, so a second press undoes the one
-    before (step G retires those). With no such action in the app's
+    action for itself while it is the newest (step G). With no such action in the app's
     table, a toast shows no Undo. An `undo` that fails says so in a toast.
-  - The toasts sit 5rem from the bottom (`OFFSET` in `tv-toaster.tsx`),
-    just clear of the hint bar's `--tv-hint-height`, for G to replace
-    with the chrome inset. `styles/tv/overlays.css` is still empty.
+  - `styles/tv/overlays.css` is still empty.
 - **D, typing (901): built**, `src/tv/typing/`. What the build settled:
   - A character typed on a physical keyboard while `TextEntry` shows the
     key grid is typed and brings the text box. Backspace is the kit's
@@ -101,10 +98,6 @@ left open.)
     do the same rather than differ from it.
   - In the text box Up and Down leave the box (to the Done button, or the
     page), since a text field's keys never reach the engine by themselves.
-    Enter there does nothing until step G.
-  - Escape in `TextEntry`'s text box already cancels: that is Base UI's
-    dialog. On the grid it only brings the text box, being the press that
-    switches.
   - `back` with the text emptied cancels, whatever it opened with, so B
     always gets out.
   - In `pad` mode a `TvTextField` isn't a focus item: focus passes it by.
@@ -123,6 +116,38 @@ left open.)
   - The played part is drawn over a segment, so the position always reads.
   - The back hint is `PlayerChrome`'s own, top left: a player that gives
     `back` words too shows it twice, there and in the `HintBar`.
+- **G, what the carry-over review adds (908): built**, in each folder, with
+  `TV/Screens` States and Loading, `TV/Overlays` Discard guard and
+  `TV/Player` Controls as its stories. What the build settled:
+  - `backTo` comes after everything in its group that takes back and before
+    the groups around it and the page. So with `useDiscardGuard` on a
+    two-level page, Back in the panel goes to the list, and Back there asks.
+  - `TvErrorState` takes focus when nothing has it or the page is still
+    holding it for its restore. The restore stays: Try Again that works
+    lands where the page asks. `onRetry` may be left out (Go Back).
+  - A lapsed sign-in (`proxy_auth`) shows Go Back, by this plan's wording;
+    `ErrorState` shows Sign In Again there.
+  - `useShownCount`'s `showMore` adds a page to what was asked for, whether
+    or not there is one, so the app calls it only while there are more.
+  - With nothing to undo the toaster doesn't take the action, so a page's
+    own handler for it still runs. `Couldn't undo` and the controller's
+    toasts retire an older Undo too.
+  - A browser shows a controller only once a button is pressed, so
+    "Controller connected" comes with the first press after each load.
+  - `--tv-chrome-inset` is the height of what is drawn at the bottom, not
+    of the fade above it. The toasts sit 1rem above it, or above the hint
+    bar's height when it isn't set.
+  - Backspace is the kit's `back` key too. On the key grid it deletes, then
+    cancels, as the pad's B does; only Escape (and the browser's Back key)
+    cancels at once, even as the press that switches the input mode.
+  - On a search page used with the pad (no `TextEntry`), a letter typed on a
+    real keyboard still does nothing until an arrow or an action key has
+    brought the text box.
+  - `playPause` and `select` are both on the pad's bottom button and both
+    fire, so a player takes `playPause` and leaves `select` alone.
+  - `chapterStep`'s direction is `'previous'` or `'next'`; it returns the
+    seconds to go to, or null for nowhere. Next skips a chapter starting
+    within half a second, where a seek may have landed just short.
 - **Any step without a line here:** not built.
 
 ## Done Looks Like

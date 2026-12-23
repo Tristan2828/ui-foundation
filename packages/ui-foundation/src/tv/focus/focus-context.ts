@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Control } from '@/hooks/use-controls'
+import type { Control, PadState } from '@/hooks/use-controls'
 import type { FocusEngine } from './engine'
 
 export type FocusContextValue = {
@@ -10,6 +10,9 @@ export type FocusContextValue = {
 }
 
 export const FocusContext = createContext<FocusContextValue | null>(null)
+
+/** The controller's state, apart from the rest so only what shows it draws again. */
+export const PadContext = createContext<PadState>('none')
 
 /** The key of the FocusGroup around; null on the page itself. */
 export const FocusGroupContext = createContext<string | null>(null)

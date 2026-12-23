@@ -3,16 +3,34 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createHashRouter, createMemoryRouter, Outlet, RouterProvider, useNavigate, useParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import type { Control } from '@/hooks/use-controls'
-import { FocusGroup, FocusProvider, useFocusActions, useFocusRestore } from '../focus'
-import { CardGrid, HintBar, MediaCard, MediaRow, PillTabs, Shelf, TvButton, TvList, TvPage, TvRow, TvShell, type TvSection } from '.'
+import type { AppError } from '@/api/contracts'
+import { FocusGroup, FocusProvider, useFocusActions, useFocusRestore, useFocusWithin } from '../focus'
+import {
+  CardGrid,
+  HintBar,
+  MediaCard,
+  MediaRow,
+  PillTabs,
+  Shelf,
+  TvButton,
+  TvErrorState,
+  TvList,
+  TvLoading,
+  TvPage,
+  TvRow,
+  TvShell,
+  useShownCount,
+  type TvSection,
+} from '.'
 
 // The screens' parts (docs/plans/tv-kit.md "The Parts"), driven in
 // e2e/tv-screens.spec.ts. Shell is a small couch app on the hash router, so
 // back and a reload are the browser's own: Home (a way to resume and
 // shelves), Videos (tabs over a grid, a page under it), Shows (a page that
 // restores nothing), Reading (one that draws nothing until its answer is in,
-// `fixture:ready` on window) and Settings. The rest are one part each, with
-// no frame around them.
+// `fixture:ready` on window) and Settings. States is another, for pages that
+// load, fail and have two levels (e2e/tv-additions.spec.ts). The rest are one
+// part each, with no frame around them.
 
 type Action = 'menu' | 'queue'
 const CONTROLS: readonly Control<Action>[] = [
@@ -243,6 +261,148 @@ function ShellStory() {
   return <RouterProvider router={router} />
 }
 
+// Pages that load, fail and have two levels ------------------------------------
+
+const STATES: readonly TvSection[] = [
+  { key: 'queue', label: 'Queue', to: '/' },
+  { key: 'flaky', label: 'Flaky', to: '/flaky' },
+  { key: 'missing', label: 'Missing', to: '/missing' },
+  { key: 'options', label: 'Options', to: '/options' },
+]
+const LOAD_MS = 400
+const wait = () => new Promise<void>((resolve) => setTimeout(resolve, LOAD_MS))
+const QUEUE_LENGTH = 40
+
+// Asks for as many as were shown, each time it opens.
+function QueuePage() {
+  const navigate = useNavigate()
+  const [count, showMore] = useShownCount('queue', 12)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let here = true
+    void wait().then(() => here && setReady(true))
+    return () => {
+      here = false
+    }
+  }, [])
+  useFocusRestore({ ready })
+  return (
+    <TvPage title="Queue">
+      {ready ? (
+        <Shelf name="queue" title="Up Next" total={QUEUE_LENGTH} nearEnd={3} onNearEnd={() => count < QUEUE_LENGTH && showMore()}>
+          {Array.from({ length: Math.min(QUEUE_LENGTH, count) }, (_, i) => (
+            <Video key={i} id={`queue-${i + 1}`} n={i} onSelect={() => navigate(`/videos/${i + 1}`)} />
+          ))}
+        </Shelf>
+      ) : (
+        <TvLoading />
+      )}
+    </TvPage>
+  )
+}
+
+const OFFLINE: AppError = { kind: 'network', message: 'Check your connection and try again.' }
+const NOT_FOUND: AppError = { kind: 'notfound', message: 'This shelf is gone.' }
+
+// Fails the first time it is asked.
+function FlakyPage() {
+  const [state, setState] = useState<'loading' | 'failed' | 'ready'>('loading')
+  useEffect(() => {
+    let here = true
+    void wait().then(() => here && setState('failed'))
+    return () => {
+      here = false
+    }
+  }, [])
+  useFocusRestore({ ready: state === 'ready', fallback: ['flaky-2'] })
+  return (
+    <TvPage title="Flaky">
+      {state === 'loading' && <TvLoading shape="portrait" />}
+      {state === 'failed' && <TvErrorState error={OFFLINE} onRetry={() => wait().then(() => setState('ready'))} />}
+      {state === 'ready' && (
+        <Shelf name="flaky" title="Here After All">
+          {posters('flaky', 5)}
+        </Shelf>
+      )}
+    </TvPage>
+  )
+}
+
+function MissingPage() {
+  useFocusRestore({ ready: true })
+  return (
+    <TvPage title="Missing">
+      <TvErrorState error={NOT_FOUND} onRetry={() => {}} />
+    </TvPage>
+  )
+}
+
+const OPTIONS = ['Playback', 'Captions', 'Sound']
+
+function OptionsPage() {
+  const [open, setOpen] = useState(OPTIONS[0])
+  const inPanel = useFocusWithin('panel')
+  useFocusRestore({ ready: true })
+  return (
+    <TvPage title="Options">
+      <div className="grid grid-cols-[20rem_1fr] gap-10">
+        <TvList name="option-sections" enter="current">
+          {OPTIONS.map((title) => (
+            <TvRow key={title} id={title} title={title} current={title === open} does="Open" onSelect={() => setOpen(title)} />
+          ))}
+        </TvList>
+        <FocusGroup name="panel" backTo="option-sections" className="flex flex-col gap-3">
+          <p className="text-muted-foreground">{inPanel ? `In ${open}` : `Beside ${open}`}</p>
+          <TvRow id="first-choice" title={`${open}: First Choice`} checked does="Change" />
+          <TvRow id="second-choice" title={`${open}: Second Choice`} checked={false} does="Change" />
+        </FocusGroup>
+      </div>
+    </TvPage>
+  )
+}
+
+function StatesFrame() {
+  useCouchDensity()
+  return (
+    <TvShell brand="couch" sections={STATES} controls={CONTROLS}>
+      <Outlet />
+    </TvShell>
+  )
+}
+
+function StatesStory() {
+  const [router] = useState(() =>
+    createHashRouter([
+      {
+        element: <StatesFrame />,
+        children: [
+          { path: '/', element: <QueuePage /> },
+          { path: '/videos/:id', element: <VideoPage /> },
+          { path: '/flaky', element: <FlakyPage /> },
+          { path: '/missing', element: <MissingPage /> },
+          { path: '/options', element: <OptionsPage /> },
+        ],
+      },
+    ]),
+  )
+  return <RouterProvider router={router} />
+}
+
+// Held as it is, for a look at it.
+function LoadingPart() {
+  return (
+    <>
+      <div>
+        <TvButton id="beside" variant="secondary">
+          Already Here
+        </TvButton>
+      </div>
+      <TvLoading />
+      <TvLoading shape="portrait" />
+    </>
+  )
+}
+
 // One part at a time -----------------------------------------------------------
 
 function Bare({ start, children }: { start: string; children: ReactNode }) {
@@ -444,6 +604,8 @@ const meta: Meta = {
 export default meta
 
 export const Shell: StoryObj = { render: () => <ShellStory /> }
+export const States: StoryObj = { render: () => <StatesStory /> }
+export const Loading: StoryObj = bare('beside', LoadingPart)
 export const Shelves: StoryObj = bare('paged-1', ShelvesPart)
 export const Grid: StoryObj = bare('grid-1', GridPart)
 export const Cards: StoryObj = bare('wide-full', CardsPart)

@@ -1,13 +1,23 @@
-import { useContext, useLayoutEffect, useRef } from 'react'
+import { useContext, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { PadGlyphs } from '@/components/app/pad-glyph'
 import { Kbd } from '@/components/ui/kbd'
 import { keyLabel } from '@/hooks/use-controls'
 import { useFocusActions, useInputMode } from '../focus'
 import { useFocusContext } from '../focus/focus-context'
+import { newestToast, onNewestToast } from './newest-toast'
 import { UndoActionContext } from './undo-action'
 
-/** One toast, inside TvToaster. While it is up, the app's undo action runs its `undo`; of several, the newest's. */
-export function TvToast({ message, undo }: { message: string; undo?: () => void }) {
+type TvToastProps = {
+  /** Its place in the order toasts were shown (newest-toast.ts). */
+  number: number
+  message: string
+  undo?: () => void
+}
+
+/** One toast, inside TvToaster. While it is up and the newest, the app's undo action runs its `undo`. */
+export function TvToast({ number, message, undo: ownUndo }: TvToastProps) {
+  const isNewest = useSyncExternalStore(onNewestToast, newestToast, newestToast) === number
+  const undo = isNewest ? ownUndo : undefined
   const ref = useRef<HTMLDivElement>(null)
   const action = useContext(UndoActionContext)
   const { controls, letters } = useFocusContext()
@@ -24,7 +34,7 @@ export function TvToast({ message, undo }: { message: string; undo?: () => void 
     undo
       ? {
           [action]: () => {
-            // Once: it is still here while it fades, and the next press is the toast before it's.
+            // Once: it is still here while it fades.
             if (undone.current) return false
             undone.current = true
             undo()
