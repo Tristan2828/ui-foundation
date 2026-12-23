@@ -48,6 +48,19 @@ left open.)
     `focus/hooks.ts`, and `useFocusContext` (`controls`, `letters`) in
     `focus/focus-context.ts`.
 - **B to G:** not built.
+- **E, the player's chrome (902): built**, `src/tv/player/` and
+  `styles/tv/player.css`. The public API is the one in "The Parts". What
+  the build settled:
+  - `bump()` in an action's handler answers for the press being handled,
+    though the engine has bumped by then. A click isn't covered: its
+    pointer-down has already brought the chrome back.
+  - `seek` is `SeekBar`'s props as an object. `badge`, `note` and `upNext`
+    are elements.
+  - The chrome takes the app's own theme, a light one included: a `.dark`
+    around it would lose a palette's accent in the played part.
+  - The played part is drawn over a segment, so the position always reads.
+  - `PlayerChrome` has no `HintBar` yet: its place is marked at the end of
+    `player-chrome.tsx`, for whoever has both B and E.
 
 ## Done Looks Like
 
