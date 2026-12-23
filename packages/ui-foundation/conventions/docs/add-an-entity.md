@@ -3,58 +3,59 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 75–110
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 112–155
-- [The steps](#the-steps) · lines 157–611
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 159–165
-  - Step 2: `npm run gen:api` · lines 166–169
-  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 170–178
-  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 179–184
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 185–226
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 227–420
-  - Step 7: Register routes · lines 421–443
-  - Step 8: Add Playwright specs for all three screens · lines 444–550
-  - Step 9: Register the nav entry and route names · lines 551–564
-  - Step 10: Build the backend side · lines 565–606
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 607–611
-- [Step 6 in detail](#step-6-in-detail) · lines 613–1325
-  - [A `reference`](#a-reference) · lines 618–623
-  - [A `single choice`](#a-single-choice) · lines 625–634
-  - [A `date-time`](#a-date-time) · lines 636–642
-  - [A `yes/no`](#a-yesno) · lines 644–654
-  - [A `multi choice`](#a-multi-choice) · lines 656–664
-  - [A `multi reference`](#a-multi-reference) · lines 666–679
-  - [Sub-records](#sub-records) · lines 681–730
-  - [A `computed` field](#a-computed-field) · lines 732–741
-  - [A `date`](#a-date) · lines 743–772
-  - [A `month-day`](#a-month-day) · lines 774–794
-  - [A `recurrence`](#a-recurrence) · lines 796–817
-  - [An image on a record](#an-image-on-a-record) · lines 819–906
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 908–967
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 969–984
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 986–998
-  - [The view](#the-view) · lines 1000–1139
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1141–1207
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1209–1276
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1278–1290
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1292–1309
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1311–1325
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1327–1925
-  - [The record view](#the-record-view) · lines 1487–1690
-  - [Forms](#forms) · lines 1692–1802
-  - [Dialogs](#dialogs) · lines 1804–1847
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1849–1925
-- [What not to copy](#what-not-to-copy) · lines 1927–1954
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1956–1973
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1975–2042
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2044–2085
-- [Deleting](#deleting) · lines 2087–2136
-- [Names that must be unique](#names-that-must-be-unique) · lines 2138–2165
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2167–2186
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2188–2197
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2200–2219
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2222–2282
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2284–2317
+- [The reference files](#the-reference-files) · lines 76–111
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 113–156
+- [The steps](#the-steps) · lines 158–614
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 160–166
+  - Step 2: `npm run gen:api` · lines 167–170
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 171–179
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 180–185
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 186–229
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 230–423
+  - Step 7: Register routes · lines 424–446
+  - Step 8: Add Playwright specs for all three screens · lines 447–553
+  - Step 9: Register the nav entry and route names · lines 554–567
+  - Step 10: Build the backend side · lines 568–609
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 610–614
+- [Step 6 in detail](#step-6-in-detail) · lines 616–1328
+  - [A `reference`](#a-reference) · lines 621–626
+  - [A `single choice`](#a-single-choice) · lines 628–637
+  - [A `date-time`](#a-date-time) · lines 639–645
+  - [A `yes/no`](#a-yesno) · lines 647–657
+  - [A `multi choice`](#a-multi-choice) · lines 659–667
+  - [A `multi reference`](#a-multi-reference) · lines 669–682
+  - [Sub-records](#sub-records) · lines 684–733
+  - [A `computed` field](#a-computed-field) · lines 735–744
+  - [A `date`](#a-date) · lines 746–775
+  - [A `month-day`](#a-month-day) · lines 777–797
+  - [A `recurrence`](#a-recurrence) · lines 799–820
+  - [An image on a record](#an-image-on-a-record) · lines 822–909
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 911–970
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 972–987
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 989–1001
+  - [The view](#the-view) · lines 1003–1142
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1144–1210
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1212–1279
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1281–1293
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1295–1312
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1314–1328
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1330–1928
+  - [The record view](#the-record-view) · lines 1490–1693
+  - [Forms](#forms) · lines 1695–1805
+  - [Dialogs](#dialogs) · lines 1807–1850
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1852–1928
+- [What not to copy](#what-not-to-copy) · lines 1930–1957
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1959–1976
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1978–2045
+- [A list of summaries](#a-list-of-summaries) · lines 2047–2104
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2106–2147
+- [Deleting](#deleting) · lines 2149–2198
+- [Names that must be unique](#names-that-must-be-unique) · lines 2200–2227
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2229–2248
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2250–2259
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2262–2281
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2284–2344
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2346–2379
 
 <!-- /index -->
 
@@ -212,7 +213,9 @@ is a filled-in example while the Widgets demo is still here).
      no `restore` to export:
      `entityGateway<Supplier, SupplierCreate, SupplierUpdate>({ path: "/suppliers" })`.
      A list whose body isn't `{ items, total }` passes `toPage` (the
-     body and the `QuerySpec` to a `Page<T>`).
+     body and the `QuerySpec` to a `Page<T>`). A list whose rows are a
+     summary of the record passes the summary's type fifth ([A list of
+     summaries](#a-list-of-summaries)).
    - **Any other request** (a search, a lookup by ids, an upload, a custom
      action) is written beside it in the same module, on `safeFetch` and
      `toAppError`, as `src/api/gateway/widget-categories.ts` does.
@@ -2040,6 +2043,65 @@ through MCP) needs a version, or the last save wins. The fix is optimistic concu
   "two writers" specs in `e2e/widget-edit-in-place.spec.ts`. Widget has no
   edit form: an edit form's `useFormVersion` follows the bullet above,
   and the package's `e2e/form-conflict.spec.ts` shows its Notice.
+
+## A list of summaries
+
+An entity with a long text (a note's, a guide's) doesn't send it in every
+list row: a page of 25 would carry 25 whole texts to show 25 names. Its
+list answers a **summary**, a schema of its own holding what a list shows,
+and the record is what get, create, update and restore answer. Only for a
+long text: an entity whose fields are short lists its records, as Widget
+does.
+
+- **The contract:** `<Entity>Summary` in `openapi.yaml`, with `id`, the
+  fields the list, its phone row and its row actions show, the version
+  (`updatedAt`) when the entity has one, and anything only a list has (the
+  line a search matched: cell-patterns.md "The line that matched"). The
+  list response's `items` are these. A field both have is the same type
+  and value in both. The long text isn't in it, not even cut.
+- **The backend:** the list route's `response_model` is the page of
+  summaries. The query is as it was (`crud.page` gives the records), and
+  the router builds each row's summary from its record. A chat's list
+  (`McpEntity`) that needs whole records builds its own page from the same
+  query.
+- **The gateway:** the summary is `entityGateway`'s fifth type, and only
+  `list` changes:
+
+  ```ts
+  type NoteSummary = components["schemas"]["NoteSummary"];
+  const notes = entityGateway<Note, NoteCreate, NoteUpdate, true, NoteSummary>({ path: "/notes", softDelete: true });
+  ```
+
+- **The hooks:** `entityQueries` takes `summaryRows: true`, which `tsc`
+  asks for when `list` and `get` differ. `useList` is typed by the row.
+  `name` and `withVersion` may be given a row, so they read only what both
+  have:
+
+  ```ts
+  const withVersion = (update: NoteUpdate, note: Pick<Note, 'updatedAt'>) => ({ ...update, baseUpdatedAt: note.updatedAt })
+  const notes = entityQueries({
+    key: 'notes',
+    gateway: { list: listNotes, get: getNote, update: updateNote },
+    summaryRows: true,
+    name: (note) => note.title,
+    withVersion,
+  })
+  ```
+
+  A hook written by hand on `useRecordUpdate` passes `summaryRows: true`
+  to it.
+- **What a save does then.** One from a row (a rename, a switch) sends the
+  row's version, as from any list. In every list page the row takes the
+  fields it has from the saved record and keeps its others (a matching
+  line) until the lists refetch, a moment later. A row is never taken for
+  the record: it isn't put in the record's query, and a change given as a
+  function (`(note) => ({ … })`), which is built from the record, is
+  refused where only a row is loaded. From a row, send the fields.
+- **A row action that needs the long text** (Print, Copy) loads the record
+  first, by its detail query.
+- **The mocks and tests:** the mock list returns summaries (the
+  conformance test then refuses a row with the text in it), and a gateway
+  test says a list row has no long text.
 
 ## Log the entity's writes
 
