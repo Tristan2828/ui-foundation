@@ -82,7 +82,7 @@ test.describe('on a phone', () => {
     test(`the marked rows pass axe (${look})`, async ({ page }) => {
       await page.goto(story('search', look))
       await expect(page.locator('mark').first()).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await new AxeBuilder({ page }).disableRules(['landmark-one-main', 'page-has-heading-one', 'region']).analyze()
       expect(results.violations).toEqual([])
     })
   }

@@ -107,7 +107,7 @@ function MarkedPlaces() {
       <p className="type-caption text-muted-foreground">
         <MarkedWords text={text} words="ferry" />
       </p>
-      <p className="rounded-md bg-muted p-2 type-caption text-muted-foreground">
+      <p className="rounded-md bg-muted p-2 type-caption text-foreground">
         <MarkedWords text={text} words="ferry" />
       </p>
       <p className="rounded-md bg-(--table-highlight) p-2 type-caption text-muted-foreground [--muted-foreground:var(--table-highlight-muted-foreground)]">
