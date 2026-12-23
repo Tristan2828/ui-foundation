@@ -10,6 +10,14 @@
 // nesting blocks differently (a tight list's item is a paragraph in the
 // editor); the block's place among all blocks is the fallback when its
 // text changed (the reload changed that block).
+//
+// A field that starts over while the focus is elsewhere (a note behind
+// another tab, a search box beside it) keeps its caret too. The page's
+// selection is somewhere else then, so the editor says where its own caret
+// is, and the one that takes its place puts it there itself as it's built:
+// no focus taken, nothing scrolled. EditableValue gives its control a
+// CaretKeeper for that (`CaretKeeperContext`).
+import { createContext } from 'react'
 
 const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, pre, blockquote, td, th, dt, dd, summary'
 
@@ -66,13 +74,15 @@ export function spotAtPoint(root: Element, x: number, y: number): CaretSpot | nu
   return null
 }
 
-/**
- * Puts the caret at `spot` in an editable `root` and brings its block into
- * view if it isn't (no jump when it is). False when `root` has no blocks yet.
- */
-export function placeCaret(root: HTMLElement, spot: CaretSpot): boolean {
+/** The spot of a point in `root`'s DOM, or null when it isn't in a block there. */
+export function spotAt(root: Element, node: Node, offset: number): CaretSpot | null {
+  return root.contains(node) ? spotIn(root, node, offset) : null
+}
+
+/** Where `spot` is in `root` now: its block and the point in it. Null when `root` has no blocks yet. */
+export function findSpot(root: Element, spot: CaretSpot): { block: Element; node: Node; offset: number } | null {
   const blocks = leafBlocks(root)
-  if (blocks.length === 0) return false
+  if (blocks.length === 0) return null
   const same = blocks.filter((block) => (block.textContent ?? '') === spot.text)
   const block = same[Math.min(spot.nth, same.length - 1)] ?? blocks[Math.min(spot.index, blocks.length - 1)]
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
@@ -90,8 +100,19 @@ export function placeCaret(root: HTMLElement, spot: CaretSpot): boolean {
     if (!next) target = { node, offset: length }
     node = next
   }
+  return { block, ...target }
+}
+
+/**
+ * Puts the caret at `spot` in an editable `root` and brings its block into
+ * view if it isn't (no jump when it is). False when `root` has no blocks yet.
+ */
+export function placeCaret(root: HTMLElement, spot: CaretSpot): boolean {
+  const found = findSpot(root, spot)
+  if (!found) return false
+  const { block } = found
   if (document.activeElement !== root) root.focus({ preventScroll: true })
-  document.getSelection()?.collapse(target.node, target.offset)
+  document.getSelection()?.collapse(found.node, found.offset)
   const box = block.getBoundingClientRect()
   if (box.bottom < 0 || box.top > window.innerHeight) block.scrollIntoView({ block: 'center' })
   return true
@@ -126,3 +147,49 @@ export function placeCaretWhenReady(container: () => Element | null, spot: Caret
   handle = requestAnimationFrame(step)
   return stop
 }
+
+/**
+ * A field's caret, kept while its editor starts over without the focus.
+ * EditableValue makes one per field; the editor in it reports its caret
+ * and, taking another's place, asks where to put its own.
+ */
+export class CaretKeeper {
+  private reader: (() => CaretSpot | null) | null = null
+  private kept: { spot: CaretSpot | null } | null = null
+
+  /** The editor in the field says where its caret is, focused or not. Returns its withdrawal. */
+  report(read: () => CaretSpot | null): () => void {
+    this.reader = read
+    return () => {
+      if (this.reader === read) this.reader = null
+    }
+  }
+
+  /** Where the editor's caret is now: null when it's in no block, undefined with no editor up. */
+  read(): CaretSpot | null | undefined {
+    return this.reader?.()
+  }
+
+  /**
+   * The field starts over without the focus, its caret read just before.
+   * With no editor up to read (one already on its way), what was noted for
+   * that one stays.
+   */
+  keep(spot: CaretSpot | null | undefined) {
+    if (spot !== undefined) this.kept = { spot }
+  }
+
+  /** Whether the editor being drawn takes the place of one that didn't have the focus, so it mustn't take it. */
+  get keeping(): boolean {
+    return this.kept !== null
+  }
+
+  /** What was noted, once: the editor puts its caret there, or leaves the focus alone when there's no spot. */
+  take(): { spot: CaretSpot | null } | null {
+    const kept = this.kept
+    this.kept = null
+    return kept
+  }
+}
+
+export const CaretKeeperContext = createContext<CaretKeeper | null>(null)

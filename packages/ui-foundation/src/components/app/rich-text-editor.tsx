@@ -60,7 +60,7 @@
 // What Markdown can't hold isn't saved: spaces at a line's start or end
 // (rich-text-empty-paragraph.ts; inline code keeps its own) and blank lines
 // typed for spacing.
-import { lazy, Suspense, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
+import { lazy, Suspense, useContext, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { cn } from 'cn'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ImageUpload } from '@/lib/image-file'
@@ -68,6 +68,7 @@ import type { CreatePage, PageLinkResolver } from '@/lib/page-link'
 import { Markdown } from './markdown'
 import type { MilkdownEditorProps } from './milkdown-editor'
 import type { HeadingFrom, HeadingLevel, TableLook } from './prose-look'
+import { CaretKeeperContext } from './edit-caret'
 import { holdPaste, type HeldKeys, type HeldPaste } from './rich-text-held-keys'
 import { claimKeyHold, keyHoldWaiting, type ClaimedHold } from './rich-text-hold-keys'
 import type { RichTextSnippet } from './rich-text-slash'
@@ -320,8 +321,12 @@ export function RichTextEditor(props: RichTextEditorProps) {
   // rich-text-hold-keys.ts) are taken over instead, loaded or not: that
   // textarea moves into the place its own would be, inside the page's
   // landmarks.
-  const [adopting] = useState(() => Boolean(props.autoFocus) && !props.readOnly && keyHoldWaiting())
-  const [holding, setHolding] = useState(() => adopting || (loadedRichTextEditor() === null && Boolean(props.autoFocus) && !props.readOnly))
+  // One taking the place of an editor without the focus (its text changed
+  // elsewhere) takes neither the focus nor keys held for another.
+  const keeper = useContext(CaretKeeperContext)
+  const [takesFocus] = useState(() => Boolean(props.autoFocus) && !props.readOnly && !keeper?.keeping)
+  const [adopting] = useState(() => takesFocus && keyHoldWaiting())
+  const [holding, setHolding] = useState(() => adopting || (takesFocus && loadedRichTextEditor() === null))
   const heldRef = useRef<HTMLTextAreaElement>(null)
   const placeRef = useRef<HTMLSpanElement>(null)
   const composing = useRef(false)

@@ -1,8 +1,10 @@
 // Whether the app can reach its server: what OfflineNotice reads. Offline when the browser says so
 // (`navigator.onLine`, its `offline` event) or when a request couldn't get
 // an answer at all (safeFetch's network failure); online again when the
-// browser says so or when any request gets an answer. One store for the
-// whole app, so the notice shows once however many saves fail.
+// browser says so or when any request gets an answer. An answer while the
+// browser still says it's offline was on its way before the connection
+// dropped, so it changes nothing. One store for the whole app, so the
+// notice shows once however many saves fail.
 import { useSyncExternalStore } from 'react'
 
 let offline = false
@@ -14,9 +16,11 @@ function set(next: boolean) {
   for (const listener of listeners) listener()
 }
 
-/** A request got an answer (any status): the server can be reached. */
+const browserOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
+/** A request got an answer (any status): the server can be reached, unless the browser says it's offline. */
 export function reportAnswered() {
-  set(false)
+  if (!browserOffline()) set(false)
 }
 
 /** A request got no answer at all (fetch rejected): the server can't be reached. */
@@ -28,7 +32,7 @@ let watching = false
 function watchBrowser() {
   if (watching || typeof window === 'undefined') return
   watching = true
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) offline = true
+  if (browserOffline()) offline = true
   window.addEventListener('offline', () => set(true))
   window.addEventListener('online', () => set(false))
 }

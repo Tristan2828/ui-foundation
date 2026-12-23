@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from '@/fixtures/types'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ThemeProvider } from '@/components/theme-provider'
+import { FormDialog } from '@/components/app/form-dialog'
 import { Button } from '@/components/ui/button'
+import { DiscardChangesDialog } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Toaster } from '@/components/ui/sonner'
 
 // Toaster itself takes no interesting props — the Control that matters is
@@ -78,3 +81,44 @@ function ForcedThemeToasts() {
 }
 
 export const ForcedTheme: Story = { render: () => <ForcedThemeToasts /> }
+
+// A failed save's toast held open under a dialog: "Leave" asks "Discard
+// your changes?" (a sheet from the bottom on a phone), "Add a Book" opens a
+// form dialog (the whole screen there, its buttons in a bar at the bottom),
+// whose Cancel asks too once something is typed. The toast sits above the
+// sheet, or the bar (e2e/feedback.spec.ts).
+function OverADialog() {
+  const [asking, setAsking] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [title, setTitle] = useState('')
+  useEffect(() => {
+    toast.error('Couldn’t save Harbor Light', { duration: Number.POSITIVE_INFINITY, id: 'failed', description: 'The database is down.' })
+  }, [])
+  return (
+    <div className="flex gap-2 p-4">
+      <Button variant="outline" onClick={() => setAsking(true)}>
+        Leave
+      </Button>
+      <Button variant="outline" onClick={() => setAdding(true)}>
+        Add a Book
+      </Button>
+      <DiscardChangesDialog open={asking} onKeepEditing={() => setAsking(false)} onDiscard={() => setAsking(false)} />
+      <FormDialog
+        title="Add a Book"
+        submitLabel="Add Book"
+        open={adding}
+        onOpenChange={setAdding}
+        dirty={title !== ''}
+        onSubmit={(event) => {
+          event.preventDefault()
+          setAdding(false)
+        }}
+      >
+        <Input aria-label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
+      </FormDialog>
+      <Toaster />
+    </div>
+  )
+}
+
+export const OverDialog: Story = { render: () => <OverADialog /> }

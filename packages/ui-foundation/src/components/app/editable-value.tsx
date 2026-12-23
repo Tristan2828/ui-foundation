@@ -70,7 +70,7 @@ import { FieldError } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { clearPageLeaving, markPageLeaving } from '@/lib/page-leaving'
 import { flushPendingEdits, hasPendingEdits, subscribePendingEdits } from '@/lib/pending-edits'
-import { caretSpot, placeCaretWhenReady, spotAtPoint, type CaretSpot } from './edit-caret'
+import { CaretKeeper, CaretKeeperContext, caretSpot, placeCaretWhenReady, spotAtPoint, type CaretSpot } from './edit-caret'
 import { rebaseMarkdown } from '@/lib/markdown-merge'
 import { EditInPlaceContext, type EditControlProps, type EditInPlace } from './edit-in-place'
 import type { EditInPlaceStore } from './edit-in-place-store'
@@ -443,12 +443,18 @@ export function EditableField({
   // The value changed elsewhere (another tab, a phone, an AI chat): the
   // control starts over (it's uncontrolled: a rich-text editor reads its
   // value once) when nothing of its own is unsaved, the caret keeping its
-  // block if it was in it; under unsaved typing the store marks a conflict.
+  // block; under unsaved typing the store marks a conflict. Without the
+  // focus (behind another tab, hidden) the editor puts its own caret back
+  // as it's built, so nothing takes the focus or scrolls (`keeper`).
+  const [keeper] = useState(() => new CaretKeeper())
   const refresh = useCallback(() => {
     const focused = Boolean(container.current?.contains(document.activeElement))
     const spot = focused && container.current ? caretSpot(container.current) : null
-    if (store.refresh(key) && spot) placeCaretSoon(spot)
-  }, [store, key, placeCaretSoon])
+    const behind = focused ? undefined : keeper.read()
+    if (!store.refresh(key)) return
+    if (spot) placeCaretSoon(spot)
+    keeper.keep(behind)
+  }, [store, key, keeper, placeCaretSoon])
   useEffect(() => {
     refresh()
   }, [refresh, edit.value])
@@ -781,22 +787,24 @@ export function EditableField({
           className,
         )}
       >
-        <Control
-          key={open.revision ?? 0}
-          render={edit.control}
-          id={controlId}
-          value={open.draft}
-          onChange={(value) => store.change(key, value)}
-          commit={commit}
-          cancel={cancel}
-          disabled={saving}
-          invalid={!saving && open.error !== null}
-          label={label}
-          describedBy={describedBy}
-          onProblem={(problem) => store.report(key, problem)}
-          inline={Boolean(edit.inline)}
-          errors={saving ? undefined : fieldErrors}
-        />
+        <CaretKeeperContext.Provider value={keeper}>
+          <Control
+            key={open.revision ?? 0}
+            render={edit.control}
+            id={controlId}
+            value={open.draft}
+            onChange={(value) => store.change(key, value)}
+            commit={commit}
+            cancel={cancel}
+            disabled={saving}
+            invalid={!saving && open.error !== null}
+            label={label}
+            describedBy={describedBy}
+            onProblem={(problem) => store.report(key, problem)}
+            inline={Boolean(edit.inline)}
+            errors={saving ? undefined : fieldErrors}
+          />
+        </CaretKeeperContext.Provider>
         <span
           id={describedBy}
           data-slot="editable-value-status"
