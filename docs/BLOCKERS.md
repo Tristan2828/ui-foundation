@@ -10,21 +10,6 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
-- **How fast a held direction moves on a couch screen: went ahead with
-  the foundation's 130 ms a step.** Old Zoop's was 110 ms. Judge it on the
-  TV (`docs/plans/tv-kit.md`): hold Right along Home's rows. 110 ms
-  instead would mean a repeat-rate option on `useControls` that the kit
-  sets.
-- **Where the couch kit's look differs from the picked screens: went ahead
-  with the kit's.** Judge these on the TV too. The hint bar's buttons are
-  outlined, not filled white. The toast is dark, not light. A dialog's
-  danger button is filled red, not outlined, and the dialog is narrower
-  with a smaller title. What is behind a menu is blurred as well as
-  dimmed. The seek bar has no round handle, and the times are at its ends,
-  not under it. A setting's value is gray, not amber. A shelf's landscape
-  cards have one size, where the picked Home has a second row of smaller
-  ones. Matching the picks instead would mean restyling those parts, and
-  an option for a smaller shelf.
 - **The template has no Dockerfile: went ahead with the lock and the
   install lines, not a new file.** Issue 816 says the template's
   Dockerfile installs with `pip install ./backend`, but each app wrote its

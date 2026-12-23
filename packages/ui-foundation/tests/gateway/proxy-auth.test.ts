@@ -153,7 +153,7 @@ describe("the app's own answers are unchanged", () => {
   // Each of the foundation's error envelopes, through safeFetch and the
   // caller's toAppError, as an app's gateway module does it.
   it.each([
-    [401, { detail: "Not authenticated" }, { kind: "auth", message: "Not authenticated" }],
+    [401, { detail: "Not authenticated" }, { kind: "auth", message: "Your sign-in ended." }],
     [403, { detail: "Not yours" }, { kind: "server", message: "Not yours" }],
     [404, { detail: "Widget not found" }, { kind: "notfound", message: "Widget not found" }],
     [

@@ -4,6 +4,7 @@
 // is the anti-corruption layer's error seam (docs/ARCHITECTURE.md).
 import { apiFetch, type ApiResponse } from "../transport";
 import { reportAnswered, reportUnreachable } from "../../lib/connection";
+import { SIGN_IN_ENDED_MESSAGE, signInHold } from "../../lib/sign-in-hold";
 import type { AppError } from "../contracts";
 import type { components } from "../schema";
 
@@ -12,7 +13,31 @@ type ValidationErrorBody = components["schemas"]["ValidationErrorBody"];
 // Each request also tells the connection store (lib/connection.ts) whether
 // it got an answer, for OfflineNotice. A request cancelled on purpose (an
 // AbortSignal: a query superseded or unmounted) says nothing either way.
+//
+// In a page that was signed in, a 401 doesn't reach the caller: the request
+// waits for the person to sign in again and is sent again as it was
+// (lib/sign-in-hold.ts). /auth/* is what signs them in, so it never waits.
 export async function safeFetch(path: string, init?: RequestInit): Promise<ApiResponse> {
+  if (path.startsWith("/auth/")) return answer(path, init);
+  return holdSignedIn(() => answer(path, init), init);
+}
+
+/**
+ * `send`, waiting for a sign-in that ended as `safeFetch` does. For a
+ * request that reads its answer another way (a clip's bytes).
+ */
+export async function holdSignedIn<T extends { status: number }>(send: () => Promise<T>, init?: RequestInit): Promise<T> {
+  const writes = init?.method !== undefined && init.method.toUpperCase() !== "GET";
+  try {
+    return await signInHold.run(send, { signal: init?.signal, writes });
+  } catch (error) {
+    // Cancelled while it waited, as a request cancelled in flight is.
+    if (error instanceof DOMException) throw networkError();
+    throw error;
+  }
+}
+
+async function answer(path: string, init?: RequestInit): Promise<ApiResponse> {
   let response: ApiResponse;
   try {
     response = await apiFetch(path, init);
@@ -79,6 +104,10 @@ export function toAppError(status: number, body: unknown, headers?: Headers): Ap
   return error;
 }
 
+// What a 401 says when there is no session, in the server's words (or in
+// none): shown in a person's. Any other sentence (a wrong password) is its own.
+const NO_SESSION: ReadonlySet<unknown> = new Set(["Not authenticated", "Session expired or invalid", "", undefined]);
+
 // The body is whatever came back, not always the contract's shape (another
 // server's envelope, a proxy's JSON): every read is checked, so this never
 // throws and `message` is always a sentence.
@@ -100,7 +129,7 @@ function translate(status: number, body: unknown, headers?: Headers): AppError {
 
   const message = typeof raw === "string" && raw ? raw : `Request failed with status ${status}`;
   if (status === 404) return { kind: "notfound", message };
-  if (status === 401) return { kind: "auth", message };
+  if (status === 401) return { kind: "auth", message: NO_SESSION.has(raw) ? SIGN_IN_ENDED_MESSAGE : message };
   // The record changed since the version the save was built on: nothing
   // was written (ConflictError in openapi/foundation.yaml).
   if (status === 409) return { kind: "conflict", message };

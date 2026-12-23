@@ -3,10 +3,11 @@
 // each renders for a screen reader. How they look and their contrast are
 // e2e/line-chart.spec.ts's and e2e/fixtures-visual.spec.ts's.
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { LineChart } from '../src/components/app/line-chart'
 import { MultiLineChart } from '../src/components/app/multi-line-chart'
-import { seriesLayout } from '../src/lib/line-chart-layout'
+import { marksNear, seriesLayout } from '../src/lib/line-chart-layout'
 
 const usd = (y: number) => `$${y}`
 
@@ -44,6 +45,58 @@ describe('seriesLayout', () => {
 
   it('puts one point, alone, mid-plot', () => {
     expect(seriesLayout([[{ x: '2026-01-01', y: 5 }]]).places[0]).toEqual([{ x: 0.5, y: 0.5 }])
+  })
+
+  describe('marks', () => {
+    const points = [{ x: '2026-01-01', y: 1 }, { x: '2026-01-11', y: 2 }]
+    const across = (marks: (string | number)[], from: { x: string | number; y: number }[] = points) => {
+      const layout = seriesLayout([from], undefined, marks)
+      return { points: layout.places[0].map((place) => place.x), marks: layout.marks }
+    }
+
+    it('between two points, at its own date, moving nothing', () => {
+      expect(across(['2026-01-04'])).toEqual({ points: [0, 1], marks: [0.3] })
+      expect(across(['2026-01-06T00:00:00Z'])).toEqual({ points: [0, 1], marks: [0.5] })
+    })
+
+    it('before the first point or after the last, the range widens to hold it', () => {
+      expect(across(['2025-12-22'])).toEqual({ points: [0.5, 1], marks: [0] })
+      expect(across(['2026-01-21'])).toEqual({ points: [0, 0.5], marks: [1] })
+    })
+
+    it('one point is placed by time beside marks on other days, mid-plot with one on its own', () => {
+      const one = [{ x: '2026-01-06', y: 5 }]
+      expect(across(['2026-01-01', '2026-01-11'], one)).toEqual({ points: [0.5], marks: [0, 1] })
+      expect(across(['2026-01-11'], one)).toEqual({ points: [0], marks: [1] })
+      expect(across(['2026-01-06'], one)).toEqual({ points: [0.5], marks: [0.5] })
+    })
+
+    it('numbers as well as days', () => {
+      expect(across([15], [{ x: 10, y: 1 }, { x: 20, y: 1 }])).toEqual({ points: [0, 1], marks: [0.5] })
+    })
+
+    it('over named points a mark has no place, and neither has a named mark over days', () => {
+      const named = [{ x: 'Week 1', y: 1 }, { x: 'Week 2', y: 1 }, { x: 'Week 3', y: 1 }]
+      expect(across(['2026-01-04', 'Week 2'], named)).toEqual({ points: [0, 0.5, 1], marks: [Number.NaN, Number.NaN] })
+      expect(across(['Week 2', '2026-01-06'])).toEqual({ points: [0, 1], marks: [Number.NaN, 0.5] })
+    })
+
+    it('never touches the y range, and with none the places are what they were', () => {
+      const { marks, ...rest } = seriesLayout([points], 4)
+      expect(marks).toEqual([])
+      const wide = seriesLayout([points], 4, ['2026-01-06'])
+      expect({ ...wide, marks }).toEqual({ ...rest, marks })
+    })
+  })
+})
+
+describe('marksNear', () => {
+  it('reads the nearest, with any whose dot touches it at the width drawn', () => {
+    // 0.5 and 0.52 are 10px apart at 500px wide, 20px at 1000px.
+    expect(marksNear([0.1, 0.5, 0.52, 0.9], 0.6, 500, 12)).toEqual({ nearest: 2, near: [1, 2] })
+    expect(marksNear([0.1, 0.5, 0.52, 0.9], 0.6, 1000, 12)).toEqual({ nearest: 2, near: [2] })
+    expect(marksNear([0.4, 0.4], 0, 500, 12)).toEqual({ nearest: 0, near: [0, 1] })
+    expect(marksNear([], 0.5, 500, 12)).toEqual({ nearest: -1, near: [] })
   })
 })
 
@@ -111,6 +164,118 @@ describe('<MultiLineChart>', () => {
       ['2026-02-28', '$120', '$120'],
       ['2026-03-31', '', '$150'],
     ])
+  })
+})
+
+describe('<MultiLineChart lanes>', () => {
+  const POINTS = [{ label: 'Orders', points: [{ x: '2026-01-01', y: 10 }, { x: '2026-01-11', y: 20 }] }]
+  const LANES = [
+    {
+      label: 'Prices',
+      marks: [
+        { x: '2026-01-09', title: 'Oak up', detail: 'By 8%' },
+        { x: '2026-01-06', title: 'Pine up', to: '/prices/1' },
+      ],
+    },
+    { label: 'Outages', shape: 'square' as const, tone: 'destructive' as const, marks: [{ x: '2026-01-21', when: 'Jan 2026', title: 'Down' }] },
+    { label: 'Promotions', marks: [] },
+  ]
+  type Props = Partial<React.ComponentProps<typeof MultiLineChart>>
+  const render = (props: Props) =>
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <MultiLineChart label="Orders" series={POINTS} {...props} />
+      </MemoryRouter>,
+    )
+  const count = (html: string, slot: string) => html.split(`data-slot="${slot}"`).length - 1
+  const table = (html: string) =>
+    [...html.matchAll(/<tr><th scope="row">([^<]*)<\/th><td>([^<]*)<\/td><td>([^<]*)<\/td><\/tr>/g)].map((row) => row.slice(1))
+
+  it('a chart without lanes has none of it', () => {
+    const html = render({})
+    expect(html).not.toContain('chart-lane')
+    expect(html.match(/<table/g)).toHaveLength(1)
+  })
+
+  it('a row per lane, an empty one kept, each mark a named button at its date, one of them the Tab stop', () => {
+    const html = render({ lanes: { rows: LANES } })
+    expect(count(html, 'chart-lane')).toBe(3)
+    expect(html).toContain('role="toolbar" aria-label="Orders, marks"')
+    const marks = [...html.matchAll(/<button[^>]*data-slot="chart-lane-mark"[^>]*>/g)].map(([tag]) => tag)
+    expect(marks.map((tag) => tag.match(/aria-label="([^"]*)"/)![1])).toEqual(['2026-01-06: Pine up', '2026-01-09: Oak up', 'Jan 2026: Down'])
+    expect(marks.map((tag) => tag.match(/left:([^"]*)"/)![1])).toEqual(['25%', '40%', '100%'])
+    expect(marks.map((tag) => tag.match(/tabindex="([^"]*)"/i)![1])).toEqual(['0', '-1', '-1'])
+    expect(html).toContain('Click or tap a mark to read it.')
+    expect(html.match(/<rect/g)).toHaveLength(1)
+  })
+
+  it("the end dates follow the widened range, in the mark's own words", () => {
+    const ends = render({ lanes: { rows: LANES } }).match(/justify-between[^>]*><span>([^<]*)<\/span><span>([^<]*)<\/span>/)!
+    expect(ends.slice(1)).toEqual(['2026-01-01', 'Jan 2026'])
+  })
+
+  it('a second table has every mark in date order, and no link', () => {
+    const html = render({ lanes: { rows: LANES } })
+    expect(html).toContain('<caption>Orders, marks</caption>')
+    expect(table(html)).toEqual([
+      ['2026-01-06', 'Prices', 'Pine up'],
+      ['2026-01-09', 'Prices', 'Oak up: By 8%'],
+      ['Jan 2026', 'Outages', 'Down'],
+    ])
+    expect(html).not.toContain('<a ')
+  })
+
+  it('loading: the labels over skeletons, busy, the lines drawn', () => {
+    const html = render({ lanes: { rows: LANES, isLoading: true } })
+    expect(html).toMatch(/data-slot="chart-lanes" data-state="loading" aria-busy="true"/)
+    expect(html).toContain('Promotions')
+    expect(count(html, 'skeleton')).toBe(3)
+    expect(html).toContain('<polyline')
+    expect(html.match(/<table/g)).toHaveLength(1)
+  })
+
+  it('an error: Try Again in their place, the lines drawn and not widened', () => {
+    const html = render({ lanes: { rows: LANES, error: { kind: 'server', message: 'No log' }, onRetry: () => {} } })
+    expect(html).toMatch(/data-slot="chart-lanes" data-state="error"/)
+    expect(html).toContain('Try Again')
+    expect(html).toMatch(/<polyline points="0,[^ ]* 100,/)
+    expect(html).not.toContain('chart-lane-mark')
+  })
+
+  it('takes a query, as the chart does', () => {
+    expect(render({ lanes: { rows: LANES, query: { isLoading: true } } })).toMatch(/data-slot="chart-lanes" data-state="loading"/)
+  })
+
+  it('no marks in any lane: the rows, and the empty message where a mark is read', () => {
+    const rows = LANES.map((lane) => ({ ...lane, marks: [] }))
+    const html = render({ lanes: { rows } })
+    expect(html).toMatch(/data-slot="chart-lanes" data-state="empty"/)
+    expect(count(html, 'chart-lane')).toBe(3)
+    expect(html).toContain('No marks yet')
+    expect(html).not.toContain('role="toolbar"')
+    expect(render({ lanes: { rows, emptyMessage: 'Nothing logged' } })).toContain('Nothing logged')
+  })
+
+  it('readable={false}: a picture, no buttons and no reading line, the table kept', () => {
+    const html = render({ readable: false, lanes: { rows: LANES } })
+    expect(html).not.toContain('<button')
+    expect(count(html, 'chart-lanes-reading')).toBe(0)
+    expect(count(html, 'chart-lane-mark')).toBe(3)
+    expect(table(html)).toHaveLength(3)
+  })
+
+  it('over named points a mark is left off the picture and kept in the table', () => {
+    const html = render({ series: [{ label: 'Orders', points: [{ x: 'Week 1', y: 1 }, { x: 'Week 2', y: 2 }] }], lanes: { rows: LANES } })
+    expect(count(html, 'chart-lane-mark')).toBe(0)
+    expect(html).not.toContain('NaN')
+    expect(table(html)).toHaveLength(3)
+  })
+
+  it('the lanes wait for the chart: none while it loads, fails or has no point', () => {
+    const lanes = { rows: LANES }
+    expect(render({ lanes, isLoading: true })).not.toContain('chart-lanes')
+    expect(render({ lanes, error: { kind: 'server', message: 'No orders' } })).not.toContain('chart-lanes')
+    expect(render({ lanes, series: [] })).not.toContain('chart-lanes')
   })
 })
 

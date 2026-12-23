@@ -36,4 +36,16 @@ entityGateway<{ name: string }, ThingCreate, ThingUpdate>({ path: "/things" });
 
 const list: Promise<{ items: Thing[]; total: number; page: number; pageSize: number }> = plain.list({ page: 1, pageSize: 20 });
 
+// A fifth type is a list's row: only list changes.
+type ThingRow = { id: number; name: string; line: string | null };
+const summaries = entityGateway<Thing & { text: string }, ThingCreate, ThingUpdate, true, ThingRow>({ path: "/things", softDelete: true });
+const rows: Promise<{ items: ThingRow[] }> = summaries.list({ page: 1, pageSize: 20 });
+const whole: Promise<{ text: string }> = summaries.get(1);
+const wholeRestored: Promise<{ text: string }> = summaries.restore(1);
+// @ts-expect-error a row isn't the record
+const notWhole: Promise<{ items: { text: string }[] }> = summaries.list({ page: 1, pageSize: 20 });
+// @ts-expect-error a row needs an id
+entityGateway<Thing, ThingCreate, ThingUpdate, false, { name: string }>({ path: "/things" });
+
+export { notWhole, rows, whole, wholeRestored };
 export { asGateway, list, restored };

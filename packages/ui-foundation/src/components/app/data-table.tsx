@@ -72,7 +72,7 @@ import { notify } from './notify'
 import { ListTotalContext } from './list-total-context'
 import { EditInPlaceStore } from './edit-in-place-store'
 import { LeaveGuard } from './editable-value'
-import { toastLostEdit } from './lost-edit-toast'
+import { onlyForThisPerson, toastLostEdit } from './lost-edit-toast'
 import { recordDialogState } from './record-dialog-context'
 import { IconAction } from './icon-action'
 import type { IconComponent } from './icon-component'
@@ -85,6 +85,7 @@ import {
   PHONE_LIST_CLASS,
   PhoneRow,
   PhoneRowsSkeleton,
+  TitleLine,
   RowActions,
   ViewAllLink,
   ViewPills,
@@ -595,6 +596,19 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * text or a number; give this when that isn't the name the row shows.
    */
   rowName?: (row: TData) => string
+  /**
+   * One muted line under a row's title, cut to one line: why the row is in
+   * the list, most often the line of its text a search matched, its words
+   * marked (`MarkedWords`, cell-patterns.md "The line that matched"). In
+   * the table it's under the name in the first column's cell, outside the
+   * name's own cut and tooltip and never part of the row's name (its
+   * actions' labels); in a phone's row (`phoneRow`) it's between the title
+   * and the facts. `null` for a row with none, which is then drawn as it is
+   * without this. It never widens the column past the title's own cap
+   * (`meta.maxWidth`, 24rem), or a `meta.fill` column at all. A card layout
+   * draws its own.
+   */
+  titleLine?: (row: TData) => ReactNode
   /**
    * Under 48rem, a row list in place of the table: the name, the
    * status at the line's end, and one muted line of the facts that matter.
@@ -1146,7 +1160,7 @@ const useIsWide = () =>
 // following it (a modified one still opens it, in a new tab).
 const ROW_CONTROL_SELECTOR =
   'a[href],button,input,select,textarea,label,summary,[contenteditable="true"],' +
-  '[role="button"],[role="checkbox"],[role="switch"],[role="combobox"],[role="link"],[role="slider"]'
+  '[role="button"],[role="checkbox"],[role="radio"],[role="switch"],[role="combobox"],[role="link"],[role="slider"]'
 
 // The first row, in whichever of the table, the phone's row list or a card
 // layout is drawn (a grouped table's heading rows aren't rows).
@@ -1701,6 +1715,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   rowActions: rowActionsProp,
   rowName,
   phoneRow,
+  titleLine,
   limit,
   viewAll,
   look = 'plain',
@@ -1791,7 +1806,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   // a cell that renders an <EditableValue> edits where it's shown, one at
   // a time, with the leave-page prompt while one is open, the same rules
   // as a record's view.
-  const [store] = useState(() => new EditInPlaceStore({ onLost: toastLostEdit }))
+  const [store] = useState(() => new EditInPlaceStore({ onLost: onlyForThisPerson(toastLostEdit) }))
   const editing = useSyncExternalStore(
     store.subscribe,
     () => store.editing,
@@ -2162,11 +2177,15 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
         ) : (
           value
         )
+        // `titleLine`: under the name, outside its cut and its tooltip.
+        const line = index === 0 && cell.column.id !== ROW_ACTIONS_COLUMN_ID ? titleLine?.(row.original) : undefined
+        const lineCap = meta?.maxWidth && meta.maxWidth !== 'none' ? meta.maxWidth : DEFAULT_CLIP_WIDTH
         const folded = phoneFolded[cell.column.id]
-        const content = folded ? (
+        const content = folded || line ? (
           <>
             {shown}
-            {folded.map((id) => {
+            <TitleLine maxWidth={fills ? undefined : `min(${lineCap}, 60cqw)`}>{line}</TitleLine>
+            {folded?.map((id) => {
               const under = row.getAllCellsByColumnId()[id]
               return under ? <FoldedLine key={id}>{flexRender(under.column.columnDef.cell, under.getContext())}</FoldedLine> : null
             })}
@@ -2254,6 +2273,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
           key={row.id}
           row={row.original}
           phoneRow={phoneRow as DataTablePhoneRow<TData>}
+          line={titleLine?.(row.original)}
           highlighted={Boolean(highlightRow?.(row.original))}
           actions={rowActions ? <RowActions actions={rowActions(row.original)} rowLabel={rowNameOf(row, rowName as ((row: never) => string) | undefined)} /> : undefined}
           {...phoneTarget(row)}

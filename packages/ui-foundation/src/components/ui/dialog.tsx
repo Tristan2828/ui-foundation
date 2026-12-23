@@ -4,6 +4,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { holdDialogBottom } from "@/lib/dialog-bottom"
 
 // The foundation's additions to shadcn's dialog:
 //
@@ -16,6 +17,9 @@ import { XIcon } from "lucide-react"
 //   click outside and any DialogClose ask "Discard your changes?"
 //   (DiscardChangesDialog) before the dialog closes. Closing it from code
 //   (`open={false}` after a save) never asks.
+//
+// - An open dialog says how much of the window's bottom it takes
+//   (lib/dialog-bottom.ts), so a phone's toasts sit above its buttons.
 //
 // The guard lives in Dialog, the Root: DialogContent tells it whether
 // what's inside is dirty, and its onOpenChange stops a close and asks
@@ -162,6 +166,8 @@ function DialogContent({
   showCloseButton = true,
   size,
   dirty = false,
+  overlayClassName,
+  ref,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
@@ -172,16 +178,35 @@ function DialogContent({
    * click outside, a DialogClose) asks "Discard your changes?" first.
    */
   dirty?: boolean
+  /** Classes for the backdrop, for a dialog whose page must stay readable behind it. */
+  overlayClassName?: string
 }) {
   const guard = React.useContext(DialogGuardContext)
   React.useEffect(() => {
     guard?.setDirty(dirty)
   }, [guard, dirty])
   React.useEffect(() => () => guard?.setDirty(false), [guard])
+  // The popup is in the page only while the dialog is open.
+  const popupRef = React.useCallback(
+    (popup: HTMLDivElement | null) => {
+      if (!popup) return
+      const release = holdDialogBottom(popup)
+      const theirs = typeof ref === "function" ? ref(popup) : undefined
+      if (ref && typeof ref !== "function") ref.current = popup
+      return () => {
+        release()
+        if (typeof theirs === "function") theirs()
+        else if (typeof ref === "function") ref(null)
+        else if (ref) ref.current = null
+      }
+    },
+    [ref]
+  )
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
+        ref={popupRef}
         data-slot="dialog-content"
         data-size={size}
         className={cn(

@@ -48,6 +48,12 @@ export type MswHandle = {
   http: typeof http
   HttpResponse: typeof HttpResponse
   delay: typeof delay
+  /**
+   * Ends the mock sign-in, as an expiry or another device does: /auth/me
+   * and every other request answer 401 until someone signs in again
+   * (`endSignIn` in `/testing`).
+   */
+  endSignIn: () => void
 }
 
 declare global {

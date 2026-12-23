@@ -89,7 +89,7 @@
 //   opened in this tab; `onCreatePage`: "/page" and Turn into page make
 //   one through the app and link it (a title box, rich-text-page-box.tsx).
 //   The Markdown stays a plain link.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useInRouterContext, useNavigate } from 'react-router'
 import {
@@ -150,6 +150,7 @@ import { foldStore, headingStore, listenForOtherTabs } from '@/hooks/fold-store'
 import { toggleFold } from '@/lib/markdown-fold'
 import { DEFAULT_HEADING_LEVEL } from './prose-look'
 import { caretToHeading, foldPlugin, setFolds, shownEnd } from './rich-text-fold'
+import { CaretKeeperContext, findSpot, spotAt, type CaretSpot } from './edit-caret'
 import { replayKeys, type HeldKeys } from './rich-text-held-keys'
 import type { RichTextEditorProps } from './rich-text-editor'
 import { headingView } from './rich-text-heading-view'
@@ -637,6 +638,9 @@ export default function MilkdownEditor({
   // `focusKey` changed: focus wanted, done at once or once the editor is up.
   const focusWanted = useRef(false)
 
+  // The field's caret, kept while its editor starts over without the focus.
+  const keeper = useContext(CaretKeeperContext)
+
   // The editor is made once, from the Markdown it opened with: in a layout
   // effect, so the editor is built, and focused, in the task that puts it
   // in the page, with no frame drawn between (an empty field there, an
@@ -655,6 +659,7 @@ export default function MilkdownEditor({
     // until checked against the baseline.
     let runs: RunSerializer | null = null
     let warming: (() => void) | null = null
+    let unreport: (() => void) | undefined
 
     // The merge runs a pause after typing stops (MERGE_PAUSE_MS), not on
     // every key: its cost grows with the note. Anything about to read
@@ -1173,7 +1178,13 @@ export default function MilkdownEditor({
       // Focus, and the keys typed while it loaded, only now that the
       // baseline is read: typed in before, they'd be part of it, and never
       // saved.
-      if (autoFocus) start(view)
+      const kept = keeper?.take()
+      if (kept) putBack(view, kept.spot)
+      else if (autoFocus) start(view)
+      unreport = keeper?.report(() => {
+        const at = view.domAtPos(view.state.selection.head)
+        return spotAt(view.dom, at.node, at.offset)
+      })
       if (focusWanted.current) {
         focusWanted.current = false
         view.focus()
@@ -1206,6 +1217,19 @@ export default function MilkdownEditor({
         if (typeof cancelIdleCallback === 'function') cancelIdleCallback(handle)
         else clearTimeout(handle)
       }
+    }
+
+    // In the place of an editor that didn't have the focus: the caret where
+    // that one's was (with no spot, where autoFocus would put it), the
+    // focus and the page's scroll left alone.
+    const putBack = (view: EditorView, spot: CaretSpot | null) => {
+      const found = spot && findSpot(view.dom, spot)
+      const selection = found
+        ? Selection.near(view.state.doc.resolve(view.posAtDOM(found.node, found.offset)))
+        : autoFocus === 'end'
+          ? Selection.findFrom(view.state.doc.resolve(shownEnd(view.state)), -1, true)
+          : null
+      if (selection) view.dispatch(view.state.tr.setSelection(selection))
     }
 
     // autoFocus: the caret placed (at the start, or after the last words
@@ -1284,6 +1308,7 @@ export default function MilkdownEditor({
       // Unmounting reports what was typed since the last pause.
       emit()
       cancelled = true
+      unreport?.()
       warming?.()
       stopFolds()
       if (foldKey !== undefined) {

@@ -338,6 +338,30 @@ export async function forceLoggedOut(page: Page): Promise<void> {
 }
 
 /**
+ * Ends the mock sign-in in a page that's open, as an expiry, a password
+ * changed on another device or a sign-out in another tab does: from here
+ * every request answers 401, until someone signs in again. The page learns
+ * of it from its next request (type, or save something), and AppShell asks
+ * for the password over it:
+ *
+ *     await endSignIn(page)
+ *     await page.keyboard.type(' and the rest')
+ *     const box = page.getByRole('dialog', { name: 'Your Sign-In Ended' })
+ *     await expect(box.getByLabel('Password', { exact: true })).toBeFocused()
+ *     await page.keyboard.type(MOCK_PASSWORD)
+ *     await page.keyboard.press('Enter')
+ *     await expect(box).toBeHidden()
+ *
+ * Wait for the focus before typing: the password box takes it only once no
+ * key has been pressed for a moment. Against the real API, clear the
+ * browser's cookies instead (`page.context().clearCookies()`).
+ */
+export async function endSignIn(page: Page): Promise<void> {
+  await waitForMswReady(page)
+  await page.evaluate(() => window.__msw.endSignIn())
+}
+
+/**
  * Leaves an open popup's own scaffolding out of an axe run: Base UI's
  * focus guards, invisible `aria-hidden` sentinels that hand focus back
  * when you tab past a non-modal list. Hidden yet focusable is their job;

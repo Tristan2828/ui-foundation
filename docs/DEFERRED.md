@@ -51,7 +51,7 @@ still waits on (the `release` environment, protection for admins, a tag
 ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 
 **The TV kit**, planned in [`plans/tv-kit.md`](plans/tv-kit.md): built, as
-`@tristan2828/ui-foundation/tv`, and announced in 6.69.0. What it leaves
+`@tristan2828/ui-foundation/tv`, and announced in 6.71.0. What it leaves
 out is in the rows below.
 
 **Entity scaffolding**, planned in

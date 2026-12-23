@@ -243,6 +243,15 @@ describe('entityQueries field saves', () => {
     expect(options.withVersion).toBe(withVersion)
   })
 
+  it('summaryRows reaches the save, and is absent without it', () => {
+    const gateway = makeGateway()
+    entityQueries({ key: 'things', gateway, summaryRows: true, name: (thing) => thing.name }).useSaveField(1)
+    expect(savedWith().summaryRows).toBe(true)
+    vi.mocked(useRecordUpdate).mockClear()
+    makeThings().things.useSaveField(1)
+    expect(savedWith()).not.toHaveProperty('summaryRows')
+  })
+
   it('without withVersion, no version is added', () => {
     const gateway = makeGateway()
     const things = entityQueries({ key: 'things', gateway, name: (thing) => thing.name })

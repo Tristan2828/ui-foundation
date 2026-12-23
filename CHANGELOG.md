@@ -17,7 +17,12 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.69.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `controls.md`, the new `tv.md`); nothing else, unless it is a couch app: that one is built from `/tv` (`docs/foundation/tv.md`) |
+| 6.71.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `controls.md`, the new `tv.md`); nothing else, unless it is a couch app: that one is built from `/tv` (`docs/foundation/tv.md`) |
+| 6.70.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line each of `cell-patterns.md` and `add-an-entity.md`); nothing else: a long text changed elsewhere while another tab is in front keeps its caret and scroll, and a phone's toasts sit above an open dialog's buttons |
+| 6.70.0 | None | Run `npx ui-foundation sync` and commit what it writes ("The line that matched" in `cell-patterns.md`, "A list of summaries" in `add-an-entity.md`); nothing else; optional: `titleLine` and `MarkedWords` for a list whose search looks through long text, and a list of summaries (`entityGateway`'s fifth type, `summaryRows`) for one that sends every row's long text |
+| 6.69.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage each of `design-language.md` and `add-an-entity.md`); nothing else: a star pressed in a row that opens a record no longer opens it too; optional: `lanes` on a `MultiLineChart`, for what happened on the same dates; `audit_dependency`, for an app whose writes are saved by a session of its own |
+| 6.68.0 | None | Run `npx ui-foundation sync` and commit what it writes ("When the sign-in ends" in `design-language.md`, lines of `cell-patterns.md` and `add-an-entity.md`); a test that expects `/login` after a 401 mid-page expects the box instead; a key listener of the app's own on the window ignores keys while `useAuth()`'s `signInEnded` is true |
+| 6.67.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: a field open for editing shows a text it sent itself when that text is put back later (a version restored, an Undo) |
 | 6.67.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `design-language.md`, a line of `controls.md`); nothing else; optional: `fill` on a bare `AppShell`, for a page that reaches the window's bottom |
 | 6.66.2 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's pinned status line sits above the editor's row of tools, and a phone's toasts above both |
 | 6.66.1 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); a long text's `saveChange` sends through `sendNow`, not `mutateAsync`; nothing else |
@@ -106,9 +111,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.69.0 — The TV kit: screens for a couch and a controller
+## 6.71.0 — The TV kit: screens for a couch and a controller
 
-npm package and `ui-foundation-backend` 6.69.0 (the backend doesn't
+npm package and `ui-foundation-backend` 6.71.0 (the backend doesn't
 change). No migration. An app runs `npx ui-foundation sync` and commits
 what it writes.
 
@@ -136,6 +141,179 @@ a game controller is built from. The kit is ready to use; its guide is
 **How an app adopts it:** nothing, for an app used at a desk. The main
 entry never loads the kit. A couch app follows the guide's "Setting an
 app up".
+
+## 6.70.1 — A note keeps its place behind another tab, a toast leaves a dialog's buttons clear, and a late answer leaves the offline notice up
+
+npm package and `ui-foundation-backend` 6.70.1. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- **A long text changed elsewhere keeps its caret when the focus isn't in
+  it.** Its caret's line was noted only while the field had the focus, so
+  a note kept mounted behind another tab started over with the caret at
+  its end (`autoFocus="end"`), and coming back to it scrolled there. The
+  editor now puts its caret back on the same line as it's built, without
+  taking the focus or scrolling. In front with the focus elsewhere (a
+  search box), it no longer takes the focus and jumps to its end; and keys
+  held for a new note (`holdKeysForNextEditor`) no longer go to a note
+  that starts over meanwhile.
+- **On a phone, a toast sits above an open dialog's buttons:** above a
+  confirm's sheet, or above the bar of buttons of a form that fills the
+  screen. "Couldn't save …" lay over "Discard your changes?", so Keep
+  Editing couldn't be tapped until it went. An open dialog publishes the
+  room it takes as `--dialog-bottom`.
+- **An answer that lands while the browser says it's offline leaves the
+  offline notice up.** It was on its way before the connection dropped.
+  The notice goes when the browser is back online, or, when the browser
+  never said it was offline, at the next answer. A server on the same
+  computer still answers with the network off; the notice stays there too.
+
+**How an app adopts it:** nothing. A test that waited for a page to finish
+loading before going offline, or for a toast to go before pressing a
+dialog's button on a phone, can drop the wait.
+
+## 6.70.0 — A search result shows the line that matched, and a list needn't carry whole records
+
+npm package and `ui-foundation-backend` 6.70.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes (#865).
+
+- **`DataTable`'s `titleLine`:** one muted line under a row's title, cut
+  to one line, for the line of its text a search matched. In the table
+  it's under the name in its cell, outside the name's own cut and tooltip
+  and no part of the name the row's actions are labelled with; in a
+  phone's row it's between the title and the facts. A row that gives none
+  is drawn as before.
+- **`MarkedWords`** marks the words searched in a text: as typed, anywhere
+  in it, case ignored. Its contrast is checked in both themes and every
+  palette, in a muted line and in a highlighted row.
+- **A list whose rows are a summary of the record,** typed apart from it:
+  `entityGateway`'s fifth type parameter, and `summaryRows: true` on
+  `entityQueries` and `useRecordUpdate`. A save made from a row sends the
+  row's version, and puts in a list's rows only the fields a row has. A
+  row is never written into the record's own query, and a change built
+  from the record (a function) needs the record loaded.
+- **A save no longer cancels a record's first load.** Saving from a row
+  while the record's page was still loading left that page on its skeleton
+  until something refetched it. The load now goes on, or shows the saved
+  record if the save is answered first.
+- **Types:** `EntityRowOf`, and `EntityGateway`, `EntityGatewayOptions` and
+  `RecordUpdateOptions` take the row's type last, the record's unless
+  given.
+- **Docs:** "The line that matched" (`cell-patterns.md`) and "A list of
+  summaries" (`add-an-entity.md`).
+
+**How an app adopts it:** nothing; a list whose rows are the record works
+as it did. A list that searches long text adds a `matchedLine` to its rows
+and passes `titleLine`. A list that sends a long text it doesn't show
+answers a summary instead, one entity at a time ("A list of summaries").
+
+## 6.69.0 — A chart shows what happened on its dates, a star doesn't open its row, and the write log over an app's own session
+
+npm package and `ui-foundation-backend` 6.69.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- **`MultiLineChart` takes `lanes`:** rows under the plot, one per kind of
+  thing (prices, promotions, outages), each thing a mark at its own date
+  on the plot's scale. A click or a tap in a row reads the nearest mark in
+  a line under the lanes: its date, its lane, its title (a link with `to`)
+  and its detail. Two on one day are read together. By keys the marks are
+  one Tab stop, Left and Right in date order. A screen reader gets each
+  mark by name and a second table of them all.
+- A mark outside the points' dates widens the plot to hold it. The lanes
+  have their own loading, empty and error states, the lines staying drawn.
+  A chart without `lanes` renders as before. New types: `ChartLanes`,
+  `ChartLane`, `ChartLaneMark`.
+- **A star pressed in a table's row only saves.** In a `DataTable` whose
+  rows open a record, pressing a star of `RatingCell` saved the rating and
+  opened the record as well. A row's click now leaves radios alone, as it
+  does buttons, checkboxes and switches.
+- **`foundation_backend.audit.audit_dependency(session_dependency)`** builds
+  a write route's `Audit` over the app's own session, for an app that
+  carries synchronous code on its own engine and connection pool. The
+  person is the signed-in one, and the row is added to the session that
+  saves the write, so one commit saves both and a rollback drops both.
+  `get_audit` is now built with it, over the package's session, and is used
+  as before.
+- **`Audit` takes a synchronous `Session` or an `AsyncSession`**,
+  SQLAlchemy's or SQLModel's, and is typed as `AuditSession`, either of
+  them.
+- **`unlogged_write_routes` counts a route that asks for any log built that
+  way**, and still names one that asks for none. `is_audit_dependency` is
+  the question it asks of each dependency.
+- When to build one, and the ways a route can end up with a second session,
+  are in the backend package's README ("The write log over an app's own
+  session").
+
+**An app may need to:** nothing. A list that drew its own stars because of
+this can use `RatingCell`. Lanes: `design-language.md`, "Several values
+over time".
+
+## 6.68.0 — A sign-in that ends takes no typed text with it
+
+npm package and `ui-foundation-backend` 6.68.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes (#861).
+
+Before, the first 401 in an open page dropped everything cached and went
+to `/login`, and whatever had been typed and not saved went with it.
+
+- **`AppShell` asks for the password over the page**, in both frames, in a
+  box titled "Your Sign-In Ended": the email, the password, the code for
+  an account with two-step sign-in, Sign In and Sign Out. The page stays
+  behind it with everything typed in it. Esc and a click outside don't
+  close it, and keys still being typed as it opens reach neither the
+  password nor a shortcut of the shell's.
+- **Refused requests wait.** `safeFetch` holds a request answered 401 (not
+  `/auth/*`), and any made meanwhile, and makes it again once the same
+  person has signed in, once each and in the order they were made. The
+  lists then load again and the caret goes back where it was.
+- **Never for anyone else.** Signing out, or another person signing in
+  from another tab, refuses what waited, drops every cache and toast, and
+  mounts the page afresh. One person's unsaved text is never sent, shown
+  or offered to the next.
+- **Sign Out in the box asks first** when something typed isn't saved, and
+  closing the tab asks as it does for any unsaved text.
+- **`useAuth()` has `signInEnded`**; `user` and `status` still say who was
+  signed in while it's true. `useControls` stands down by itself.
+- **A 401's message is "Your sign-in ended."** in place of the backend's
+  "Not authenticated" or "Session expired or invalid". A wrong password's
+  message, and one an app's own route gives, are as they were.
+- **A lost edit's toast reads as two sentences**, whatever the reason ends
+  with.
+- **`endSignIn(page)`** in `/testing` ends the mock sign-in in an open page.
+- `DialogContent` takes `overlayClassName`.
+
+**An app may need to:** change a test that expects `/login` after a 401
+in an open page (the page stays, and the box shows), and one that reads
+"Not authenticated"; have its own key listeners on the window ignore keys
+while `signInEnded` is true. A page opened with no sign-in still goes to
+`/login`, and so does one with no `AppShell` around it when its sign-in
+ends. The case left: a page that goes before anyone signs in loses what
+hadn't saved (`cell-patterns.md` "Leaving the page").
+
+## 6.67.1 — A text put back shows in the field that once sent it
+
+npm package and `ui-foundation-backend` 6.67.1 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **An open field takes a saved value put back to one it sent itself.**
+  A long text open for editing shows what another tab, a phone or a chat
+  saves, unless the value is its own save coming back. It took any of the
+  last four texts it had sent for that, however long ago their saves had
+  landed. So when an earlier version of a note was restored, or a restore
+  was undone, in the tab that had typed it, the field kept its old text
+  and the next key typed saved that over the one put back. The save was
+  built on the record's latest version, so nothing refused it (no 409).
+- Once a save has been seen coming back, the texts sent before it are done
+  with, and starting over from a value saved elsewhere forgets the rest.
+  One of them turning up later shows at once, and under unsaved typing it
+  asks, with Keep Mine and Show Saved, as any change elsewhere does.
+- The field's own saves coming back are still no change: as sent, as the
+  server trimmed them, an earlier one landing late behind a newer one, or
+  one whose answer was lost.
+
+**An app may need to:** nothing.
 
 ## 6.67.0 — A toast's second line reads in every palette, and a page fills the bare shell
 

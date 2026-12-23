@@ -1,4 +1,4 @@
-import { expect, forceLoggedOut, forceMswOverride, test, waitForMswReady } from '@tristan2828/ui-foundation/testing'
+import { endSignIn, expect, forceLoggedOut, forceMswOverride, test, waitForMswReady } from '@tristan2828/ui-foundation/testing'
 
 // MSW defaults to signed in, so only the "start out logged out" cases
 // override GET /auth/me; login, logout and a wrong password all exercise
@@ -60,23 +60,22 @@ test.describe('auth', () => {
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
   })
 
-  test('a 401 from any request mid-session ends the session and returns to /login', async ({ page }) => {
+  // What was typed in it, and who signs in, is sign-in-ended.spec.ts.
+  test('a 401 from any request mid-session asks for the password over the page, and its list loads after', async ({ page }) => {
     await page.goto('/widgets')
     await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
-    await waitForMswReady(page)
 
-    // The session expires server-side: every other resource now says 401.
-    await page.evaluate(() => {
-      const { worker, http, HttpResponse } = window.__msw
-      worker.use(
-        http.get('*/api/widgets', () =>
-          HttpResponse.json({ detail: 'Session expired or invalid' }, { status: 401 }),
-        ),
-      )
-    })
+    await endSignIn(page)
     await page.getByLabel('Search widgets').fill('mouse')
 
-    await expect(page).toHaveURL('/login')
+    const box = page.getByRole('dialog', { name: 'Your Sign-In Ended' })
+    await expect(box).toBeVisible()
+    await expect(page).toHaveURL(/\/widgets/)
+    await box.getByLabel('Password', { exact: true }).fill('dev-password-123')
+    await box.getByRole('button', { name: 'Sign In' }).click()
+    await expect(box).toHaveCount(0)
+    await expect(page.getByRole('cell', { name: 'Wireless Mouse', exact: true })).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'Mechanical Keyboard', exact: true })).toHaveCount(0)
   })
 
   test('a failed session check shows a retry, not the login form', async ({ page }) => {

@@ -233,6 +233,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-editinplacescope--note', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--two-notes', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--note-tabs', mustShow: 'Milk, eggs and bread.' },
+  { id: 'app-editinplacescope--kept-place', mustShow: 'Line 60 of a note longer than the screen.' },
   { id: 'app-editinplacescope--placed-status', mustShow: 'Updated just now' },
   { id: 'app-editinplacescope--filled-note', mustShow: 'Pack the shared shelves first.' },
   { id: 'app-editinplacescope--filled-page', mustShow: 'Milk, eggs and bread.' },
@@ -423,6 +424,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-datatable-tools--list-tools', mustShow: 'Needs a look' },
   { id: 'app-datatable-tools--list-tools-filtered', mustShow: 'Status: Thriving' },
   { id: 'app-datatable-tools--phone-row-lead', mustShow: 'Needs a look' },
+  // A search's rows: the line that matched under the name, the words marked in it, in the name and in the highlighted row.
+  { id: 'app-datatable-title-line--search', mustShow: 'Harbor walk' },
+  { id: 'app-datatable-title-line--marked', mustShow: 'Take the early' },
   { id: 'app-datatable-tools--related', mustShow: 'View All 19' },
   { id: 'app-datatable-tools--framed', mustShow: 'Seeds' },
   // Views that fill the filters: the default view's statuses in the Status filter.
@@ -464,6 +468,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-appshell--standard-rail', mustShow: 'Page at /finance/accounts/3' },
   // A bare shell (frame="bare"): the page alone, with its own Log Out and version.
   { id: 'app-appshell--bare', mustShow: 'Page at /projects/7' },
+  // The box that asks for an ended sign-in, over the page in both frames.
+  { id: 'app-signinended--full', mustShow: 'Your Sign-In Ended' },
+  { id: 'app-signinended--bare', mustShow: 'Your Sign-In Ended' },
   // The sidebar as icon tiles (#6C, navLook), and on the rail.
   { id: 'app-appshell--standard-tiles', mustShow: 'Page at /finance/accounts/3' },
   { id: 'app-appshell--standard-tiles-rail', mustShow: 'Page at /finance/accounts/3' },
@@ -484,6 +491,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   // Several series on one plot with the legend, and dashed projections against a target.
   { id: 'app-multilinechart--default', mustShow: 'Owed' },
   { id: 'app-multilinechart--projections', mustShow: 'Low (4%)' },
+  // Dated marks in lanes under the plot, and the lanes loading, empty, failed and as a picture.
+  { id: 'app-multilinechart--lanes', mustShow: 'Promotions' },
+  { id: 'app-multilinechart--lanes-every-state', mustShow: 'Nothing logged yet' },
   // StackedAreaChart: four bands stacked from zero with the legend; and loading, no points, one snapshot as a column, a shorter one.
   { id: 'app-stackedareachart--default', mustShow: 'US stocks' },
   { id: 'app-stackedareachart--all-states', mustShow: 'No points yet' },
@@ -609,6 +619,9 @@ const GLYPH_STORIES: {
   // Every series and legend swatch of MultiLineChart, solid and dashed, in its tone.
   { id: 'app-multilinechart--default' },
   { id: 'app-multilinechart--projections' },
+  // Every lane's marks, round and square, in its tone.
+  { id: 'app-multilinechart--lanes' },
+  { id: 'app-multilinechart--lanes-every-state' },
   // Every band, segment and legend swatch of StackedAreaChart, in its categorical slot.
   { id: 'app-stackedareachart--default' },
   { id: 'app-stackedareachart--all-states' },

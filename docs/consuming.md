@@ -690,6 +690,33 @@ by the mock service worker in the browser. Two things keep it that way.
   CI (`reuseExistingServer`), and that one keeps whatever proxy it was
   started with.
 
+### A sign-in that ends mid-page
+
+`endSignIn(page)` ends the mock sign-in in an open page: every request but
+signing in answers 401 until someone signs in again, whether or not the
+app's own handlers check who is signed in.
+
+```ts
+import { endSignIn, expect, test } from '@tristan2828/ui-foundation/testing'
+
+test('what was typed is saved once signed in again', async ({ page }) => {
+  await page.goto('/tasks/1')
+  // ...the caret in a note
+  await endSignIn(page)
+  await page.keyboard.type(' and the rest')
+  const box = page.getByRole('dialog', { name: 'Your Sign-In Ended' })
+  await expect(box.getByLabel('Password', { exact: true })).toBeFocused()
+  await page.keyboard.type('dev-password-123')
+  await page.keyboard.press('Enter')
+  await expect(box).toHaveCount(0)
+})
+```
+
+Wait for the focus before typing the password: keys pressed as the box
+opens are dropped. The box hides the page from the accessibility tree, so
+find what's behind it by a CSS locator, not by role. Against the real API,
+`page.context().clearCookies()` ends the sign-in instead.
+
 ### Loading states: hold the answer, don't delay it
 
 A loading test holds the request until it has seen the skeleton, then

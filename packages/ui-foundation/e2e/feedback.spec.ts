@@ -162,6 +162,57 @@ test.describe('the toaster', () => {
     expect(PHONE.height - box.y - box.height).toBeGreaterThanOrEqual(80 + 16 - 1)
   })
 
+  // Settled: the sheet's slide and the toast's own move are over.
+  const above = async (page: Page, under: string) => {
+    await waitForTransitions(page)
+    const failed = toast(page, 'Couldn’t save Harbor Light')
+    await expect
+      .poll(async () => {
+        const at = (await failed.boundingBox())!
+        const top = (await page.locator(under).last().boundingBox())!.y
+        return at.y >= 0 && at.y + at.height <= top
+      })
+      .toBe(true)
+  }
+  const bottomGap = async (page: Page) => {
+    const at = (await toast(page, 'Couldn’t save Harbor Light').boundingBox())!
+    return PHONE.height - at.y - at.height
+  }
+
+  test('on a phone, a toast sits above "Discard your changes?", whose buttons can be tapped at once', async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await page.goto(story('ui-toast--over-dialog'))
+    await expect(toast(page, 'Couldn’t save Harbor Light')).toBeVisible()
+    await page.getByRole('button', { name: 'Leave' }).click()
+    const ask = page.getByRole('dialog', { name: 'Discard your changes?' })
+    await expect(ask).toBeVisible()
+    await above(page, '[data-discard-changes]')
+    await ask.getByRole('button', { name: 'Keep Editing' }).click({ timeout: 2_000 })
+    await expect(ask).toHaveCount(0)
+    // Back down once the sheet has gone.
+    await expect.poll(() => bottomGap(page)).toBeLessThan(40)
+  })
+
+  test('on a phone, a toast sits above a form dialog\'s buttons, then above the question over it, then above the buttons again', async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await page.goto(story('ui-toast--over-dialog'))
+    await expect(toast(page, 'Couldn’t save Harbor Light')).toBeVisible()
+    await page.getByRole('button', { name: 'Add a Book' }).click()
+    const form = page.getByRole('dialog', { name: 'Add a Book' })
+    await expect(form).toBeVisible()
+    await above(page, '[data-slot=form-dialog-bar]')
+    const overBar = await bottomGap(page)
+
+    await form.getByRole('textbox', { name: 'Title' }).fill('The Long Walk')
+    await form.getByRole('button', { name: 'Cancel' }).click({ timeout: 2_000 })
+    const ask = page.getByRole('dialog', { name: 'Discard your changes?' })
+    await expect(ask).toBeVisible()
+    await above(page, '[data-discard-changes]')
+    await ask.getByRole('button', { name: 'Keep Editing' }).click({ timeout: 2_000 })
+    await expect(ask).toHaveCount(0)
+    await expect.poll(() => bottomGap(page)).toBe(overBar)
+  })
+
   test('the icons are in their tones: success, error, info and warning differ', async ({ page }) => {
     await page.goto(story('ui-toast--all-tones'))
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(5)

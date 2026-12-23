@@ -1,14 +1,16 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
-import { useState, type ComponentType } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { createMemoryRouter, Link, matchPath, RouterProvider, useNavigate, useParams } from 'react-router'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Toaster } from '@/components/ui/sonner'
 import type { AppError } from '@/api/contracts'
 import { applyTextChange } from '@/lib/text-change'
 import { editInPlace } from './edit-in-place'
 import { EditInPlaceScope, type LostEdit } from './edit-in-place-scope'
 import { EditableValue } from './editable-value'
-import { RichTextEditor } from './rich-text-editor'
+import { RichTextEditor, type RichTextEditorProps } from './rich-text-editor'
+import { holdKeysForNextEditor } from './rich-text-hold-keys'
 import { SaveStatus } from './save-status'
 import { useSaveStatusPlace } from './save-status-place'
 
@@ -33,6 +35,8 @@ import { useSaveStatusPlace } from './save-status-place'
 // clear of the row of tools a phone pins to the bottom and its toasts.
 // "Filled long page" is the same page with a note longer than the
 // window: on a phone, scrolled to its end, its last line clears that row.
+// "Kept place" is a long note and a short one as tabs, the long one changed
+// elsewhere while the caret isn't in it.
 // "Leaving note" gives `saveChange`: an ordinary save is held until
 // "Answer Held Save", then refused as a 409 (a save the leaving one
 // overtook), and the change sent as the page goes is made at once against
@@ -40,7 +44,7 @@ import { useSaveStatusPlace } from './save-status-place'
 
 type NoteSeed = { id: string; title: string; body: string }
 
-function useSavedNote(initial: NoteSeed, fill = false) {
+function useSavedNote(initial: NoteSeed, fill = false, focus: Pick<RichTextEditorProps, 'autoFocus' | 'focusKey'> = {}) {
   const [saved, setSaved] = useState(initial.body)
   const [saves, setSaves] = useState(0)
   const edit = editInPlace<string>({
@@ -69,6 +73,8 @@ function useSavedNote(initial: NoteSeed, fill = false) {
         readOnly={props.disabled}
         inline={props.inline}
         fill={fill}
+        autoFocus={focus.autoFocus}
+        focusKey={focus.focusKey}
         toolbar="floating"
         aria-invalid={props.invalid || undefined}
         aria-label={props.label}
@@ -77,7 +83,7 @@ function useSavedNote(initial: NoteSeed, fill = false) {
     ),
   })
   const changeElsewhere = () => setSaved((current) => `${current}\n\nAdded in another tab.`)
-  return { saved, saves, edit, changeElsewhere }
+  return { saved, saves, edit, changeElsewhere, setSaved }
 }
 
 // What the story shows about one note, for its spec: what's saved, the
@@ -287,6 +293,80 @@ function TwoNotesPage() {
           />
         ))}
       </div>
+      <Toaster />
+    </div>
+  )
+}
+
+// A long note and a short one as tabs, each opening with the caret at its
+// end, focused again (`focusKey`) and scrolled back as its tab comes to the
+// front. The buttons change the long note's text as another writer would,
+// whichever is in front: lines put in above the caret, the caret's own line
+// reworded, the text cut to its first lines. Search has the focus while the
+// long note is in front. "Write a Note" holds the keys for a new note
+// (`holdKeysForNextEditor`), changes the long note, then opens the new one.
+const PUT_BACK = Array.from({ length: 5 }, (_, index) => `Put back ${index + 1}.`).join('\n\n')
+
+function KeptPlacePage() {
+  const [tab, setTab] = useState({ front: LONG_NOTE.id, fronts: { long: 0, shopping: 0 } })
+  const long = useSavedNote(LONG_NOTE, false, { autoFocus: 'end', focusKey: tab.fronts.long })
+  const shopping = useSavedNote(SHOPPING, false, { autoFocus: false, focusKey: tab.fronts.shopping })
+  const [writing, setWriting] = useState(false)
+  const scrolls = useRef({ long: 0, shopping: 0 })
+  const show = (id: 'long' | 'shopping') => setTab(({ fronts }) => ({ front: id, fronts: { ...fronts, [id]: fronts[id] + 1 } }))
+  useLayoutEffect(() => {
+    const id = tab.front as 'long' | 'shopping'
+    window.scrollTo({ top: scrolls.current[id] })
+    const remember = () => {
+      scrolls.current[id] = window.scrollY
+    }
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => window.removeEventListener('scroll', remember)
+  }, [tab.front])
+  const putLinesBack = () => long.setSaved((text) => text.replace('Line 11 of', `${PUT_BACK}\n\nLine 11 of`))
+  return (
+    <div className="flex max-w-3xl flex-col gap-6 px-6 pb-6">
+      <nav className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-background py-2">
+        <Button variant="ghost" size="sm" onClick={() => show('long')}>
+          Long Note
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => show('shopping')}>
+          Shopping
+        </Button>
+        <Button variant="outline" size="sm" onClick={putLinesBack}>
+          Put Lines Back Elsewhere
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => long.setSaved((text) => text.replace('Line 30 of a note', 'Line 30, reworded, of a note'))}>
+          Reword Line 30 Elsewhere
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => long.setSaved('Line 1.\n\nLine 2.')}>
+          Cut It Short Elsewhere
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            holdKeysForNextEditor({ fromText: true })
+            putLinesBack()
+            setTimeout(() => setWriting(true), 600)
+          }}
+        >
+          Write a Note
+        </Button>
+        <Input aria-label="Search" className="w-40" />
+      </nav>
+      {writing && <RichTextEditor aria-label="New Note" defaultValue="" onChange={() => {}} autoFocus />}
+      <EditInPlaceScope>
+        <div data-testid="long-pane" hidden={tab.front !== LONG_NOTE.id}>
+          <EditableValue label={LONG_NOTE.title} edit={long.edit} />
+        </div>
+        <div data-testid="shopping-pane" hidden={tab.front !== SHOPPING.id}>
+          <EditableValue label={SHOPPING.title} edit={shopping.edit} />
+        </div>
+      </EditInPlaceScope>
+      <p className="sr-only" data-testid="long-saved">
+        {long.saved}
+      </p>
       <Toaster />
     </div>
   )
@@ -524,6 +604,8 @@ function NoteTabsRouter() {
   )
   return <RouterProvider router={router} />
 }
+
+export const KeptPlace: StoryObj = { render: () => <InRouter page={KeptPlacePage} /> }
 
 export const NoteTabs: StoryObj = { render: () => <NoteTabsRouter /> }
 

@@ -16,8 +16,10 @@
 //   whatever is pinned there: `--toast-bottom-offset` (EntityForm's stuck
 //   bar sets it on <html>) or else AppShell's bottom bar
 //   (`--toast-bottom-base`, styles/core.css), the editor's row of tools on
-//   a touch screen (`--keyboard-row-inset`) and a field's status line
-//   pinned above it (`--pinned-status-top`; components/app/screen-bottom.ts).
+//   a touch screen (`--keyboard-row-inset`), a field's status line
+//   pinned above it (`--pinned-status-top`; components/app/screen-bottom.ts)
+//   and an open dialog's sheet or buttons (`--dialog-bottom`;
+//   lib/dialog-bottom.ts).
 // - Toasts last 4 seconds, Undo too. An error from `notify.failed` stays
 //   until it's closed.
 //
@@ -31,7 +33,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 // layout); 16px here, plus whatever is pinned to the bottom.
 const EDGE = "16px"
 const TOP = `calc(env(safe-area-inset-top, 0px) + ${EDGE})`
-const BOTTOM = `calc(max(var(--toast-bottom-offset, var(--toast-bottom-base, 0px)), var(--keyboard-row-inset, 0px), var(--pinned-status-top, 0px)) + ${EDGE})`
+const BOTTOM = `calc(max(var(--toast-bottom-offset, var(--toast-bottom-base, 0px)), var(--keyboard-row-inset, 0px), var(--pinned-status-top, 0px), var(--dialog-bottom, 0px)) + ${EDGE})`
 
 const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
   const { theme = "system", forcedTheme } = useTheme()

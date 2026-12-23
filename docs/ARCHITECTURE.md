@@ -193,9 +193,13 @@ src/main.tsx                           FoundationProviders (theme, query client,
   `YYYY-MM-DD`, a zone spelled as the database spells it,
   `fromCompletion` true or false).
 - **Auth** is session cookies, same-origin. `AuthProvider` owns the session
-  query, ends the session on any 401, clears user-scoped cache on every
-  session change, and tells "logged out" apart from "backend down". Apps
-  read it only through `useAuth()`, the only way to read auth state.
+  query and tells "logged out" apart from "backend down". A 401 to a page
+  that was signed in marks the sign-in ended: AppShell asks for it again
+  over the page, `safeFetch` holds requests meanwhile
+  (`src/lib/sign-in-hold.ts`) and makes them again only for the same
+  person. A sign-out or another person refuses them and clears every
+  user-scoped cache. Apps read it only through `useAuth()`, the only way
+  to read auth state.
 - **Error reporting** (4.1) is one seam on each side, off until an app
   turns it on: the backend's `report_error` (every 500, and app code),
   which logs and, with a DSN, sends a Sentry envelope; and the package's

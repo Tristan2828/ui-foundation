@@ -1,6 +1,7 @@
 // "You're offline" across the top of the app while the server can't be reached: the browser
 // says it's offline, or a request got no answer at all. Gone as soon as
-// the browser is back online or any request gets an answer. AppShell
+// the browser is back online, or any request gets an answer while the
+// browser doesn't say it's offline. AppShell
 // draws it above every page; an app without the shell can render it
 // itself. One bar instead of each save failing on its own: a save made
 // meanwhile still shows its own error beside it.

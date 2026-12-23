@@ -70,7 +70,7 @@ import { FieldError } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { clearPageLeaving, markPageLeaving } from '@/lib/page-leaving'
 import { flushPendingEdits, hasPendingEdits, subscribePendingEdits } from '@/lib/pending-edits'
-import { caretSpot, placeCaretWhenReady, spotAtPoint, type CaretSpot } from './edit-caret'
+import { CaretKeeper, CaretKeeperContext, caretSpot, placeCaretWhenReady, spotAtPoint, type CaretSpot } from './edit-caret'
 import { rebaseMarkdown } from '@/lib/markdown-merge'
 import { EditInPlaceContext, type EditControlProps, type EditInPlace } from './edit-in-place'
 import type { EditInPlaceStore } from './edit-in-place-store'
@@ -80,6 +80,8 @@ import { EmptyText } from './empty-value'
 import { KeepPencilRoomContext } from './keep-pencil-room'
 import { MarkdownTasksSaveContext } from './markdown-tasks-save'
 import { messageOf } from '@/lib/refusal'
+import { savesOf, signInHold } from '@/lib/sign-in-hold'
+import { watchUnsavedWork } from '@/lib/unsaved-work'
 import type { SaveStatusPlace } from './save-status-place'
 import { holdPinnedLine, keyboardRowInset, onScreenBottomChange, releasePinnedLine } from './screen-bottom'
 
@@ -373,7 +375,12 @@ export function EditableField({
     const rebase = edit.rebase === false ? undefined : (edit.rebase ?? (edit.kind === 'long-text' ? rebaseText : undefined))
     config.current = { ...edit, alwaysEditable: always || edit.alwaysEditable, rebase, label }
   })
-  useEffect(() => store.register(key, () => config.current), [store, key])
+  // A field that leaves with something unsaved still saves it, unless it
+  // left because the person did: then it's never sent as the next one's.
+  useEffect(() => {
+    const samePerson = signInHold.samePerson()
+    return store.register(key, () => savesOf(config.current, samePerson))
+  }, [store, key])
 
   const state = useSyncExternalStore(
     store.subscribe,
@@ -436,12 +443,18 @@ export function EditableField({
   // The value changed elsewhere (another tab, a phone, an AI chat): the
   // control starts over (it's uncontrolled: a rich-text editor reads its
   // value once) when nothing of its own is unsaved, the caret keeping its
-  // block if it was in it; under unsaved typing the store marks a conflict.
+  // block; under unsaved typing the store marks a conflict. Without the
+  // focus (behind another tab, hidden) the editor puts its own caret back
+  // as it's built, so nothing takes the focus or scrolls (`keeper`).
+  const [keeper] = useState(() => new CaretKeeper())
   const refresh = useCallback(() => {
     const focused = Boolean(container.current?.contains(document.activeElement))
     const spot = focused && container.current ? caretSpot(container.current) : null
-    if (store.refresh(key) && spot) placeCaretSoon(spot)
-  }, [store, key, placeCaretSoon])
+    const behind = focused ? undefined : keeper.read()
+    if (!store.refresh(key)) return
+    if (spot) placeCaretSoon(spot)
+    keeper.keep(behind)
+  }, [store, key, keeper, placeCaretSoon])
   useEffect(() => {
     refresh()
   }, [refresh, edit.value])
@@ -774,22 +787,24 @@ export function EditableField({
           className,
         )}
       >
-        <Control
-          key={open.revision ?? 0}
-          render={edit.control}
-          id={controlId}
-          value={open.draft}
-          onChange={(value) => store.change(key, value)}
-          commit={commit}
-          cancel={cancel}
-          disabled={saving}
-          invalid={!saving && open.error !== null}
-          label={label}
-          describedBy={describedBy}
-          onProblem={(problem) => store.report(key, problem)}
-          inline={Boolean(edit.inline)}
-          errors={saving ? undefined : fieldErrors}
-        />
+        <CaretKeeperContext.Provider value={keeper}>
+          <Control
+            key={open.revision ?? 0}
+            render={edit.control}
+            id={controlId}
+            value={open.draft}
+            onChange={(value) => store.change(key, value)}
+            commit={commit}
+            cancel={cancel}
+            disabled={saving}
+            invalid={!saving && open.error !== null}
+            label={label}
+            describedBy={describedBy}
+            onProblem={(problem) => store.report(key, problem)}
+            inline={Boolean(edit.inline)}
+            errors={saving ? undefined : fieldErrors}
+          />
+        </CaretKeeperContext.Provider>
         <span
           id={describedBy}
           data-slot="editable-value-status"
@@ -910,6 +925,7 @@ export function LeaveGuard({
     return !staysOnPage?.(nextLocation, currentLocation)
   })
   const [saveFailed, setSaveFailed] = useState(false)
+  useEffect(() => watchUnsavedWork(() => store.dirty), [store])
 
   const latestBlocker = useRef(blocker)
   useLayoutEffect(() => {

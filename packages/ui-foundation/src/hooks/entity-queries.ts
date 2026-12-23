@@ -44,6 +44,8 @@ export type EntityQueriesGateway = {
 
 /** The record type a gateway's `get` resolves with. */
 export type EntityRecordOf<G> = G extends { get(id: never): Promise<infer R extends AnyRecord> } ? R : never
+/** The type of a list's rows: what a gateway's `list` pages, the record or a summary of it. */
+export type EntityRowOf<G> = G extends { list(query: QuerySpec): Promise<Page<infer R extends AnyRecord>> } ? R : never
 type IdOf<G> = EntityRecordOf<G> extends { id: infer I } ? I : never
 type CreateOf<G> = G extends { create(input: infer C): Promise<unknown> } ? C : never
 type UpdateOf<G> = G extends { update(id: never, input: infer U): Promise<unknown> } ? U : never
@@ -58,25 +60,46 @@ export type EntityQueryKeys<TId> = {
   detail(id: TId): readonly [string, 'detail', TId]
 }
 
+// Every field a summary shares with the record holds the record's value, so
+// a save can put the saved record's in a row.
+type SharesFields<TSummary, TRecord> =
+  Pick<TRecord, keyof TRecord & keyof TSummary> extends Pick<TSummary, keyof TRecord & keyof TSummary> ? true : never
+
 /** The options `entityQueries` takes. */
-export type EntityQueriesOptions<G extends EntityQueriesGateway> = {
+export type EntityQueriesOptions<G extends EntityQueriesGateway> = EntityQueriesBaseOptions<G> &
+  ([EntityRowOf<G>] extends [EntityRecordOf<G>]
+    ? { summaryRows?: boolean }
+    : {
+        /**
+         * The list pages a summary of the record, not the record: required
+         * when `list` and `get` differ, and a field both have must be the
+         * same type in both. `useList` is typed by the row. A save from a
+         * row sends the row's version, and puts in a list's rows only the
+         * fields a row has (docs/foundation/add-an-entity.md "A list of
+         * summaries").
+         */
+        summaryRows: SharesFields<EntityRowOf<G>, EntityRecordOf<G>>
+      })
+
+type EntityQueriesBaseOptions<G extends EntityQueriesGateway> = {
   /** The query keys' root: 'widgets'. Keys are `[key, 'list', query]` and `[key, 'detail', id]`. */
   key: string
   /**
    * The gateway's functions, from the app's gateway module: `list` and
    * `get`, and `create`, `update`, `remove` and `restore` when the entity
-   * has them. The record type is `get`'s; `list` must page the same type.
+   * has them. The record type is `get`'s; `list` pages the same type, or
+   * a summary of it (`summaryRows`).
    */
-  gateway: G & { list(query: QuerySpec): Promise<Page<EntityRecordOf<G>>> }
+  gateway: G
   /** What `useSaveField`'s refusal toast calls the record: "Couldn't update <name>: <reason>". */
-  name: (record: EntityRecordOf<G>) => string
+  name: (record: EntityRecordOf<G> | EntityRowOf<G>) => string
   /**
    * Saves that don't overwrite: adds the version the change was built on
    * (`(update, widget) => ({ ...update, baseUpdatedAt: widget.updatedAt })`).
    * Leave it out for an entity without a version
    * (docs/foundation/add-an-entity.md "Saves that don't overwrite").
    */
-  withVersion?: (update: UpdateOf<G>, record: EntityRecordOf<G>) => UpdateOf<G>
+  withVersion?: (update: UpdateOf<G>, record: EntityRecordOf<G> | EntityRowOf<G>) => UpdateOf<G>
   /**
    * Other queries a write changes: a hub's `['hub', 'widgets']`, or a
    * related list that shows these records. Each is invalidated (a prefix,
@@ -93,7 +116,7 @@ type ReadHooks<G> = {
    * page, sort or filter loads, so the skeleton shows only on the first
    * load.
    */
-  useList(query: QuerySpec): UseQueryResult<Page<EntityRecordOf<G>>, AppError>
+  useList(query: QuerySpec): UseQueryResult<Page<EntityRowOf<G>>, AppError>
   /** One record, by id. `enabled: false` holds the request (a route that has no id yet). */
   useOne(id: IdOf<G>, options?: { enabled?: boolean }): UseQueryResult<EntityRecordOf<G>, AppError>
 }
@@ -153,8 +176,9 @@ function entityQueryParts(options: {
   name: (record: Rec) => string
   withVersion?: (update: Partial<Rec>, record: Rec) => Partial<Rec>
   alsoInvalidates?: readonly QueryKey[]
+  summaryRows?: boolean
 }) {
-  const { key, gateway, name, withVersion, alsoInvalidates = [] } = options
+  const { key, gateway, name, withVersion, alsoInvalidates = [], summaryRows } = options
   const all = [key] as const
   const keys = {
     all,
@@ -224,6 +248,7 @@ function entityQueryParts(options: {
     id,
     detailKey: keys.detail(id),
     listsKey,
+    ...(summaryRows ? { summaryRows } : {}),
     update,
     name,
     withVersion,
@@ -264,7 +289,9 @@ function entityQueryParts(options: {
  * the version check.
  *
  * The types come from the gateway: the record from `get`, the create and
- * update bodies from `create` and `update`. A mutation hook exists only
+ * update bodies from `create` and `update`. A list whose rows are a
+ * summary of the record says so with `summaryRows: true`, and `useList` is
+ * typed by the row. A mutation hook exists only
  * when its function is given (`useCreate` with `create`, `useDelete` with
  * `remove`, `useRestore` with `restore`, the two field saves with
  * `update`). A request that isn't one of these (a search, a by-ids lookup)
@@ -281,6 +308,7 @@ export function entityQueries<G extends EntityQueriesGateway>(options: EntityQue
     name: options.name as (record: Rec) => string,
     withVersion: options.withVersion as ((update: Partial<Rec>, record: Rec) => Partial<Rec>) | undefined,
     alsoInvalidates: options.alsoInvalidates,
+    summaryRows: options.summaryRows,
   })
 
   function useList(query: QuerySpec) {

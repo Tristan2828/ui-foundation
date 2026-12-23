@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
+import AxeBuilder from './axe'
 import { focusSettled } from './editor-timing'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // EditInPlaceScope (app/EditInPlaceScope stories), in a real browser: an
 // always-editable note on a page of the app's own, with no EntityView or
@@ -146,6 +148,24 @@ test.describe('EditInPlaceScope, one note that autosaves', () => {
     await expect(lost).toHaveCount(0)
   })
 
+  // Its second line is the reason and what to do, the only place either is
+  // said: it reads on the popover in the themes and a palette's.
+  for (const look of ['theme=light', 'theme=dark', 'palette=graphite-green']) {
+    test(`the lost edit's toast passes contrast (${look})`, async ({ page }) => {
+      await page.goto(`${story('note')}&${look}`)
+      const editor = page.getByRole('textbox', { name: 'Shopping' })
+      await typeAtEnd(page, editor, ' refuse this')
+      await press(page, 'Close Shopping')
+      const lost = page.locator('[data-sonner-toast]').filter({ hasText: LOST_SHOPPING })
+      await expect(lost.locator('[data-description]')).toBeVisible({ timeout: 5000 })
+      await waitForTransitions(page)
+      const axe = await new AxeBuilder({ page }).include('[data-sonner-toaster]').withRules(['color-contrast']).analyze()
+      expect(axe.violations).toEqual([])
+      // Measured, not left out as something axe couldn't tell.
+      expect(axe.passes.flatMap((rule) => rule.nodes.map((node) => node.html)).join()).toContain('data-description')
+    })
+  }
+
   test('a note taken off the page after its save was refused tries once more, then says so', async ({ page }) => {
     await open(page, 'note')
     const editor = page.getByRole('textbox', { name: 'Shopping' })
@@ -204,6 +224,102 @@ test.describe('EditInPlaceScope, two notes in one scope (tabs)', () => {
     await expect(saved(page, 'shopping')).toHaveText('Milk, eggs and bread. And tea.', { timeout: 5000 })
     await expect(saves(page, 'shopping')).toHaveText('1')
     await expect(saves(page, 'packing')).toHaveText('0')
+  })
+})
+
+test.describe('EditInPlaceScope, a long note changed elsewhere while the caret is not in it', () => {
+  const long = (page: Page) => page.getByRole('textbox', { name: 'Long Note', includeHidden: true })
+  // Where the caret is in the text it's in, and that line's place on screen.
+  const caret = (page: Page) =>
+    page.evaluate(() => {
+      const selection = getSelection()
+      const node = selection?.anchorNode
+      const line = (node instanceof Element ? node : node?.parentElement)?.closest('p')
+      const box = line?.getBoundingClientRect()
+      return { line: line?.textContent ?? null, offset: selection?.anchorOffset, top: Math.round(box?.top ?? -1), scroll: Math.round(window.scrollY) }
+    })
+
+  async function caretInLine30(page: Page) {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(story('kept-place'))
+    await expect(long(page)).toBeFocused()
+    await expect.poll(async () => (await caret(page)).line).toContain('Line 60')
+    await long(page).getByText('Line 30 of').click()
+    await page.keyboard.press('Home')
+    for (let press = 0; press < 7; press++) await page.keyboard.press('ArrowRight')
+    const at = await caret(page)
+    expect(at).toMatchObject({ line: 'Line 30 of a note longer than the screen.', offset: 7 })
+    expect(at.scroll).toBeGreaterThan(200)
+    return at
+  }
+
+  async function changedBehind(page: Page, change: string, shows: string) {
+    await page.getByRole('button', { name: 'Shopping' }).click()
+    const shopping = page.getByRole('textbox', { name: 'Shopping' })
+    await expect(shopping).toBeFocused()
+    await press(page, change)
+    await expect(long(page)).toContainText(shows)
+    // The change takes neither the focus nor the caret from the note in front.
+    await expect(shopping).toBeFocused()
+    expect((await caret(page)).line).toBe('Milk, eggs and bread.')
+    await page.getByRole('button', { name: 'Long Note' }).click()
+    await expect(long(page)).toBeFocused()
+  }
+
+  test('behind another tab: it comes back with the caret on its line, in view, and typing goes on there', async ({ page }) => {
+    const before = await caretInLine30(page)
+    await changedBehind(page, 'Put Lines Back Elsewhere', 'Put back 5.')
+    const after = await caret(page)
+    expect(after).toMatchObject({ line: before.line, offset: 7 })
+    expect(after.top).toBeGreaterThan(0)
+    expect(after.top).toBeLessThan(900)
+    await page.keyboard.type('b')
+    await expect(page.getByTestId('long-saved')).toContainText('Line 30b of a note', { timeout: 5000 })
+  })
+
+  test('behind another tab, the caret\'s own line reworded: the caret stays in that line and the page where it was', async ({ page }) => {
+    const before = await caretInLine30(page)
+    await changedBehind(page, 'Reword Line 30 Elsewhere', 'reworded')
+    const after = await caret(page)
+    expect(after).toEqual({ ...before, line: 'Line 30, reworded, of a note longer than the screen.' })
+  })
+
+  test('behind another tab, its line gone: the caret is in the nearest line left', async ({ page }) => {
+    await caretInLine30(page)
+    await page.getByRole('button', { name: 'Shopping' }).click()
+    await press(page, 'Cut It Short Elsewhere')
+    await expect(long(page)).toHaveText('Line 1.Line 2.')
+    await page.getByRole('button', { name: 'Long Note' }).click()
+    await expect(long(page)).toBeFocused()
+    expect((await caret(page)).line).toBe('Line 2.')
+  })
+
+  test('in front, the focus in a search box: the box keeps it, the page stays, and the text gets its caret back on its line', async ({ page }) => {
+    await caretInLine30(page)
+    const search = page.getByRole('textbox', { name: 'Search' })
+    await search.click()
+    const scroll = (await caret(page)).scroll
+    await page.keyboard.type('har')
+    await press(page, 'Reword Line 30 Elsewhere')
+    await expect(long(page)).toContainText('reworded')
+    await page.keyboard.type('bor')
+    await expect(search).toHaveValue('harbor')
+    await expect(search).toBeFocused()
+    expect((await caret(page)).scroll).toBe(scroll)
+    await page.getByRole('button', { name: 'Long Note' }).click()
+    await expect(long(page)).toBeFocused()
+    expect(await caret(page)).toMatchObject({ line: 'Line 30, reworded, of a note longer than the screen.', offset: 7, scroll })
+  })
+
+  test('keys held for a new note go to it, not to a note started over meanwhile', async ({ page }) => {
+    await caretInLine30(page)
+    await page.getByRole('button', { name: 'Shopping' }).click()
+    await expect(page.getByRole('textbox', { name: 'Shopping' })).toBeFocused()
+    await press(page, 'Write a Note')
+    await page.keyboard.type('Buy stamps')
+    await expect(page.getByRole('textbox', { name: 'New Note' })).toHaveText('Buy stamps')
+    await expect(page.getByRole('textbox', { name: 'New Note' })).toBeFocused()
+    await expect(long(page)).not.toContainText('Buy')
   })
 })
 
