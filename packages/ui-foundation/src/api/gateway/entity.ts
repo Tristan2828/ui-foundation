@@ -10,10 +10,13 @@ import { safeFetch, toAppError } from "./errors";
 
 type RecordId = string | number;
 
-/** The five requests every standard entity has. */
-export type EntityGateway<TRecord extends { id: RecordId }, TCreate, TUpdate> = {
+/**
+ * The five requests every standard entity has. `TSummary` is a list's row,
+ * the record itself unless the contract's list answers a summary of it.
+ */
+export type EntityGateway<TRecord extends { id: RecordId }, TCreate, TUpdate, TSummary extends { id: RecordId } = TRecord> = {
   /** GET `path` with `listQueryParams(query)`. 200, the body through `toPage`. */
-  list(query: QuerySpec): Promise<Page<TRecord>>;
+  list(query: QuerySpec): Promise<Page<TSummary>>;
   /** GET `path/{id}`. 200. */
   get(id: TRecord["id"]): Promise<TRecord>;
   /** POST `path` with the input as JSON. 201. */
@@ -30,14 +33,18 @@ type Restore<TRecord extends { id: RecordId }> = {
 };
 
 /** The options `entityGateway` takes. */
-export type EntityGatewayOptions<TRecord extends { id: RecordId }, TSoft extends boolean> = {
+export type EntityGatewayOptions<
+  TRecord extends { id: RecordId },
+  TSoft extends boolean,
+  TSummary extends { id: RecordId } = TRecord,
+> = {
   /** The collection's path, as the contract writes it: '/widgets'. */
   path: string;
   /**
    * The list's wire body to a Page. Leave it out for the standard
    * `{ items, total }` body (offset and limit on the wire).
    */
-  toPage?: (body: unknown, query: QuerySpec) => Page<TRecord>;
+  toPage?: (body: unknown, query: QuerySpec) => Page<TSummary>;
 } & (TSoft extends true
   ? {
       /** The entity soft-deletes and has POST `path/{id}/restore`: the gateway gains `restore`. */
@@ -69,8 +76,8 @@ export function listQueryParams(query: QuerySpec): URLSearchParams {
   return params;
 }
 
-function standardPage<TRecord>(body: unknown, query: QuerySpec): Page<TRecord> {
-  const { items, total } = body as { items: TRecord[]; total: number };
+function standardPage<TRow>(body: unknown, query: QuerySpec): Page<TRow> {
+  const { items, total } = body as { items: TRow[]; total: number };
   return { items, total, page: query.page, pageSize: query.pageSize };
 }
 
@@ -92,7 +99,10 @@ function jsonInit(method: "POST" | "PATCH", input: unknown): RequestInit {
  *
  * The type parameters are the record, the create body and the update body
  * from `components["schemas"]`, and `true` when the entity soft-deletes
- * (then `softDelete: true` is required and `restore` exists). The wire is
+ * (then `softDelete: true` is required and `restore` exists). A fifth is a
+ * list's row, for a contract whose list answers a summary of the record
+ * (`entityGateway<Note, NoteCreate, NoteUpdate, true, NoteSummary>`): only
+ * `list` changes type. The wire is
  * not checked against them, as a hand-written gateway's casts don't check
  * it: the gateway tests derived from the contract do. A request that
  * isn't one of these five is written beside it with `safeFetch`, and an
@@ -104,13 +114,16 @@ export function entityGateway<
   TCreate,
   TUpdate,
   TSoft extends boolean = false,
+  TSummary extends { id: RecordId } = TRecord,
 >(
-  options: EntityGatewayOptions<TRecord, TSoft>,
-): TSoft extends true ? EntityGateway<TRecord, TCreate, TUpdate> & Restore<TRecord> : EntityGateway<TRecord, TCreate, TUpdate> {
-  const { path, toPage = standardPage<TRecord> } = options;
+  options: EntityGatewayOptions<TRecord, TSoft, TSummary>,
+): TSoft extends true
+  ? EntityGateway<TRecord, TCreate, TUpdate, TSummary> & Restore<TRecord>
+  : EntityGateway<TRecord, TCreate, TUpdate, TSummary> {
+  const { path, toPage = standardPage<TSummary> } = options;
   const recordPath = (id: RecordId) => `${path}/${encodeURIComponent(String(id))}`;
 
-  const gateway: EntityGateway<TRecord, TCreate, TUpdate> & Partial<Restore<TRecord>> = {
+  const gateway: EntityGateway<TRecord, TCreate, TUpdate, TSummary> & Partial<Restore<TRecord>> = {
     async list(query) {
       const res = await safeFetch(`${path}?${listQueryParams(query).toString()}`);
       if (res.status !== 200) throw toAppError(res.status, res.body, res.headers);

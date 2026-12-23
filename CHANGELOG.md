@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.70.0 | None | Run `npx ui-foundation sync` and commit what it writes ("The line that matched" in `cell-patterns.md`, "A list of summaries" in `add-an-entity.md`); nothing else; optional: `titleLine` and `MarkedWords` for a list whose search looks through long text, and a list of summaries (`entityGateway`'s fifth type, `summaryRows`) for one that sends every row's long text |
 | 6.69.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage each of `design-language.md` and `add-an-entity.md`); nothing else: a star pressed in a row that opens a record no longer opens it too; optional: `lanes` on a `MultiLineChart`, for what happened on the same dates; `audit_dependency`, for an app whose writes are saved by a session of its own |
 | 6.68.0 | None | Run `npx ui-foundation sync` and commit what it writes ("When the sign-in ends" in `design-language.md`, lines of `cell-patterns.md` and `add-an-entity.md`); a test that expects `/login` after a 401 mid-page expects the box instead; a key listener of the app's own on the window ignores keys while `useAuth()`'s `signInEnded` is true |
 | 6.67.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: a field open for editing shows a text it sent itself when that text is put back later (a version restored, an Undo) |
@@ -108,6 +109,41 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## 6.70.0 — A search result shows the line that matched, and a list needn't carry whole records
+
+npm package and `ui-foundation-backend` 6.70.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes (#865).
+
+- **`DataTable`'s `titleLine`:** one muted line under a row's title, cut
+  to one line, for the line of its text a search matched. In the table
+  it's under the name in its cell, outside the name's own cut and tooltip
+  and no part of the name the row's actions are labelled with; in a
+  phone's row it's between the title and the facts. A row that gives none
+  is drawn as before.
+- **`MarkedWords`** marks the words searched in a text: as typed, anywhere
+  in it, case ignored. Its contrast is checked in both themes and every
+  palette, in a muted line and in a highlighted row.
+- **A list whose rows are a summary of the record,** typed apart from it:
+  `entityGateway`'s fifth type parameter, and `summaryRows: true` on
+  `entityQueries` and `useRecordUpdate`. A save made from a row sends the
+  row's version, and puts in a list's rows only the fields a row has. A
+  row is never written into the record's own query, and a change built
+  from the record (a function) needs the record loaded.
+- **A save no longer cancels a record's first load.** Saving from a row
+  while the record's page was still loading left that page on its skeleton
+  until something refetched it. The load now goes on, or shows the saved
+  record if the save is answered first.
+- **Types:** `EntityRowOf`, and `EntityGateway`, `EntityGatewayOptions` and
+  `RecordUpdateOptions` take the row's type last, the record's unless
+  given.
+- **Docs:** "The line that matched" (`cell-patterns.md`) and "A list of
+  summaries" (`add-an-entity.md`).
+
+**How an app adopts it:** nothing; a list whose rows are the record works
+as it did. A list that searches long text adds a `matchedLine` to its rows
+and passes `titleLine`. A list that sends a long text it doesn't show
+answers a summary instead, one entity at a time ("A list of summaries").
 ## 6.69.0 — A chart shows what happened on its dates, a star doesn't open its row, and the write log over an app's own session
 
 npm package and `ui-foundation-backend` 6.69.0. No migration. An app runs

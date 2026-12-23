@@ -3,52 +3,53 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The rules that apply to every cell](#the-rules-that-apply-to-every-cell) · lines 67–90
-- [1. Plain text](#1-plain-text) · lines 92–141
-- [2. Icon + label](#2-icon--label) · lines 143–166
-- [3. Icon in a badge](#3-icon-in-a-badge) · lines 168–181
-- [4. Icon only, label in a tooltip](#4-icon-only-label-in-a-tooltip) · lines 183–259
-  - [Several values: the icons side by side, every name in one tooltip](#several-values-the-icons-side-by-side-every-name-in-one-tooltip) · lines 208–259
-- [5. Enum → tone-mapped badge](#5-enum--tone-mapped-badge) · lines 261–281
-- [6. Multi-value enum, clustered](#6-multi-value-enum-clustered) · lines 283–295
-- [7. Link as an outline button](#7-link-as-an-outline-button) · lines 297–318
-- [8. Date, relative](#8-date-relative) · lines 320–357
-- [9. Ordinal scale (bounded integer)](#9-ordinal-scale-bounded-integer) · lines 359–435
-  - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 377–435
-- [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 437–486
-  - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 455–486
-- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 488–530
-- [12. Boolean](#12-boolean) · lines 532–560
-- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 562–596
-  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 581–596
-- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 598–616
-- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 618–720
-  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 641–720
-- [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 722–763
-- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 765–814
-- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 816–893
-- [18. Editable value](#18-editable-value) · lines 895–2069
-  - [Leaving the page](#leaving-the-page) · lines 1437–1510
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1512–1585
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1587–1623
-  - [A link and its label](#a-link-and-its-label) · lines 1625–1649
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1651–1843
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1845–1979
-  - [In a table's rows](#in-a-tables-rows) · lines 1981–2061
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2063–2069
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2071–2142
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2144–2207
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2209–2299
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2301–2332
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2334–2367
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2369–2420
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2422–2496
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2442–2496
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2498–2811
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2750–2811
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2813–2952
-  - [A record's own rows](#a-records-own-rows) · lines 2846–2952
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2954–3001
+- [The rules that apply to every cell](#the-rules-that-apply-to-every-cell) · lines 68–91
+- [1. Plain text](#1-plain-text) · lines 93–142
+- [2. Icon + label](#2-icon--label) · lines 144–167
+- [3. Icon in a badge](#3-icon-in-a-badge) · lines 169–182
+- [4. Icon only, label in a tooltip](#4-icon-only-label-in-a-tooltip) · lines 184–260
+  - [Several values: the icons side by side, every name in one tooltip](#several-values-the-icons-side-by-side-every-name-in-one-tooltip) · lines 209–260
+- [5. Enum → tone-mapped badge](#5-enum--tone-mapped-badge) · lines 262–282
+- [6. Multi-value enum, clustered](#6-multi-value-enum-clustered) · lines 284–296
+- [7. Link as an outline button](#7-link-as-an-outline-button) · lines 298–319
+- [8. Date, relative](#8-date-relative) · lines 321–358
+- [9. Ordinal scale (bounded integer)](#9-ordinal-scale-bounded-integer) · lines 360–436
+  - [Three variants the package draws: a step bar, a star and a score](#three-variants-the-package-draws-a-step-bar-a-star-and-a-score) · lines 378–436
+- [10. Summary in the cell, detail in a popover](#10-summary-in-the-cell-detail-in-a-popover) · lines 438–487
+  - [A second example: what a row depends on](#a-second-example-what-a-row-depends-on) · lines 456–487
+- [11. Number or currency — Unproven](#11-number-or-currency--unproven) · lines 489–531
+- [12. Boolean](#12-boolean) · lines 533–561
+- [13. Progress bar — Unproven](#13-progress-bar--unproven) · lines 563–597
+  - [The compact form: `ProgressRing`](#the-compact-form-progressring) · lines 582–597
+- [14. Avatar and name — Unproven](#14-avatar-and-name--unproven) · lines 599–617
+- [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 619–721
+  - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 642–721
+- [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 723–764
+- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 766–815
+- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 817–894
+- [18. Editable value](#18-editable-value) · lines 896–2070
+  - [Leaving the page](#leaving-the-page) · lines 1438–1511
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1513–1586
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1588–1624
+  - [A link and its label](#a-link-and-its-label) · lines 1626–1650
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1652–1844
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1846–1980
+  - [In a table's rows](#in-a-tables-rows) · lines 1982–2062
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2064–2070
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2072–2143
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2145–2208
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2210–2300
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2302–2333
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2335–2368
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2370–2421
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2423–2497
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2443–2497
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2499–2862
+  - [The line that matched](#the-line-that-matched) · lines 2751–2799
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2801–2862
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2864–3003
+  - [A record's own rows](#a-records-own-rows) · lines 2897–3003
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 3005–3052
 
 <!-- /index -->
 
@@ -2746,6 +2747,56 @@ const { filters, multiFilters, search, searchTerm, setFilter, setMultiFilter, ac
   tick that completes a to-do from its row. Its clicks never open the
   record, so it carries its own label (`Complete <title>`), as the
   table's tick column does.
+
+### The line that matched
+
+A list whose search looks through long text says why each row is there:
+the line of the text that matched, under the row's name, the words marked
+in it. `titleLine` on `DataTable` is the line, `MarkedWords` the marks.
+
+```tsx
+<DataTable
+  titleLine={(note) => note.matchedLine && <MarkedWords text={note.matchedLine} words={searchTerm} />}
+  phoneRow={{ title: (note) => <MarkedWords text={note.title} words={searchTerm} />, facts: … }}
+  … />
+
+// The title's cell marks the words in the name too.
+<Link to={`/notes/${note.id}`} className={TITLE_LINK_CLASS}>
+  <MarkedWords text={note.title} words={searchTerm} />
+</Link>
+```
+
+- **One muted line, cut to one line**, under the name in the first
+  column's cell, and between the title and the facts in a phone's row. In
+  a table as wide as its columns it's no wider than the name's own cap
+  (24rem unless `meta.maxWidth` says), and with `meta.fill` it's cut at
+  the column's edge.
+- **It's beside the name, not in it.** The name keeps its own cut and
+  tooltip, and the row's actions are still "Actions for <name>". A cut
+  line has no tooltip and no tab stop: a stop on every result would be in
+  the way of the rows. Cut the text around the match (below) so the words
+  show.
+- **`null` for a row with no line**: one whose name holds the words (they
+  are marked there, and the line would say nothing new), and every row
+  while nothing is searched. That row is drawn as it is without
+  `titleLine`.
+- **The server finds the line**, with the words its filter used, and
+  sends it in the list's row as plain text (`matchedLine`, null when the
+  name holds the words). It cuts a long line to start a little before the
+  match, at a word, "…" in front, and to a couple of hundred characters at
+  most, so a list never carries the long text only to show a piece of it
+  (add-an-entity.md "A list of summaries").
+- **Pass the words the rows were searched with** (`searchTerm`), as typed.
+  `MarkedWords` marks them as one piece, anywhere in the text, part of a
+  word included, case ignored: the rule of a list's `search` that is a
+  plain "contains". A search that matches any other way (each word on its
+  own, word stems) isn't what it marks. A letter whose case the server
+  folds differently loses its mark, never the line.
+- **The mark is the accent at a quarter over the row, the words in it in
+  the foreground colour**, so it reads in a muted line, in a highlighted
+  row and in every palette. It's a `<mark>`. Use `MarkedWords` for the
+  same marks anywhere else a search shows its results, and write no
+  `<mark>` of your own.
 
 ### The framed look, and sibling lists beside the title
 

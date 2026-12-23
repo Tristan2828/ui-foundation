@@ -42,7 +42,16 @@
 //   it is sent there, and its answer or refusal lands there.
 // - **The saved record isn't overwritten by an older read.** A refetch of
 //   the detail that started while the save was out is cancelled before the
-//   saved record is written.
+//   saved record is written. Its first load isn't cancelled as a save goes
+//   out (there is nothing on screen to overwrite, and a cancelled first
+//   load would never show); once the save answers, the saved record is what
+//   it was loading.
+// - **A list's rows can be a summary of the record** (`summaryRows`: a
+//   name, a date and a matching line, without the long text). A save made
+//   from a row still sends the row's version. A row takes the fields it has
+//   from the saved record and keeps the rest, and a row is never taken for
+//   the record: it isn't written into the detail, and a function change,
+//   which is built from the record, needs the detail.
 //
 // Editing in place uses the same save with `optimistic: false` and
 // `toastOnError: false`: nothing changes on screen until the server
@@ -80,13 +89,25 @@ type RecordId = string | number
  */
 export type RecordChange<TRecord, TUpdate> = TUpdate | ((record: TRecord) => TUpdate)
 
-export type RecordUpdateOptions<TRecord extends { id: RecordId }, TUpdate extends Partial<TRecord>> = {
+export type RecordUpdateOptions<
+  TRecord extends { id: RecordId },
+  TUpdate extends Partial<TRecord>,
+  TSummary extends { id: RecordId } = TRecord,
+> = {
   /** The record's id: list items with this id are the ones updated. */
   id: TRecord['id']
   /** The record's detail query key, the one its view reads. */
   detailKey: QueryKey
-  /** The prefix every list query of the entity starts with; each holds a `Page<TRecord>`. */
+  /** The prefix every list query of the entity starts with; each holds a `Page<TRecord>` (`Page<TSummary>` with `summaryRows`). */
   listsKey: QueryKey
+  /**
+   * The lists' rows are a summary of the record (`TSummary`), not the
+   * record: a save patches the fields a row has and leaves its others, and
+   * a row is used only for its version and its name. A field both have
+   * holds the same value in both. `withVersion` and `name` may then be
+   * given a row.
+   */
+  summaryRows?: boolean
   /** The gateway's PATCH: sends `update`, resolves with the saved record, rejects with an `AppError`. */
   update: (id: TRecord['id'], update: TUpdate) => Promise<TRecord>
   /**
@@ -100,9 +121,9 @@ export type RecordUpdateOptions<TRecord extends { id: RecordId }, TUpdate extend
    * version is sent (docs/foundation/add-an-entity.md "Saves that don't
    * overwrite").
    */
-  withVersion?: (update: TUpdate, record: TRecord) => TUpdate
+  withVersion?: (update: TUpdate, record: TRecord | TSummary) => TUpdate
   /** What a refusal's toast calls the record: "Couldn't update <name>: <reason>". */
-  name: (record: TRecord) => string
+  name: (record: TRecord | TSummary) => string
   /**
    * Show the change before the server answers (default `true`, a quick
    * action). `false` for editing in place: the value shows as saved only
@@ -128,6 +149,10 @@ export type RecordUpdateOptions<TRecord extends { id: RecordId }, TUpdate extend
   onSettled?: (saved: TRecord | undefined, error: AppError | null, change: RecordChange<TRecord, TUpdate>) => unknown
 }
 
+// The server's latest copy this tab knows: the record, or (`whole: false`,
+// with `summaryRows`) only a list's row of it.
+type Known<TRecord, TSummary> = { whole: true; record: TRecord } | { whole: false; record: TSummary }
+
 // Not optimistic: waits its turn and is sent the same way, but isn't shown.
 // `base`: the record a change waiting when another save of the record hit
 // a conflict is sent on, the version it was made on rather than the newer
@@ -136,10 +161,10 @@ export type RecordUpdateOptions<TRecord extends { id: RecordId }, TUpdate extend
 // has gone. `overtaken`: sent before a `sendNow` save the server has since
 // accepted, so its own answer, landing later, is of an older record and
 // changes nothing.
-type Entry<TRecord, TUpdate> = {
+type Entry<TRecord, TUpdate, TSummary> = {
   change: RecordChange<TRecord, TUpdate>
   optimistic: boolean
-  base?: TRecord
+  base?: Known<TRecord, TSummary>
   atOnce?: boolean
   sent?: boolean
   overtaken?: boolean
@@ -148,9 +173,12 @@ type Entry<TRecord, TUpdate> = {
 // Per record (by detail key) while any of its saves is in flight: the
 // server's latest record, and the changes not yet answered, oldest first.
 // The cache always shows `confirmed` with every pending change applied.
-type RecordState<TRecord, TUpdate> = { confirmed: TRecord | undefined; pending: Entry<TRecord, TUpdate>[] }
+type RecordState<TRecord, TUpdate, TSummary> = {
+  confirmed: Known<TRecord, TSummary> | undefined
+  pending: Entry<TRecord, TUpdate, TSummary>[]
+}
 
-const states = new WeakMap<QueryClient, Map<string, RecordState<unknown, unknown>>>()
+const states = new WeakMap<QueryClient, Map<string, RecordState<unknown, unknown, unknown>>>()
 
 function recordStates(queryClient: QueryClient) {
   let map = states.get(queryClient)
@@ -158,14 +186,26 @@ function recordStates(queryClient: QueryClient) {
   return map
 }
 
-// A function change with no record in either cache to build it from.
+// A function change with no record cached to build it from.
 const notLoaded: AppError = {
   kind: 'server',
   message: "It isn't loaded on this page. Reload and try again",
 }
 
-function resolve<TRecord, TUpdate>(change: RecordChange<TRecord, TUpdate>, record: TRecord): TUpdate {
-  return typeof change === 'function' ? (change as (record: TRecord) => TUpdate)(record) : change
+// What a change sends, built on what's known; undefined for a function
+// change with no whole record to build it from.
+function resolve<TRecord, TUpdate>(
+  change: RecordChange<TRecord, TUpdate>,
+  known: Known<TRecord, unknown> | undefined,
+): TUpdate | undefined {
+  if (typeof change !== 'function') return change
+  return known?.whole ? (change as (record: TRecord) => TUpdate)(known.record) : undefined
+}
+
+// A summary row with the fields it has taken from `record`, its others kept.
+function patchRow<TRow extends object>(row: TRow, record: object): TRow {
+  const taken = Object.entries(record).filter(([field]) => field in row)
+  return { ...row, ...Object.fromEntries(taken) }
 }
 
 export { refusalReason }
@@ -204,15 +244,20 @@ export function afterRecordSaves(queryClient: QueryClient, detailKey: QueryKey):
  * The mutation options behind `useRecordUpdate`, for a given QueryClient.
  * Exported for tests and for code outside React; screens use the hook.
  */
-export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TUpdate extends Partial<TRecord>>(
+export function recordUpdateMutationOptions<
+  TRecord extends { id: RecordId },
+  TUpdate extends Partial<TRecord>,
+  TSummary extends { id: RecordId } = TRecord,
+>(
   queryClient: QueryClient,
-  options: RecordUpdateOptions<TRecord, TUpdate>,
+  options: RecordUpdateOptions<TRecord, TUpdate, TSummary>,
   { atOnce = false }: { atOnce?: boolean } = {},
-): MutationOptions<TRecord, AppError, RecordChange<TRecord, TUpdate>, { entry: Entry<TRecord, TUpdate> }> {
+): MutationOptions<TRecord, AppError, RecordChange<TRecord, TUpdate>, { entry: Entry<TRecord, TUpdate, TSummary> }> {
   const {
     id,
     detailKey,
     listsKey,
+    summaryRows = false,
     update,
     name,
     withVersion,
@@ -224,49 +269,72 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
   } = options
   const key = hashKey(detailKey)
   const lists = { queryKey: listsKey }
-  const map = recordStates(queryClient) as Map<string, RecordState<TRecord, TUpdate>>
+  const map = recordStates(queryClient) as Map<string, RecordState<TRecord, TUpdate, TSummary>>
+  type State = RecordState<TRecord, TUpdate, TSummary>
+
+  // The record's row on a list page, if it's there.
+  function rowOn(page: Page<TRecord | TSummary> | undefined): Known<TRecord, TSummary> | undefined {
+    const row = page?.items.find((record) => record.id === id)
+    if (!row) return undefined
+    return summaryRows ? { whole: false, record: row as TSummary } : { whole: true, record: row as TRecord }
+  }
 
   // The record as the caches hold it now: the detail, else a list's copy.
-  function cached(): TRecord | undefined {
+  function cached(): Known<TRecord, TSummary> | undefined {
     const detail = queryClient.getQueryData<TRecord>(detailKey)
-    if (detail) return detail
-    for (const [, page] of queryClient.getQueriesData<Page<TRecord>>(lists)) {
-      const item = page?.items.find((record) => record.id === id)
-      if (item) return item
+    if (detail) return { whole: true, record: detail }
+    for (const [, page] of queryClient.getQueriesData<Page<TRecord | TSummary>>(lists)) {
+      const row = rowOn(page)
+      if (row) return row
     }
     return undefined
   }
 
   // The record as a refetch that just landed left it: the detail, else a
   // list's copy, from a query not still waiting for its refetch.
-  function refetched(): TRecord | undefined {
+  // A summary row is no stand-in for a detail whose refetch failed.
+  function refetched(): Known<TRecord, TSummary> | undefined {
     const detail = queryClient.getQueryState<TRecord>(detailKey)
-    if (detail?.data && !detail.isInvalidated) return detail.data
+    if (detail?.data && !detail.isInvalidated) return { whole: true, record: detail.data }
+    if (detail?.data && summaryRows) return undefined
     for (const query of queryClient.getQueryCache().findAll(lists)) {
       if (query.state.isInvalidated) continue
-      const item = (query.state.data as Page<TRecord> | undefined)?.items.find((record) => record.id === id)
-      if (item) return item
+      const row = rowOn(query.state.data as Page<TRecord | TSummary> | undefined)
+      if (row) return row
     }
     return undefined
   }
 
   // Writes confirmed + pending changes to the detail (when it's cached)
   // and to every list page holding the record.
-  function render(state: RecordState<TRecord, TUpdate>) {
+  function render(state: State) {
+    // Only a row was known, and the record has been read since: a row is
+    // never written over it.
+    if (state.confirmed?.whole === false) {
+      const detail = queryClient.getQueryData<TRecord>(detailKey)
+      if (detail) state.confirmed = { whole: true, record: detail }
+    }
     if (!state.confirmed) return
-    const shown = state.pending.reduce<TRecord>(
-      (record, entry) => (entry.optimistic ? { ...record, ...resolve(entry.change, record) } : record),
+    const known = state.pending.reduce<Known<TRecord, TSummary>>(
+      (latest, entry) =>
+        entry.optimistic
+          ? ({ ...latest, record: { ...latest.record, ...resolve(entry.change, latest) } } as Known<TRecord, TSummary>)
+          : latest,
       state.confirmed,
     )
-    queryClient.setQueryData<TRecord>(detailKey, (detail) => detail && shown)
-    queryClient.setQueriesData<Page<TRecord>>(lists, (page) =>
-      page && { ...page, items: page.items.map((record) => (record.id === id ? shown : record)) },
+    const shown = known.record
+    if (known.whole) queryClient.setQueryData<TRecord>(detailKey, (detail) => detail && known.record)
+    queryClient.setQueriesData<Page<TRecord | TSummary>>(lists, (page) =>
+      page && {
+        ...page,
+        items: page.items.map((row) => (row.id === id ? (summaryRows ? patchRow(row, shown) : shown) : row)),
+      },
     )
   }
 
   // A save has settled: drop its change and show what's left on top of
   // the server's latest record. After the last one, refetch the lists.
-  function settle(state: RecordState<TRecord, TUpdate>, entry: Entry<TRecord, TUpdate>) {
+  function settle(state: State, entry: Entry<TRecord, TUpdate, TSummary>) {
     state.pending = state.pending.filter((pending) => pending !== entry)
     render(state)
     if (state.pending.length === 0) {
@@ -290,20 +358,22 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
       // this change is the one being sent.
       const entry = state?.pending.find((waiting) => waiting.change === change && Boolean(waiting.atOnce) === atOnce)
       if (entry) entry.sent = true
-      const confirmed = entry?.base ?? state?.confirmed ?? cached()
-      if (confirmed) {
-        const built = resolve(change, confirmed)
-        return update(id, withVersion ? withVersion(built, confirmed) : built)
-      }
+      const known = entry?.base ?? state?.confirmed ?? cached()
+      const built = resolve(change, known)
+      if (known && built !== undefined) return update(id, withVersion ? withVersion(built, known.record) : built)
       // The screen holds the record somewhere these keys don't reach (a
       // query gathering a related list's records, say). An object change
       // needs no current record, so it's still sent; a function change
-      // can't be built, and says so rather than doing nothing. Warned in
-      // every build: the package has no dev flag every app's bundler sets.
+      // can't be built, and says so rather than doing nothing (a list's
+      // summary row isn't enough to build it on either). Warned in every
+      // build: the package has no dev flag every app's bundler sets.
       console.warn(
-        `useRecordUpdate: record ${String(id)} isn't cached under ${JSON.stringify(detailKey)} ` +
-          `or any list under ${JSON.stringify(listsKey)}, so the change isn't shown until the server answers` +
-          (typeof change === 'function' ? ', and a change built from the record can\'t be sent' : ''),
+        known
+          ? `useRecordUpdate: record ${String(id)} is cached only as a list's summary row, not under ` +
+              `${JSON.stringify(detailKey)}, so a change built from the record can't be sent`
+          : `useRecordUpdate: record ${String(id)} isn't cached under ${JSON.stringify(detailKey)} ` +
+              `or any list under ${JSON.stringify(listsKey)}, so the change isn't shown until the server answers` +
+              (typeof change === 'function' ? ', and a change built from the record can\'t be sent' : ''),
       )
       if (typeof change === 'function') return Promise.reject(notLoaded)
       return update(id, change)
@@ -311,11 +381,12 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
     onMutate: async (change) => {
       let state = map.get(key)
       if (!state) map.set(key, (state = { confirmed: undefined, pending: [] }))
-      const entry: Entry<TRecord, TUpdate> = { change, optimistic, ...(atOnce ? { atOnce } : {}) }
+      const entry: Entry<TRecord, TUpdate, TSummary> = { change, optimistic, ...(atOnce ? { atOnce } : {}) }
       state.pending.push(entry)
-      // A refetch landing now would overwrite the change on screen.
+      // A refetch landing now would overwrite the change on screen. The
+      // detail's first load overwrites nothing, and stays.
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: detailKey }),
+        queryClient.getQueryData(detailKey) === undefined ? undefined : queryClient.cancelQueries({ queryKey: detailKey }),
         queryClient.cancelQueries(lists),
       ])
       // The first change of a burst: the caches still hold the server's record.
@@ -331,10 +402,10 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
         settle(state, context.entry)
       } else if (state && context) {
         // What was sent: the change built on the record it was sent against.
-        const record = context.entry.base ?? state.confirmed
-        const sent = record ? resolve(change, record) : typeof change === 'function' ? undefined : change
+        const known = context.entry.base ?? state.confirmed
+        const sent = resolve(change, known)
         settle(state, context.entry)
-        if (toastOnError && !isLeftBehind(error)) toast.error(`Couldn't update ${record ? name(record) : 'this record'}: ${refusalReason(error, sent)}`)
+        if (toastOnError && !isLeftBehind(error)) toast.error(`Couldn't update ${known ? name(known.record) : 'this record'}: ${refusalReason(error, sent)}`)
         // Another writer saved since: show what they saved. The save
         // rejects only once the detail and the lists have it, so a Keep
         // Mine pressed the moment the conflict shows is built on the newer
@@ -363,11 +434,15 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
       const state = map.get(key)
       if (state && context) {
         // A refetch that started while the save was out would answer with
-        // the record from before it, over the saved one.
+        // the record from before it, over the saved one. A first load is
+        // cancelled too, and has the saved record instead.
+        const detail = queryClient.getQueryState(detailKey)
+        const isFirstLoad = detail?.data === undefined && detail !== undefined && detail.fetchStatus !== 'idle'
         await queryClient.cancelQueries({ queryKey: detailKey })
         // Overtaken: the record it saved is older than the one the cache
         // has from the `sendNow` save that went past it.
-        if (!context.entry.overtaken) state.confirmed = saved
+        if (!context.entry.overtaken) state.confirmed = { whole: true, record: saved }
+        if (isFirstLoad && state.confirmed?.whole) queryClient.setQueryData(detailKey, state.confirmed.record)
         // A `sendNow` save the server took: the saves sent before it are
         // answered with older records, which mustn't come back.
         if (context.entry.atOnce) {
@@ -406,9 +481,11 @@ export function recordUpdateMutationOptions<TRecord extends { id: RecordId }, TU
  * must hold everything the saves it may overtake did: a change made
  * against each text the server may have does.
  */
-export function useRecordUpdate<TRecord extends { id: RecordId }, TUpdate extends Partial<TRecord>>(
-  options: RecordUpdateOptions<TRecord, TUpdate>,
-) {
+export function useRecordUpdate<
+  TRecord extends { id: RecordId },
+  TUpdate extends Partial<TRecord>,
+  TSummary extends { id: RecordId } = TRecord,
+>(options: RecordUpdateOptions<TRecord, TUpdate, TSummary>) {
   const queryClient = useQueryClient()
   const inTurn = useMutation(recordUpdateMutationOptions(queryClient, options))
   const atOnce = useMutation(recordUpdateMutationOptions(queryClient, options, { atOnce: true }))

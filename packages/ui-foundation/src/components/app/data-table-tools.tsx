@@ -440,6 +440,21 @@ export function RowActions({ actions, rowLabel }: { actions: readonly DataTableR
   )
 }
 
+// --- the line under a row's title ----------------------------------------
+
+/**
+ * DataTable's `titleLine`: one muted line, cut at its end, under the title
+ * in the table and in a phone's row alike. Nothing when the row has none.
+ */
+export function TitleLine({ maxWidth, children }: { maxWidth?: string; children: ReactNode }) {
+  if (children === null || children === undefined || children === '' || typeof children === 'boolean') return null
+  return (
+    <span data-slot="data-table-title-line" className="block min-w-0 truncate type-caption text-muted-foreground" style={{ maxWidth }}>
+      {children}
+    </span>
+  )
+}
+
 // --- a row list on a phone -----------------------------------------------
 
 /** What a row shows in the row list a phone gets (DataTable `phoneRow`). */
@@ -468,6 +483,7 @@ const PHONE_OPENS_CLASS = 'cursor-pointer hover:bg-(--table-hover)'
 export function PhoneRow<TData>({
   row,
   phoneRow,
+  line,
   actions,
   highlighted,
   href,
@@ -475,6 +491,8 @@ export function PhoneRow<TData>({
 }: {
   row: TData
   phoneRow: DataTablePhoneRow<TData>
+  /** DataTable's `titleLine`, between the title and the facts. */
+  line?: ReactNode
   actions?: ReactNode
   highlighted: boolean
   /** The record's address: the row is a link to it. */
@@ -489,6 +507,7 @@ export function PhoneRow<TData>({
         <span className="min-w-0 type-body font-medium break-words text-foreground">{phoneRow.title(row)}</span>
         {phoneRow.status ? <span className="shrink-0">{phoneRow.status(row)}</span> : null}
       </span>
+      <TitleLine>{line}</TitleLine>
       {facts.length > 0 ? (
         <span className="flex flex-wrap gap-x-1.5 type-caption text-muted-foreground">
           {facts.map((fact, index) => (
