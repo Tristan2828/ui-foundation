@@ -233,6 +233,7 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-editinplacescope--note', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--two-notes', mustShow: 'Milk, eggs and bread.' },
   { id: 'app-editinplacescope--note-tabs', mustShow: 'Milk, eggs and bread.' },
+  { id: 'app-editinplacescope--kept-place', mustShow: 'Line 60 of a note longer than the screen.' },
   { id: 'app-editinplacescope--placed-status', mustShow: 'Updated just now' },
   { id: 'app-editinplacescope--filled-note', mustShow: 'Pack the shared shelves first.' },
   { id: 'app-editinplacescope--filled-page', mustShow: 'Milk, eggs and bread.' },

@@ -35,6 +35,21 @@ describe('the connection store', () => {
   })
 })
 
+describe('an answer while the browser says it is offline', () => {
+  it('leaves the notice up: it was on its way before the connection dropped', async () => {
+    reportUnreachable()
+    vi.stubGlobal('navigator', { onLine: false })
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('{}', { status: 200 })))
+    await safeFetch('/widgets')
+    expect(isOffline()).toBe(true)
+
+    // Back online, an answer counts again.
+    vi.stubGlobal('navigator', { onLine: true })
+    await safeFetch('/widgets')
+    expect(isOffline()).toBe(false)
+  })
+})
+
 describe('the words', () => {
   it('a toast says the verb first, then the name', () => {
     expect(doneMessage('Deleted', 'The Long Walk')).toBe('Deleted The Long Walk')

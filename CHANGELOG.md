@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.70.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line each of `cell-patterns.md` and `add-an-entity.md`); nothing else: a long text changed elsewhere while another tab is in front keeps its caret and scroll, and a phone's toasts sit above an open dialog's buttons |
 | 6.69.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage each of `design-language.md` and `add-an-entity.md`); nothing else: a star pressed in a row that opens a record no longer opens it too; optional: `lanes` on a `MultiLineChart`, for what happened on the same dates; `audit_dependency`, for an app whose writes are saved by a session of its own |
 | 6.68.0 | None | Run `npx ui-foundation sync` and commit what it writes ("When the sign-in ends" in `design-language.md`, lines of `cell-patterns.md` and `add-an-entity.md`); a test that expects `/login` after a 401 mid-page expects the box instead; a key listener of the app's own on the window ignores keys while `useAuth()`'s `signInEnded` is true |
 | 6.67.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: a field open for editing shows a text it sent itself when that text is put back later (a version restored, an Undo) |
@@ -107,6 +108,35 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.70.1 — A note keeps its place behind another tab, a toast leaves a dialog's buttons clear, and a late answer leaves the offline notice up
+
+npm package and `ui-foundation-backend` 6.70.1. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- **A long text changed elsewhere keeps its caret when the focus isn't in
+  it.** Its caret's line was noted only while the field had the focus, so
+  a note kept mounted behind another tab started over with the caret at
+  its end (`autoFocus="end"`), and coming back to it scrolled there. The
+  editor now puts its caret back on the same line as it's built, without
+  taking the focus or scrolling. In front with the focus elsewhere (a
+  search box), it no longer takes the focus and jumps to its end; and keys
+  held for a new note (`holdKeysForNextEditor`) no longer go to a note
+  that starts over meanwhile.
+- **On a phone, a toast sits above an open dialog's buttons:** above a
+  confirm's sheet, or above the bar of buttons of a form that fills the
+  screen. "Couldn't save …" lay over "Discard your changes?", so Keep
+  Editing couldn't be tapped until it went. An open dialog publishes the
+  room it takes as `--dialog-bottom`.
+- **An answer that lands while the browser says it's offline leaves the
+  offline notice up.** It was on its way before the connection dropped.
+  The notice goes when the browser is back online, or, when the browser
+  never said it was offline, at the next answer. A server on the same
+  computer still answers with the network off; the notice stays there too.
+
+**How an app adopts it:** nothing. A test that waited for a page to finish
+loading before going offline, or for a toast to go before pressing a
+dialog's button on a phone, can drop the wait.
 
 ## 6.69.0 — A chart shows what happened on its dates, a star doesn't open its row, and the write log over an app's own session
 

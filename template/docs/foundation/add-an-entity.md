@@ -1920,9 +1920,9 @@ sight.** What happened where the person is looking says so there.
   `toast.error` from a screen: `notify.failed` is the fallback
   `useAction` uses when the component is gone.
 - **Where a toast shows**: top centre on a laptop; at the bottom on a
-  phone, above the shell's bottom bar and a form's stuck bar
-  (`--toast-bottom-offset`). The shell's `Toaster` does this; never a
-  `<Toaster>` of the app's own.
+  phone, above the shell's bottom bar, a form's stuck bar
+  (`--toast-bottom-offset`) and an open dialog's sheet or buttons. The
+  shell's `Toaster` does this; never a `<Toaster>` of the app's own.
 
 ## What not to copy
 
