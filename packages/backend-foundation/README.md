@@ -23,7 +23,7 @@ under the same version number, from the same commit.
 | `routers.auth` | `router` (login, the TOTP step, logout, me), `register_router` (`POST /auth/register`) and `password_router` (`POST /auth/password`), with `get_current_user` |
 | `routers.environment`, `routers.client_errors`, `routers.oauth` | `GET /environment`, `POST /client-errors`, AI chats' OAuth sign-in (off unless `MCP_ENABLED`) |
 | `mcp`, `mcp_tools`, `routers.mcp` | AI chats' tools: `McpEntity` and `ListArgs` for an app's entities, `register_entities` (checked by `check_entities`; `long_text_min_length` opt-in refuses a long text left out of `text_edits`), the tools generated from them, and `/mcp` itself (off unless `MCP_ENABLED`). Also `register_instructions` (the app's server instructions, after the built-in ones written from the entities) and `register_answer_note` (text appended to answers), and `McpEntity.description`, `aliases` (old page paths an address still resolves under, never handed out), `text_edits` (the `edit_text` tool) and `history` (the read-only `history` tool: a record's logged changes, behind the app's own check). Every write is a row in `audit_log`, with the chat's id |
-| `audit` | The log of every write, a person's in the app and a chat's: `Audit` (`created`, `updated`, `deleted`, `restored`, each adding a row to the route's own session, saved by its commit), `get_audit` (a write route's dependency), `snapshot` (a record as the API shows it), `chat_write` (the MCP tools' scope: one row per record a chat writes, with its id), `read_history` (a record's rows, newest first, as `Change`). A null `client_id` means the app itself |
+| `audit` | The log of every write, a person's in the app and a chat's: `Audit` (`created`, `updated`, `deleted`, `restored`, each adding a row to the route's own session, saved by its commit), `get_audit` (a write route's dependency), `audit_dependency` (the same over an app's own session dependency, synchronous or not: "The write log over an app's own session" below), `snapshot` (a record as the API shows it), `chat_write` (the MCP tools' scope: one row per record a chat writes, with its id), `read_history` (a record's rows, newest first, as `Change`). A null `client_id` means the app itself |
 | `jobs`, `routers.jobs` | Jobs, on an interval (`every=`), at set times in a zone (`at=on_days("sun", "18:00", "America/Chicago")`, or any `recurrence.Recurrence`), or run only by hand (`every=None`): `register_job` (with `params=`, a pydantic model, and `keep=`, how long that job's runs are kept instead of `JOB_RUNS_KEEP_DAYS`), `start_jobs`/`stop_jobs` for the app's lifespan, one run at a time across processes; inside a run `params()`, `report()` (progress) and `log()`; each run kept with who started it (`user_id`) and its parameters; `GET /jobs`, `GET /jobs/{name}` and `POST /jobs/{name}/run`, with `allow_jobs` saying who may run a job by hand and read its runs' details (no one by default) |
 | `push`, `reminders`, `routers.push` | Web Push and reminders: `send_push`, `config_problem()`, the `send-reminders` job (`reminders.register()`, or `register(model=...)` on the app's own table), `/push/*`. Needs the `push` extra (`cryptography`) |
 | `recurrence`, `recurrence_models` | Repeating schedules: `Recurrence` (the contract's schema), `next_after`, `occurrences`, `next_after_completion`, `from_weekdays`/`as_weekdays`, a reminder's `step` and `done`; WKST, the day weeks start on, and `week_start_matters`; `RecurringReminderFields`, the columns a repeating reminder adds to the app's table. Its walk is checked against python-dateutil's rrule |
@@ -37,7 +37,7 @@ under the same version number, from the same commit.
 | `scripts.check_deps` | `python -m foundation_backend.scripts.check_deps` from `backend/`: every requirement in `pyproject.toml` is in `../deps-allowlist.json`'s `python` list and pinned with `==`. The app's `scripts/verify.sh` runs it |
 | `scripts.lock_deps` | `python -m foundation_backend.scripts.lock_deps` from `backend/`: writes `requirements-lock.txt`, everything the image installs, indirect dependencies included, at one version with its hashes (`--extra push` for an optional group, `--upgrade` for the newest of what isn't pinned). `--check`, which the app's `scripts/verify.sh` runs, fails when it no longer answers `pyproject.toml` or the venv differs. Needs the dev extra |
 | `testing.signed_in` | `session_cookie`, to sign a test client in for real |
-| `testing.audit` | `unlogged_write_routes(app)`: the app's own write routes that don't ask for `get_audit`, for a test that names the ones left out on purpose |
+| `testing.audit` | `unlogged_write_routes(app)`: the app's own write routes that ask for neither `get_audit` nor a log built with `audit_dependency`, for a test that names the ones left out on purpose |
 | `migrations/` | Reference copies of the Alembic revisions that create these tables; never run from here ([`migrations/README.md`](src/foundation_backend/migrations/README.md)) |
 
 An app keeps everything else: its entities, models, routers and
@@ -101,6 +101,36 @@ with no wrapper of the app's own.
 A setting the package reads is changed at runtime (a test's
 `monkeypatch`) on `foundation_backend.config` or on the module that
 imported it, never on the app's re-export, which is a copy.
+
+### The write log over an app's own session
+
+An app whose routes use the package's `get_session` uses `get_audit` and
+needs nothing here. An app builds its own log when it keeps a session of its
+own, such as synchronous code it carries, on its own engine and connection
+pool: a write and its `audit_log` row are saved together only when both are
+in the session that commits.
+
+```python
+from foundation_backend.audit import Audit, audit_dependency
+
+get_engine_audit = audit_dependency(get_engine_session)  # the app's own session dependency
+
+@router.post("/turns")
+def play(session: Session = Depends(get_engine_session), audit: Audit = Depends(get_engine_audit)) -> TurnOut:
+```
+
+- **Add the row before the route's commit**, as with `get_audit`:
+  `session.flush()`, then `audit.created(...)`, then `session.commit()`. A
+  rollback drops both. A row added after the last commit is never saved.
+- `session_dependency` gives a SQLAlchemy or SQLModel `Session` or
+  `AsyncSession`, on the database that holds `audit_log` and `users`.
+- The route takes its session as `Depends(get_engine_session)` too, so
+  FastAPI hands both the same one. With `scope="function"` or
+  `use_cache=False` it would be a second session; an app that needs such a
+  scope passes `audit_dependency` a function that takes the session that
+  way and returns it.
+- Outside a route, `Audit(session, user)` takes either kind of session.
+- `unlogged_write_routes(app)` counts a route that asks for it as logged.
 
 Upgrading: bump the pin with the npm package, run the migrations the
 [changelog](https://github.com/Tristan2828/ui-foundation/blob/main/CHANGELOG.md)

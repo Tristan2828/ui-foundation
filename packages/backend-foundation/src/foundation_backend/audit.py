@@ -7,6 +7,11 @@ and tells it what it wrote. Each call only adds a row to the route's own
 session: the route's commit saves it with the write, and a rollback drops
 both. Nothing here commits.
 
+An app that keeps a session of its own (synchronous code it carries, on its
+own engine) builds the same dependency over it, once, beside the session's:
+`get_engine_audit = audit_dependency(get_engine_session)`. Its rows are
+added to that session, before the route's commit, as above.
+
 A chat's write tool (foundation_backend.mcp_tools) calls the same route
 function, inside `chat_write`. While it is set, the route's row for the
 record the tool acts on is dropped, because the tool writes that record's
@@ -20,7 +25,7 @@ is the app's rule: it is a function, never a route.
 """
 
 import json
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Coroutine, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -28,6 +33,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession as AnyAsyncSession
+from sqlalchemy.orm import Session as AnySyncSession
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -40,6 +47,10 @@ from foundation_backend.schemas import CamelModel
 # already in API names and JSON values (which may hold only the keys that
 # matter, for a change a route made to another record).
 Record = CamelModel | Mapping[str, Any]
+
+# The session an `Audit` adds to: synchronous or not, SQLAlchemy's own class
+# or SQLModel's, which extends it.
+AuditSession = AnySyncSession | AnyAsyncSession
 
 # A record's version moves with every write: bookkeeping, not a change.
 _ALWAYS_IGNORED = frozenset({"updatedAt"})
@@ -106,9 +117,10 @@ def chat_write(client_id: str, entity: str, record_id: int | None, action: str) 
 
 class Audit:
     """The write log for one request (or one chat tool call): who, in which
-    session. Rows are added to `session` and saved by its next commit."""
+    session. Rows are added to `session` and saved by its next commit; `add`
+    is all it ever calls on it."""
 
-    def __init__(self, session: AsyncSession, user: User) -> None:
+    def __init__(self, session: AuditSession, user: User) -> None:
         # Read now: a commit expires the user, and reading an expired
         # attribute under asyncio is MissingGreenlet.
         assert user.id is not None
@@ -172,12 +184,42 @@ class Audit:
         self._add("restore", entity, record_id, whole, whole)
 
 
-async def get_audit(
-    user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_session),
-) -> Audit:
-    """The route's `Audit`: the signed-in person, the request's session."""
-    return Audit(session, user)
+# Set on each dependency `audit_dependency` builds, for `is_audit_dependency`.
+_BUILT_MARK = "_foundation_audit_dependency"
+
+
+def audit_dependency(
+    session_dependency: Callable[
+        ..., AuditSession | Awaitable[AuditSession] | Iterator[AuditSession] | AsyncIterator[AuditSession]
+    ],
+) -> Callable[..., Coroutine[Any, Any, Audit]]:
+    """A write route's `Audit` dependency over `session_dependency`: the
+    signed-in person, and the session that dependency gives the route.
+
+    The route takes its own session as `Depends(session_dependency)` too:
+    FastAPI hands both the one session, and the route's commit saves the
+    row. Asked for with `scope="function"` or `use_cache=False`, the route's
+    would be a second session, and the row never saved; an app that needs
+    such a scope passes a function that takes the session that way and
+    returns it. The session is on the database that holds `audit_log`."""
+
+    async def audit(
+        user: User = Depends(get_current_user),
+        session: AuditSession = Depends(session_dependency),
+    ) -> Audit:
+        return Audit(session, user)
+
+    setattr(audit, _BUILT_MARK, True)
+    return audit
+
+
+def is_audit_dependency(call: object) -> bool:
+    """Whether `audit_dependency` built `call` (`get_audit` is one)."""
+    return getattr(call, _BUILT_MARK, False) is True
+
+
+# The route's `Audit` over the package's own session (foundation_backend.db).
+get_audit = audit_dependency(get_session)
 
 
 @dataclass(frozen=True)

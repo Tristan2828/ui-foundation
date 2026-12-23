@@ -4,19 +4,22 @@ record's history reads back, and the check finds write routes that don't
 log. A stand-in table and routes here; the template's
 backend/tests/test_write_log.py is the same through its widgets."""
 
-from collections.abc import AsyncGenerator, Iterator
+from collections.abc import AsyncGenerator, Generator, Iterator
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import pytest
 import pytest_asyncio
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
-from sqlmodel import Field, SQLModel, col, select
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.orm import Session as SyncSession
+from sqlmodel import Field, SQLModel, col, create_engine, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import mcp
-from foundation_backend.audit import Audit, chat_write, get_audit, read_history, snapshot
+from foundation_backend.audit import Audit, audit_dependency, chat_write, get_audit, read_history, snapshot
 from foundation_backend.db import get_session
 from foundation_backend.mcp import ListArgs, McpEntity, register_entities
 from foundation_backend.mcp_tools import Caller, call_tool
@@ -352,6 +355,128 @@ def test_unlogged_write_routes_names_the_apps_write_routes_without_the_log() -> 
     # The package's own routes (auth's POSTs) are left out; the GET-free
     # router's two logged writes pass; the one that doesn't log is named.
     assert unlogged_write_routes(memo_app) == ["DELETE /api/memos/{memo_id}"]
+
+
+# ------------------------------------------------------------ over an app's own session
+
+
+def get_engine_session() -> Generator[SyncSession, None, None]:
+    """An app's own synchronous session; each test puts its engine's here."""
+    raise NotImplementedError
+    yield
+
+
+def get_engine_session_for_the_call(
+    session: SyncSession = Depends(get_engine_session, scope="function"),
+) -> SyncSession:
+    return session
+
+
+get_engine_audit = audit_dependency(get_engine_session)
+get_engine_audit_for_the_call = audit_dependency(get_engine_session_for_the_call)
+
+engine_router = APIRouter()
+
+
+@engine_router.post("/engine-memos")
+def create_engine_memo(
+    payload: MemoIn, session: SyncSession = Depends(get_engine_session), audit: Audit = Depends(get_engine_audit)
+) -> int:
+    memo = Memo(title=payload.title or "")
+    session.add(memo)
+    session.flush()
+    assert memo.id is not None
+    audit.created("memos", memo.id, snapshot(MemoOut, memo))
+    if payload.title == "Refused":
+        session.rollback()
+        raise HTTPException(status_code=422, detail="Refused")
+    session.commit()
+    return memo.id
+
+
+@engine_router.post("/engine-memos/function-scope")
+def create_engine_memo_for_the_call(
+    payload: MemoIn,
+    session: SyncSession = Depends(get_engine_session, scope="function"),
+    audit: Audit = Depends(get_engine_audit_for_the_call),
+) -> int:
+    return create_engine_memo(payload, session, audit)
+
+
+@engine_router.delete("/engine-memos/{memo_id}", status_code=204)
+def delete_engine_memo_unlogged(memo_id: int, session: SyncSession = Depends(get_engine_session)) -> None:
+    """A write route with the app's session that doesn't ask for the log."""
+
+
+engine_app = FastAPI()
+engine_app.include_router(engine_router, prefix="/api")
+
+
+@pytest_asyncio.fixture
+async def engine_client(tmp_path: Path) -> AsyncGenerator[tuple[AsyncClient, SyncSession], None]:
+    """The app signed in, its synchronous engine and the package's own on one
+    database file, and a third session to read what was committed."""
+    file = (tmp_path / "engine.db").as_posix()
+    sync_engine, async_engine = create_engine(f"sqlite:///{file}"), create_async_engine(f"sqlite+aiosqlite:///{file}")
+    SQLModel.metadata.create_all(sync_engine)
+
+    def engine_session() -> Generator[SyncSession, None, None]:
+        with SyncSession(sync_engine) as session:
+            yield session
+
+    async def package_session() -> AsyncGenerator[AsyncSession, None]:
+        async with AsyncSession(async_engine) as session:
+            yield session
+
+    async with AsyncSession(async_engine) as session:
+        session.add(User(id=1, email="test@example.com", name="Test User", password_hash="unused"))
+        await session.commit()
+        cookies = await session_cookie(session, 1)
+    engine_app.dependency_overrides = {get_engine_session: engine_session, get_session: package_session}
+    transport = ASGITransport(app=engine_app)
+    with SyncSession(sync_engine) as reader:
+        async with AsyncClient(transport=transport, base_url="http://test", cookies=cookies) as ac:
+            yield ac, reader
+    engine_app.dependency_overrides = {}
+    sync_engine.dispose()
+    await async_engine.dispose()
+
+
+@pytest.mark.parametrize("path", ["/api/engine-memos", "/api/engine-memos/function-scope"])
+async def test_a_synchronous_sessions_commit_saves_the_write_and_its_row(
+    engine_client: tuple[AsyncClient, SyncSession], path: str
+) -> None:
+    client, reader = engine_client
+    created = await client.post(path, json={"title": "Groceries"})
+    assert created.status_code == 200
+    (row,) = reader.scalars(select(AuditEntry)).all()
+    assert (row.action, row.entity, row.record_id, row.user_id) == ("create", "memos", created.json(), 1)
+    (memo,) = reader.scalars(select(Memo)).all()
+    assert (memo.id, memo.title) == (created.json(), "Groceries")
+
+
+async def test_a_synchronous_sessions_rollback_drops_the_write_and_its_row(
+    engine_client: tuple[AsyncClient, SyncSession],
+) -> None:
+    client, reader = engine_client
+    assert (await client.post("/api/engine-memos", json={"title": "Refused"})).status_code == 422
+    assert reader.scalars(select(Memo)).all() == []
+    assert reader.scalars(select(AuditEntry)).all() == []
+
+
+async def test_a_log_over_an_apps_session_still_needs_a_signed_in_person(
+    engine_client: tuple[AsyncClient, SyncSession],
+) -> None:
+    client, reader = engine_client
+    client.cookies.clear()
+    assert (await client.post("/api/engine-memos", json={"title": "Groceries"})).status_code == 401
+    assert reader.scalars(select(Memo)).all() == []
+
+
+def test_unlogged_write_routes_counts_a_log_the_app_built() -> None:
+    # The two that ask for a log over the app's own session pass; the one
+    # with that session and no log is named.
+    assert unlogged_write_routes(engine_app) == ["DELETE /api/engine-memos/{memo_id}"]
 
 
 # ------------------------------------------------------------ reading it back

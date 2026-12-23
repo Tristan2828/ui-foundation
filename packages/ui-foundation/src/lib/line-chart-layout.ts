@@ -97,20 +97,34 @@ export type SeriesLayout = {
   places: { x: number; y: number }[][]
   domain: { min: number; max: number }
   targetY?: number
+  /** Each mark's place across the plot, 0…1, in the order given. NaN for one with no place on it. */
+  marks: number[]
 }
 
 // Several series on one plot (MultiLineChart): one y range over all their
 // values and the target, and one x range over all their points, so a
 // series that starts later starts further right. When an x isn't a time
 // or a number, each series' points are evenly spaced over the longest's.
-export function seriesLayout(series: readonly (readonly LineChartPoint[])[], target?: number): SeriesLayout {
+//
+// `marks`: the x of things that happened on the same dates (ChartLanes).
+// They join the x range, never the y range, so one before the first point
+// or after the last widens the plot to hold it. A mark has a place only
+// where the points sit by their own x: over named points it's NaN.
+export function seriesLayout(
+  series: readonly (readonly LineChartPoint[])[],
+  target?: number,
+  marks: readonly LineChartPoint['x'][] = [],
+): SeriesLayout {
   const shared = chartLayout(series.flat(), target)
   const { min, max } = shared.domain
   const height = (y: number) => (max - y) / (max - min)
   const times = series.flat().map((point) => along(point.x))
-  const timed = times.every(Number.isFinite) && new Set(times).size > 1
-  const first = Math.min(...times)
-  const span = Math.max(...times) - first
+  const dated = times.length > 0 && times.every(Number.isFinite)
+  const markTimes = marks.map((x) => (dated ? along(x) : Number.NaN))
+  const range = [...times, ...markTimes.filter(Number.isFinite)]
+  const timed = dated && new Set(range).size > 1
+  const first = Math.min(...range)
+  const span = Math.max(...range) - first
   const longest = Math.max(...series.map((points) => points.length - 1))
   const across = (x: LineChartPoint['x'], index: number) => {
     if (timed) return (along(x) - first) / span
@@ -120,6 +134,8 @@ export function seriesLayout(series: readonly (readonly LineChartPoint[])[], tar
     places: series.map((points) => points.map((point, index) => ({ x: across(point.x, index), y: height(point.y) }))),
     domain: shared.domain,
     targetY: shared.targetY,
+    // Everything on one day: the marks are mid-plot, with the point.
+    marks: markTimes.map((time) => (Number.isFinite(time) && !timed ? 0.5 : (time - first) / span)),
   }
 }
 
@@ -216,6 +232,18 @@ export function labelPlaces({
 // key moves to. `ats` are the stops' places, in order along the plot.
 export function nearestStop(ats: readonly number[], at: number): number {
   return ats.reduce((best, place, i) => (Math.abs(place - at) < Math.abs(ats[best] - at) ? i : best), 0)
+}
+
+// The marks a click at `at` reads in a lane (ChartLanes): the one nearest,
+// and any other whose dot touches that one's at the width drawn, so two on
+// one day are read together. `ats` are the lane's marks' places and `at`
+// the click's, all 0…1; `width` is the lane's and `size` a dot's, in px.
+// Their indexes, in the order given.
+export function marksNear(ats: readonly number[], at: number, width: number, size: number): { nearest: number; near: number[] } {
+  if (ats.length === 0) return { nearest: -1, near: [] }
+  const nearest = nearestStop(ats, at)
+  const near = ats.flatMap((place, i) => (i === nearest || Math.abs(place - ats[nearest]) * width < size ? [i] : []))
+  return { nearest, near }
 }
 
 // Left and Right step by one, held at the ends; from nothing read, Right
