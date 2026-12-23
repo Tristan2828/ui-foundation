@@ -14,9 +14,11 @@ this doc are Homebase's Roadmap, where the foundation's work is tracked.
 
 ## Where It Stands (2026-12-23)
 
-Six build items, in "Order of Work". (Each worker rewrites its own line
-here once its step is built: what was built, in which PR, and what the
-build settled that the plan left open.)
+Seven build items, in "Order of Work". Step G was added the same day,
+after old Zoop's carry-over review finished ("What the Carry-Over Review
+Adds"). (Each worker rewrites its own line here once its step is built:
+what was built, in which PR, and what the build settled that the plan
+left open.)
 
 - **A, the focus engine (898): built**, the `/tv` entry, `src/tv/focus/`
   and `tvFocus` / `pressOnClock`. The public API is the one below. What the
@@ -45,7 +47,7 @@ build settled that the plan left open.)
     lists), `useFocusActivity` (what `useIdleChrome` bumps on), both in
     `focus/hooks.ts`, and `useFocusContext` (`controls`, `letters`) in
     `focus/focus-context.ts`.
-- **B to F:** not built.
+- **B to G:** not built.
 
 ## Done Looks Like
 
@@ -90,6 +92,7 @@ build settled that the plan left open.)
 | 4.3 | When a rail section or a tab switches | On A; as the ring lands | **3A: on A** |
 | 4.4 | Focus in a row not yet visited | The card straight below or above; the row's first card | **4A: straight below or above** |
 | 5 | How it is tested | Three levels and a check on the real TV; rules and parts only; three levels with no TV check | **Three levels and the TV** |
+| 6 | The discard guard (an editor with changes asks before Back discards them) | In the kit; in Zoop | **In the kit** (step G) |
 
 Questions 4.1 to 4.4 were picked on the options page, a working mock.
 The rules that page calls "already settled" are old Zoop's behaviour,
@@ -631,6 +634,117 @@ too).
   fake clock. A held-repeat test is `hold`, then `fastForward` by the
   time under test.
 
+### What the Carry-Over Review Adds
+
+Old Zoop's carry-over review (Roadmap 879,
+`docs/reviews/2026-12-23-carry-over-audit.md` in `Tristan2828/zoop-v1`,
+"Controller and Focus Behaviours Worth Keeping") finished after the
+sections above were written. It reached the same answer on the engine
+(its Q3) and lists the same behaviours, each with the old test that pins
+it: a worker porting a behaviour reads its row there. Checked against
+it, the plan lacked the pieces below. They are step G, built after A to
+E, so the steps already under way don't change.
+
+**Focus** (`src/tv/focus/`):
+
+- **`FocusGroup` `backTo?: string`**: `back` inside the group, when
+  nothing in it handled it, focuses the group named (entered by rule 2)
+  instead of going on to the default. For a two-level screen: a
+  Settings panel's Back goes to its section list, and Back there goes
+  on (old Zoop's `Settings.tsx:49`).
+- **`useFocusWithin(name): boolean`**: whether focus is inside that
+  group, so a page never reads the DOM to learn it.
+- **`usePad(): PadState`**: the `pad` value `FocusProvider`'s
+  `useControls` returns.
+- **`tvFocus(page).expectOne()`**: exactly one `[data-focused]` item is
+  drawn. Old Zoop's "one thing is focused at all times".
+
+**Screens** (`src/tv/screens/`):
+
+- **`TvErrorState`** `{ error, onRetry }`: the couch form of the
+  package's `ErrorState`, with the same rule for when Try Again shows.
+  When it doesn't, it shows a Go Back button that runs the `back`
+  action, so a page that failed always has something to focus.
+- **`TvLoading`** `{ shape?, count? }`: a shelf's worth of `Skeleton`
+  cards, nothing focusable.
+- **`useShownCount(name, pageSize)`** returns `[count, showMore]`: how
+  many a paged row has loaded, kept per history entry beside the
+  focus memory, so a refetch after an action or a Back loads as many as
+  were shown and the remembered card exists.
+
+**Overlays** (`src/tv/overlays/`):
+
+- **`useDiscardGuard({ dirty, onDiscard, title?, keepLabel?,
+  discardLabel? })`** returns `{ guard }`, an element to render. While
+  `dirty`, it takes `back` at the page level and opens a `TvDialog`
+  ("Discard changes?") that starts on Keep Editing; Discard calls
+  `onDiscard`.
+- **Which Undo counts.** Only the newest undoable toast can be undone:
+  a newer toast of any kind retires an older one's Undo. With none, the
+  undo action does nothing.
+- **The controller's state.** `TvToaster` says "Controller connected"
+  and "Controller disconnected" as `usePad()` changes, and "This
+  controller can't be read. Try its X-input mode." when it is
+  `unsupported`.
+
+- **A toast's lifetime.** 4 seconds, 6.5 with `undo`.
+- **Clear of the player's chrome.** One variable, `--tv-chrome-inset`,
+  on `<html>`: `TvToaster` sits above
+  `var(--tv-chrome-inset, <the hint bar's height>)`, and `PlayerChrome`
+  sets it to its bottom chrome's height while it shows (a
+  `ResizeObserver`) and removes it when hidden or unmounted. An app's
+  captions use the same variable.
+
+If step C or E already built either of the last two, G checks it
+against this wording and leaves it.
+
+**Typing** (`src/tv/typing/`):
+
+- A handler's `run` gets the action's source: `run: (source: 'key' |
+  'pad') => boolean | void` (a change to `FocusAction` in
+  `src/tv/focus/`, additive).
+- On the key grid, `back` from the pad deletes and then cancels, as
+  planned; from the keyboard (Escape) it cancels at once.
+- In the text box (`keys` and `mouse` mode), Enter submits and Escape
+  cancels, handled by `TvTextField` itself, since `useControls` leaves
+  a text field's keys alone.
+
+**Player** (`src/tv/player/`):
+
+- **`PLAYER_CONTROLS`**: the picked player's key and button set, a
+  `Control[]` an app adds to its table (it may leave any out):
+
+  | Action | Keys | Pad | Repeat |
+  |---|---|---|---|
+  | `playPause` | `Space`, `k` | `south` | no |
+  | `seekBack`, `seekForward` | `j`, `l` | `l1`, `r1` | yes |
+  | `seekBackLong`, `seekForwardLong` | `Ctrl+ArrowLeft`, `Ctrl+ArrowRight` | `l2`, `r2` | no |
+  | `chapterPrev`, `chapterNext` | `[` and `PageUp`, `]` and `PageDown` | none | no |
+  | `chapters` | `x` | `west` | no |
+  | `captions` | `c` | `north` | no |
+  | `menu` | `m` | `start` | no |
+
+  The steps are 10 and 60 seconds, exported as `SEEK_SECONDS` and
+  `SEEK_LONG_SECONDS`. A player page also takes the base `left` and
+  `right` as the 10-second seeks and `up` and `down` as the chapter
+  steps, in its own `useFocusActions`; the guide shows it.
+- **`chapterStep(position, chapters, direction)`** and
+  **`currentChapter(position, chapters)`**, pure: previous goes to this
+  chapter's start, or to the one before when within 3 seconds of it.
+- **`SeekBar`'s `chapters`** are `{ start, title? }[]`.
+
+**Checked and left as planned:**
+
+- The foundation's pad reading is kept where it differs from old
+  Zoop's (the review's R13): the press that reveals the pad does
+  nothing else, only `standard` pads are read, and the stick has
+  hysteresis. `dominantStick` keeps old Zoop's "a diagonal moves once".
+- A held direction repeats every 130 ms (the foundation's), not old
+  Zoop's 110. The developer judges it on the TV in step F; a faster
+  rate would be an option on `useControls`, not built here.
+- The menu's Up and Down don't wrap, in the player as on a card. Old
+  Zoop's player menu wraps; one menu component means one rule.
+
 ### Tests
 
 - **Rules** (`tests/tv-focus-rules.test.ts`): one `describe` per rule 1
@@ -652,9 +766,10 @@ too).
 
 ## Order of Work
 
-Six PRs. A goes first. B, C, D and E then run side by side: each owns
+Seven PRs. A goes first. B, C, D and E then run side by side: each owns
 its own folder, sub-barrel, style file and spec, and none edits
-another's files. F goes last and is the only one that bumps the version, so
+another's files. G runs alone after those five. F goes last and is the
+only one that bumps the version, so
 the kit goes out as one release. No PR before F touches
 `CHANGELOG.md`, `conventions/` or `docs/ARCHITECTURE.md`.
 
@@ -723,7 +838,17 @@ of those four PRs owns. The one line the four share is `testMatch` in
 two of them meet there, keep both sides' names
 (`docs/ARCHITECTURE.md` "Releasing").
 
-**F. The couch app, the guide and the release** (Roadmap 880)
+**G. What the carry-over review adds** (Roadmap 908): everything in
+"What the Carry-Over Review Adds", after A to E are merged. It adds to
+each of their folders, so it runs alone. Fixtures: a story or a control
+added to the `TV/…` fixture each piece belongs to.
+`e2e/tv-additions.spec.ts` (Back through two levels; a failed page's
+button takes focus; a row's count back after Back; the discard guard;
+a toast's two lifetimes and a retired Undo; the controller toasts; the
+text box's Enter and Escape and the grid's Escape; a toast clear of the
+player's chrome), with `chapterStep` and `currentChapter` unit tested.
+
+**F. The couch app, the guide and the release** (Roadmap 880), after G
 
 1. `src/tv/app.fixtures.tsx` (title `TV/App`, story Evening): the whole
    mock app on a memory router, built only from the kit's exports, with
@@ -747,7 +872,7 @@ two of them meet there, keep both sides' names
 
 ## Build
 
-Opus · medium for all six. The rules, the API and each part's props are
+Opus · medium for all seven. The rules, the API and each part's props are
 settled above, so a worker carries them out. If a step seems to need
 more, the plan is missing something: bring it back here.
 
