@@ -99,6 +99,14 @@ for (const [name, press] of [
   })
 }
 
+test('the hint bar under it says what the buttons do now', async ({ page }) => {
+  await openPaused(page)
+  const hints = page.locator('[data-slot=player-chrome]').getByRole('list', { name: 'Controls' })
+  await expect(hints.getByRole('listitem')).toHaveText(['←→Seek', 'EnterPlay'])
+  await page.keyboard.press('Enter')
+  await expect(hints.getByRole('listitem').last()).toHaveText('EnterPause')
+})
+
 test('the back hint shows the key or the button, by what is in use', async ({ page }) => {
   const pad = await open(page)
   const back = page.locator('[data-slot=player-back]')
@@ -178,7 +186,7 @@ for (const width of [3840, 1920, 1280]) {
     await openPaused(page)
     // 1rem is 1/120 of the screen, and 12px at the least.
     await expect(page.locator('html')).toHaveCSS('font-size', `${Math.max(12, width / 120)}px`)
-    for (const part of ['player-back', 'player-badge', 'player-up-next', 'seek-bar']) {
+    for (const part of ['player-back', 'player-badge', 'player-up-next', 'seek-bar', 'hint-bar']) {
       const box = (await page.locator(`[data-slot=${part}]`).boundingBox())!
       expect(box.x, part).toBeGreaterThan(0)
       expect(box.y, part).toBeGreaterThan(0)

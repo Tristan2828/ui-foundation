@@ -1,0 +1,13 @@
+/* The screens' sizes (src/tv/screens/). Type and spacing come from the
+   extra-large density; these are what it has no size for. */
+:root {
+  --tv-rail-width: 18.75rem;
+  --tv-hint-height: 4.75rem;
+  /* Either side of the content. A shelf runs through it to the screen's edge. */
+  --tv-page-pad: 3rem;
+  --tv-page-title: 4rem;
+  --tv-landscape-width: 22rem;
+  --tv-portrait-width: 12.75rem;
+  --tv-row-landscape-width: 11rem;
+  --tv-row-portrait-width: 5rem;
+}

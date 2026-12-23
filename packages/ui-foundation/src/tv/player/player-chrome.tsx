@@ -5,6 +5,7 @@ import { Kbd } from '@/components/ui/kbd'
 import { keyLabel } from '@/hooks/use-controls'
 import { useFocusContext } from '../focus/focus-context'
 import { useInputMode } from '../focus/hooks'
+import { HintBar } from '../screens/hint-bar'
 import { SeekBar, type SeekBarProps } from './seek-bar'
 
 // A player's stage with its chrome over it. The chrome takes no focus and no
@@ -36,13 +37,13 @@ function BackHint({ label }: { label: string }) {
   const key = back?.keys?.[0]
   return (
     <p data-slot="player-back" className="flex items-center gap-2 type-label">
-      {mode === 'pad' ? <PadGlyphs buttons={back?.buttons ?? []} letters={letters} /> : key && <Kbd>{keyLabel(key)}</Kbd>}
+      {mode === 'pad' ? <PadGlyphs buttons={back?.buttons ?? []} letters={letters} /> : key && <Kbd className="border border-border">{keyLabel(key)}</Kbd>}
       <span>{label}</span>
     </p>
   )
 }
 
-/** The stage, and over it what is playing, how far it is and what comes next. */
+/** The stage, and over it what is playing, how far it is, what comes next and what the buttons do. */
 export function PlayerChrome({ visible, title, subtitle, back, badge, seek, note, upNext, children }: PlayerChromeProps) {
   return (
     <div data-slot="player" className="relative isolate size-full overflow-hidden bg-background text-foreground">
@@ -69,7 +70,7 @@ export function PlayerChrome({ visible, title, subtitle, back, badge, seek, note
           </div>
           <SeekBar {...seek} />
           {note && <div className="type-body text-muted-foreground">{note}</div>}
-          {/* The hint bar's place, last: HintBar is src/tv/screens/'s. */}
+          <HintBar />
         </div>
       </div>
     </div>

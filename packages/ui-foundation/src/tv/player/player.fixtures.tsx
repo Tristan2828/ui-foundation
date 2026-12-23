@@ -63,8 +63,8 @@ function Player() {
         if (bump()) setPaused((now) => !now)
       },
     },
-    left: seekBy(-10),
-    right: seekBy(10),
+    left: { does: 'Seek', run: seekBy(-10) },
+    right: { does: 'Seek', run: seekBy(10) },
   })
   return (
     <main className="fixed inset-0">

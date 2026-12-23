@@ -1,0 +1,452 @@
+import type { Meta, StoryObj } from '@/fixtures/types'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { createHashRouter, createMemoryRouter, Outlet, RouterProvider, useNavigate, useParams } from 'react-router'
+import { Badge } from '@/components/ui/badge'
+import type { Control } from '@/hooks/use-controls'
+import { FocusGroup, FocusProvider, useFocusActions, useFocusRestore } from '../focus'
+import { CardGrid, HintBar, MediaCard, MediaRow, PillTabs, Shelf, TvButton, TvList, TvPage, TvRow, TvShell, type TvSection } from '.'
+
+// The screens' parts (docs/plans/tv-kit.md "The Parts"), driven in
+// e2e/tv-screens.spec.ts. Shell is a small couch app on the hash router, so
+// back and a reload are the browser's own: Home (a way to resume and
+// shelves), Videos (tabs over a grid, a page under it), Shows (a page that
+// restores nothing), Reading (one that draws nothing until its answer is in,
+// `fixture:ready` on window) and Settings. The rest are one part each, with
+// no frame around them.
+
+type Action = 'menu' | 'queue'
+const CONTROLS: readonly Control<Action>[] = [
+  { action: 'queue', keys: ['x'], buttons: ['west'] },
+  { action: 'menu', keys: ['m'], buttons: ['start'] },
+]
+
+const TITLES = [
+  'A Year of Sourdough, Week by Week',
+  'The Lighthouse Nobody Built',
+  'Mending a Cracked Cello',
+  'How Rivers Change Their Minds',
+  'Small Boats, Long Winters',
+  'The Last Hand-Drawn Map',
+  'Clocks That Run on Air',
+  'A Field Guide to Fog',
+]
+const SOURCES = ['Slow Workshop', 'Far Corners', 'Bench and Bow', 'Quiet Science']
+const titleOf = (n: number) => TITLES[n % TITLES.length]
+const sourceOf = (n: number) => SOURCES[n % SOURCES.length]
+const lengthOf = (n: number) => `${8 + ((n * 7) % 40)}:${String((n * 13) % 60).padStart(2, '0')}`
+
+// The density a couch app sets in its index.html.
+function useCouchDensity() {
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const before = root.dataset.density
+    root.dataset.density = 'extra-large'
+    return () => {
+      if (before === undefined) delete root.dataset.density
+      else root.dataset.density = before
+    }
+  }, [])
+}
+
+const FILLS = ['bg-category-1', 'bg-category-2', 'bg-category-3', 'bg-category-4', 'bg-category-5', 'bg-category-6', 'bg-category-7', 'bg-category-8']
+const Art = ({ n }: { n: number }) => (
+  <span className={`absolute inset-0 block ${FILLS[n % FILLS.length]}`}>
+    <span className="absolute -right-6 -bottom-10 block size-40 rounded-full bg-background/20" />
+    <span className="absolute top-6 left-10 block size-16 rounded-full bg-background/15" />
+  </span>
+)
+
+function Video({ id, n, onSelect, onQueue, onMenu }: { id: string; n: number; onSelect?: () => void; onQueue?: () => void; onMenu?: () => void }) {
+  return (
+    <MediaCard
+      id={id}
+      shape="landscape"
+      art={<Art n={n} />}
+      title={titleOf(n)}
+      meta={sourceOf(n)}
+      bottomRight={lengthOf(n)}
+      does="Play"
+      onSelect={onSelect}
+      actions={{ queue: { does: 'Add to Queue', run: () => onQueue?.() }, menu: { does: 'More', run: () => onMenu?.() } }}
+    />
+  )
+}
+
+const videos = (prefix: string, count: number, from = 0) =>
+  Array.from({ length: count }, (_, i) => <Video key={i} id={`${prefix}-${i + 1}`} n={from + i} />)
+
+const posters = (prefix: string, count: number, from = 0) =>
+  Array.from({ length: count }, (_, i) => (
+    <MediaCard key={i} id={`${prefix}-${i + 1}`} shape="portrait" art={<Art n={from + i} />} title={titleOf(from + i)} meta={`${2 + (i % 4)} seasons`} does="Open" />
+  ))
+
+// The shell -----------------------------------------------------------------
+
+const SECTIONS: readonly TvSection[] = [
+  { key: 'home', label: 'Home', to: '/' },
+  { key: 'videos', label: 'Videos', to: '/videos', count: 23 },
+  { key: 'shows', label: 'Shows', to: '/shows' },
+  { key: 'reading', label: 'Reading', to: '/reading', count: 5 },
+]
+const FOOTER: readonly TvSection[] = [{ key: 'settings', label: 'Settings', to: '/settings' }]
+
+function Home() {
+  useFocusRestore({ ready: true, fallback: ['resume'] })
+  return (
+    <div className="flex flex-col gap-7">
+      <section className="rounded-xl bg-card px-9 py-8 text-card-foreground">
+        <p className="text-sm text-muted-foreground">Pick up where you left off</p>
+        <h1 className="text-(length:--tv-page-title) leading-tight font-bold tracking-tight">Small Boats, Long Winters</h1>
+        <p className="text-lg">Season 2 · Episode 4 · 31 minutes left</p>
+        <FocusGroup name="resume-buttons" className="mt-5 flex gap-3">
+          <TvButton id="resume" variant="primary" does="Resume">
+            Resume
+          </TvButton>
+          <TvButton id="start-over" variant="secondary" does="Start Over">
+            Start Over
+          </TvButton>
+        </FocusGroup>
+      </section>
+      <Shelf name="continue" title="Continue">
+        {videos('continue', 4)}
+      </Shelf>
+      <Shelf name="tonight" title="Tonight" note="Scheduled" empty="Nothing scheduled for tonight." />
+      <Shelf name="queue" title="Queue" note="Videos" total={14}>
+        {videos('queue', 14, 2)}
+      </Shelf>
+      <Shelf name="shows" title="Shows">
+        {posters('show', 9, 1)}
+      </Shelf>
+    </div>
+  )
+}
+
+const TABS = [
+  { key: 'new', label: 'New', count: 23 },
+  { key: 'queue', label: 'Queue', count: 14 },
+  { key: 'all', label: 'Everything' },
+  { key: 'history', label: 'History' },
+]
+
+function Videos() {
+  const navigate = useNavigate()
+  const [tab, setTab] = useState('new')
+  useFocusRestore({ ready: true, fallback: ['new-1'] })
+  return (
+    <TvPage title="Videos" tabs={<PillTabs name="video-tabs" tabs={TABS} value={tab} onChange={setTab} />}>
+      <CardGrid name={`grid-${tab}`} title={TABS.find(({ key }) => key === tab)?.label} note="12 videos">
+        {Array.from({ length: 12 }, (_, i) => (
+          <Video key={i} id={`${tab}-${i + 1}`} n={i + tab.length} onSelect={() => navigate(`/videos/${i + 1}`)} />
+        ))}
+      </CardGrid>
+    </TvPage>
+  )
+}
+
+function VideoPage() {
+  const { id } = useParams()
+  useFocusRestore({ ready: true })
+  // Words for the hint bar; going back is the shell's.
+  useFocusActions({ back: { does: 'Back', run: () => false } })
+  return (
+    <TvPage title={titleOf(Number(id))}>
+      <FocusGroup name="video-buttons" className="flex gap-3">
+        <TvButton id="play" variant="primary" does="Play">
+          Play
+        </TvButton>
+      </FocusGroup>
+    </TvPage>
+  )
+}
+
+function Shows() {
+  return (
+    <TvPage title="Shows">
+      <Shelf name="watching" title="Watching">
+        {posters('watching', 5)}
+      </Shelf>
+      <CardGrid name="library" title="Library" minCard="12rem">
+        {posters('library', 14, 3)}
+      </CardGrid>
+    </TvPage>
+  )
+}
+
+function Reading() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const onReady = () => setReady(true)
+    window.addEventListener('fixture:ready', onReady)
+    return () => window.removeEventListener('fixture:ready', onReady)
+  }, [])
+  useFocusRestore({ ready, fallback: ['reading-2'] })
+  return (
+    <TvPage title="Reading">
+      {ready ? (
+        <Shelf name="reading" title="Next Up">
+          {posters('reading', 5, 4)}
+        </Shelf>
+      ) : (
+        <p className="text-muted-foreground">Loading</p>
+      )}
+    </TvPage>
+  )
+}
+
+function SettingsRows() {
+  const [captions, setCaptions] = useState(true)
+  return (
+    <TvList name="settings">
+      <TvRow id="captions" title="Captions" description="Shown whenever there are any" checked={captions} does="Change" onSelect={() => setCaptions((on) => !on)} />
+      <TvRow id="autoplay" title="Play the Next One" checked={false} does="Change" />
+      <TvRow id="quality" title="Quality" description="What to ask for first" value="Best" does="Change" />
+      <TvRow id="playback" title="Playback" current does="Open" />
+      <TvRow id="clear" title="Clear History" tone="danger" does="Clear" />
+    </TvList>
+  )
+}
+
+function Settings() {
+  useFocusRestore({ ready: true })
+  return (
+    <TvPage title="Settings">
+      <SettingsRows />
+    </TvPage>
+  )
+}
+
+function Screen() {
+  useCouchDensity()
+  return (
+    <TvShell brand="couch" sections={SECTIONS} footer={FOOTER} controls={CONTROLS}>
+      <Outlet />
+    </TvShell>
+  )
+}
+
+function ShellStory() {
+  const [router] = useState(() =>
+    createHashRouter([
+      {
+        element: <Screen />,
+        children: [
+          { path: '/', element: <Home /> },
+          { path: '/videos', element: <Videos /> },
+          { path: '/videos/:id', element: <VideoPage /> },
+          { path: '/shows', element: <Shows /> },
+          { path: '/reading', element: <Reading /> },
+          { path: '/settings', element: <Settings /> },
+        ],
+      },
+    ]),
+  )
+  return <RouterProvider router={router} />
+}
+
+// One part at a time -----------------------------------------------------------
+
+function Bare({ start, children }: { start: string; children: ReactNode }) {
+  useCouchDensity()
+  useLayoutEffect(() => {
+    document.documentElement.dataset.tv = ''
+    return () => {
+      delete document.documentElement.dataset.tv
+    }
+  }, [])
+  return (
+    <FocusProvider controls={CONTROLS}>
+      <main className="fixed inset-0 flex flex-col gap-8 overflow-x-hidden overflow-y-auto bg-background px-(--tv-page-pad) py-10 text-foreground">
+        <Start at={start} />
+        {children}
+      </main>
+    </FocusProvider>
+  )
+}
+
+function Start({ at }: { at: string }) {
+  useFocusRestore({ ready: true, fallback: [at] })
+  return null
+}
+
+function bare(start: string, Part: () => ReactNode): StoryObj {
+  function Story() {
+    const [router] = useState(() =>
+      createMemoryRouter([
+        {
+          path: '/',
+          element: (
+            <Bare start={start}>
+              <Part />
+            </Bare>
+          ),
+        },
+      ]),
+    )
+    return <RouterProvider router={router} />
+  }
+  return { render: () => <Story /> }
+}
+
+const TOTAL = 40
+
+function ShelvesPart() {
+  const [count, setCount] = useState(14)
+  const [asked, setAsked] = useState(0)
+  return (
+    <>
+      <Shelf
+        name="paged"
+        title="Queue"
+        note="Loads as you go"
+        total={TOTAL}
+        nearEnd={3}
+        onNearEnd={() => {
+          setAsked((now) => now + 1)
+          setCount((now) => Math.min(TOTAL, now + 13))
+        }}
+      >
+        {videos('paged', count)}
+      </Shelf>
+      <Shelf name="none" title="Tonight" empty="Nothing scheduled for tonight." />
+      <Shelf name="absent" title="Not Drawn at All" />
+      <Shelf name="posters" title="Shows" total={9}>
+        {posters('poster', 9)}
+      </Shelf>
+      <p className="text-muted-foreground">
+        Asked for more <span data-testid="asked">{asked}</span> times
+      </p>
+    </>
+  )
+}
+
+function GridPart() {
+  return (
+    <>
+      <CardGrid name="grid" title="Today" note="11 videos" total={11}>
+        {videos('grid', 11)}
+      </CardGrid>
+      <CardGrid name="empty-grid" title="Yesterday" empty="Nothing here now." />
+      <CardGrid name="posters" title="Library" minCard="12rem">
+        {posters('poster', 9)}
+      </CardGrid>
+    </>
+  )
+}
+
+// A drawn picture, so no story waits on the network.
+const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="teal"/><circle cx="12" cy="3" r="1.5" fill="gold"/><path d="M0 9 5 4l3 3 2-2 6 4z" fill="darkslategray"/></svg>')}`
+
+function CardsPart() {
+  const [menuOn, setMenuOn] = useState('nothing')
+  const menu = (title: string) => ({ menu: { does: 'More', run: () => setMenuOn(title) } })
+  return (
+    <>
+      <Shelf name="landscape" title="Landscape">
+        <MediaCard
+          id="wide-full"
+          shape="landscape"
+          image={PICTURE}
+          title="Every Slot Filled, and a Title Too Long for Its One Line"
+          meta="Far Corners · 3 days ago · another part that is cut"
+          topLeft={<Badge variant="solid">New</Badge>}
+          bottomRight="24:10"
+          progress={0.4}
+          does="Play"
+          actions={menu('Every Slot Filled')}
+        />
+        <MediaCard id="wide-text" shape="landscape" art={<Art n={2} />} title="Text Badges" meta="Bench and Bow" topLeft="HD" bottomRight="9:58" does="Play" />
+        <MediaCard id="wide-dim" shape="landscape" art={<Art n={3} />} title="Dimmed" meta="Finished" topLeft="Seen" progress={1} dimmed does="Play" />
+        <MediaCard id="wide-plain" shape="landscape" title="No Picture and No Meta" does="Play" />
+      </Shelf>
+      <Shelf name="portrait" title="Portrait">
+        <MediaCard
+          id="tall-full"
+          shape="portrait"
+          art={<Art n={4} />}
+          title="Every Slot Filled Here Too"
+          meta="Season 2 · Episode 4"
+          topLeft={<Badge variant="solid">New</Badge>}
+          bottomRight={3}
+          progress={0.7}
+          does="Open"
+        />
+        <MediaCard id="tall-dim" shape="portrait" art={<Art n={5} />} title="Dimmed" meta="Not out yet" dimmed does="Open" />
+        <MediaCard id="tall-plain" shape="portrait" title="No Picture" meta="1 season" does="Open" />
+      </Shelf>
+      <p className="text-muted-foreground">
+        Menu for <span data-testid="menu-on">{menuOn}</span>
+      </p>
+    </>
+  )
+}
+
+function RowsPart() {
+  return (
+    <div className="grid grid-cols-2 gap-10">
+      <SettingsRows />
+      <TvList name="results">
+        <MediaRow id="result-1" shape="landscape" art={<Art n={1} />} title="A Result With a Title Much Too Long for the One Line It Is Given, However Wide the Column" meta="Far Corners · 18:42" does="Play" />
+        <MediaRow id="result-2" shape="landscape" image={PICTURE} title="How Rivers Change Their Minds" meta="Quiet Science · 12:30" does="Play" />
+        <MediaRow id="result-3" shape="portrait" art={<Art n={5} />} title="Small Boats, Long Winters" meta="2 seasons" does="Open" />
+        <MediaRow id="result-4" shape="portrait" title="No Picture" does="Open" />
+      </TvList>
+    </div>
+  )
+}
+
+function ButtonsPart() {
+  const [pressed, setPressed] = useState('nothing')
+  return (
+    <>
+      <FocusGroup name="buttons" className="flex gap-4">
+        {(['primary', 'secondary', 'danger'] as const).map((variant) => (
+          <TvButton key={variant} id={variant} variant={variant} does="Press" onSelect={() => setPressed(variant)}>
+            {variant === 'primary' ? 'Resume' : variant === 'secondary' ? 'Start Over' : 'Delete'}
+          </TvButton>
+        ))}
+      </FocusGroup>
+      <p className="text-muted-foreground">
+        Pressed <span data-testid="pressed">{pressed}</span>
+      </p>
+    </>
+  )
+}
+
+function HintsPart() {
+  return (
+    <>
+      <FocusGroup name="hinted" actions={{ menu: { does: 'More', run: () => {} } }} className="flex gap-4">
+        <TvButton id="play" variant="primary" does="Play" actions={{ queue: { does: 'Add to Queue', run: () => {} } }}>
+          Play
+        </TvButton>
+        <TvButton id="plain" variant="secondary">
+          No Words of Its Own
+        </TvButton>
+        <TvButton
+          id="steps"
+          variant="secondary"
+          does="Choose"
+          actions={{ up: { does: 'Louder or Quieter', run: () => {} }, down: { does: 'Louder or Quieter', run: () => {} } }}
+        >
+          Volume
+        </TvButton>
+      </FocusGroup>
+      <HintBar extra={<span className="text-muted-foreground">3 of 12</span>} />
+    </>
+  )
+}
+
+const meta: Meta = {
+  title: 'TV/Screens',
+  parameters: { layout: 'fullscreen' },
+}
+
+export default meta
+
+export const Shell: StoryObj = { render: () => <ShellStory /> }
+export const Shelves: StoryObj = bare('paged-1', ShelvesPart)
+export const Grid: StoryObj = bare('grid-1', GridPart)
+export const Cards: StoryObj = bare('wide-full', CardsPart)
+export const Rows: StoryObj = bare('captions', RowsPart)
+export const Buttons: StoryObj = bare('primary', ButtonsPart)
+export const HintBars: StoryObj = { name: 'Hint Bar', ...bare('play', HintsPart) }
