@@ -47,7 +47,32 @@ left open.)
     lists), `useFocusActivity` (what `useIdleChrome` bumps on), both in
     `focus/hooks.ts`, and `useFocusContext` (`controls`, `letters`) in
     `focus/focus-context.ts`.
-- **B to G:** not built.
+- **B, the screens' parts (899): built**, `src/tv/screens/`, with the
+  props below. What the build settled:
+  - `TvShell` pads the content's sides (`--tv-page-pad`), not `TvPage`, so
+    a page with no title lines up too. A `Shelf` runs through that padding
+    to the screen's edge, so it belongs straight in the page.
+  - The current section is the longest `to` the path starts with, by whole
+    parts; a section at `/` has every path no other section does.
+  - A on a section whose own page is open opens nothing: it puts focus
+    back in the page.
+  - A section opened from the rail is entered as it is drawn. A page's
+    `useFocusRestore` decides where, except that a page not `ready` with
+    something focusable already drawn (its tabs) takes focus there at once.
+  - Back has no words of its own, so the hint bar doesn't list it. A page
+    that wants it there says
+    `useFocusActions({ back: { does: 'Back', run: () => false } })`: the
+    words show, and going back is still the shell's.
+  - `HintBar` shows an action by its first key or button, and actions with
+    the same words as one. What doesn't fit its line is left out whole.
+    `extra` is anything, drawn at its right.
+  - `onNearEnd` is called on coming near the end, then once for each lot
+    of cards added while focus is still near it, not on every move.
+  - A card's `art` shows until its `image` has loaded and when it can't.
+    Text in `topLeft` or `bottomRight` gets the kit's badge; a node is
+    drawn as it is. A tab's item key is `<name>:<key>`, a rail section's
+    `rail:<key>`.
+- **C to G:** not built.
 
 ## Done Looks Like
 
