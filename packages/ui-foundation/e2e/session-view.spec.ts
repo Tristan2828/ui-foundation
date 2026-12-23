@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { expectInside } from '../src/testing'
 import { expect, test } from './test'
 
 // SessionView and a timed screen's parts (app/SessionView's Timer story),
@@ -143,6 +144,84 @@ test('the stage centres its content', async ({ page }) => {
     })
   expect(above).toBeGreaterThan(40)
   expect(Math.abs(above - below)).toBeLessThan(2)
+})
+
+// `fit` and SessionStageTime, by the recipe in docs/foundation/timed-screens.md
+// "Fitting the Stage": a TV, a phone on its side and a phone upright.
+test.describe('the stage fits its height', () => {
+  const stage = (page: Page) => view(page).locator('[data-slot=session-stage]')
+  const timeSize = (page: Page) => timeLeft(page).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const startAt = async (page: Page, width: number, height: number) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+    await view(page).getByRole('button', { name: 'Start' }).click()
+    await expect(status(page)).toHaveText('Running')
+  }
+
+  for (const [width, height] of [
+    [1920, 1080],
+    [844, 390],
+    [390, 844],
+  ] as const) {
+    test(`the time and every button are inside it at ${width}×${height}`, async ({ page }) => {
+      await startAt(page, width, height)
+      await expectInside(timeLeft(page), stage(page))
+      for (const name of ['Pause', 'Skip 10 s', 'Mute']) {
+        await expectInside(view(page).getByRole('button', { name }), stage(page))
+      }
+      const scrolls = await stage(page).evaluate((el) => el.parentElement!.scrollHeight - el.parentElement!.clientHeight)
+      expect(scrolls).toBe(0)
+    })
+  }
+
+  test('the time takes its size where there is room, and gives way on a short one', async ({ page }) => {
+    await startAt(page, 1920, 1080)
+    const tv = await timeSize(page)
+    // 16cqmin of the stage, the story's `size`.
+    const height = await stage(page).evaluate((el) => el.clientHeight)
+    expect(Math.abs(tv - height * 0.16)).toBeLessThan(1)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await timeSize(page)).toBe(60)
+
+    await page.setViewportSize({ width: 844, height: 390 })
+    const onItsSide = await timeSize(page)
+    expect(onItsSide).toBeLessThan(tv)
+    expect(onItsSide).toBeGreaterThanOrEqual(30)
+
+    // Shorter still: under the story's 60 px floor for `size`, so only the box
+    // giving way can make it fit.
+    await page.setViewportSize({ width: 844, height: 300 })
+    const short = await timeSize(page)
+    expect(short).toBeLessThan(60)
+    expect(short).toBeGreaterThan(20)
+    await expectInside(view(page).getByRole('button', { name: 'Pause' }), stage(page))
+    // The figures' box is their font size: nothing is cut or overlaps.
+    expect((await timeLeft(page).boundingBox())!.height).toBeCloseTo(short, 0)
+  })
+})
+
+// The testing helper itself: a part inside, one within the tolerance, and
+// one out, named by its edges.
+test('expectInside passes a part inside and names the edges of one that is not', async ({ page }) => {
+  await page.setContent(`
+    <div data-testid="box" style="position:absolute;left:100px;top:100px;width:200px;height:200px">
+      <div data-testid="in" style="position:absolute;inset:0"></div>
+      <div data-testid="hair" style="position:absolute;inset:0 0 -0.75px 0"></div>
+      <div data-testid="out" style="position:absolute;left:-20px;top:50px;width:100px;height:190px"></div>
+    </div>`)
+  const box = page.getByTestId('box')
+  await expectInside(page.getByTestId('in'), box)
+  await expectInside(page.getByTestId('hair'), box)
+  await expect(expectInside(page.getByTestId('hair'), box, { tolerance: 0 })).rejects.toThrow(/bottom/)
+
+  const message = await expectInside(page.getByTestId('out'), box).then(
+    () => 'passed',
+    (error: Error) => error.message,
+  )
+  expect(message).toContain("left: 80px, 20px past the container's 100px")
+  expect(message).toContain("bottom: 340px, 40px past the container's 300px")
+  expect(message).not.toMatch(/top:|right:/)
 })
 
 test.describe('the Full screen control', () => {

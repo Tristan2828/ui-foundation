@@ -13,7 +13,8 @@
 // focus reaching it; Esc closes the view either way.
 // `dark` renders the view in the dark theme whatever the app's (the dark
 // stage): the dark tokens are scoped to the view, so the page under
-// it keeps its own. SessionStage, below, is the stage under the header.
+// it keeps its own. SessionStage, below, is the stage under the header, and
+// SessionStageTime the big time on it, which gives way on a short screen.
 // Recipes for its states in Playwright: docs/foundation/timed-screens.md.
 import * as React from 'react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -262,6 +263,14 @@ export type SessionStageProps = React.ComponentProps<'div'> & {
   glow?: boolean
   /** `center` centres the stage's content both ways; default `start`. */
   align?: SessionAlign
+  /**
+   * Make the stage a size container, so what's inside can size by its height
+   * as well as its width (`cqb`, `cqmin`) and query its orientation, and
+   * `SessionStageTime` can give way. Its height must then come from around it,
+   * as it does under `SessionView`: a stage in a box of automatic height would
+   * collapse. Default false, where the stage's content can still give it height.
+   */
+  fit?: boolean
 }
 
 // The stage: the area a timed screen draws its run in, filling the view
@@ -270,7 +279,15 @@ export type SessionStageProps = React.ComponentProps<'div'> & {
 // radial wash of the tone on the page colour, fading out to the edges. Made
 // for a dark SessionView, where the wash reads as light; on a light page it
 // is a faint tint.
-export function SessionStage({ tone = 'neutral', glow = false, align = 'start', className, style, ...props }: SessionStageProps) {
+export function SessionStage({
+  tone = 'neutral',
+  glow = false,
+  align = 'start',
+  fit = false,
+  className,
+  style,
+  ...props
+}: SessionStageProps) {
   const t = STAGE_TONES[tone]
   return (
     <div
@@ -279,6 +296,7 @@ export function SessionStage({ tone = 'neutral', glow = false, align = 'start', 
       data-glow={glow || undefined}
       className={cn(
         'relative flex min-h-0 flex-1 flex-col',
+        fit && '@container-[size]',
         ALIGN[align],
         glow &&
           'bg-[radial-gradient(ellipse_70%_60%_at_50%_52%,color-mix(in_oklab,var(--stage-tone)_var(--stage-wash),var(--background))_0,var(--background)_75%)]',
@@ -289,6 +307,43 @@ export function SessionStage({ tone = 'neutral', glow = false, align = 'start', 
       }
       {...props}
     />
+  )
+}
+
+export type SessionStageTimeProps = Omit<React.ComponentProps<'div'>, 'children'> & {
+  /**
+   * The time's size when there is room: any CSS length (`17cqi`,
+   * `clamp(52px,17cqi,330px)`). Container units are the stage's. Pick one
+   * whose longest text fits the stage's width: only the height is fitted.
+   */
+  size: string
+  /** The least it shrinks to (a CSS length). Below it, what's around it has to scroll. Default `0px`. */
+  minSize?: string
+  children: React.ReactNode
+}
+
+// The big time on a SessionStage with `fit`: `size` tall when there is room,
+// and the first thing to shrink when there isn't. The outer box is `size`
+// tall and takes the whole shortfall before any sibling that can shrink; the
+// figures are the smaller of `size` and the box's height. It must be a child
+// of a column flexbox whose height is bounded (`min-h-0` up to the stage; the
+// stage itself is one), with its siblings `shrink-0`. `className` and the
+// other props go on the figures' element, so `role="timer"` is their own box;
+// a font size or line height in `className` is dropped, since either would
+// undo the fit.
+export function SessionStageTime({ size, minSize = '0px', className, ...props }: SessionStageTimeProps) {
+  return (
+    <div
+      data-slot="session-stage-time-box"
+      style={{ fontSize: size, minHeight: minSize }}
+      className="@container-[size] flex w-full shrink-[1000] grow-0 basis-[1em] items-center justify-center"
+    >
+      <div
+        data-slot="session-stage-time"
+        className={cn('whitespace-nowrap', className, 'text-[min(1em,100cqh)] leading-none')}
+        {...props}
+      />
+    </div>
   )
 }
 

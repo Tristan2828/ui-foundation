@@ -12,7 +12,7 @@
 // Runs in Node, inside Playwright: @playwright/test and @axe-core/playwright
 // are optional peer dependencies, needed only by apps that import this.
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test as base, type Page, type Request, type Response } from '@playwright/test'
+import { expect, test as base, type Locator, type Page, type Request, type Response } from '@playwright/test'
 import { navPathname, navTargets, type NavEntry } from '../components/app/app-shell-nav'
 import { PALETTE_STORAGE_KEY, paletteColorScheme, type AppPaletteName } from '../lib/palettes'
 import type { MswOverride } from '../mocks/override'
@@ -370,6 +370,37 @@ export async function expectNoAxeViolations(
   for (const selector of options.exclude ?? []) builder.exclude(selector)
   const results = await builder.analyze()
   expect(results.violations).toEqual([])
+}
+
+/**
+ * `part` lies wholly inside `container`: every edge of its box within the
+ * container's, to `tolerance` px (default 1, for sub-pixel layout). The check
+ * that a timed screen fits: its time, the line under it and its controls
+ * against the stage, on the fullest step the screen can show, at each screen
+ * size. It reads the boxes once, so set the viewport and reach the state first.
+ *
+ *     await expectInside(page.getByRole('timer'), page.locator('[data-slot=session-stage]'))
+ *
+ * A failure names each edge that is out, with both numbers.
+ */
+export async function expectInside(part: Locator, container: Locator, { tolerance = 1 }: { tolerance?: number } = {}): Promise<void> {
+  await expect(part).toBeVisible()
+  await expect(container).toBeVisible()
+  const inner = await part.boundingBox()
+  const outer = await container.boundingBox()
+  if (!inner || !outer) throw new Error(`expectInside: ${inner ? container : part} has no box on the page`)
+  const px = (value: number) => `${Math.round(value * 10) / 10}px`
+  const out = (
+    [
+      ['left', inner.x, outer.x, outer.x - inner.x],
+      ['top', inner.y, outer.y, outer.y - inner.y],
+      ['right', inner.x + inner.width, outer.x + outer.width, inner.x + inner.width - outer.x - outer.width],
+      ['bottom', inner.y + inner.height, outer.y + outer.height, inner.y + inner.height - outer.y - outer.height],
+    ] as const
+  )
+    .filter(([, , , past]) => past > tolerance)
+    .map(([edge, of, limit, past]) => `  ${edge}: ${px(of)}, ${px(past)} past the container's ${px(limit)}`)
+  if (out.length > 0) throw new Error(`${part} is not inside ${container}:\n${out.join('\n')}`)
 }
 
 // The app's own pages, read from the Primary nav: each link's path and

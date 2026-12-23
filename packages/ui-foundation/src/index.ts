@@ -285,12 +285,14 @@ export {
 } from '@/lib/date-filter'
 export {
   SessionStage,
+  SessionStageTime,
   SessionView,
   sessionStageLit,
   sessionStageMain,
   sessionStageQuiet,
   type SessionAlign,
   type SessionStageProps,
+  type SessionStageTimeProps,
   type SessionStageTone,
   type SessionViewProps,
 } from '@/components/app/session-view'

@@ -3,14 +3,15 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The view](#the-view) · lines 39–130
-  - [The dark stage](#the-dark-stage) · lines 95–130
-- [The clock](#the-clock) · lines 132–162
-- [Sound](#sound) · lines 164–232
-- [Background tabs](#background-tabs) · lines 234–306
-  - [Interruptions](#interruptions) · lines 269–306
-- [Motion](#motion) · lines 308–312
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 314–472
+- [The view](#the-view) · lines 40–201
+  - [The dark stage](#the-dark-stage) · lines 96–133
+  - [Fitting the Stage](#fitting-the-stage) · lines 135–201
+- [The clock](#the-clock) · lines 203–233
+- [Sound](#sound) · lines 235–303
+- [Background tabs](#background-tabs) · lines 305–377
+  - [Interruptions](#interruptions) · lines 340–377
+- [Motion](#motion) · lines 379–383
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 385–546
 
 <!-- /index -->
 
@@ -21,7 +22,7 @@ package has the parts, so a screen like this is assembled, not rebuilt:
 | Part | What it does |
 |---|---|
 | `SessionView` | The whole viewport over the app shell: a modal named by its title, focus kept inside, Esc closes it. Optional real fullscreen, a held wake lock, and `dark` for the dark stage |
-| `SessionStage`, `sessionStageLit`, `sessionStageMain`, `sessionStageQuiet` | The stage under the header: a tone, a glow of it behind the centre, the time lit in it, quiet outline controls |
+| `SessionStage`, `SessionStageTime`, `sessionStageLit`, `sessionStageMain`, `sessionStageQuiet` | The stage under the header: a tone, a glow of it behind the centre, the big time that gives way on a short screen, the time lit in the tone, quiet outline controls |
 | `useSessionClock` | A clock that doesn't drift, with pause, resume and seek: `idle`, `running`, `done` |
 | `useWakeLock` | Keeps the screen on while a session runs (`SessionView`'s `keepAwake={running}` uses it) |
 | `unlockAudio`, `chime`, `sequence`, `cancelCues`, `say`, `hush`, `vibrate` | Sound cues with no audio files, booked ahead where they must be on time |
@@ -101,9 +102,11 @@ outlines.
 
 ```tsx
 <SessionView open onOpenChange={close} title="Timer" dark={darkStage}>
-  <SessionStage tone={darkStage ? phaseTone : 'neutral'} glow={darkStage} align="center">
-    <div role="timer" className={cn('font-mono text-[17cqi]', darkStage && sessionStageLit)}>{time}</div>
-    <Button variant="outline" className={cn(darkStage && sessionStageQuiet)}>Skip</Button>
+  <SessionStage fit tone={darkStage ? phaseTone : 'neutral'} glow={darkStage} align="center">
+    <SessionStageTime size="17cqi" role="timer" className={cn('font-mono', darkStage && sessionStageLit)}>
+      {time}
+    </SessionStageTime>
+    <Button variant="outline" className={cn('shrink-0', darkStage && sessionStageQuiet)}>Skip</Button>
   </SessionStage>
 </SessionView>
 ```
@@ -128,6 +131,74 @@ outlines.
   light and a dark app theme.
 - **Make it a setting**, remembered per device like Mute, when the app's
   own look is the default.
+
+### Fitting the Stage
+
+A stage is landscape on a TV and a laptop and upright on a phone, so
+nothing on it is sized by its width alone: what fits a phone runs off the
+bottom of a TV. Pass `fit`, which lets what's inside size by the stage's
+height too, and give each kind of size its own unit:
+
+- **Gaps, padding and controls** follow the stage's shorter side
+  (`cqmin`, or a unit capped near it). They give way first: they cost
+  height and are no easier to read from across the room for being big.
+- **Words** follow the width, capped by a share of the height
+  (`min(1cqi,1.6cqb)` as the unit), so they shrink a little on a landscape
+  stage and not at all on an upright one.
+- **The time** keeps its width-based size and gives way last, in a box
+  that shrinks: that is `SessionStageTime`. Where there is room it is
+  exactly its `size`.
+
+If all of that still doesn't fit (browser zoom, a huge system font), the
+content scrolls from its top. That is the last resort, not the plan.
+
+```tsx
+<SessionStage fit align="center">
+  <div className="flex min-h-0 w-full flex-col items-center gap-[2cqmin] [--u:min(1cqi,1.6cqb)]">
+    <h2 className="shrink-0 text-[length:clamp(18px,calc(4.2*var(--u)),84px)]">{step}</h2>
+    <SessionStageTime size="clamp(52px,17cqi,330px)" minSize="30px" role="timer" aria-label="Time left">
+      {time}
+    </SessionStageTime>
+    <p className="shrink-0 text-[length:clamp(12px,calc(1.9*var(--u)),34px)]">Next: {next}</p>
+  </div>
+</SessionStage>
+```
+
+- **`fit` makes the stage a size container**, which takes no height from
+  its content. Under `SessionView` its height comes from the view; a stage
+  in a box of automatic height would collapse, so it's a prop and not the
+  default.
+- **`SessionStageTime` is a child of a column flexbox with a bounded
+  height**: the stage itself, or a column inside it with `min-h-0` on every
+  box up to the stage. Its siblings are `shrink-0`, except one that may
+  shrink too (a notes box that scrolls), which gives only what the time
+  can't.
+- **It fits the height only.** Pick a `size` whose longest text (`59:59`,
+  `1:00:00`) fits the width. `minSize` is the least it shrinks to; below
+  that the stage scrolls. The font size and line height are its own, so
+  one in `className` is dropped; colour, weight and face go there.
+- **Use the stage's units on what's inside it, never on the stage.** An
+  element is not its own container: on the stage itself `cqmin` resolves
+  against whatever is around it (the window, under `SessionView`), so gaps
+  and padding go on a column inside, as above. A custom property holding a
+  container unit (`--u`) may be set on the stage, but is used only on its
+  descendants.
+- **Test the fullest content the screen can show** (the longest name, a
+  note, every optional line) at 1920×1080, 1280×720, 844×390 and 390×844,
+  with `expectInside` from `@tristan2828/ui-foundation/testing`:
+
+```ts
+for (const [width, height] of [[1920, 1080], [1280, 720], [844, 390], [390, 844]]) {
+  test(`the fullest step fits at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await openFullestStep(page)
+    const stage = page.locator('[data-slot=session-stage]')
+    await expectInside(page.getByRole('timer', { name: 'Time left' }), stage)
+    await expectInside(page.getByText(/^Next:/), stage)
+    await expectInside(page.getByRole('button', { name: 'Skip' }), stage)
+  })
+}
+```
 
 ## The clock
 
@@ -357,6 +428,9 @@ test('running, paused and done', async ({ page }) => {
   before the page loads:
   `page.addInitScript(() => localStorage.setItem('my-app:routine:muted', 'true'))`.
 - **Reduced motion:** `await page.emulateMedia({ reducedMotion: 'reduce' })`.
+- **It fits the screen:** `expectInside` for the time, the line under it
+  and the controls, on the fullest content, at four screen sizes: the
+  recipe in "Fitting the Stage" above.
 
 **A background tab:** set the page's visibility yourself, stop its
 animation frames, and record what's booked on a stand-in `AudioContext`:

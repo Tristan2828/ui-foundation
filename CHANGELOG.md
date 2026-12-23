@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.65.0 | None | Run `npx ui-foundation sync` and commit what it writes (`timed-screens.md`); optional: `fit` and `SessionStageTime` on a timed screen that runs off a short, wide screen |
 | 6.64.1 | None | Nothing: a tap on a button under a note, with the page scrolled to its end while the note has the focus, lands on a touch screen again |
 | 6.64.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `design-language.md`); the way-out link or button of a not-found state now reads "Back to …" (a test that looks for "Back To …" looks for the new casing) |
 | 6.63.0 | None | Nothing; optional: React Router 8 (Node 22.22 or later) and MSW 3 (`onUnhandledRequest` becomes `onUnhandledFrame`, a new worker file), each on its own (the entry below) |
@@ -99,6 +100,32 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.65.0 — A timed screen's stage fits its height
+
+npm package and `ui-foundation-backend` 6.65.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes (`timed-screens.md`). Nothing changes for a screen that
+doesn't pass `fit`.
+
+- **`SessionStage` takes `fit`**: the stage becomes a size container, so
+  what's inside can size by its height as well as its width (`cqb`,
+  `cqmin`). Off by default: a stage in a box of automatic height would
+  collapse.
+- **`SessionStageTime`** is the big time on such a stage: its `size` where
+  there is room, and the first thing to shrink where there isn't, down to
+  `minSize`.
+- **`expectInside(part, container)`** in
+  `@tristan2828/ui-foundation/testing` checks that one element lies wholly
+  inside another, and names the edges that don't.
+- **`timed-screens.md` has "Fitting the Stage"**: which size follows what,
+  and how to test it. Its dark-stage example sized the time by the stage's
+  width alone, which runs off the bottom of a TV or a laptop; it now uses
+  the parts above.
+
+**Optional, for a timed screen whose time or buttons run off a landscape
+screen:** pass `fit`, make the time a `SessionStageTime`, and size the rest
+as "Fitting the Stage" says.
 
 ## 6.64.1 — A tap under a focused note lands
 
