@@ -27,6 +27,15 @@ export type SignInResult = { status: 'signed-in' } | { status: 'totp' } | { stat
 export type AuthContextValue = {
   user: AuthUser | null
   status: AuthStatus
+  /**
+   * The sign-in ended while the page was open (it expired, or was ended
+   * from another device or tab). `user` and `status` still say who was
+   * signed in, the page stays, and AppShell asks for the password over it;
+   * requests wait meanwhile. An app with key listeners of its own on the
+   * window ignores keys while it's true. Optional only so an
+   * `AuthContextValue` an app built before it existed still compiles.
+   */
+  signInEnded?: boolean
   /** Why the session check failed; set only when status is 'unavailable'. */
   error: AppError | null
   /** Re-runs the session check (the 'unavailable' state's retry). */
@@ -51,6 +60,7 @@ export type AuthContextValue = {
 export const AuthContext = createContext<AuthContextValue>({
   user: null,
   status: 'loading',
+  signInEnded: false,
   error: null,
   retry: () => {},
   login: async () => ({ status: 'signed-in' }),

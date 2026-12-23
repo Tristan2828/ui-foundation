@@ -162,6 +162,7 @@ function DialogContent({
   showCloseButton = true,
   size,
   dirty = false,
+  overlayClassName,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
@@ -172,6 +173,8 @@ function DialogContent({
    * click outside, a DialogClose) asks "Discard your changes?" first.
    */
   dirty?: boolean
+  /** Classes for the backdrop, for a dialog whose page must stay readable behind it. */
+  overlayClassName?: string
 }) {
   const guard = React.useContext(DialogGuardContext)
   React.useEffect(() => {
@@ -180,7 +183,7 @@ function DialogContent({
   React.useEffect(() => () => guard?.setDirty(false), [guard])
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         data-size={size}

@@ -80,6 +80,8 @@ import { EmptyText } from './empty-value'
 import { KeepPencilRoomContext } from './keep-pencil-room'
 import { MarkdownTasksSaveContext } from './markdown-tasks-save'
 import { messageOf } from '@/lib/refusal'
+import { savesOf, signInHold } from '@/lib/sign-in-hold'
+import { watchUnsavedWork } from '@/lib/unsaved-work'
 import type { SaveStatusPlace } from './save-status-place'
 import { holdPinnedLine, keyboardRowInset, onScreenBottomChange, releasePinnedLine } from './screen-bottom'
 
@@ -373,7 +375,12 @@ export function EditableField({
     const rebase = edit.rebase === false ? undefined : (edit.rebase ?? (edit.kind === 'long-text' ? rebaseText : undefined))
     config.current = { ...edit, alwaysEditable: always || edit.alwaysEditable, rebase, label }
   })
-  useEffect(() => store.register(key, () => config.current), [store, key])
+  // A field that leaves with something unsaved still saves it, unless it
+  // left because the person did: then it's never sent as the next one's.
+  useEffect(() => {
+    const samePerson = signInHold.samePerson()
+    return store.register(key, () => savesOf(config.current, samePerson))
+  }, [store, key])
 
   const state = useSyncExternalStore(
     store.subscribe,
@@ -910,6 +917,7 @@ export function LeaveGuard({
     return !staysOnPage?.(nextLocation, currentLocation)
   })
   const [saveFailed, setSaveFailed] = useState(false)
+  useEffect(() => watchUnsavedWork(() => store.dirty), [store])
 
   const latestBlocker = useRef(blocker)
   useLayoutEffect(() => {

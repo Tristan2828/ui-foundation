@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AppError } from '@/api/contracts'
 import {
@@ -10,6 +10,7 @@ import {
   register as registerRequest,
 } from '@/api/gateway/auth'
 import { forgetThisPushDevice } from '@/hooks/use-push-permission'
+import { signInHold } from '@/lib/sign-in-hold'
 import { AuthContext, type AuthStatus, type AuthUser, type SignInResult } from './auth-context'
 import { AUTH_QUERY_KEY, createSession, isAuthError } from './session'
 
@@ -18,7 +19,8 @@ import { AUTH_QUERY_KEY, createSession, isAuthError } from './session'
 // of it (docs/ARCHITECTURE.md "The layers").
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
-  const [session] = useState(() => createSession(queryClient, { forgetPushDevice: forgetThisPushDevice }))
+  const [session] = useState(() => createSession(queryClient, { forgetPushDevice: forgetThisPushDevice, hold: signInHold }))
+  const ended = useSyncExternalStore(signInHold.subscribe, signInHold.hasEnded, () => false)
   const {
     data: user,
     error,
@@ -27,21 +29,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<AuthUser | null, AppError>({
     queryKey: AUTH_QUERY_KEY,
     queryFn: getCurrentUser,
+    // Signed in again in another tab: asked as soon as this one is back in view.
+    ...(ended ? { refetchOnWindowFocus: 'always' as const } : {}),
   })
 
-  // A session can expire while the app is open: the next request for any
-  // other resource comes back 401. End the session here, once, rather than
-  // leaving each screen to show a "Not authorized" error inside a shell
-  // that still thinks it's logged in — AppShell then redirects to /login.
-  // A subscription, not a fetch.
+  // A session can expire while the app is open: the next request comes
+  // back 401. With AppShell on screen it waits (lib/sign-in-hold.ts) while
+  // the shell asks for the password over the page; with no shell the
+  // session ends here, once. A subscription, not a fetch.
   useEffect(() => session.watch(), [session])
 
-  // A 401 always means logged out, even if a user was cached from before
-  // (a background refetch of /auth/me after the session expired). Any other
-  // failure with no user is 'unavailable', not logged out.
+  // A 401 means logged out, unless it's an ended sign-in being asked for
+  // again: that person is still who the page is for. Any other failure with
+  // no user is 'unavailable', not logged out.
+  const signInEnded = ended && Boolean(user)
   const status: AuthStatus = isLoading
     ? 'loading'
-    : isAuthError(error)
+    : isAuthError(error) && !signInEnded
       ? 'unauthenticated'
       : user
         ? 'authenticated'
@@ -76,7 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The session is the same one afterwards (the server keeps it), so
   // nothing in the cache changes.
   async function changePassword(currentPassword: string, newPassword: string) {
-    await changePasswordRequest({ currentPassword, newPassword })
+    try {
+      await changePasswordRequest({ currentPassword, newPassword })
+    } catch (error) {
+      if (isAuthError(error)) signInHold.end()
+      throw error
+    }
   }
 
   return (
@@ -84,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user: status === 'authenticated' ? (user ?? null) : null,
         status,
+        signInEnded,
         error: status === 'unavailable' ? error : null,
         retry: () => void refetch(),
         login,
