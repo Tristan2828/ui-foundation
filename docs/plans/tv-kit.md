@@ -63,6 +63,7 @@ which PR, and what the build settled that the plan left open.)
 | 4.3 | When a rail section or a tab switches | On A; as the ring lands | **3A: on A** |
 | 4.4 | Focus in a row not yet visited | The card straight below or above; the row's first card | **4A: straight below or above** |
 | 5 | How it is tested | Three levels and a check on the real TV; rules and parts only; three levels with no TV check | **Three levels and the TV** |
+| 6 | The discard guard (an editor with changes asks before Back discards them) | In the kit; in Zoop | **In the kit** (step G) |
 
 Questions 4.1 to 4.4 were picked on the options page, a working mock.
 The rules that page calls "already settled" are old Zoop's behaviour,
@@ -649,15 +650,23 @@ E, so the steps already under way don't change.
   `dirty`, it takes `back` at the page level and opens a `TvDialog`
   ("Discard changes?") that starts on Keep Editing; Discard calls
   `onDiscard`.
-- **Toasts.** A toast shows for 4 seconds, 6.5 with `undo`. Only the
-  newest undoable toast can be undone: a newer toast of any kind
-  retires an older one's Undo. With none, the undo action does nothing.
+- **Which Undo counts.** Only the newest undoable toast can be undone:
+  a newer toast of any kind retires an older one's Undo. With none, the
+  undo action does nothing.
 - **The controller's state.** `TvToaster` says "Controller connected"
   and "Controller disconnected" as `usePad()` changes, and "This
   controller can't be read. Try its X-input mode." when it is
   `unsupported`.
-- **Clear of the chrome.** `TvToaster` sits above
-  `var(--tv-chrome-inset, <the hint bar's height>)`.
+
+Two more of the review's behaviours were added to steps C and E
+themselves (on their Roadmap items, the same day), not to G:
+
+- A toast shows for 4 seconds, 6.5 with `undo` (step C).
+- Toasts stay clear of the player's chrome. The one name both steps
+  use is `--tv-chrome-inset`, on `<html>`: `TvToaster` (step C) sits
+  above `var(--tv-chrome-inset, <the hint bar's height>)`, and
+  `PlayerChrome` (step E) sets it to its bottom chrome's height while
+  it shows and removes it when hidden or unmounted.
 
 **Typing** (`src/tv/typing/`):
 
@@ -693,10 +702,6 @@ E, so the steps already under way don't change.
   **`currentChapter(position, chapters)`**, pure: previous goes to this
   chapter's start, or to the one before when within 3 seconds of it.
 - **`SeekBar`'s `chapters`** are `{ start, title? }[]`.
-- **`PlayerChrome`** sets `--tv-chrome-inset` on `<html>` to its bottom
-  chrome's height while it is visible (a `ResizeObserver`), and removes
-  it when hidden or unmounted, so toasts and an app's captions stay
-  clear of the title and the seek bar.
 
 **Checked and left as planned:**
 
@@ -809,9 +814,9 @@ each of their folders, so it runs alone. Fixtures: a story or a control
 added to the `TV/…` fixture each piece belongs to.
 `e2e/tv-additions.spec.ts` (Back through two levels; a failed page's
 button takes focus; a row's count back after Back; the discard guard;
-a toast's two lifetimes and a retired Undo; the controller toasts; the
-text box's Enter and Escape and the grid's Escape; a toast clear of the
-player's chrome), with `chapterStep` and `currentChapter` unit tested.
+a retired Undo; the controller toasts; the text box's Enter and Escape
+and the grid's Escape), with `chapterStep` and `currentChapter` unit
+tested.
 
 **F. The couch app, the guide and the release** (Roadmap 880), after G
 
