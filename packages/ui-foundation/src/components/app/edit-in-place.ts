@@ -6,6 +6,7 @@
 import { createContext, type ReactNode } from 'react'
 import type { FieldValues, UseFormReturn } from 'react-hook-form'
 import type { EditInPlaceStore } from './edit-in-place-store'
+import type { TextChange } from '@/lib/text-change'
 
 /** What an editable value's control is given. Spread what applies onto the form's own control. */
 export type EditControlProps<TDraft> = {
@@ -75,6 +76,7 @@ export type EditInPlace = {
   fieldErrors?: (cause: unknown) => Record<string, string> | null
   errorsOnFields?: boolean
   rebase?: ((base: unknown, mine: unknown, theirs: unknown) => unknown) | false
+  saveChange?: (changes: readonly TextChange[]) => Promise<unknown>
 }
 
 export type EditInPlaceOptions<TDraft, TValue> = {
@@ -151,6 +153,19 @@ export type EditInPlaceOptions<TDraft, TValue> = {
    * of them isn't repeated under the control; one about none still shows there.
    */
   errorsOnFields?: boolean
+  /**
+   * For long text (a string) that autosaves: how the save sent as the page
+   * goes (closing, reloading, put away on a phone) carries only the change
+   * since the text the server has, so it fits what the browser finishes
+   * after the page is gone, whatever the text's length. Given one change
+   * against each text the server may have (the last it confirmed, and a
+   * save still in flight), all ending at what's typed: send them as the
+   * record's field's change (`bodyChange`), which the backend makes with
+   * `foundation_backend.versions.apply_text_change`, e.g.
+   * `(changes) => edit.mutateAsync({ bodyChange: changes })`. Every other
+   * save still goes through `save`, whole. cell-patterns.md "Leaving the page".
+   */
+  saveChange?: (changes: readonly TextChange[]) => Promise<unknown>
 }
 
 /** What a list item's fields are given while it's edited: a control's props, plus where the item is. */

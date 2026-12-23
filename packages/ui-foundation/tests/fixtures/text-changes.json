@@ -1,0 +1,331 @@
+{
+  "_about": "A long text's change (lib/text-change.ts, foundation_backend.versions): each `changes` case is the change textChange/text_change make from before to after; each `applies` case is what applyTextChange/apply_text_change make of text (null: a 409). Positions are UTF-8 bytes; checksums zlib's CRC-32.",
+  "changes": [
+    {
+      "name": "typing at the end",
+      "before": "Shopping list\n\n- milk",
+      "after": "Shopping list\n\n- milk\n- eggs",
+      "change": {
+        "at": 21,
+        "remove": 0,
+        "insert": "\n- eggs",
+        "beforeCrc32": 3351758038,
+        "afterCrc32": 335164935
+      }
+    },
+    {
+      "name": "typing in the middle of a long note",
+      "before": "Line 1 of a long note, filler to make it long.\n\nLine 2 of a long note, filler to make it long.\n\nLine 3 of a long note, filler to make it long.\n\nLine 4 of a long note, filler to make it long.\n\nLine 5 of a long note, filler to make it long.\n\nLine 6 of a long note, filler to make it long.\n\nLine 7 of a long note, filler to make it long.\n\nLine 8 of a long note, filler to make it long.\n\nLine 9 of a long note, filler to make it long.\n\nLine 10 of a long note, filler to make it long.\n\nLine 11 of a long note, filler to make it long.\n\nLine 12 of a long note, filler to make it long.\n\nLine 13 of a long note, filler to make it long.\n\nLine 14 of a long note, filler to make it long.\n\nLine 15 of a long note, filler to make it long.\n\nLine 16 of a long note, filler to make it long.\n\nLine 17 of a long note, filler to make it long.\n\nLine 18 of a long note, filler to make it long.\n\nLine 19 of a long note, filler to make it long.\n\nLine 20 of a long note, filler to make it long.\n\nLine 21 of a long note, filler to make it long.\n\nLine 22 of a long note, filler to make it long.\n\nLine 23 of a long note, filler to make it long.\n\nLine 24 of a long note, filler to make it long.\n\nLine 25 of a long note, filler to make it long.\n\nLine 26 of a long note, filler to make it long.\n\nLine 27 of a long note, filler to make it long.\n\nLine 28 of a long note, filler to make it long.\n\nLine 29 of a long note, filler to make it long.\n\nLine 30 of a long note, filler to make it long.\n\nLine 31 of a long note, filler to make it long.\n\nLine 32 of a long note, filler to make it long.\n\nLine 33 of a long note, filler to make it long.\n\nLine 34 of a long note, filler to make it long.\n\nLine 35 of a long note, filler to make it long.\n\nLine 36 of a long note, filler to make it long.\n\nLine 37 of a long note, filler to make it long.\n\nLine 38 of a long note, filler to make it long.\n\nLine 39 of a long note, filler to make it long.\n\nLine 40 of a long note, filler to make it long.\n\nLine 41 of a long note, filler to make it long.\n\nLine 42 of a long note, filler to make it long.\n\nLine 43 of a long note, filler to make it long.\n\nLine 44 of a long note, filler to make it long.\n\nLine 45 of a long note, filler to make it long.\n\nLine 46 of a long note, filler to make it long.\n\nLine 47 of a long note, filler to make it long.\n\nLine 48 of a long note, filler to make it long.\n\nLine 49 of a long note, filler to make it long.\n\nLine 50 of a long note, filler to make it long.\n\nLine 51 of a long note, filler to make it long.\n\nLine 52 of a long note, filler to make it long.\n\nLine 53 of a long note, filler to make it long.\n\nLine 54 of a long note, filler to make it long.\n\nLine 55 of a long note, filler to make it long.\n\nLine 56 of a long note, filler to make it long.\n\nLine 57 of a long note, filler to make it long.\n\nLine 58 of a long note, filler to make it long.\n\nLine 59 of a long note, filler to make it long.\n\nLine 60 of a long note, filler to make it long.\n\nLine 61 of a long note, filler to make it long.\n\nLine 62 of a long note, filler to make it long.\n\nLine 63 of a long note, filler to make it long.\n\nLine 64 of a long note, filler to make it long.\n\nLine 65 of a long note, filler to make it long.\n\nLine 66 of a long note, filler to make it long.\n\nLine 67 of a long note, filler to make it long.\n\nLine 68 of a long note, filler to make it long.\n\nLine 69 of a long note, filler to make it long.\n\nLine 70 of a long note, filler to make it long.\n\nLine 71 of a long note, filler to make it long.\n\nLine 72 of a long note, filler to make it long.\n\nLine 73 of a long note, filler to make it long.\n\nLine 74 of a long note, filler to make it long.\n\nLine 75 of a long note, filler to make it long.\n\nLine 76 of a long note, filler to make it long.\n\nLine 77 of a long note, filler to make it long.\n\nLine 78 of a long note, filler to make it long.\n\nLine 79 of a long note, filler to make it long.\n\nLine 80 of a long note, filler to make it long.\n\nLine 81 of a long note, filler to make it long.\n\nLine 82 of a long note, filler to make it long.\n\nLine 83 of a long note, filler to make it long.\n\nLine 84 of a long note, filler to make it long.\n\nLine 85 of a long note, filler to make it long.\n\nLine 86 of a long note, filler to make it long.\n\nLine 87 of a long note, filler to make it long.\n\nLine 88 of a long note, filler to make it long.\n\nLine 89 of a long note, filler to make it long.\n\nLine 90 of a long note, filler to make it long.\n\nLine 91 of a long note, filler to make it long.\n\nLine 92 of a long note, filler to make it long.\n\nLine 93 of a long note, filler to make it long.\n\nLine 94 of a long note, filler to make it long.\n\nLine 95 of a long note, filler to make it long.\n\nLine 96 of a long note, filler to make it long.\n\nLine 97 of a long note, filler to make it long.\n\nLine 98 of a long note, filler to make it long.\n\nLine 99 of a long note, filler to make it long.\n\nLine 100 of a long note, filler to make it long.\n\nLine 101 of a long note, filler to make it long.\n\nLine 102 of a long note, filler to make it long.\n\nLine 103 of a long note, filler to make it long.\n\nLine 104 of a long note, filler to make it long.\n\nLine 105 of a long note, filler to make it long.\n\nLine 106 of a long note, filler to make it long.\n\nLine 107 of a long note, filler to make it long.\n\nLine 108 of a long note, filler to make it long.\n\nLine 109 of a long note, filler to make it long.\n\nLine 110 of a long note, filler to make it long.\n\nLine 111 of a long note, filler to make it long.\n\nLine 112 of a long note, filler to make it long.\n\nLine 113 of a long note, filler to make it long.\n\nLine 114 of a long note, filler to make it long.\n\nLine 115 of a long note, filler to make it long.\n\nLine 116 of a long note, filler to make it long.\n\nLine 117 of a long note, filler to make it long.\n\nLine 118 of a long note, filler to make it long.\n\nLine 119 of a long note, filler to make it long.\n\nLine 120 of a long note, filler to make it long.\n\nLine 121 of a long note, filler to make it long.\n\nLine 122 of a long note, filler to make it long.\n\nLine 123 of a long note, filler to make it long.\n\nLine 124 of a long note, filler to make it long.\n\nLine 125 of a long note, filler to make it long.\n\nLine 126 of a long note, filler to make it long.\n\nLine 127 of a long note, filler to make it long.\n\nLine 128 of a long note, filler to make it long.\n\nLine 129 of a long note, filler to make it long.\n\nLine 130 of a long note, filler to make it long.\n\nLine 131 of a long note, filler to make it long.\n\nLine 132 of a long note, filler to make it long.\n\nLine 133 of a long note, filler to make it long.\n\nLine 134 of a long note, filler to make it long.\n\nLine 135 of a long note, filler to make it long.\n\nLine 136 of a long note, filler to make it long.\n\nLine 137 of a long note, filler to make it long.\n\nLine 138 of a long note, filler to make it long.\n\nLine 139 of a long note, filler to make it long.\n\nLine 140 of a long note, filler to make it long.\n\nLine 141 of a long note, filler to make it long.\n\nLine 142 of a long note, filler to make it long.\n\nLine 143 of a long note, filler to make it long.\n\nLine 144 of a long note, filler to make it long.\n\nLine 145 of a long note, filler to make it long.\n\nLine 146 of a long note, filler to make it long.\n\nLine 147 of a long note, filler to make it long.\n\nLine 148 of a long note, filler to make it long.\n\nLine 149 of a long note, filler to make it long.\n\nLine 150 of a long note, filler to make it long.\n\nLine 151 of a long note, filler to make it long.\n\nLine 152 of a long note, filler to make it long.\n\nLine 153 of a long note, filler to make it long.\n\nLine 154 of a long note, filler to make it long.\n\nLine 155 of a long note, filler to make it long.\n\nLine 156 of a long note, filler to make it long.\n\nLine 157 of a long note, filler to make it long.\n\nLine 158 of a long note, filler to make it long.\n\nLine 159 of a long note, filler to make it long.\n\nLine 160 of a long note, filler to make it long.\n\nLine 161 of a long note, filler to make it long.\n\nLine 162 of a long note, filler to make it long.\n\nLine 163 of a long note, filler to make it long.\n\nLine 164 of a long note, filler to make it long.\n\nLine 165 of a long note, filler to make it long.\n\nLine 166 of a long note, filler to make it long.\n\nLine 167 of a long note, filler to make it long.\n\nLine 168 of a long note, filler to make it long.\n\nLine 169 of a long note, filler to make it long.\n\nLine 170 of a long note, filler to make it long.\n\nLine 171 of a long note, filler to make it long.\n\nLine 172 of a long note, filler to make it long.\n\nLine 173 of a long note, filler to make it long.\n\nLine 174 of a long note, filler to make it long.\n\nLine 175 of a long note, filler to make it long.\n\nLine 176 of a long note, filler to make it long.\n\nLine 177 of a long note, filler to make it long.\n\nLine 178 of a long note, filler to make it long.\n\nLine 179 of a long note, filler to make it long.\n\nLine 180 of a long note, filler to make it long.\n\nLine 181 of a long note, filler to make it long.\n\nLine 182 of a long note, filler to make it long.\n\nLine 183 of a long note, filler to make it long.\n\nLine 184 of a long note, filler to make it long.\n\nLine 185 of a long note, filler to make it long.\n\nLine 186 of a long note, filler to make it long.\n\nLine 187 of a long note, filler to make it long.\n\nLine 188 of a long note, filler to make it long.\n\nLine 189 of a long note, filler to make it long.\n\nLine 190 of a long note, filler to make it long.\n\nLine 191 of a long note, filler to make it long.\n\nLine 192 of a long note, filler to make it long.\n\nLine 193 of a long note, filler to make it long.\n\nLine 194 of a long note, filler to make it long.\n\nLine 195 of a long note, filler to make it long.\n\nLine 196 of a long note, filler to make it long.\n\nLine 197 of a long note, filler to make it long.\n\nLine 198 of a long note, filler to make it long.\n\nLine 199 of a long note, filler to make it long.\n\nLine 200 of a long note, filler to make it long.\n\nLine 201 of a long note, filler to make it long.\n\nLine 202 of a long note, filler to make it long.\n\nLine 203 of a long note, filler to make it long.\n\nLine 204 of a long note, filler to make it long.\n\nLine 205 of a long note, filler to make it long.\n\nLine 206 of a long note, filler to make it long.\n\nLine 207 of a long note, filler to make it long.\n\nLine 208 of a long note, filler to make it long.\n\nLine 209 of a long note, filler to make it long.\n\nLine 210 of a long note, filler to make it long.\n\nLine 211 of a long note, filler to make it long.\n\nLine 212 of a long note, filler to make it long.\n\nLine 213 of a long note, filler to make it long.\n\nLine 214 of a long note, filler to make it long.\n\nLine 215 of a long note, filler to make it long.\n\nLine 216 of a long note, filler to make it long.\n\nLine 217 of a long note, filler to make it long.\n\nLine 218 of a long note, filler to make it long.\n\nLine 219 of a long note, filler to make it long.\n\nLine 220 of a long note, filler to make it long.\n\nLine 221 of a long note, filler to make it long.\n\nLine 222 of a long note, filler to make it long.\n\nLine 223 of a long note, filler to make it long.\n\nLine 224 of a long note, filler to make it long.\n\nLine 225 of a long note, filler to make it long.\n\nLine 226 of a long note, filler to make it long.\n\nLine 227 of a long note, filler to make it long.\n\nLine 228 of a long note, filler to make it long.\n\nLine 229 of a long note, filler to make it long.\n\nLine 230 of a long note, filler to make it long.\n\nLine 231 of a long note, filler to make it long.\n\nLine 232 of a long note, filler to make it long.\n\nLine 233 of a long note, filler to make it long.\n\nLine 234 of a long note, filler to make it long.\n\nLine 235 of a long note, filler to make it long.\n\nLine 236 of a long note, filler to make it long.\n\nLine 237 of a long note, filler to make it long.\n\nLine 238 of a long note, filler to make it long.\n\nLine 239 of a long note, filler to make it long.\n\nLine 240 of a long note, filler to make it long.\n\nLine 241 of a long note, filler to make it long.\n\nLine 242 of a long note, filler to make it long.\n\nLine 243 of a long note, filler to make it long.\n\nLine 244 of a long note, filler to make it long.\n\nLine 245 of a long note, filler to make it long.\n\nLine 246 of a long note, filler to make it long.\n\nLine 247 of a long note, filler to make it long.\n\nLine 248 of a long note, filler to make it long.\n\nLine 249 of a long note, filler to make it long.\n\nLine 250 of a long note, filler to make it long.\n\nLine 251 of a long note, filler to make it long.\n\nLine 252 of a long note, filler to make it long.\n\nLine 253 of a long note, filler to make it long.\n\nLine 254 of a long note, filler to make it long.\n\nLine 255 of a long note, filler to make it long.\n\nLine 256 of a long note, filler to make it long.\n\nLine 257 of a long note, filler to make it long.\n\nLine 258 of a long note, filler to make it long.\n\nLine 259 of a long note, filler to make it long.\n\nLine 260 of a long note, filler to make it long.\n\nLine 261 of a long note, filler to make it long.\n\nLine 262 of a long note, filler to make it long.\n\nLine 263 of a long note, filler to make it long.\n\nLine 264 of a long note, filler to make it long.\n\nLine 265 of a long note, filler to make it long.\n\nLine 266 of a long note, filler to make it long.\n\nLine 267 of a long note, filler to make it long.\n\nLine 268 of a long note, filler to make it long.\n\nLine 269 of a long note, filler to make it long.\n\nLine 270 of a long note, filler to make it long.\n\nLine 271 of a long note, filler to make it long.\n\nLine 272 of a long note, filler to make it long.\n\nLine 273 of a long note, filler to make it long.\n\nLine 274 of a long note, filler to make it long.\n\nLine 275 of a long note, filler to make it long.\n\nLine 276 of a long note, filler to make it long.\n\nLine 277 of a long note, filler to make it long.\n\nLine 278 of a long note, filler to make it long.\n\nLine 279 of a long note, filler to make it long.\n\nLine 280 of a long note, filler to make it long.\n\nLine 281 of a long note, filler to make it long.\n\nLine 282 of a long note, filler to make it long.\n\nLine 283 of a long note, filler to make it long.\n\nLine 284 of a long note, filler to make it long.\n\nLine 285 of a long note, filler to make it long.\n\nLine 286 of a long note, filler to make it long.\n\nLine 287 of a long note, filler to make it long.\n\nLine 288 of a long note, filler to make it long.\n\nLine 289 of a long note, filler to make it long.\n\nLine 290 of a long note, filler to make it long.\n\nLine 291 of a long note, filler to make it long.\n\nLine 292 of a long note, filler to make it long.\n\nLine 293 of a long note, filler to make it long.\n\nLine 294 of a long note, filler to make it long.\n\nLine 295 of a long note, filler to make it long.\n\nLine 296 of a long note, filler to make it long.\n\nLine 297 of a long note, filler to make it long.\n\nLine 298 of a long note, filler to make it long.\n\nLine 299 of a long note, filler to make it long.\n\nLine 300 of a long note, filler to make it long.\n\nLine 301 of a long note, filler to make it long.\n\nLine 302 of a long note, filler to make it long.\n\nLine 303 of a long note, filler to make it long.\n\nLine 304 of a long note, filler to make it long.\n\nLine 305 of a long note, filler to make it long.\n\nLine 306 of a long note, filler to make it long.\n\nLine 307 of a long note, filler to make it long.\n\nLine 308 of a long note, filler to make it long.\n\nLine 309 of a long note, filler to make it long.\n\nLine 310 of a long note, filler to make it long.\n\nLine 311 of a long note, filler to make it long.\n\nLine 312 of a long note, filler to make it long.\n\nLine 313 of a long note, filler to make it long.\n\nLine 314 of a long note, filler to make it long.\n\nLine 315 of a long note, filler to make it long.\n\nLine 316 of a long note, filler to make it long.\n\nLine 317 of a long note, filler to make it long.\n\nLine 318 of a long note, filler to make it long.\n\nLine 319 of a long note, filler to make it long.\n\nLine 320 of a long note, filler to make it long.\n\nLine 321 of a long note, filler to make it long.\n\nLine 322 of a long note, filler to make it long.\n\nLine 323 of a long note, filler to make it long.\n\nLine 324 of a long note, filler to make it long.\n\nLine 325 of a long note, filler to make it long.\n\nLine 326 of a long note, filler to make it long.\n\nLine 327 of a long note, filler to make it long.\n\nLine 328 of a long note, filler to make it long.\n\nLine 329 of a long note, filler to make it long.\n\nLine 330 of a long note, filler to make it long.\n\nLine 331 of a long note, filler to make it long.\n\nLine 332 of a long note, filler to make it long.\n\nLine 333 of a long note, filler to make it long.\n\nLine 334 of a long note, filler to make it long.\n\nLine 335 of a long note, filler to make it long.\n\nLine 336 of a long note, filler to make it long.\n\nLine 337 of a long note, filler to make it long.\n\nLine 338 of a long note, filler to make it long.\n\nLine 339 of a long note, filler to make it long.\n\nLine 340 of a long note, filler to make it long.\n\nLine 341 of a long note, filler to make it long.\n\nLine 342 of a long note, filler to make it long.\n\nLine 343 of a long note, filler to make it long.\n\nLine 344 of a long note, filler to make it long.\n\nLine 345 of a long note, filler to make it long.\n\nLine 346 of a long note, filler to make it long.\n\nLine 347 of a long note, filler to make it long.\n\nLine 348 of a long note, filler to make it long.\n\nLine 349 of a long note, filler to make it long.\n\nLine 350 of a long note, filler to make it long.\n\nLine 351 of a long note, filler to make it long.\n\nLine 352 of a long note, filler to make it long.\n\nLine 353 of a long note, filler to make it long.\n\nLine 354 of a long note, filler to make it long.\n\nLine 355 of a long note, filler to make it long.\n\nLine 356 of a long note, filler to make it long.\n\nLine 357 of a long note, filler to make it long.\n\nLine 358 of a long note, filler to make it long.\n\nLine 359 of a long note, filler to make it long.\n\nLine 360 of a long note, filler to make it long.\n\nLine 361 of a long note, filler to make it long.\n\nLine 362 of a long note, filler to make it long.\n\nLine 363 of a long note, filler to make it long.\n\nLine 364 of a long note, filler to make it long.\n\nLine 365 of a long note, filler to make it long.\n\nLine 366 of a long note, filler to make it long.\n\nLine 367 of a long note, filler to make it long.\n\nLine 368 of a long note, filler to make it long.\n\nLine 369 of a long note, filler to make it long.\n\nLine 370 of a long note, filler to make it long.\n\nLine 371 of a long note, filler to make it long.\n\nLine 372 of a long note, filler to make it long.\n\nLine 373 of a long note, filler to make it long.\n\nLine 374 of a long note, filler to make it long.\n\nLine 375 of a long note, filler to make it long.\n\nLine 376 of a long note, filler to make it long.\n\nLine 377 of a long note, filler to make it long.\n\nLine 378 of a long note, filler to make it long.\n\nLine 379 of a long note, filler to make it long.\n\nLine 380 of a long note, filler to make it long.\n\nLine 381 of a long note, filler to make it long.\n\nLine 382 of a long note, filler to make it long.\n\nLine 383 of a long note, filler to make it long.\n\nLine 384 of a long note, filler to make it long.\n\nLine 385 of a long note, filler to make it long.\n\nLine 386 of a long note, filler to make it long.\n\nLine 387 of a long note, filler to make it long.\n\nLine 388 of a long note, filler to make it long.\n\nLine 389 of a long note, filler to make it long.\n\nLine 390 of a long note, filler to make it long.\n\nLine 391 of a long note, filler to make it long.\n\nLine 392 of a long note, filler to make it long.\n\nLine 393 of a long note, filler to make it long.\n\nLine 394 of a long note, filler to make it long.\n\nLine 395 of a long note, filler to make it long.\n\nLine 396 of a long note, filler to make it long.\n\nLine 397 of a long note, filler to make it long.\n\nLine 398 of a long note, filler to make it long.\n\nLine 399 of a long note, filler to make it long.",
+      "after": "Line 1 of a long note, filler to make it long.\n\nLine 2 of a long note, filler to make it long.\n\nLine 3 of a long note, filler to make it long.\n\nLine 4 of a long note, filler to make it long.\n\nLine 5 of a long note, filler to make it long.\n\nLine 6 of a long note, filler to make it long.\n\nLine 7 of a long note, filler to make it long.\n\nLine 8 of a long note, filler to make it long.\n\nLine 9 of a long note, filler to make it long.\n\nLine 10 of a long note, filler to make it long.\n\nLine 11 of a long note, filler to make it long.\n\nLine 12 of a long note, filler to make it long.\n\nLine 13 of a long note, filler to make it long.\n\nLine 14 of a long note, filler to make it long.\n\nLine 15 of a long note, filler to make it long.\n\nLine 16 of a long note, filler to make it long.\n\nLine 17 of a long note, filler to make it long.\n\nLine 18 of a long note, filler to make it long.\n\nLine 19 of a long note, filler to make it long.\n\nLine 20 of a long note, filler to make it long.\n\nLine 21 of a long note, filler to make it long.\n\nLine 22 of a long note, filler to make it long.\n\nLine 23 of a long note, filler to make it long.\n\nLine 24 of a long note, filler to make it long.\n\nLine 25 of a long note, filler to make it long.\n\nLine 26 of a long note, filler to make it long.\n\nLine 27 of a long note, filler to make it long.\n\nLine 28 of a long note, filler to make it long.\n\nLine 29 of a long note, filler to make it long.\n\nLine 30 of a long note, filler to make it long.\n\nLine 31 of a long note, filler to make it long.\n\nLine 32 of a long note, filler to make it long.\n\nLine 33 of a long note, filler to make it long.\n\nLine 34 of a long note, filler to make it long.\n\nLine 35 of a long note, filler to make it long.\n\nLine 36 of a long note, filler to make it long.\n\nLine 37 of a long note, filler to make it long.\n\nLine 38 of a long note, filler to make it long.\n\nLine 39 of a long note, filler to make it long.\n\nLine 40 of a long note, filler to make it long.\n\nLine 41 of a long note, filler to make it long.\n\nLine 42 of a long note, filler to make it long.\n\nLine 43 of a long note, filler to make it long.\n\nLine 44 of a long note, filler to make it long.\n\nLine 45 of a long note, filler to make it long.\n\nLine 46 of a long note, filler to make it long.\n\nLine 47 of a long note, filler to make it long.\n\nLine 48 of a long note, filler to make it long.\n\nLine 49 of a long note, filler to make it long.\n\nLine 50 of a long note, filler to make it long.\n\nLine 51 of a long note, filler to make it long.\n\nLine 52 of a long note, filler to make it long.\n\nLine 53 of a long note, filler to make it long.\n\nLine 54 of a long note, filler to make it long.\n\nLine 55 of a long note, filler to make it long.\n\nLine 56 of a long note, filler to make it long.\n\nLine 57 of a long note, filler to make it long.\n\nLine 58 of a long note, filler to make it long.\n\nLine 59 of a long note, filler to make it long.\n\nLine 60 of a long note, filler to make it long.\n\nLine 61 of a long note, filler to make it long.\n\nLine 62 of a long note, filler to make it long.\n\nLine 63 of a long note, filler to make it long.\n\nLine 64 of a long note, filler to make it long.\n\nLine 65 of a long note, filler to make it long.\n\nLine 66 of a long note, filler to make it long.\n\nLine 67 of a long note, filler to make it long.\n\nLine 68 of a long note, filler to make it long.\n\nLine 69 of a long note, filler to make it long.\n\nLine 70 of a long note, filler to make it long.\n\nLine 71 of a long note, filler to make it long.\n\nLine 72 of a long note, filler to make it long.\n\nLine 73 of a long note, filler to make it long.\n\nLine 74 of a long note, filler to make it long.\n\nLine 75 of a long note, filler to make it long.\n\nLine 76 of a long note, filler to make it long.\n\nLine 77 of a long note, filler to make it long.\n\nLine 78 of a long note, filler to make it long.\n\nLine 79 of a long note, filler to make it long.\n\nLine 80 of a long note, filler to make it long.\n\nLine 81 of a long note, filler to make it long.\n\nLine 82 of a long note, filler to make it long.\n\nLine 83 of a long note, filler to make it long.\n\nLine 84 of a long note, filler to make it long.\n\nLine 85 of a long note, filler to make it long.\n\nLine 86 of a long note, filler to make it long.\n\nLine 87 of a long note, filler to make it long.\n\nLine 88 of a long note, filler to make it long.\n\nLine 89 of a long note, filler to make it long.\n\nLine 90 of a long note, filler to make it long.\n\nLine 91 of a long note, filler to make it long.\n\nLine 92 of a long note, filler to make it long.\n\nLine 93 of a long note, filler to make it long.\n\nLine 94 of a long note, filler to make it long.\n\nLine 95 of a long note, filler to make it long.\n\nLine 96 of a long note, filler to make it long.\n\nLine 97 of a long note, filler to make it long.\n\nLine 98 of a long note, filler to make it long.\n\nLine 99 of a long note, filler to make it long.\n\nLine 100 of a long note, filler to make it long.\n\nLine 101 of a long note, filler to make it long.\n\nLine 102 of a long note, filler to make it long.\n\nLine 103 of a long note, filler to make it long.\n\nLine 104 of a long note, filler to make it long.\n\nLine 105 of a long note, filler to make it long.\n\nLine 106 of a long note, filler to make it long.\n\nLine 107 of a long note, filler to make it long.\n\nLine 108 of a long note, filler to make it long.\n\nLine 109 of a long note, filler to make it long.\n\nLine 110 of a long note, filler to make it long.\n\nLine 111 of a long note, filler to make it long.\n\nLine 112 of a long note, filler to make it long.\n\nLine 113 of a long note, filler to make it long.\n\nLine 114 of a long note, filler to make it long.\n\nLine 115 of a long note, filler to make it long.\n\nLine 116 of a long note, filler to make it long.\n\nLine 117 of a long note, filler to make it long.\n\nLine 118 of a long note, filler to make it long.\n\nLine 119 of a long note, filler to make it long.\n\nLine 120 of a long note, filler to make it long.\n\nLine 121 of a long note, filler to make it long.\n\nLine 122 of a long note, filler to make it long.\n\nLine 123 of a long note, filler to make it long.\n\nLine 124 of a long note, filler to make it long.\n\nLine 125 of a long note, filler to make it long.\n\nLine 126 of a long note, filler to make it long.\n\nLine 127 of a long note, filler to make it long.\n\nLine 128 of a long note, filler to make it long.\n\nLine 129 of a long note, filler to make it long.\n\nLine 130 of a long note, filler to make it long.\n\nLine 131 of a long note, filler to make it long.\n\nLine 132 of a long note, filler to make it long.\n\nLine 133 of a long note, filler to make it long.\n\nLine 134 of a long note, filler to make it long.\n\nLine 135 of a long note, filler to make it long.\n\nLine 136 of a long note, filler to make it long.\n\nLine 137 of a long note, filler to make it long.\n\nLine 138 of a long note, filler to make it long.\n\nLine 139 of a long note, filler to make it long.\n\nLine 140 of a long note, filler to make it long.\n\nLine 141 of a long note, filler to make it long.\n\nLine 142 of a long note, filler to make it long.\n\nLine 143 of a long note, filler to make it long.\n\nLine 144 of a long note, filler to make it long.\n\nLine 145 of a long note, filler to make it long.\n\nLine 146 of a long note, filler to make it long.\n\nLine 147 of a long note, filler to make it long.\n\nLine 148 of a long note, filler to make it long.\n\nLine 149 of a long note, filler to make it long.\n\nLine 150 of a long note, filler to make it long.\n\nLine 151 of a long note, filler to make it long.\n\nLine 152 of a long note, filler to make it long.\n\nLine 153 of a long note, filler to make it long.\n\nLine 154 of a long note, filler to make it long.\n\nLine 155 of a long note, filler to make it long.\n\nLine 156 of a long note, filler to make it long.\n\nLine 157 of a long note, filler to make it long.\n\nLine 158 of a long note, filler to make it long.\n\nLine 159 of a long note, filler to make it long.\n\nLine 160 of a long note, filler to make it long.\n\nLine 161 of a long note, filler to make it long.\n\nLine 162 of a long note, filler to make it long.\n\nLine 163 of a long note, filler to make it long.\n\nLine 164 of a long note, filler to make it long.\n\nLine 165 of a long note, filler to make it long.\n\nLine 166 of a long note, filler to make it long.\n\nLine 167 of a long note, filler to make it long.\n\nLine 168 of a long note, filler to make it long.\n\nLine 169 of a long note, filler to make it long.\n\nLine 170 of a long note, filler to make it long.\n\nLine 171 of a long note, filler to make it long.\n\nLine 172 of a long note, filler to make it long.\n\nLine 173 of a long note, filler to make it long.\n\nLine 174 of a long note, filler to make it long.\n\nLine 175 of a long note, filler to make it long.\n\nLine 176 of a long note, filler to make it long.\n\nLine 177 of a long note, filler to make it long.\n\nLine 178 of a long note, filler to make it long.\n\nLine 179 of a long note, filler to make it long.\n\nLine 180 of a long note, filler to make it long.\n\nLine 181 of a long note, filler to make it long.\n\nLine 182 of a long note, filler to make it long.\n\nLine 183 of a long note, filler to make it long.\n\nLine 184 of a long note, filler to make it long.\n\nLine 185 of a long note, filler to make it long.\n\nLine 186 of a long note, filler to make it long.\n\nLine 187 of a long note, filler to make it long.\n\nLine 188 of a long note, filler to make it long.\n\nLine 189 of a long note, filler to make it long.\n\nLine 190 of a long note, filler to make it long.\n\nLine 191 of a long note, filler to make it long.\n\nLine 192 of a long note, filler to make it long.\n\nLine 193 of a long note, filler to make it long.\n\nLine 194 of a long note, filler to make it long.\n\nLine 195 of a long note, filler to make it long.\n\nLine 196 of a long note, filler to make it long.\n\nLine 197 of a long note, filler to make it long.\n\nLine 198 of a long note, filler to make it long.\n\nLine 199 of a long note, filler to make it long.\n\nLine 200 (edited) of a long note, filler to make it long.\n\nLine 201 of a long note, filler to make it long.\n\nLine 202 of a long note, filler to make it long.\n\nLine 203 of a long note, filler to make it long.\n\nLine 204 of a long note, filler to make it long.\n\nLine 205 of a long note, filler to make it long.\n\nLine 206 of a long note, filler to make it long.\n\nLine 207 of a long note, filler to make it long.\n\nLine 208 of a long note, filler to make it long.\n\nLine 209 of a long note, filler to make it long.\n\nLine 210 of a long note, filler to make it long.\n\nLine 211 of a long note, filler to make it long.\n\nLine 212 of a long note, filler to make it long.\n\nLine 213 of a long note, filler to make it long.\n\nLine 214 of a long note, filler to make it long.\n\nLine 215 of a long note, filler to make it long.\n\nLine 216 of a long note, filler to make it long.\n\nLine 217 of a long note, filler to make it long.\n\nLine 218 of a long note, filler to make it long.\n\nLine 219 of a long note, filler to make it long.\n\nLine 220 of a long note, filler to make it long.\n\nLine 221 of a long note, filler to make it long.\n\nLine 222 of a long note, filler to make it long.\n\nLine 223 of a long note, filler to make it long.\n\nLine 224 of a long note, filler to make it long.\n\nLine 225 of a long note, filler to make it long.\n\nLine 226 of a long note, filler to make it long.\n\nLine 227 of a long note, filler to make it long.\n\nLine 228 of a long note, filler to make it long.\n\nLine 229 of a long note, filler to make it long.\n\nLine 230 of a long note, filler to make it long.\n\nLine 231 of a long note, filler to make it long.\n\nLine 232 of a long note, filler to make it long.\n\nLine 233 of a long note, filler to make it long.\n\nLine 234 of a long note, filler to make it long.\n\nLine 235 of a long note, filler to make it long.\n\nLine 236 of a long note, filler to make it long.\n\nLine 237 of a long note, filler to make it long.\n\nLine 238 of a long note, filler to make it long.\n\nLine 239 of a long note, filler to make it long.\n\nLine 240 of a long note, filler to make it long.\n\nLine 241 of a long note, filler to make it long.\n\nLine 242 of a long note, filler to make it long.\n\nLine 243 of a long note, filler to make it long.\n\nLine 244 of a long note, filler to make it long.\n\nLine 245 of a long note, filler to make it long.\n\nLine 246 of a long note, filler to make it long.\n\nLine 247 of a long note, filler to make it long.\n\nLine 248 of a long note, filler to make it long.\n\nLine 249 of a long note, filler to make it long.\n\nLine 250 of a long note, filler to make it long.\n\nLine 251 of a long note, filler to make it long.\n\nLine 252 of a long note, filler to make it long.\n\nLine 253 of a long note, filler to make it long.\n\nLine 254 of a long note, filler to make it long.\n\nLine 255 of a long note, filler to make it long.\n\nLine 256 of a long note, filler to make it long.\n\nLine 257 of a long note, filler to make it long.\n\nLine 258 of a long note, filler to make it long.\n\nLine 259 of a long note, filler to make it long.\n\nLine 260 of a long note, filler to make it long.\n\nLine 261 of a long note, filler to make it long.\n\nLine 262 of a long note, filler to make it long.\n\nLine 263 of a long note, filler to make it long.\n\nLine 264 of a long note, filler to make it long.\n\nLine 265 of a long note, filler to make it long.\n\nLine 266 of a long note, filler to make it long.\n\nLine 267 of a long note, filler to make it long.\n\nLine 268 of a long note, filler to make it long.\n\nLine 269 of a long note, filler to make it long.\n\nLine 270 of a long note, filler to make it long.\n\nLine 271 of a long note, filler to make it long.\n\nLine 272 of a long note, filler to make it long.\n\nLine 273 of a long note, filler to make it long.\n\nLine 274 of a long note, filler to make it long.\n\nLine 275 of a long note, filler to make it long.\n\nLine 276 of a long note, filler to make it long.\n\nLine 277 of a long note, filler to make it long.\n\nLine 278 of a long note, filler to make it long.\n\nLine 279 of a long note, filler to make it long.\n\nLine 280 of a long note, filler to make it long.\n\nLine 281 of a long note, filler to make it long.\n\nLine 282 of a long note, filler to make it long.\n\nLine 283 of a long note, filler to make it long.\n\nLine 284 of a long note, filler to make it long.\n\nLine 285 of a long note, filler to make it long.\n\nLine 286 of a long note, filler to make it long.\n\nLine 287 of a long note, filler to make it long.\n\nLine 288 of a long note, filler to make it long.\n\nLine 289 of a long note, filler to make it long.\n\nLine 290 of a long note, filler to make it long.\n\nLine 291 of a long note, filler to make it long.\n\nLine 292 of a long note, filler to make it long.\n\nLine 293 of a long note, filler to make it long.\n\nLine 294 of a long note, filler to make it long.\n\nLine 295 of a long note, filler to make it long.\n\nLine 296 of a long note, filler to make it long.\n\nLine 297 of a long note, filler to make it long.\n\nLine 298 of a long note, filler to make it long.\n\nLine 299 of a long note, filler to make it long.\n\nLine 300 of a long note, filler to make it long.\n\nLine 301 of a long note, filler to make it long.\n\nLine 302 of a long note, filler to make it long.\n\nLine 303 of a long note, filler to make it long.\n\nLine 304 of a long note, filler to make it long.\n\nLine 305 of a long note, filler to make it long.\n\nLine 306 of a long note, filler to make it long.\n\nLine 307 of a long note, filler to make it long.\n\nLine 308 of a long note, filler to make it long.\n\nLine 309 of a long note, filler to make it long.\n\nLine 310 of a long note, filler to make it long.\n\nLine 311 of a long note, filler to make it long.\n\nLine 312 of a long note, filler to make it long.\n\nLine 313 of a long note, filler to make it long.\n\nLine 314 of a long note, filler to make it long.\n\nLine 315 of a long note, filler to make it long.\n\nLine 316 of a long note, filler to make it long.\n\nLine 317 of a long note, filler to make it long.\n\nLine 318 of a long note, filler to make it long.\n\nLine 319 of a long note, filler to make it long.\n\nLine 320 of a long note, filler to make it long.\n\nLine 321 of a long note, filler to make it long.\n\nLine 322 of a long note, filler to make it long.\n\nLine 323 of a long note, filler to make it long.\n\nLine 324 of a long note, filler to make it long.\n\nLine 325 of a long note, filler to make it long.\n\nLine 326 of a long note, filler to make it long.\n\nLine 327 of a long note, filler to make it long.\n\nLine 328 of a long note, filler to make it long.\n\nLine 329 of a long note, filler to make it long.\n\nLine 330 of a long note, filler to make it long.\n\nLine 331 of a long note, filler to make it long.\n\nLine 332 of a long note, filler to make it long.\n\nLine 333 of a long note, filler to make it long.\n\nLine 334 of a long note, filler to make it long.\n\nLine 335 of a long note, filler to make it long.\n\nLine 336 of a long note, filler to make it long.\n\nLine 337 of a long note, filler to make it long.\n\nLine 338 of a long note, filler to make it long.\n\nLine 339 of a long note, filler to make it long.\n\nLine 340 of a long note, filler to make it long.\n\nLine 341 of a long note, filler to make it long.\n\nLine 342 of a long note, filler to make it long.\n\nLine 343 of a long note, filler to make it long.\n\nLine 344 of a long note, filler to make it long.\n\nLine 345 of a long note, filler to make it long.\n\nLine 346 of a long note, filler to make it long.\n\nLine 347 of a long note, filler to make it long.\n\nLine 348 of a long note, filler to make it long.\n\nLine 349 of a long note, filler to make it long.\n\nLine 350 of a long note, filler to make it long.\n\nLine 351 of a long note, filler to make it long.\n\nLine 352 of a long note, filler to make it long.\n\nLine 353 of a long note, filler to make it long.\n\nLine 354 of a long note, filler to make it long.\n\nLine 355 of a long note, filler to make it long.\n\nLine 356 of a long note, filler to make it long.\n\nLine 357 of a long note, filler to make it long.\n\nLine 358 of a long note, filler to make it long.\n\nLine 359 of a long note, filler to make it long.\n\nLine 360 of a long note, filler to make it long.\n\nLine 361 of a long note, filler to make it long.\n\nLine 362 of a long note, filler to make it long.\n\nLine 363 of a long note, filler to make it long.\n\nLine 364 of a long note, filler to make it long.\n\nLine 365 of a long note, filler to make it long.\n\nLine 366 of a long note, filler to make it long.\n\nLine 367 of a long note, filler to make it long.\n\nLine 368 of a long note, filler to make it long.\n\nLine 369 of a long note, filler to make it long.\n\nLine 370 of a long note, filler to make it long.\n\nLine 371 of a long note, filler to make it long.\n\nLine 372 of a long note, filler to make it long.\n\nLine 373 of a long note, filler to make it long.\n\nLine 374 of a long note, filler to make it long.\n\nLine 375 of a long note, filler to make it long.\n\nLine 376 of a long note, filler to make it long.\n\nLine 377 of a long note, filler to make it long.\n\nLine 378 of a long note, filler to make it long.\n\nLine 379 of a long note, filler to make it long.\n\nLine 380 of a long note, filler to make it long.\n\nLine 381 of a long note, filler to make it long.\n\nLine 382 of a long note, filler to make it long.\n\nLine 383 of a long note, filler to make it long.\n\nLine 384 of a long note, filler to make it long.\n\nLine 385 of a long note, filler to make it long.\n\nLine 386 of a long note, filler to make it long.\n\nLine 387 of a long note, filler to make it long.\n\nLine 388 of a long note, filler to make it long.\n\nLine 389 of a long note, filler to make it long.\n\nLine 390 of a long note, filler to make it long.\n\nLine 391 of a long note, filler to make it long.\n\nLine 392 of a long note, filler to make it long.\n\nLine 393 of a long note, filler to make it long.\n\nLine 394 of a long note, filler to make it long.\n\nLine 395 of a long note, filler to make it long.\n\nLine 396 of a long note, filler to make it long.\n\nLine 397 of a long note, filler to make it long.\n\nLine 398 of a long note, filler to make it long.\n\nLine 399 of a long note, filler to make it long.",
+      "change": {
+        "at": 9851,
+        "remove": 0,
+        "insert": "(edited) ",
+        "beforeCrc32": 2738666495,
+        "afterCrc32": 978315945
+      }
+    },
+    {
+      "name": "deleting a word",
+      "before": "The quick brown fox",
+      "after": "The brown fox",
+      "change": {
+        "at": 4,
+        "remove": 6,
+        "insert": "",
+        "beforeCrc32": 3074782430,
+        "afterCrc32": 120543589
+      }
+    },
+    {
+      "name": "replacing a word",
+      "before": "Meet on Monday at noon",
+      "after": "Meet on Friday at noon",
+      "change": {
+        "at": 8,
+        "remove": 3,
+        "insert": "Fri",
+        "beforeCrc32": 1543176967,
+        "afterCrc32": 2473596865
+      }
+    },
+    {
+      "name": "an emoji changed for another that shares its first bytes",
+      "before": "Mood: 😀 today",
+      "after": "Mood: 😁 today",
+      "change": {
+        "at": 6,
+        "remove": 4,
+        "insert": "😁",
+        "beforeCrc32": 3002184451,
+        "afterCrc32": 344373431
+      }
+    },
+    {
+      "name": "typing after an emoji",
+      "before": "Done 🎉",
+      "after": "Done 🎉🎉 really",
+      "change": {
+        "at": 9,
+        "remove": 0,
+        "insert": "🎉 really",
+        "beforeCrc32": 1870665164,
+        "afterCrc32": 3488490737
+      }
+    },
+    {
+      "name": "typing before an emoji",
+      "before": "🚀 launch",
+      "after": "x🚀 launch",
+      "change": {
+        "at": 0,
+        "remove": 0,
+        "insert": "x",
+        "beforeCrc32": 3651962708,
+        "afterCrc32": 3954706397
+      }
+    },
+    {
+      "name": "an accent added to a letter",
+      "before": "cafe au lait",
+      "after": "café au lait",
+      "change": {
+        "at": 3,
+        "remove": 1,
+        "insert": "é",
+        "beforeCrc32": 3932527525,
+        "afterCrc32": 4185855757
+      }
+    },
+    {
+      "name": "a combining mark added",
+      "before": "été",
+      "after": "é́té",
+      "change": {
+        "at": 3,
+        "remove": 0,
+        "insert": "́",
+        "beforeCrc32": 2363405443,
+        "afterCrc32": 1180551421
+      }
+    },
+    {
+      "name": "CJK characters",
+      "before": "今日は晴れ",
+      "after": "今日は雨",
+      "change": {
+        "at": 9,
+        "remove": 6,
+        "insert": "雨",
+        "beforeCrc32": 1367746553,
+        "afterCrc32": 568610254
+      }
+    },
+    {
+      "name": "a family emoji (joined characters) broken apart",
+      "before": "We 👨‍👩‍👧 are",
+      "after": "We 👨👩👧 are",
+      "change": {
+        "at": 7,
+        "remove": 10,
+        "insert": "👩",
+        "beforeCrc32": 2106014793,
+        "afterCrc32": 1559059243
+      }
+    },
+    {
+      "name": "a repeated letter typed again",
+      "before": "aaaa",
+      "after": "aaaaa",
+      "change": {
+        "at": 4,
+        "remove": 0,
+        "insert": "a",
+        "beforeCrc32": 2912478533,
+        "afterCrc32": 4004287417
+      }
+    },
+    {
+      "name": "from empty",
+      "before": "",
+      "after": "First words",
+      "change": {
+        "at": 0,
+        "remove": 0,
+        "insert": "First words",
+        "beforeCrc32": 0,
+        "afterCrc32": 752232517
+      }
+    },
+    {
+      "name": "to empty",
+      "before": "All of it goes",
+      "after": "",
+      "change": {
+        "at": 0,
+        "remove": 14,
+        "insert": "",
+        "beforeCrc32": 3217289752,
+        "afterCrc32": 0
+      }
+    },
+    {
+      "name": "no change",
+      "before": "Same text",
+      "after": "Same text",
+      "change": {
+        "at": 9,
+        "remove": 0,
+        "insert": "",
+        "beforeCrc32": 3636538667,
+        "afterCrc32": 3636538667
+      }
+    },
+    {
+      "name": "Windows line endings",
+      "before": "one\r\ntwo\r\n",
+      "after": "one\r\ntwo\r\nthree\r\n",
+      "change": {
+        "at": 10,
+        "remove": 0,
+        "insert": "three\r\n",
+        "beforeCrc32": 3821683872,
+        "afterCrc32": 1097599439
+      }
+    }
+  ],
+  "applies": [
+    {
+      "name": "the server has the before: made",
+      "text": "Notes\n\nfirst",
+      "changes": [
+        {
+          "at": 12,
+          "remove": 0,
+          "insert": " words then more",
+          "beforeCrc32": 4221227623,
+          "afterCrc32": 764833487
+        }
+      ],
+      "result": "Notes\n\nfirst words then more"
+    },
+    {
+      "name": "the server already has the after: as it is",
+      "text": "Notes\n\nfirst words then more",
+      "changes": [
+        {
+          "at": 12,
+          "remove": 0,
+          "insert": " words then more",
+          "beforeCrc32": 4221227623,
+          "afterCrc32": 764833487
+        }
+      ],
+      "result": "Notes\n\nfirst words then more"
+    },
+    {
+      "name": "another writer saved since: refused",
+      "text": "Notes\n\nsomething else",
+      "changes": [
+        {
+          "at": 12,
+          "remove": 0,
+          "insert": " words then more",
+          "beforeCrc32": 4221227623,
+          "afterCrc32": 764833487
+        }
+      ],
+      "result": null
+    },
+    {
+      "name": "two befores, the save in flight landed: the second is made",
+      "text": "Notes\n\nfirst words",
+      "changes": [
+        {
+          "at": 12,
+          "remove": 0,
+          "insert": " words then more",
+          "beforeCrc32": 4221227623,
+          "afterCrc32": 764833487
+        },
+        {
+          "at": 18,
+          "remove": 0,
+          "insert": " then more",
+          "beforeCrc32": 2358887214,
+          "afterCrc32": 764833487
+        }
+      ],
+      "result": "Notes\n\nfirst words then more"
+    },
+    {
+      "name": "two befores, the save in flight never landed: the first is made",
+      "text": "Notes\n\nfirst",
+      "changes": [
+        {
+          "at": 12,
+          "remove": 0,
+          "insert": " words then more",
+          "beforeCrc32": 4221227623,
+          "afterCrc32": 764833487
+        },
+        {
+          "at": 18,
+          "remove": 0,
+          "insert": " then more",
+          "beforeCrc32": 2358887214,
+          "afterCrc32": 764833487
+        }
+      ],
+      "result": "Notes\n\nfirst words then more"
+    },
+    {
+      "name": "a position inside an emoji: refused",
+      "text": "a😀b",
+      "changes": [
+        {
+          "at": 2,
+          "remove": 0,
+          "insert": "x",
+          "beforeCrc32": 3024268676,
+          "afterCrc32": 0
+        }
+      ],
+      "result": null
+    },
+    {
+      "name": "past the text's end: refused",
+      "text": "short",
+      "changes": [
+        {
+          "at": 3,
+          "remove": 9,
+          "insert": "",
+          "beforeCrc32": 2401800354,
+          "afterCrc32": 3655307901
+        }
+      ],
+      "result": null
+    },
+    {
+      "name": "a result that isn't the after: refused",
+      "text": "abc",
+      "changes": [
+        {
+          "at": 2,
+          "remove": 0,
+          "insert": "Y",
+          "beforeCrc32": 891568578,
+          "afterCrc32": 1330952074
+        }
+      ],
+      "result": null
+    },
+    {
+      "name": "no changes: refused",
+      "text": "abc",
+      "changes": [],
+      "result": null
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { AppError } from '../src/api/contracts'
 import { CONFLICT_MESSAGE, EditInPlaceStore, type EditFieldConfig } from '../src/components/app/edit-in-place-store'
+import { applyTextChange, type TextChange } from '../src/lib/text-change'
 
 function deferredSave() {
   const calls: { value: unknown; resolve: () => void; reject: (error: unknown) => void }[] = []
@@ -752,6 +753,150 @@ describe('leaving the page while autosaving', () => {
     expect(await leaving).toBe(false)
     expect(store.savesOnLeave).toBe(false)
     expect(store.state('name')).toMatchObject({ status: 'open', draft: 'Keyboard' })
+  })
+})
+
+// A long text that gives `saveChange`: as the page goes it sends the change
+// since each text the server may have, at once.
+function changeField(store: EditInPlaceStore, key: string, value: string) {
+  const whole = deferredSave()
+  const calls: { changes: readonly TextChange[]; resolve: () => void; reject: (error: unknown) => void }[] = []
+  const saveChange = vi.fn(
+    (changes: readonly TextChange[]) =>
+      new Promise<unknown>((resolve, reject) => {
+        calls.push({ changes, resolve: () => resolve(undefined), reject })
+      }),
+  )
+  store.register(key, () => ({ save: whole.save, saveChange, value, alwaysEditable: true }))
+  return { whole, saveChange, calls }
+}
+
+const CONFLICT: AppError = { kind: 'conflict', message: 'This changed since you opened it.' }
+
+describe('leaving the page with a long text that sends its change', () => {
+  const LONG = 'A line of a long note.\n\n'.repeat(4_000)
+
+  it('sends the change since the text the server has, not the whole text', async () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', LONG)
+    store.change('notes', `${LONG}closed mid-sentence`)
+    const leaving = store.saveAll({ leaving: true })
+    expect(notes.whole.save).not.toHaveBeenCalled()
+    expect(notes.calls).toHaveLength(1)
+    const { changes } = notes.calls[0]
+    expect(changes).toHaveLength(1)
+    expect(JSON.stringify(changes).length).toBeLessThan(200)
+    expect(applyTextChange(LONG, changes)).toBe(`${LONG}closed mid-sentence`)
+    notes.calls[0].resolve()
+    expect(await leaving).toBe(true)
+    expect(store.dirty).toBe(false)
+    expect(store.state('notes')).toMatchObject({ initial: `${LONG}closed mid-sentence`, autosave: 'saved' })
+  })
+
+  it('an ordinary save, and leaving within the app, still send the whole text', async () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', 'One')
+    store.change('notes', 'One two')
+    const moving = store.saveAll()
+    expect(notes.saveChange).not.toHaveBeenCalled()
+    expect(notes.whole.calls[0].value).toBe('One two')
+    notes.whole.calls[0].resolve()
+    expect(await moving).toBe(true)
+  })
+
+  it('with a save in flight, goes at once, against both texts the server may have', async () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', 'Notes')
+    store.change('notes', 'Notes first')
+    void store.saveNow('notes')
+    expect(notes.whole.calls[0].value).toBe('Notes first')
+    store.change('notes', 'Notes first then more')
+    const leaving = store.saveAll({ leaving: true })
+    // Not behind the save in flight: its answer never comes once the page is gone.
+    expect(notes.calls).toHaveLength(1)
+    const { changes } = notes.calls[0]
+    expect(changes).toHaveLength(2)
+    expect(applyTextChange('Notes', changes)).toBe('Notes first then more')
+    expect(applyTextChange('Notes first', changes)).toBe('Notes first then more')
+    // The change lands; the whole save it overtook is refused (its version is old).
+    notes.calls[0].resolve()
+    notes.whole.calls[0].reject(CONFLICT)
+    expect(await leaving).toBe(true)
+    await Promise.resolve()
+    expect(store.state('notes')).toMatchObject({ error: null, initial: 'Notes first then more' })
+    expect(store.state('notes')).not.toMatchObject({ conflict: true })
+    expect(store.dirty).toBe(false)
+    expect(notes.whole.save).toHaveBeenCalledTimes(1)
+  })
+
+  it('the save it overtook landing after it changes nothing on screen', async () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', 'Notes')
+    store.change('notes', 'Notes first')
+    const first = store.saveNow('notes')
+    store.change('notes', 'Notes first then more')
+    const leaving = store.saveAll({ leaving: true })
+    notes.calls[0].resolve()
+    expect(await leaving).toBe(true)
+    notes.whole.calls[0].resolve()
+    await first
+    expect(store.state('notes')).toMatchObject({ initial: 'Notes first then more', error: null })
+    expect(store.dirty).toBe(false)
+  })
+
+  it('a save in flight with nothing typed since is sent again as a change: it was never kept alive', async () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', 'Notes')
+    store.change('notes', 'Notes first')
+    void store.saveNow('notes')
+    void store.saveAll({ leaving: true })
+    expect(notes.calls).toHaveLength(1)
+    expect(applyTextChange('Notes', notes.calls[0].changes)).toBe('Notes first')
+    expect(applyTextChange('Notes first', notes.calls[0].changes)).toBe('Notes first')
+  })
+
+  it('sent once as the page goes, however many times leaving is told (beforeunload, then pagehide)', () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', 'One')
+    store.change('notes', 'One two')
+    void store.saveAll({ leaving: true })
+    void store.saveAll({ leaving: true })
+    expect(notes.calls).toHaveLength(1)
+  })
+
+  it('a change over the keepalive cap goes whole, as before', async () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', 'One')
+    const paste = 'x'.repeat(40_000)
+    store.change('notes', `One ${paste}`)
+    void store.saveAll({ leaving: true })
+    expect(notes.saveChange).not.toHaveBeenCalled()
+    expect(notes.whole.calls[0].value).toBe(`One ${paste}`)
+  })
+
+  it('a change the server refuses (saved elsewhere since) is the conflict, as a whole save is', async () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', 'One')
+    store.change('notes', 'One two')
+    const leaving = store.saveAll({ leaving: true })
+    notes.calls[0].reject(CONFLICT)
+    expect(await leaving).toBe(false)
+    expect(store.state('notes')).toMatchObject({ conflict: true, draft: 'One two' })
+  })
+
+  it('without saveChange, leaving waits behind the save in flight, as before (negative control)', async () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = field(store, 'notes', { value: 'Notes', alwaysEditable: true })
+    store.change('notes', 'Notes first')
+    void store.saveNow('notes')
+    store.change('notes', 'Notes first then more')
+    const leaving = store.saveAll({ leaving: true })
+    expect(notes.calls).toHaveLength(1)
+    notes.calls[0].resolve()
+    await vi.waitFor(() => expect(notes.calls).toHaveLength(2))
+    expect(notes.calls[1].value).toBe('Notes first then more')
+    notes.calls[1].resolve()
+    expect(await leaving).toBe(true)
   })
 })
 

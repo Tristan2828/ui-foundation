@@ -551,3 +551,47 @@ test.describe('EditInPlaceScope, a long note that fills a phone\'s window', () =
     await expect(page.locator('[data-slot="rich-text-keyboard-room"]')).toHaveCount(1)
   })
 })
+
+// The save sent as the page goes, for a long text that gives
+// `saveChange`. The story's whole saves are held (the one in flight a page
+// that's going never hears back from); `pagehide` is dispatched, so the page
+// stays to be read. That the request is sent with `keepalive` and reaches a
+// server is an app's real-API spec's to show: the harness has no server.
+test.describe('EditInPlaceScope, leaving the page with a long text that sends its change', () => {
+  const requests = (page: Page) => page.getByTestId('requests').locator('li')
+
+  test('sent at once behind a save in flight, as a change against both texts, and the save it overtook is no conflict', async ({ page }) => {
+    await open(page, 'leaving-note')
+    const editor = page.getByRole('textbox', { name: 'Shopping' })
+    await typeAtEnd(page, editor, ' And tea.')
+    // The pause runs out: an ordinary save, whole, held in flight.
+    await expect(requests(page)).toHaveText(['whole: Milk, eggs and bread. And tea.'], { timeout: 5000 })
+    await page.keyboard.type(' And jam.')
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
+
+    // At once, not behind the held save: the change, against the text last
+    // saved and the one in flight, made against the first.
+    await expect(requests(page)).toHaveCount(2)
+    await expect(requests(page).nth(1)).toHaveText(/^change: 2 against the server's texts, \d+ bytes, made$/)
+    await expect(saved(page, 'shopping')).toHaveText('Milk, eggs and bread. And tea. And jam.')
+
+    // The whole save it overtook is refused as it lands (its version old):
+    // not a conflict, the words already saved.
+    await press(page, 'Answer Held Save')
+    await expect(page.getByText(/changed elsewhere/)).toHaveCount(0)
+    await expect(editor).toContainText('Milk, eggs and bread. And tea. And jam.')
+    await expect(requests(page)).toHaveCount(2)
+  })
+
+  test('with nothing in flight, the change is small and the ordinary save is still whole', async ({ page }) => {
+    await open(page, 'leaving-note')
+    const editor = page.getByRole('textbox', { name: 'Shopping' })
+    await typeAtEnd(page, editor, ' And tea.')
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
+    await expect(requests(page)).toHaveCount(1)
+    await expect(requests(page).first()).toHaveText(/^change: 1 against the server's texts, \d+ bytes, made$/)
+    const bytes = Number((await requests(page).first().textContent())?.match(/(\d+) bytes/)?.[1])
+    expect(bytes).toBeLessThan(200)
+    await expect(saved(page, 'shopping')).toHaveText('Milk, eggs and bread. And tea.')
+  })
+})

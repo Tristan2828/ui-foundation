@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.66.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Leaving the page" in `cell-patterns.md`); nothing else; optional: `saveChange` on a long text, with `apply_text_change` in its router, so a long note closed mid-sentence keeps its last words |
 | 6.65.0 | None | Run `npx ui-foundation sync` and commit what it writes (`timed-screens.md`); optional: `fit` and `SessionStageTime` on a timed screen that runs off a short, wide screen |
 | 6.64.1 | None | Nothing: a tap on a button under a note, with the page scrolled to its end while the note has the focus, lands on a touch screen again |
 | 6.64.0 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `design-language.md`); the way-out link or button of a not-found state now reads "Back to …" (a test that looks for "Back To …" looks for the new casing) |
@@ -100,6 +101,47 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.66.0 — Closing mid-sentence saves a long text
+
+npm package and `ui-foundation-backend` 6.66.0. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes (`cell-patterns.md`).
+Nothing changes for a field that doesn't give `saveChange` (#845).
+
+- **The save sent as the page goes can be a change, not the whole
+  text.** A long text's `editInPlace` takes `saveChange` beside `save`.
+  As the page goes (closing, reloading, put away on a phone), and only
+  then, the store sends the change since the text the server has, a few
+  hundred bytes for typing in one place whatever the text's length, so
+  it fits what the browser finishes after the page is gone. Before, a
+  text past about 30 KB went as an ordinary request the browser drops.
+  Every other save still sends the whole text.
+- **It goes at once, never behind a save in flight.** Before, the
+  leaving save waited for that one's answer, which a page that's gone
+  never hears, so nothing was sent. It holds one change against each
+  text the server may have (the last it confirmed, the one in flight).
+  The whole save it overtook, refused when it lands later, isn't shown
+  as a conflict.
+- **`textChange`, `applyTextChange`, `crc32` and `TextChange`** (main
+  entry): one edit over the texts' UTF-8 bytes, at whole characters, with
+  CRC-32 checksums of before and after. `foundation_backend.versions`
+  has the same: `TextChange`, `text_change` and **`apply_text_change`**,
+  which makes the change or raises `VersionConflict` (409). Both are
+  checked against one fixture, `tests/fixtures/text-changes.json`.
+- **The transport counts the `keepalive` budget across requests**: a
+  request is kept alive only while the bytes of those still in flight
+  leave room (60,000, under Chrome's 64 KB), so a third long save no
+  longer gets the browser's refusal.
+- **`cell-patterns.md` "Leaving the page"** has the whole pattern,
+  including the one case left: a change itself over 30,000 bytes (a long
+  paste closed within the second) goes whole as an ordinary request.
+
+**Optional, for a long text that can grow past about 30 KB:** give the
+field `saveChange` (`(changes) => edit.mutateAsync({ bodyChange: changes })`),
+add the change to the update's schema in `openapi.yaml` (a list of
+`TextChange`, never sent with the text itself), and in the router lock
+the row and save `apply_text_change(row.body, update.body_change)`, as
+"Leaving the page" says.
 
 ## 6.65.0 — A timed screen's stage fits its height
 
