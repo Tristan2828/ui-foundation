@@ -12,8 +12,8 @@ export function MediaItem({ className, ...props }: ItemProps & Pick<ComponentPro
     event.preventDefault()
     // Focused first, so a menu it opens gives focus back here.
     focus(props.id)
-    if (typeof menu === 'function') menu()
-    else menu.run()
+    if (typeof menu === 'function') menu('key')
+    else menu.run('key')
   }
   return <Focusable {...props} onContextMenu={onContextMenu} className={cn('group/media text-left', className)} />
 }

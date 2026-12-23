@@ -7,9 +7,11 @@ export {
   useFocusActions,
   useFocusedKey,
   useFocusRestore,
+  useFocusWithin,
   useInputMode,
+  usePad,
   type UseFocus,
   type UseFocusableOptions,
 } from './hooks'
-export type { FocusAction, FocusActions, InputMode } from './engine'
+export type { FocusAction, FocusActions, InputMode, InputSource } from './engine'
 export type { Direction, Enter } from './rules'

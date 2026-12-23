@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
-import { cn } from 'cn'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Focusable, FocusGroup } from '../focus'
+import { FocusGroup } from '../focus'
+import { TvButton } from '../screens/tv-button'
 import { Overlay } from './overlay'
 
 export type TvDialogAction = {
@@ -23,9 +23,6 @@ export type TvDialogProps = {
   cancelLabel?: string
 }
 
-const BUTTON =
-  'inline-flex h-[var(--control-height,--spacing(9))] shrink-0 items-center justify-center rounded-lg px-6 text-sm font-semibold whitespace-nowrap input-mouse:hover:opacity-90'
-
 /**
  * A question over the screen. It opens on Cancel, its first button, so a
  * stray press does nothing, and back cancels. An action runs its
@@ -44,25 +41,22 @@ function OpenDialog({ onClose, title, children, actions, cancelLabel = 'Cancel' 
         {children}
       </DialogDescription>
       <FocusGroup name={`${name}/actions`} enter="first" className="mt-2 flex flex-wrap gap-4">
-        <Focusable id={`${name}/cancel`} start does={cancelLabel} onSelect={onClose} className={cn(BUTTON, 'bg-secondary text-secondary-foreground')}>
+        <TvButton id={`${name}/cancel`} variant="secondary" start does={cancelLabel} onSelect={onClose}>
           {cancelLabel}
-        </Focusable>
+        </TvButton>
         {actions.map((action) => (
-          <Focusable
+          <TvButton
             key={action.key}
             id={`${name}/action/${action.key}`}
+            variant={action.tone === 'danger' ? 'danger' : 'primary'}
             does={action.label}
             onSelect={() => {
               action.onSelect()
               onClose()
             }}
-            className={cn(
-              BUTTON,
-              action.tone === 'danger' ? 'bg-destructive text-destructive-foreground' : 'bg-primary text-primary-foreground',
-            )}
           >
             {action.label}
-          </Focusable>
+          </TvButton>
         ))}
       </FocusGroup>
     </Overlay>
