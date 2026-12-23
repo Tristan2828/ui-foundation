@@ -72,6 +72,28 @@ left open.)
     Text in `topLeft` or `bottomRight` gets the kit's badge; a node is
     drawn as it is. A tab's item key is `<name>:<key>`, a rail section's
     `rail:<key>`.
+- **C, the overlays (900): built**, `src/tv/overlays/`: `ActionMenu`,
+  `TvDialog`, `TvToaster` and `tvNotify`. What the build settled:
+  - Base UI's dialog draws the panel and its backdrop and hides the page
+    behind; its focus handling is off (`initialFocus` and `finalFocus`
+    false) and the engine does all of it. An Escape the engine took
+    doesn't reach the dialog's own close, or back on a sub-page would
+    close the menu. A click on the backdrop calls `onClose`.
+  - An overlay is in the page only while open, with no closing
+    animation: a panel fading out still has items, and focus would stay
+    on them.
+  - A `TvDialog` action runs its `onSelect`, then `onClose`, as a menu's
+    leaf does.
+  - Keys inside an overlay start with a `useId`, so two overlays, or an
+    overlay and the page, never share one. A spec finds its items by role
+    and name.
+  - Toasts up at once are listed, up to three. Each with `undo` takes the
+    action for itself, the newest first, so a second press undoes the one
+    before (step G retires those). With no such action in the app's
+    table, a toast shows no Undo. An `undo` that fails says so in a toast.
+  - The toasts sit 5rem from the bottom (`OFFSET` in `tv-toaster.tsx`),
+    just clear of the hint bar's `--tv-hint-height`, for G to replace
+    with the chrome inset. `styles/tv/overlays.css` is still empty.
 - **D, typing (901): built**, `src/tv/typing/`. What the build settled:
   - A character typed on a physical keyboard while `TextEntry` shows the
     key grid is typed and brings the text box. Backspace is the kit's
