@@ -128,7 +128,7 @@ function OutlineList({ foldKey, outline, onPick, 'aria-label': ariaLabel, classN
                 type="button"
                 onClick={() => onPick(heading.id)}
                 className={cn(
-                  'flex w-full min-w-0 items-center gap-1 rounded-md py-1 pr-2 text-left type-body text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-2.5',
+                  'flex w-full min-w-0 items-center gap-1 rounded-md py-1 pr-2 text-left type-body text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:py-2.5',
                   INDENT[Math.min(heading.level - top, INDENT.length - 1)],
                   heading.level > top && 'text-muted-foreground hover:text-foreground',
                 )}

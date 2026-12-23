@@ -185,7 +185,9 @@ export function RichTextImageButton({ view, state, image, field, onOpen, onWidth
         className={cn(
           'absolute z-50 flex flex-wrap items-center gap-0.5 rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10',
           'animate-in fade-in-0 zoom-in-95 duration-100',
-          !placement && 'invisible',
+          'transition-[top,left]',
+          // Not `invisible`, as the floating toolbar's: Alt+F10 focuses it at once.
+          !placement && 'pointer-events-none opacity-0',
         )}
         onKeyDown={onKeyDown}
         onBlur={onBlur}

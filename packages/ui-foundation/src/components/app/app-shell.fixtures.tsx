@@ -39,6 +39,7 @@ import { EntityView } from './entity-view'
 import { usePageTrail } from './page-trail-context'
 import { usePagePadding } from './page-padding-context'
 import { clearRecentRecords, rememberRecentRecord } from '@/lib/search-palette'
+import { cn } from '@/lib/utils'
 
 // AppShell's sidebar, flat and with sections. Each story opens on a page
 // below one of the entries, so only the most specific match is current:
@@ -316,11 +317,11 @@ function AccountView() {
 // A bare shell's page (`frame="bare"`): its own Log Out (useLogOut) and
 // version (AppVersion), and whether a trail it puts up has a bar to show
 // it (none: usePageTrail says false).
-function BarePage({ path, version }: { path: string; version?: AppShellVersion }) {
+function BarePage({ path, version, fill }: { path: string; version?: AppShellVersion; fill?: boolean }) {
   const logOut = useLogOut()
   const trailInBar = usePageTrail([{ label: 'Projects', href: '/projects' }, { label: 'Project 7' }])
   return (
-    <div className="flex flex-col gap-3">
+    <div data-testid="bare-page" className={cn('flex flex-col gap-3', fill && 'flex-1')}>
       <h1 className="type-page-title text-foreground">Page at {path}</h1>
       <p className="text-sm text-muted-foreground">Trail in a bar: {trailInBar ? 'yes' : 'no'}</p>
       <div className="flex items-center gap-3">
@@ -421,6 +422,7 @@ function Shell({
   navLook,
   lookMenu,
   frame,
+  fill,
   compact = false,
 }: {
   nav: NavEntry[]
@@ -452,6 +454,8 @@ function Shell({
   lookMenu?: boolean
   /** AppShell's `frame`: 'bare' draws no sidebar or header, and its page logs out itself. */
   frame?: 'full' | 'bare'
+  /** AppShell's `fill`, with a page whose root says `flex-1`. */
+  fill?: boolean
   /** The page asks for 12px at a phone's sides (usePagePadding('compact')). */
   compact?: boolean
 }) {
@@ -480,10 +484,11 @@ function Shell({
             lookMenu={lookMenu}
             search={search ? SEARCH[search] : undefined}
             frame={frame}
+            fill={fill}
           />
         ),
         children: [
-          ...(frame === 'bare' ? [{ path: '*', element: <BarePage path={path} version={version} /> }] : []),
+          ...(frame === 'bare' ? [{ path: '*', element: <BarePage path={path} version={version} fill={fill} /> }] : []),
           ...(view ? [{ path: 'projects/:id', element: <ProjectView {...view} /> }] : []),
           {
             path: 'settings',
@@ -801,6 +806,10 @@ export const Bare: Story = {
     version: { commit: '3655449abc', pr: 139, repoUrl: 'https://github.com/example/app' },
   },
 }
+
+// The same with `fill`: the page's root says `flex-1` and reaches the
+// window's bottom.
+export const BareFill: Story = { args: { ...Bare.args, fill: true } }
 
 // A page that asks for 12px at a phone's sides (usePagePadding), with the
 // bottom bar's room below it unchanged.
