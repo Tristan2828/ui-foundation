@@ -189,7 +189,7 @@ left open.)
 - [x] `conventions/docs/tv.md` is the kit's guide, synced into the
   template as `docs/foundation/tv.md`, and the conventions' `AGENTS.md`
   points to it.
-- [x] `npm run verify` (root) is green.
+- [ ] `npm run verify` (root) is green.
 - [ ] The developer has driven `tv-app--evening` on the real TV with the
   real controller, from `npm run harness`, before the release PR merges.
 - [ ] Released as a minor version, with its `CHANGELOG.md` entry.
