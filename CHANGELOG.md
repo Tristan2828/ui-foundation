@@ -18,6 +18,7 @@ app's chain, renumbered, and run before the new version serves.
 | Version | Migration | What else an app must do |
 |---|---|---|
 | 6.70.0 | None | Run `npx ui-foundation sync` and commit what it writes ("The line that matched" in `cell-patterns.md`, "A list of summaries" in `add-an-entity.md`); nothing else; optional: `titleLine` and `MarkedWords` for a list whose search looks through long text, and a list of summaries (`entityGateway`'s fifth type, `summaryRows`) for one that sends every row's long text |
+| 6.67.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: a field open for editing shows a text it sent itself when that text is put back later (a version restored, an Undo) |
 | 6.67.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `design-language.md`, a line of `controls.md`); nothing else; optional: `fill` on a bare `AppShell`, for a page that reaches the window's bottom |
 | 6.66.2 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's pinned status line sits above the editor's row of tools, and a phone's toasts above both |
 | 6.66.1 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); a long text's `saveChange` sends through `sendNow`, not `mutateAsync`; nothing else |
@@ -141,6 +142,29 @@ what it writes (#865).
 as it did. A list that searches long text adds a `matchedLine` to its rows
 and passes `titleLine`. A list that sends a long text it doesn't show
 answers a summary instead, one entity at a time ("A list of summaries").
+## 6.67.1 — A text put back shows in the field that once sent it
+
+npm package and `ui-foundation-backend` 6.67.1 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **An open field takes a saved value put back to one it sent itself.**
+  A long text open for editing shows what another tab, a phone or a chat
+  saves, unless the value is its own save coming back. It took any of the
+  last four texts it had sent for that, however long ago their saves had
+  landed. So when an earlier version of a note was restored, or a restore
+  was undone, in the tab that had typed it, the field kept its old text
+  and the next key typed saved that over the one put back. The save was
+  built on the record's latest version, so nothing refused it (no 409).
+- Once a save has been seen coming back, the texts sent before it are done
+  with, and starting over from a value saved elsewhere forgets the rest.
+  One of them turning up later shows at once, and under unsaved typing it
+  asks, with Keep Mine and Show Saved, as any change elsewhere does.
+- The field's own saves coming back are still no change: as sent, as the
+  server trimmed them, an earlier one landing late behind a newer one, or
+  one whose answer was lost.
+
+**An app may need to:** nothing.
 
 ## 6.67.0 — A toast's second line reads in every palette, and a page fills the bare shell
 

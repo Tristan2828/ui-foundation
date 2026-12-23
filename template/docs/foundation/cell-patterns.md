@@ -27,29 +27,29 @@
 - [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 723–764
 - [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 766–815
 - [17. Quick action on the view](#17-quick-action-on-the-view) · lines 817–894
-- [18. Editable value](#18-editable-value) · lines 896–2061
-  - [Leaving the page](#leaving-the-page) · lines 1433–1502
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1504–1577
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1579–1615
-  - [A link and its label](#a-link-and-its-label) · lines 1617–1641
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1643–1835
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1837–1971
-  - [In a table's rows](#in-a-tables-rows) · lines 1973–2053
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2055–2061
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2063–2134
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2136–2199
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2201–2291
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2293–2324
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2326–2359
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2361–2412
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2414–2488
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2434–2488
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2490–2853
-  - [The line that matched](#the-line-that-matched) · lines 2742–2790
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2792–2853
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2855–2994
-  - [A record's own rows](#a-records-own-rows) · lines 2888–2994
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2996–3043
+- [18. Editable value](#18-editable-value) · lines 896–2063
+  - [Leaving the page](#leaving-the-page) · lines 1435–1504
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1506–1579
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1581–1617
+  - [A link and its label](#a-link-and-its-label) · lines 1619–1643
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1645–1837
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1839–1973
+  - [In a table's rows](#in-a-tables-rows) · lines 1975–2055
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2057–2063
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2065–2136
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2138–2201
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2203–2293
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2295–2326
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2328–2361
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2363–2414
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2416–2490
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2436–2490
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2492–2855
+  - [The line that matched](#the-line-that-matched) · lines 2744–2792
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2794–2855
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2857–2996
+  - [A record's own rows](#a-records-own-rows) · lines 2890–2996
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 2998–3045
 
 <!-- /index -->
 
@@ -1162,7 +1162,9 @@ nobody has to click away to save notes. Opt in per field:
   first (a 409, the record's version check: add-an-entity.md "Saves that
   don't overwrite") asks the same way, never a plain failure to retry.
   The server sending back what it was sent, even trimmed, is not a
-  change: the editor keeps its undo.
+  change: the editor keeps its undo. A text it sent earlier, put back
+  later (an earlier version restored, an Undo), is a change like any
+  other.
 - **Leaving mid-save:** a field that leaves the view while a save is in
   flight (a session ending, a parent that stops showing it) still sends
   what was typed after that save started.
