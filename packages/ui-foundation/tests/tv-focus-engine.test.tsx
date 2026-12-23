@@ -345,6 +345,23 @@ describe('who hears an action', () => {
     expect(onBack).toHaveBeenCalledTimes(1)
   })
 
+  it('a trap with nothing to focus hears every action, and says so as it opens and as its words change', () => {
+    const { engine, page } = start([])
+    const player = { actions: { play: { does: 'Pause', run: vi.fn() } } }
+    engine.addGroup('player', player)
+    const said: (string | undefined)[] = []
+    engine.subscribe(() => said.push(engine.doesNow('play')))
+    page.body.append(group('player', [], { 'data-focus-trap': true }))
+    page.changed()
+    expect(said).toEqual(['Pause'])
+    engine.act('play', 'pad')
+    expect(player.actions.play.run).toHaveBeenCalledTimes(1)
+    player.actions.play.does = 'Play'
+    engine.handlersChanged({ group: 'player' })
+    engine.handlersChanged({ group: 'elsewhere' })
+    expect(said).toEqual(['Pause', 'Play'])
+  })
+
   it('a handler goes before the default, and passing gives it back', () => {
     const { engine } = start()
     let take = true

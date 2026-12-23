@@ -57,7 +57,7 @@ What it costs, and how the cost is kept small:
 
 ```
 packages/ui-foundation/     the npm package
-  src/                      components/{ui,app}, lib/, auth/, api/, gateway.ts, hooks/, error-reporting/, mocks/, testing/, fixtures/, routes/ (login, register)
+  src/                      components/{ui,app}, lib/, auth/, api/, gateway.ts, hooks/, error-reporting/, mocks/, testing/, fixtures/, routes/ (login, register), tv/ (couch screens)
   styles/                   theme.css (tokens), core.css (no palette), palettes/ + index.css (styles.css: core and every palette)
   eslint/                   the shared flat config
   vite/                     buildInfo(): dist/build-info.json and the build's commit/PR
@@ -229,6 +229,16 @@ src/main.tsx                           FoundationProviders (theme, query client,
   autosave and the in-place presets) is in the header comment of its file
   under `packages/ui-foundation/src/`; how an app uses each is in
   `packages/ui-foundation/conventions/docs/`.
+- **Couch screens are an entry of their own**, `/tv` (`src/tv/`): a focus
+  engine and the parts of an app for a TV and a controller. It may use the
+  main entry's parts, never the other way round
+  (`tests/tv-entry.test.ts`), so a desk app's import doesn't grow with it.
+  The page is the engine's registry: items and groups are `data-focus-*`
+  attributes, read with where they are at each press, and the rules
+  (`focus/rules.ts`) are pure functions of those rectangles. Its parts are
+  sized in `rem`, and `TvShell` sets the root's font size from the
+  screen's width. The design and why:
+  [`plans/tv-kit.md`](plans/tv-kit.md).
 
 Every boundary is enforced mechanically: see the Hard Rules in
 [`conventions/AGENTS.md`](../packages/ui-foundation/conventions/AGENTS.md),
@@ -244,7 +254,7 @@ the app:
   (the app's own notes go below it),
 - `docs/foundation/`, which sync owns entirely (the entity playbook,
   design language, cell patterns, column options, the entity-plan template,
-  timed screens, reminders),
+  timed screens, reminders, controls, couch screens),
 - `.claude/skills/new-entity/`, `.codex/skills/new-entity/`,
   `.claude/agents/spec-tester.md` and its hook,
 - `CLAUDE.md` (`@AGENTS.md`), once, if missing.

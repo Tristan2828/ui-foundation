@@ -50,11 +50,9 @@ Nothing queued from a review. What step 1 of the December 2026 review
 still waits on (the `release` environment, protection for admins, a tag
 ruleset) is the developer's, in [`BLOCKERS.md`](BLOCKERS.md).
 
-**The TV kit**, planned in [`plans/tv-kit.md`](plans/tv-kit.md): planned,
-not built. Whole-app controller focus and the couch components, as one
-new entry, `@tristan2828/ui-foundation/tv`. Six PRs: the focus engine
-first, four sets of parts side by side, then the couch app fixture, the
-guide and the one release.
+**The TV kit**, planned in [`plans/tv-kit.md`](plans/tv-kit.md): built, as
+`@tristan2828/ui-foundation/tv`, and announced in 6.68.0. What it leaves
+out is in the rows below.
 
 **Entity scaffolding**, planned in
 [`plans/entity-scaffolding.md`](plans/entity-scaffolding.md): finished.
@@ -222,6 +220,9 @@ app's first entities moved onto it are the trial the plan measures.
 | [Search's records come from a function only](deferred/searchs-records-come-from-a-function-only.md) |
 | [Pad glyphs in two letter sets only](deferred/pad-glyphs-in-two-letter-sets-only.md) |
 | [`useControls` is checked in desktop Chrome only](deferred/usecontrols-is-checked-in-desktop-chrome-only.md) |
+| [`useGridFocus` stays beside the TV kit's focus](deferred/usegridfocus-stays-beside-the-tv-kits-focus.md) |
+| [Nothing keeps a desk composite off a couch screen](deferred/nothing-keeps-a-desk-composite-off-a-couch-screen.md) |
+| [Tab doesn't walk a couch screen](deferred/tab-doesnt-walk-a-couch-screen.md) |
 | [Row virtualization](deferred/row-virtualization.md) |
 | [Plain days and month-days are hand-built on `Date` and `Intl`](deferred/plain-days-and-month-days-are-hand-built-on-date-and-intl.md) |
 | [`AppError` kind for 403 (`forbidden`)](deferred/apperror-kind-for-403-forbidden.md) |

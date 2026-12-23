@@ -7,6 +7,9 @@ each with the keys and the pad buttons that fire it, and calls
 listener of the screen's own: the hook's rules for what a key may take
 are what keep a field, a button and a dialog working under it.
 
+A whole app used from a couch (one focus across a rail, rows, menus and an
+on-screen keyboard) has a kit of its own: [`tv.md`](tv.md).
+
 | Part | What it does |
 |---|---|
 | `useControls` | Turns a key press or a pad button into an action and its source (`key` or `pad`); returns the pad's state |
