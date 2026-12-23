@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // The box AppShell asks for an ended sign-in with (the app/SignInEnded
 // stories): over the page in both frames, the page kept and out of reach.
@@ -146,6 +147,8 @@ test('Sign Out with nothing unsaved goes at once', async ({ page }) => {
 
 test('on a phone: the width of the screen, across the top, above where a keyboard comes up', async ({ page }) => {
   await end(page, 'typing', PHONE)
+  // It grows into place.
+  await waitForTransitions(page)
   const rect = (await box(page).boundingBox())!
   expect(Math.round(rect.x)).toBe(0)
   expect(Math.round(rect.y)).toBe(0)

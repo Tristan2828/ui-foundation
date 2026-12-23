@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import AxeBuilder from './axe'
 import { expect, test } from './test'
 import { waitForTransitions } from '../src/testing/transitions'
 
@@ -171,6 +172,32 @@ test.describe('the toaster', () => {
     const text = await page.locator('[data-sonner-toast][data-type="success"]').first().evaluate((el) => getComputedStyle(el).color)
     expect(colours).not.toContain(text)
   })
+
+  // The second line's colour is a token, so it reads on the popover
+  // whichever theme the device is set to, and whichever the page shows:
+  // the plain themes, and a palette that forces one.
+  for (const device of ['light', 'dark'] as const) {
+    for (const look of ['theme=light', 'theme=dark', 'palette=graphite-green', 'palette=palm-lcd']) {
+      test(`a toast's description passes contrast (${look}, a device set to ${device})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: device })
+        await page.goto(story(`ui-toast--all-tones&${look}`))
+        await expect(toast(page, 'Couldn’t save Harbor Light').locator('[data-description]')).toHaveText('Your changes are still on the page.')
+        const axe = await new AxeBuilder({ page }).include('[data-sonner-toaster]').withRules(['color-contrast']).analyze()
+        expect(axe.violations).toEqual([])
+        // Measured, not left out as something axe couldn't tell.
+        expect(axe.passes.flatMap((rule) => rule.nodes.map((node) => node.html)).join()).toContain('data-description')
+      })
+    }
+
+    for (const forced of ['dark', 'light'] as const) {
+      test(`a theme forced on the page is the toaster's too (${forced}, a device set to ${device})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: device })
+        await page.goto(story(`ui-toast--forced-theme&theme=${forced}`))
+        await expect(page.locator('[data-sonner-toast]')).toHaveCount(5)
+        await expect(page.locator('[data-sonner-toaster]')).toHaveAttribute('data-sonner-theme', forced)
+      })
+    }
+  }
 
   test('an action that fails after its page was left is a toast that stays until it is closed', async ({ page }) => {
     await page.goto(story('app-feedback--left-the-page'))

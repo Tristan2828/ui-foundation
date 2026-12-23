@@ -18,6 +18,7 @@ app's chain, renumbered, and run before the new version serves.
 | Version | Migration | What else an app must do |
 |---|---|---|
 | 6.68.0 | None | Run `npx ui-foundation sync` and commit what it writes ("When the sign-in ends" in `design-language.md`, lines of `cell-patterns.md` and `add-an-entity.md`); a test that expects `/login` after a 401 mid-page expects the box instead; a key listener of the app's own on the window ignores keys while `useAuth()`'s `signInEnded` is true |
+| 6.67.0 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `design-language.md`, a line of `controls.md`); nothing else; optional: `fill` on a bare `AppShell`, for a page that reaches the window's bottom |
 | 6.66.2 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `cell-patterns.md`); nothing else: on a touch screen, a long note's pinned status line sits above the editor's row of tools, and a phone's toasts above both |
 | 6.66.1 | None | Run `npx ui-foundation sync` and commit what it writes (a passage of `cell-patterns.md`); a long text's `saveChange` sends through `sendNow`, not `mutateAsync`; nothing else |
 | 6.66.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Leaving the page" in `cell-patterns.md`); nothing else; optional: `saveChange` on a long text, with `apply_text_change` in its router, so a long note closed mid-sentence keeps its last words |
@@ -147,6 +148,42 @@ while `signInEnded` is true. A page opened with no sign-in still goes to
 `/login`, and so does one with no `AppShell` around it when its sign-in
 ends. The case left: a page that goes before anyone signs in loses what
 hadn't saved (`cell-patterns.md` "Leaving the page").
+
+## 6.67.0 — A toast's second line reads in every palette, and a page fills the bare shell
+
+npm package and `ui-foundation-backend` 6.67.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes (#856).
+
+- **A toast's description (its second line) is `muted-foreground`.** It
+  was one of two greys of Sonner's own, picked by the device's theme even
+  where a palette forces the page's, so on a device set to light an app
+  with a dark palette drew it dark grey on the dark popover. The toaster
+  is now told the forced theme too.
+- **`Toaster`'s `toastOptions` add to the package's own** instead of
+  replacing them: one that sets a `className` or a `style` keeps the
+  description's colour.
+- **`AppShell`'s `fill`, with `frame="bare"`:** `<main>` is a column, so a
+  page whose root says `flex-1` reaches the window's bottom and knows
+  nothing of the shell's padding or of the offline notice above it. Off
+  by default: a bare shell without it, and the full shell, lay out as
+  before.
+- **An outline's rows are 44px on a touch screen**, as 6.50.0 said; they
+  were 41px (`NotesOutline`, `NotesOutlineSheet`).
+- **Alt+F10 reaches the rich-text editor's floating toolbar and a
+  picture's bar from the moment they show.** For a frame after either
+  appeared the key did nothing.
+- **Also in this release, not finished:** the first parts of a kit for
+  couch screens, behind the new `/tv` entry (its styles are in
+  `styles/core.css`, its test helpers in `/testing`), and `useControls`'
+  `dominantStick` (`controls.md`). The kit has no guide yet and its parts
+  may still change: wait for the release that announces it.
+
+**How an app adopts it:** nothing, for the toasts and the rows. An app
+with a bare shell whose page works out the window's height itself
+(`min-h-[calc(100svh-3rem)]`) can add `fill` to its `AppShell` and give
+that page `flex-1` instead. Without a page that says `flex-1`, `fill` does
+nothing useful; a root centred with `mx-auto` also needs `w-full`.
 
 ## 6.66.2 — A long note's pinned line clears the row of tools
 

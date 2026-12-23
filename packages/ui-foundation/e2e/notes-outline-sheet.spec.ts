@@ -109,6 +109,16 @@ test.describe('on a touch screen', () => {
     await expect.poll(() => inView(page, 'Hotel')).toBe(true)
     await expect(note(page)).not.toBeFocused()
   })
+
+  test('every row is at least 44px tall', async ({ page }) => {
+    await page.goto(STORY)
+    await page.getByRole('button', { name: 'Headings Below', exact: true }).tap()
+    await expect(sheet(page)).toBeVisible()
+    await settled(page)
+    const rows = outline(page).getByRole('listitem').getByRole('button')
+    await expect(rows).toHaveCount(5)
+    for (const row of await rows.all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  })
 })
 
 for (const theme of ['light', 'dark'] as const) {
