@@ -7,7 +7,7 @@ import { useMuted } from '@/hooks/use-muted'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { useSessionClock, type SessionClock } from '@/hooks/use-session-clock'
 import { cancelCues, chime, onCuesRecovered, say, sequence, unlockAudio } from '@/lib/audio-cues'
-import { SessionStage, SessionView, sessionStageLit, sessionStageMain, sessionStageQuiet } from './session-view'
+import { SessionStage, SessionStageTime, SessionView, sessionStageLit, sessionStageMain, sessionStageQuiet } from './session-view'
 
 // A timed screen as an app builds one (docs/foundation/timed-screens.md):
 // SessionView over the page, a one-minute useSessionClock, a chime on
@@ -21,8 +21,10 @@ import { SessionStage, SessionView, sessionStageLit, sessionStageMain, sessionSt
 // on the dark stage: the view dark whatever the theme, a SessionStage
 // glowing in the run's tone (success while it counts), the time lit in it,
 // the controls quiet outlines. The wake lock follows the run
-// (`keepAwake={running}`). Reader is a reader on the dark stage, its header
-// stepping aside (`chrome="auto"`).
+// (`keepAwake={running}`). The stage fits its height (`fit`): the circle and
+// the gaps follow its shorter side (the circle no more than a share of its
+// height), and the time gives way last. Reader is a reader on the dark
+// stage, its header stepping aside (`chrome="auto"`).
 const LENGTH = 60_000
 
 function remaining(elapsed: number): string {
@@ -62,42 +64,54 @@ function TimerScreen({
   // On the stage the main control is an outline too, only brighter.
   const main = stage ? sessionStageMain : undefined
 
+  // The gaps are the column's, not the stage's: the stage's units (`cqmin`)
+  // are for what's inside it.
   return (
-    <SessionStage tone={stage && counting ? 'success' : 'neutral'} glow={stage} align="center" className="gap-8">
-      <div
-        data-motion={reducedMotion ? 'reduced' : 'full'}
-        aria-hidden
-        className={cn('size-40 rounded-full bg-primary/15 ring-2 ring-primary', reducedMotion && 'transition-opacity duration-1000')}
-        style={reducedMotion ? { opacity: counting ? 1 : 0.5 } : { transform: `scale(${0.75 + breath * 0.25})` }}
-      />
-      <p role="timer" aria-label="Time left" className={cn('text-6xl font-semibold tabular-nums', stage && sessionStageLit)}>
-        {remaining(clock.elapsed)}
-      </p>
-      <p role="status" className="type-label text-muted-foreground">
-        {status}
-      </p>
-      <div className="flex gap-2">
-        {clock.status === 'running' ? (
-          <>
-            <Button ref={primary} size="lg" variant={stage ? 'outline' : 'default'} className={main} onClick={clock.paused ? clock.resume : clock.pause}>
-              {clock.paused ? <PlayIcon /> : <PauseIcon />}
-              {clock.paused ? 'Resume' : 'Pause'}
+    <SessionStage tone={stage && counting ? 'success' : 'neutral'} glow={stage} align="center" fit>
+      <div className="flex min-h-0 w-full flex-col items-center gap-[min(2rem,9cqmin)]">
+        <div
+          data-motion={reducedMotion ? 'reduced' : 'full'}
+          aria-hidden
+          className={cn(
+            'size-[min(10rem,45cqmin,30cqb)] shrink-0 rounded-full bg-primary/15 ring-2 ring-primary',
+            reducedMotion && 'transition-opacity duration-1000',
+          )}
+          style={reducedMotion ? { opacity: counting ? 1 : 0.5 } : { transform: `scale(${0.75 + breath * 0.25})` }}
+        />
+        <SessionStageTime
+          size="max(3.75rem,16cqmin)"
+          role="timer"
+          aria-label="Time left"
+          className={cn('font-semibold tabular-nums', stage && sessionStageLit)}
+        >
+          {remaining(clock.elapsed)}
+        </SessionStageTime>
+        <p role="status" className="shrink-0 type-label text-muted-foreground">
+          {status}
+        </p>
+        <div className="flex shrink-0 gap-2">
+          {clock.status === 'running' ? (
+            <>
+              <Button ref={primary} size="lg" variant={stage ? 'outline' : 'default'} className={main} onClick={clock.paused ? clock.resume : clock.pause}>
+                {clock.paused ? <PlayIcon /> : <PauseIcon />}
+                {clock.paused ? 'Resume' : 'Pause'}
+              </Button>
+              <Button size="lg" variant="outline" className={quiet} onClick={skip}>
+                <FastForwardIcon />
+                Skip 10 s
+              </Button>
+            </>
+          ) : (
+            <Button ref={primary} size="lg" variant={stage ? 'outline' : 'default'} className={main} onClick={start}>
+              {clock.status === 'done' ? <RotateCcwIcon /> : <PlayIcon />}
+              {clock.status === 'done' ? 'Start again' : 'Start'}
             </Button>
-            <Button size="lg" variant="outline" className={quiet} onClick={skip}>
-              <FastForwardIcon />
-              Skip 10 s
-            </Button>
-          </>
-        ) : (
-          <Button ref={primary} size="lg" variant={stage ? 'outline' : 'default'} className={main} onClick={start}>
-            {clock.status === 'done' ? <RotateCcwIcon /> : <PlayIcon />}
-            {clock.status === 'done' ? 'Start again' : 'Start'}
+          )}
+          <Button size="lg" variant="outline" className={quiet} aria-pressed={muted} onClick={() => setMuted(!muted)}>
+            {muted ? <VolumeXIcon /> : <Volume2Icon />}
+            Mute
           </Button>
-        )}
-        <Button size="lg" variant="outline" className={quiet} aria-pressed={muted} onClick={() => setMuted(!muted)}>
-          {muted ? <VolumeXIcon /> : <Volume2Icon />}
-          Mute
-        </Button>
+        </div>
       </div>
     </SessionStage>
   )
