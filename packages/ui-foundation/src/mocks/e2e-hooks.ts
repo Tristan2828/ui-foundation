@@ -8,10 +8,28 @@
 // this in that mode, so there is nothing sensitive to expose.
 import { delay, http, HttpResponse } from 'msw'
 import type { SetupWorker } from 'msw/browser'
+import { isMockAuthenticated, setMockAuthenticated } from './auth'
 import './override'
 
+// Answered with nobody signed in: signing in, and which data this is.
+const NO_SIGN_IN_NEEDED = /\/api\/(auth\/.*|environment)$/
+
 export function exposeMswForE2E(worker: SetupWorker): void {
-  window.__msw = { worker, http, HttpResponse, delay }
+  let gated = false
+  const endSignIn = () => {
+    setMockAuthenticated(false)
+    if (gated) return
+    gated = true
+    // In front of the app's own handlers, which may not check who is
+    // signed in; signed in again, it hands every request on to them.
+    worker.use(
+      http.all('*/api/*', ({ request }) => {
+        if (isMockAuthenticated() || NO_SIGN_IN_NEEDED.test(new URL(request.url).pathname)) return undefined
+        return HttpResponse.json({ detail: 'Session expired or invalid' }, { status: 401 })
+      }),
+    )
+  }
+  window.__msw = { worker, http, HttpResponse, delay, endSignIn }
 
   const override = window.__E2E_MSW_OVERRIDE__
   if (override) {

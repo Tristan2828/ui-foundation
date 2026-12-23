@@ -3,6 +3,7 @@ import { useTheme } from 'next-themes'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@/auth/use-auth'
+import { SignInEndedBox } from '@/components/app/sign-in-ended-box'
 import { BottomBar, BOTTOM_BAR_PADDING } from '@/components/app/app-shell-bottom-bar'
 import { LogOutContext } from '@/components/app/app-shell-log-out'
 import { BottomBarPickerContext, type BottomBarPicker } from '@/components/app/bottom-bar-picker-context'
@@ -803,6 +804,10 @@ export function AppShell({
     return <Navigate to="/login" replace state={isLoggingOut ? undefined : { from }} />
   }
 
+  // The page is keyed by person (below): someone else signed in from
+  // another tab gets it mounted anew, with nothing the last one typed.
+  const signInEnded = <SignInEndedBox onSignOut={logOut} signingOut={isLoggingOut} />
+
   if (frame === 'bare') {
     return (
       <TooltipProvider>
@@ -818,11 +823,12 @@ export function AppShell({
             <OfflineNotice />
             <main data-slot="app-shell-main" className={cn('min-w-0 flex-1 p-6', PAGE_BOTTOM_PADDING, sidePadding)}>
               <PagePaddingContext.Provider value={paddingSlot}>
-                <Outlet />
+                <Outlet key={user.id} />
               </PagePaddingContext.Provider>
             </main>
           </div>
         </LogOutContext.Provider>
+        {signInEnded}
         <Toaster />
       </TooltipProvider>
     )
@@ -947,7 +953,7 @@ export function AppShell({
             <div data-slot="app-shell-page" className={cn('flex-1 p-6', PAGE_BOTTOM_PADDING, sidePadding, hasBar && BOTTOM_BAR_PADDING)}>
               <PagePaddingContext.Provider value={paddingSlot}>
                 <BottomBarPickerContext.Provider value={barPicker}>
-                  <Outlet />
+                  <Outlet key={user.id} />
                 </BottomBarPickerContext.Provider>
               </PagePaddingContext.Provider>
             </div>
@@ -968,6 +974,7 @@ export function AppShell({
       {/* Top centre, and at the bottom on a phone above its bars (ui/sonner.tsx): not sonner's bottom-right default, which sat on
           DataTable's pagination buttons; top-right would collide with
           the theme toggle. */}
+      {signInEnded}
       <Toaster />
     </TooltipProvider>
   )

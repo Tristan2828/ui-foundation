@@ -3,61 +3,62 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 70–204
-- [Glow](#glow) · lines 206–225
-- [Semantic tones](#semantic-tones) · lines 227–255
-- [The three badge styles](#the-three-badge-styles) · lines 257–274
-- [Status marks](#status-marks) · lines 276–387
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 389–419
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 421–432
-- [Logos and brand marks](#logos-and-brand-marks) · lines 434–474
-- [Emoji](#emoji) · lines 476–519
-- [Categorical colour](#categorical-colour) · lines 521–586
-- [Heat scale](#heat-scale) · lines 588–640
-- [Depth ramps](#depth-ramps) · lines 642–709
-- [A stored colour](#a-stored-colour) · lines 711–758
-- [Shapes and sizes](#shapes-and-sizes) · lines 760–781
-- [Typography](#typography) · lines 783–1002
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 817–849
-  - [Written text (notes)](#written-text-notes) · lines 851–1002
-- [Density](#density) · lines 1004–1133
-  - [Rows on this device](#rows-on-this-device) · lines 1077–1105
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1107–1133
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1135–1264
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1266–1338
-- [Error states](#error-states) · lines 1340–1377
-- [Notices](#notices) · lines 1379–1419
-- [Which chart](#which-chart) · lines 1421–1433
-- [A value over time](#a-value-over-time) · lines 1435–1593
-  - [Several values over time](#several-values-over-time) · lines 1506–1547
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1549–1593
-- [A list as a board](#a-list-as-a-board) · lines 1595–1717
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1660–1717
-- [A list as cards](#a-list-as-cards) · lines 1719–1766
-- [Images full screen](#images-full-screen) · lines 1768–1816
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1818–1868
-- [A value against named marks](#a-value-against-named-marks) · lines 1870–1919
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1921–1972
-- [A record's dated history](#a-records-dated-history) · lines 1974–2033
-- [A few equal things](#a-few-equal-things) · lines 2035–2155
-- [An overview page](#an-overview-page) · lines 2157–2230
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2232–2296
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2298–2396
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2398–2463
-- [Picking at random](#picking-at-random) · lines 2465–2496
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2498–2565
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2567–2586
-- [A quick add line](#a-quick-add-line) · lines 2588–2621
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2623–2648
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2650–2691
-- [A month calendar](#a-month-calendar) · lines 2693–2726
-- [A settings page](#a-settings-page) · lines 2728–2786
-- [A guide page](#a-guide-page) · lines 2788–2935
-  - [The pictures](#the-pictures) · lines 2891–2935
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2937–3036
-- [A bare shell](#a-bare-shell) · lines 3038–3072
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3074–3140
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3106–3140
+- [Palettes](#palettes) · lines 71–205
+- [Glow](#glow) · lines 207–226
+- [Semantic tones](#semantic-tones) · lines 228–256
+- [The three badge styles](#the-three-badge-styles) · lines 258–275
+- [Status marks](#status-marks) · lines 277–388
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 390–420
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 422–433
+- [Logos and brand marks](#logos-and-brand-marks) · lines 435–475
+- [Emoji](#emoji) · lines 477–520
+- [Categorical colour](#categorical-colour) · lines 522–587
+- [Heat scale](#heat-scale) · lines 589–641
+- [Depth ramps](#depth-ramps) · lines 643–710
+- [A stored colour](#a-stored-colour) · lines 712–759
+- [Shapes and sizes](#shapes-and-sizes) · lines 761–782
+- [Typography](#typography) · lines 784–1003
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 818–850
+  - [Written text (notes)](#written-text-notes) · lines 852–1003
+- [Density](#density) · lines 1005–1134
+  - [Rows on this device](#rows-on-this-device) · lines 1078–1106
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1108–1134
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1136–1265
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1267–1339
+- [Error states](#error-states) · lines 1341–1378
+- [Notices](#notices) · lines 1380–1420
+- [Which chart](#which-chart) · lines 1422–1434
+- [A value over time](#a-value-over-time) · lines 1436–1594
+  - [Several values over time](#several-values-over-time) · lines 1507–1548
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1550–1594
+- [A list as a board](#a-list-as-a-board) · lines 1596–1718
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1661–1718
+- [A list as cards](#a-list-as-cards) · lines 1720–1767
+- [Images full screen](#images-full-screen) · lines 1769–1817
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1819–1869
+- [A value against named marks](#a-value-against-named-marks) · lines 1871–1920
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 1922–1973
+- [A record's dated history](#a-records-dated-history) · lines 1975–2034
+- [A few equal things](#a-few-equal-things) · lines 2036–2156
+- [An overview page](#an-overview-page) · lines 2158–2231
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2233–2297
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2299–2397
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2399–2464
+- [Picking at random](#picking-at-random) · lines 2466–2497
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2499–2566
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2568–2587
+- [A quick add line](#a-quick-add-line) · lines 2589–2622
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2624–2649
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2651–2692
+- [A month calendar](#a-month-calendar) · lines 2694–2727
+- [A settings page](#a-settings-page) · lines 2729–2787
+- [A guide page](#a-guide-page) · lines 2789–2936
+  - [The pictures](#the-pictures) · lines 2892–2936
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2938–3037
+- [A bare shell](#a-bare-shell) · lines 3039–3073
+- [When the sign-in ends](#when-the-sign-in-ends) · lines 3075–3103
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3105–3171
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3137–3171
 
 <!-- /index -->
 
@@ -3050,9 +3051,9 @@ const logOut = useLogOut()
 <AppVersion version={BUILD_VERSION} />
 ```
 
-- **Still the shell's:** the sign-in redirect, the browser tab's title
-  (from `nav`, which is still passed and nothing draws), the offline
-  notice and the toasts.
+- **Still the shell's:** the sign-in redirect, the box that asks for an
+  ended sign-in (below), the browser tab's title (from `nav`, which is
+  still passed and nothing draws), the offline notice and the toasts.
 - **Gone with the sidebar and header:** the nav itself, Log Out, the
   version, the search palette and Ctrl K, the look menu, the light/dark
   toggle, the page trail and the phone's back arrow and bottom bar.
@@ -3070,6 +3071,36 @@ const logOut = useLogOut()
   `palette`) for one look, or give a settings page `PaletteSetting`.
 - **A trail has no bar:** `usePageTrail` returns false, so a view that
   would put its trail there draws it itself, as outside the shell.
+
+## When the sign-in ends
+
+A sign-in can end while a page is open: it expired, or the password was
+changed or the person signed out somewhere else. The page learns of it
+from the next request answered 401. `AppShell`, in both frames, then asks
+for the password in a box over the page ("Your Sign-In Ended"), with the
+page behind it dimmed and readable. An app writes nothing for it.
+
+- **The page stays as it was**, with what's typed in it, an open dialog
+  included. Requests that were refused, and any made meanwhile, wait.
+- **The same person back:** what waited goes, once each and in order, the
+  lists load again, and the caret returns to where it was. An account with
+  two-step sign-in is asked for its code in the box too.
+- **Anyone else signed in** (in another tab of the browser), or Sign Out:
+  what waited is refused and never sent, everything cached is dropped, the
+  toasts go, and the page starts over. Sign Out asks first when something
+  typed isn't saved.
+- **Esc and a click outside don't close it.** Keys still being typed as it
+  opens go nowhere: the password takes the focus once typing has paused.
+- **A page opened with no sign-in** goes to `/login`, as always. So does
+  one with no `AppShell` around it when its sign-in ends, with nothing to
+  ask in.
+- **A key listener of the app's own on the window** stands down while
+  `useAuth()`'s `signInEnded` is true. `useControls` already does.
+- **Test it** with `endSignIn(page)` from `/testing` (docs/consuming.md
+  "End-to-end tests on the mocks").
+
+What's typed and not yet saved is lost if the page goes before anyone
+signs in: cell-patterns.md "Leaving the page".
 
 ## Printing a page of the app's own
 

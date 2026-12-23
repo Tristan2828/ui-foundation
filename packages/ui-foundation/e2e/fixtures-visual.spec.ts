@@ -464,6 +464,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   { id: 'app-appshell--standard-rail', mustShow: 'Page at /finance/accounts/3' },
   // A bare shell (frame="bare"): the page alone, with its own Log Out and version.
   { id: 'app-appshell--bare', mustShow: 'Page at /projects/7' },
+  // The box that asks for an ended sign-in, over the page in both frames.
+  { id: 'app-signinended--full', mustShow: 'Your Sign-In Ended' },
+  { id: 'app-signinended--bare', mustShow: 'Your Sign-In Ended' },
   // The sidebar as icon tiles (#6C, navLook), and on the rail.
   { id: 'app-appshell--standard-tiles', mustShow: 'Page at /finance/accounts/3' },
   { id: 'app-appshell--standard-tiles-rail', mustShow: 'Page at /finance/accounts/3' },

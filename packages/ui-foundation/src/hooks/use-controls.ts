@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { signInHold } from '@/lib/sign-in-hold'
 
 // Keys and a game controller as one input layer. A screen declares its
 // actions once, each with the keys and the pad buttons that fire it, and
@@ -376,7 +377,10 @@ export type UseControlsOptions<A extends string> = {
  * `sticks` are read through refs, so new ones each render subscribe
  * nothing again. Returns the pad's state, for glyphs and messages.
  */
-export function useControls<A extends string>({ controls, onAction, enabled = true, sticks, dominantStick = false }: UseControlsOptions<A>): { pad: PadState } {
+export function useControls<A extends string>({ controls, onAction, enabled: enabledProp = true, sticks, dominantStick = false }: UseControlsOptions<A>): { pad: PadState } {
+  // Under the box that asks for an ended sign-in, the screen takes no keys and no pad.
+  const signInEnded = useSyncExternalStore(signInHold.subscribe, signInHold.hasEnded, () => false)
+  const enabled = enabledProp && !signInEnded
   const latest = useRef({ controls, onAction, sticks })
   useEffect(() => {
     latest.current = { controls, onAction, sticks }
