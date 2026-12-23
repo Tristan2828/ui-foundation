@@ -1,0 +1,41 @@
+/* Typing from a couch (src/tv/typing/): the key grid's cells. */
+
+/* The gap holds the focus ring, so it never lies on the next key. */
+:root {
+  --tv-key-size: 4rem;
+  --tv-key-gap: 0.625rem;
+}
+
+.tv-key {
+  height: var(--tv-key-size);
+}
+
+.tv-keys {
+  display: grid;
+  gap: var(--tv-key-gap);
+}
+
+/* As wide as its keys, so a text field above lines up with them. */
+.tv-keys,
+.tv-text-entry {
+  max-width: 100%;
+}
+
+.tv-keys[data-layout="search"],
+.tv-text-entry[data-layout="search"] {
+  width: calc(9 * var(--tv-key-size) + 8 * var(--tv-key-gap));
+}
+
+.tv-keys[data-layout="search"] {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+/* Ten keys across, each two of twenty columns, so the bottom row's keys can be any width. */
+.tv-keys[data-layout="full"],
+.tv-text-entry[data-layout="full"] {
+  width: calc(10 * var(--tv-key-size) + 9 * var(--tv-key-gap));
+}
+
+.tv-keys[data-layout="full"] {
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+}
