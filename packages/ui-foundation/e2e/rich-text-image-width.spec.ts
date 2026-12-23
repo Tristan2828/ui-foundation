@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { altF10AsItAppears } from './editor-timing'
 import { expect, test } from './test'
 
 // A picture's width (src/lib/markdown-image-widths.ts,
@@ -73,6 +74,13 @@ test('Alt+F10 reaches the bar; the arrow keys move to a size, Enter sets it', as
   await expect(size(page, 'Small')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(saved(page)).toContainText(`![](/sample-photo.svg)<!-- image width: 240 -->`)
+})
+
+test('Alt+F10 reaches the bar the moment it appears', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a laptop: the keyboard')
+  await altF10AsItAppears(page, (await editor(page).getAttribute('id'))!, 'rich-text-image-button')
+  await photos(page).nth(1).click()
+  await expect(bar(page).getByRole('button', { name: 'Add Description' })).toBeFocused()
 })
 
 test('the right edge dragged catches on Medium, shows the width, and is one undo step', async ({ page, isMobile }) => {

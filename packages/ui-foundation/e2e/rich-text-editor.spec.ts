@@ -1,6 +1,6 @@
 import AxeBuilder from './axe'
 import type { Locator, Page } from '@playwright/test'
-import { afterPause, caretRead, focusSettled, newUndoStep, PAST_FOCUS_MS, pastDoubleClick, pastFocus } from './editor-timing'
+import { afterPause, altF10AsItAppears, caretRead, focusSettled, newUndoStep, PAST_FOCUS_MS, pastDoubleClick, pastFocus } from './editor-timing'
 import { expect, test } from './test'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
@@ -744,6 +744,17 @@ test.describe('floating toolbar', () => {
     await expect(saved(page, 'formats')).toContainText('*Format* me here.')
     // Still selected, so it's still there.
     await expect(floating(page)).toBeVisible()
+  })
+
+  test('Alt+F10 reaches it the moment it appears', async ({ page }) => {
+    await altF10AsItAppears(page, (await editor(page, 'formats').getAttribute('id'))!, 'rich-text-floating-toolbar')
+    await editor(page, 'formats').locator('p').first().click()
+    await pastFocus(page)
+    await page.keyboard.press('Home')
+    // One press: the bar takes the focus, and any more would move along it.
+    await page.keyboard.press('Shift+ArrowRight')
+    await caretRead(page)
+    await expect(floatingButton(page, 'Bold')).toBeFocused()
   })
 
   test('Esc or Tab on it goes back to the text, the words still selected', async ({ page }) => {

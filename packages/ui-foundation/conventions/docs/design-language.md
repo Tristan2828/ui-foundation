@@ -55,9 +55,9 @@
 - [A guide page](#a-guide-page) · lines 2788–2935
   - [The pictures](#the-pictures) · lines 2891–2935
 - [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2937–3036
-- [A bare shell](#a-bare-shell) · lines 3038–3072
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3074–3140
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3106–3140
+- [A bare shell](#a-bare-shell) · lines 3038–3078
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3080–3146
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3112–3146
 
 <!-- /index -->
 
@@ -3065,6 +3065,12 @@ const logOut = useLogOut()
   is the sidebar footer's "Version abc1234 · PR #12", linking to the PR or
   commit, and nothing in development. A search goes on a list's own page
   (`FilterBar`'s search).
+- **A page that fills the window** (a note whose text should take a click
+  anywhere under it): `<AppShell frame="bare" fill … />` makes `<main>` a
+  column, and the page's root says `flex-1`. It's then as tall as the
+  window less what the shell draws, the offline notice included. Never a
+  `calc` on `100svh`, which knows the shell's padding and forgets the
+  notice. In a column a root centred with `mx-auto` also needs `w-full`.
 - **Light and dark:** with no header there's no toggle, so an app with
   no palette follows the system. Pick a palette (`FoundationProviders`'
   `palette`) for one look, or give a settings page `PaletteSetting`.

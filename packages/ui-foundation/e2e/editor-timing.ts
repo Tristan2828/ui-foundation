@@ -52,3 +52,22 @@ export async function newUndoStep(page: Page) {
   // eslint-disable-next-line no-restricted-properties -- the history's grouping delay is a timer
   await page.waitForTimeout(700)
 }
+
+// Alt+F10 in the same moment a floating bar appears, before the browser
+// draws a frame: the earliest a key can land on it, and no press from
+// outside the page is that exact. Call it before what brings the bar up.
+export async function altF10AsItAppears(page: Page, text: string, slot: string) {
+  await page.evaluate(
+    ({ text, slot }) => {
+      const observer = new MutationObserver(() => {
+        const bar = document.querySelector<HTMLElement>(`[data-slot=${slot}]`)
+        if (!bar?.style.top) return
+        observer.disconnect()
+        const editor = document.getElementById(text)!
+        editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', altKey: true, bubbles: true, cancelable: true }))
+      })
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] })
+    },
+    { text, slot },
+  )
+}

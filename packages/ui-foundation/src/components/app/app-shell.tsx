@@ -235,6 +235,15 @@ export type AppShellProps = {
    * `bottomBar` are ignored. design-language.md "A bare shell".
    */
   frame?: 'full' | 'bare'
+  /**
+   * With `frame="bare"`: `<main>` is a column (`flex flex-col`), so a page
+   * whose root says `flex-1` is as tall as the window less whatever the
+   * shell draws, its padding and the offline notice included, and never
+   * has to know them. Off by default: a page in a column lays out a little
+   * differently (margins don't collapse, and an `mx-auto` root needs
+   * `w-full`). Ignored in the full shell.
+   */
+  fill?: boolean
 }
 
 // Must match SIDEBAR_COOKIE_NAME in ../ui/sidebar.tsx, which writes the
@@ -732,6 +741,7 @@ export function AppShell({
   lookMenu = true,
   search,
   frame = 'full',
+  fill = false,
 }: AppShellProps) {
   const { user, status, error, retry, logout } = useAuth()
   const nav = useMemo(() => withNavCounts(navEntries, navCounts), [navEntries, navCounts])
@@ -816,7 +826,7 @@ export function AppShell({
             className="flex min-h-svh w-full min-w-0 flex-col bg-background pt-(--page-inset-top) pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
           >
             <OfflineNotice />
-            <main data-slot="app-shell-main" className={cn('min-w-0 flex-1 p-6', PAGE_BOTTOM_PADDING, sidePadding)}>
+            <main data-slot="app-shell-main" className={cn('min-w-0 flex-1 p-6', fill && 'flex flex-col', PAGE_BOTTOM_PADDING, sidePadding)}>
               <PagePaddingContext.Provider value={paddingSlot}>
                 <Outlet />
               </PagePaddingContext.Provider>

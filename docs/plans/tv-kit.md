@@ -150,7 +150,7 @@ left open.)
     within half a second, where a seek may have landed just short.
 - **F, the couch app, the guide and the release (880): built**, as
   `TV/App` Evening (`src/tv/app.fixtures.tsx`, `e2e/tv-app.spec.ts`),
-  `conventions/docs/tv.md` and 6.68.0. The drive on the real TV comes
+  `conventions/docs/tv.md` and 6.69.0. The drive on the real TV comes
   before its merge. What the build settled:
   - The app is on the hash router, not a memory one: the shell's back
     reads the browser's own history.

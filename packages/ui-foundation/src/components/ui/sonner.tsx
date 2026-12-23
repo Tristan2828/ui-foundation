@@ -6,6 +6,11 @@
 //   which clears 3:1 on the popover surface
 //   in every theme and palette, so a success and an error are told apart
 //   at a glance. The words stay in the popover's foreground.
+// - The description (a toast's second line) in muted-foreground. Sonner
+//   paints it a grey of its own, picked by its `theme`, from rules outside
+//   every cascade layer: hence the `!`, without which the class loses.
+// - Sonner's `theme` is the one on screen: a palette forces light or dark
+//   (`forcedTheme`) whatever the device or the stored choice says.
 // - Top centre from 48rem up, where the eye already is and clear of the
 //   bars at the bottom; at the bottom on a phone, in thumb reach, above
 //   whatever is pinned there: `--toast-bottom-offset` (EntityForm's stuck
@@ -28,13 +33,13 @@ const EDGE = "16px"
 const TOP = `calc(env(safe-area-inset-top, 0px) + ${EDGE})`
 const BOTTOM = `calc(max(var(--toast-bottom-offset, var(--toast-bottom-base, 0px)), var(--keyboard-row-inset, 0px), var(--pinned-status-top, 0px)) + ${EDGE})`
 
-const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
+  const { theme = "system", forcedTheme } = useTheme()
   const phone = useIsMobile()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={(forcedTheme ?? theme) as ToasterProps["theme"]}
       className="toaster group"
       position={phone ? "bottom-center" : "top-center"}
       offset={{ top: TOP, bottom: BOTTOM, left: EDGE, right: EDGE }}
@@ -66,8 +71,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        ...toastOptions,
         classNames: {
           toast: "cn-toast",
+          description: "text-muted-foreground!",
+          ...toastOptions?.classNames,
         },
       }}
       {...props}
