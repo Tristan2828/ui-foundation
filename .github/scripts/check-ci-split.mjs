@@ -60,6 +60,9 @@ const list = (args) => {
   const result = spawnSync('npx', ['playwright', 'test', '-c', 'playwright.harness.config.ts', '--list', ...args], {
     cwd: 'packages/ui-foundation',
     encoding: 'utf8',
+    // The whole list is over the 1 MiB Node keeps by default, and past it
+    // the command is killed (exit null).
+    maxBuffer: 64 * 1024 * 1024,
     shell: process.platform === 'win32',
   })
   const total = /^Total: (\d+) tests? in/m.exec(result.stdout ?? '')

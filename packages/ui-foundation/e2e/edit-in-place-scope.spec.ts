@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
+import AxeBuilder from './axe'
 import { focusSettled } from './editor-timing'
 import { expect, test } from './test'
+import { waitForTransitions } from '../src/testing/transitions'
 
 // EditInPlaceScope (app/EditInPlaceScope stories), in a real browser: an
 // always-editable note on a page of the app's own, with no EntityView or
@@ -145,6 +147,24 @@ test.describe('EditInPlaceScope, one note that autosaves', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Milk, eggs and bread. refuse this')
     await expect(lost).toHaveCount(0)
   })
+
+  // Its second line is the reason and what to do, the only place either is
+  // said: it reads on the popover in the themes and a palette's.
+  for (const look of ['theme=light', 'theme=dark', 'palette=graphite-green']) {
+    test(`the lost edit's toast passes contrast (${look})`, async ({ page }) => {
+      await page.goto(`${story('note')}&${look}`)
+      const editor = page.getByRole('textbox', { name: 'Shopping' })
+      await typeAtEnd(page, editor, ' refuse this')
+      await press(page, 'Close Shopping')
+      const lost = page.locator('[data-sonner-toast]').filter({ hasText: LOST_SHOPPING })
+      await expect(lost.locator('[data-description]')).toBeVisible({ timeout: 5000 })
+      await waitForTransitions(page)
+      const axe = await new AxeBuilder({ page }).include('[data-sonner-toaster]').withRules(['color-contrast']).analyze()
+      expect(axe.violations).toEqual([])
+      // Measured, not left out as something axe couldn't tell.
+      expect(axe.passes.flatMap((rule) => rule.nodes.map((node) => node.html)).join()).toContain('data-description')
+    })
+  }
 
   test('a note taken off the page after its save was refused tries once more, then says so', async ({ page }) => {
     await open(page, 'note')

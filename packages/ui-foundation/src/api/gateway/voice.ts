@@ -3,7 +3,7 @@
 // useVoiceLines calls these.
 import type { components } from "../schema";
 import { apiFetchBytes } from "../transport";
-import { networkError, safeFetch, toAppError } from "./errors";
+import { holdSignedIn, networkError, safeFetch, toAppError } from "./errors";
 
 type VoiceLines = components["schemas"]["VoiceLines"];
 /** A rendered line: its text (trimmed) and its clip's id. */
@@ -25,12 +25,11 @@ export async function renderVoiceLines(texts: readonly string[]): Promise<VoiceL
 
 /** A line's clip (a WAV), which the browser caches for good. */
 export async function getVoiceLine(id: string): Promise<ArrayBuffer> {
-  let res: Awaited<ReturnType<typeof apiFetchBytes>>;
-  try {
-    res = await apiFetchBytes(`/voice/lines/${encodeURIComponent(id)}`, "audio/wav");
-  } catch {
-    throw networkError();
-  }
+  const res = await holdSignedIn(() =>
+    apiFetchBytes(`/voice/lines/${encodeURIComponent(id)}`, "audio/wav").catch(() => {
+      throw networkError();
+    }),
+  );
   if (res.status !== 200 || !res.bytes) throw toAppError(res.status, undefined, res.headers);
   return res.bytes;
 }

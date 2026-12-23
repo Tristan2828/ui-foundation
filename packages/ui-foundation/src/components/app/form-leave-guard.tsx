@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useBlocker } from 'react-router'
 import { DiscardChangesDialog } from '@/components/ui/dialog'
 import { flushPendingEdits } from '@/lib/pending-edits'
+import { watchUnsavedWork } from '@/lib/unsaved-work'
 
 export function FormLeaveGuard({ dirty, letThrough }: { dirty: boolean; letThrough: () => boolean }) {
   const latest = useRef({ dirty, letThrough })
@@ -27,6 +28,8 @@ export function FormLeaveGuard({ dirty, letThrough }: { dirty: boolean; letThrou
     flushPendingEdits()
     return latest.current.dirty && !latest.current.letThrough() && currentLocation.pathname !== nextLocation.pathname
   })
+
+  useEffect(() => watchUnsavedWork(() => latest.current.dirty && !latest.current.letThrough()), [])
 
   useEffect(() => {
     if (!dirty) return

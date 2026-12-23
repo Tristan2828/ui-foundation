@@ -1,5 +1,9 @@
 import { toast } from 'sonner'
+import { signInHold } from '@/lib/sign-in-hold'
 import type { LostEdit } from './edit-in-place-store'
+
+// A reason is a sentence of its own: some come without their full stop.
+const sentence = (reason: string) => (/[.!?…]$/.test(reason.trim()) ? reason.trim() : `${reason.trim()}.`)
 
 /**
  * A field that left the page (unmounted: a closed tab, a collapsed
@@ -14,7 +18,7 @@ export function toastLostEdit({ label, value, reason }: LostEdit) {
   // Its own title, not a refusal's "Couldn't save <label>": that one is
   // still on the page to retry, this one only Copy Text can get back.
   const id = toast.error(`${label} wasn't saved and is no longer on the page`, {
-    description: text ? `${reason} Copy what you typed to keep it.` : reason,
+    description: text ? `${sentence(reason)} Copy what you typed to keep it.` : sentence(reason),
     duration: Infinity,
     action: text
       ? {
@@ -33,4 +37,16 @@ export function toastLostEdit({ label, value, reason }: LostEdit) {
         }
       : undefined,
   })
+}
+
+/**
+ * `lost`, silent once the person signed in now has signed out or been
+ * replaced: one person's text is never offered to the next. A store takes
+ * its `onLost` through this as it's made.
+ */
+export function onlyForThisPerson(lost: (edit: LostEdit) => void): (edit: LostEdit) => void {
+  const samePerson = signInHold.samePerson()
+  return (edit) => {
+    if (samePerson()) lost(edit)
+  }
 }

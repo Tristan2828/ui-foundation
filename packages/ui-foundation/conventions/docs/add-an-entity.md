@@ -54,7 +54,7 @@
 - [Searching one part of the app](#searching-one-part-of-the-app) · lines 2194–2203
 - [Moving an entity's pages](#moving-an-entitys-pages) · lines 2206–2225
 - [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2228–2288
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2290–2323
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2290–2324
 
 <!-- /index -->
 
@@ -2308,8 +2308,9 @@ the app to write:
   isn't JSON; a redirect not followed (an opaque redirect); and a redirect
   followed to another origin. A step 5 gateway module needs no change.
   The app's own answers are untouched: a JSON 401 is still `auth` (the
-  app's session, which sends the person to `/login`), and a 404, 422, 429
-  or 5xx, JSON or not, is what `toAppError` always made it.
+  app's session, asked for again over the page: design-language.md "When
+  the sign-in ends"), and a 404, 422, 429 or 5xx, JSON or not, is what
+  `toAppError` always made it.
 - **The screens say "Sign In Again".** `ErrorState` (every `DataTable`,
   `EntityView`, `WidgetCard`, `Board`, the shell's own session check) and
   `ModuleCard` show "Sign-in expired" with a **Sign In Again** button in
