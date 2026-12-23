@@ -487,6 +487,9 @@ const COMPOSITE_STORIES: CompositeStory[] = [
   // Several series on one plot with the legend, and dashed projections against a target.
   { id: 'app-multilinechart--default', mustShow: 'Owed' },
   { id: 'app-multilinechart--projections', mustShow: 'Low (4%)' },
+  // Dated marks in lanes under the plot, and the lanes loading, empty, failed and as a picture.
+  { id: 'app-multilinechart--lanes', mustShow: 'Promotions' },
+  { id: 'app-multilinechart--lanes-every-state', mustShow: 'Nothing logged yet' },
   // StackedAreaChart: four bands stacked from zero with the legend; and loading, no points, one snapshot as a column, a shorter one.
   { id: 'app-stackedareachart--default', mustShow: 'US stocks' },
   { id: 'app-stackedareachart--all-states', mustShow: 'No points yet' },
@@ -612,6 +615,9 @@ const GLYPH_STORIES: {
   // Every series and legend swatch of MultiLineChart, solid and dashed, in its tone.
   { id: 'app-multilinechart--default' },
   { id: 'app-multilinechart--projections' },
+  // Every lane's marks, round and square, in its tone.
+  { id: 'app-multilinechart--lanes' },
+  { id: 'app-multilinechart--lanes-every-state' },
   // Every band, segment and legend swatch of StackedAreaChart, in its categorical slot.
   { id: 'app-stackedareachart--default' },
   { id: 'app-stackedareachart--all-states' },

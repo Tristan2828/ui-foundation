@@ -11,9 +11,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { byDay } from '@/lib/group-by-day'
 import { DataTable, type DataTableTotals } from './data-table'
+import { EditInPlaceScope } from './edit-in-place-scope'
 import { InlineCreate } from './inline-create'
 import { PillFilter } from './pill-filter'
-import { ChoiceCell, LinkCell, NameCell } from './row-edit-cells'
+import { ChoiceCell, LinkCell, NameCell, RatingCell } from './row-edit-cells'
 
 // DataTable's two opt-ins for a small entity, in a real browser
 // (e2e/data-table.spec.ts), with axe and the token check in both themes:
@@ -36,6 +37,8 @@ import { ChoiceCell, LinkCell, NameCell } from './row-edit-cells'
 // - ListLook: the list defaults (content width, no stripes, row hover with
 //   the hand cursor, a Notes column cut with `meta.clip`, `pageSizes`).
 //   ListLookInRows is edited in place (`opens: rows`), so the arrow cursor.
+// - RatedRows: rows that open a record, each with its stars (RatingCell):
+//   a star saves and the row stays closed.
 // - TitleColumn: long topics are cut at 24rem at every width, the whole
 //   topic in a tooltip on hover and on the link's focus; TitleColumnWrap
 //   wraps them at 24rem instead.
@@ -826,6 +829,76 @@ function RecipesInRouter({ variant }: { variant: 'opens' | 'rows' | 'striped' })
   return <RouterProvider router={router} />
 }
 
+// --- stars in rows that open a record -------------------------------------
+
+type RatedRecipe = { id: number; name: string; rating: number | null }
+
+const RATED: RatedRecipe[] = [
+  { id: 1, name: 'Tomato soup', rating: 4 },
+  { id: 2, name: 'Lemon tart', rating: null },
+  { id: 3, name: 'Flatbread', rating: 2 },
+]
+
+function RatedRowsTable() {
+  const [rows, setRows] = useState(RATED)
+  const columns = useMemo<LegacyColumnDef<RatedRecipe, unknown>[]>(
+    () => [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => (
+          <Link to={`/recipes/${row.original.id}`} className="font-medium text-foreground">
+            {row.original.name}
+          </Link>
+        ),
+      },
+      {
+        id: 'rating',
+        header: 'Rating',
+        cell: ({ row }) => (
+          <RatingCell
+            label={`Rating of ${row.original.name}`}
+            value={row.original.rating}
+            save={async (rating) => setRows((was) => was.map((one) => (one.id === row.original.id ? { ...one, rating } : one)))}
+          />
+        ),
+      },
+    ],
+    [],
+  )
+  return (
+    <EditInPlaceScope>
+      <div className="flex flex-col gap-4 p-6">
+        <h1 className="type-page-title text-foreground">Rated recipes</h1>
+        <DataTable<RatedRecipe>
+          columns={columns}
+          data={rows}
+          total={rows.length}
+          page={1}
+          pageSize={25}
+          onPageChange={noop}
+          sorting={[]}
+          onSortingChange={noop}
+          isLoading={false}
+          emptyTitle="No recipes yet"
+          getRowId={(row) => String(row.id)}
+          opens={{ kind: 'page', to: (row) => `/recipes/${row.id}` }}
+        />
+      </div>
+    </EditInPlaceScope>
+  )
+}
+
+function RatedRowsInRouter() {
+  const [router] = useState(() =>
+    createMemoryRouter([
+      { path: '/', element: <RatedRowsTable /> },
+      { path: '/recipes/:id', element: <p className="p-6 type-body text-foreground">A recipe's page.</p> },
+    ]),
+  )
+  return <RouterProvider router={router} />
+}
+
 // --- the title column ----------------------------------------------------
 
 type Discussion = { id: number; topic: string; started: string; replies: number; status: string }
@@ -937,6 +1010,8 @@ export const ListLook: StoryObj = { render: () => <RecipesInRouter variant="open
 export const ListLookInRows: StoryObj = { render: () => <RecipesInRouter variant="rows" /> }
 
 export const ListLookStriped: StoryObj = { render: () => <RecipesInRouter variant="striped" /> }
+
+export const RatedRows: StoryObj = { render: () => <RatedRowsInRouter /> }
 
 export const TitleColumn: StoryObj = { render: () => <DiscussionsInRouter look="cut" /> }
 

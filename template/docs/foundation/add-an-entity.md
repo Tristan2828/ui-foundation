@@ -47,14 +47,14 @@
 - [What not to copy](#what-not-to-copy) · lines 1927–1954
 - [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1956–1973
 - [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1975–2042
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2044–2085
-- [Deleting](#deleting) · lines 2087–2136
-- [Names that must be unique](#names-that-must-be-unique) · lines 2138–2165
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2167–2186
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2188–2197
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2200–2219
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2222–2282
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2284–2318
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2044–2091
+- [Deleting](#deleting) · lines 2093–2142
+- [Names that must be unique](#names-that-must-be-unique) · lines 2144–2171
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2173–2192
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2194–2203
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2206–2225
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2228–2288
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2290–2324
 
 <!-- /index -->
 
@@ -2052,6 +2052,12 @@ with the write or not at all, and a refused write (a 409, a 422) has none.
 - **Each write route asks for the log:** `audit: Audit = Depends(get_audit)`,
   its last parameter. A record as the API shows it is
   `snapshot(<Entity>Out, record)`.
+- **An app that keeps a session of its own** (synchronous code it carries,
+  on its own engine) builds the log over that session's dependency, once:
+  `get_engine_audit = audit_dependency(get_engine_session)`. Its routes ask
+  for that in `get_audit`'s place, and add the row before that session's
+  commit ("The write log over an app's own session" in
+  `ui-foundation-backend`'s README).
 - **Update:** `before = snapshot(...)` straight after the row is loaded,
   before anything changes; then the route's changes; then
   `await session.flush()`, `await session.refresh(record)`,

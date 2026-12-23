@@ -372,6 +372,9 @@ export {
 } from '@/components/app/line-chart'
 export {
   MultiLineChart,
+  type ChartLane,
+  type ChartLaneMark,
+  type ChartLanes,
   type ChartSeries,
   type ChartTone,
   type MultiLineChartProps,
