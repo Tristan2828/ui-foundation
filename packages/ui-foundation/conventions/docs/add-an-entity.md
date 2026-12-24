@@ -3,59 +3,60 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 76–111
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 113–156
-- [The steps](#the-steps) · lines 158–614
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 160–166
-  - Step 2: `npm run gen:api` · lines 167–170
-  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 171–179
-  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 180–185
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 186–229
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 230–423
-  - Step 7: Register routes · lines 424–446
-  - Step 8: Add Playwright specs for all three screens · lines 447–553
-  - Step 9: Register the nav entry and route names · lines 554–567
-  - Step 10: Build the backend side · lines 568–609
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 610–614
-- [Step 6 in detail](#step-6-in-detail) · lines 616–1328
-  - [A `reference`](#a-reference) · lines 621–626
-  - [A `single choice`](#a-single-choice) · lines 628–637
-  - [A `date-time`](#a-date-time) · lines 639–645
-  - [A `yes/no`](#a-yesno) · lines 647–657
-  - [A `multi choice`](#a-multi-choice) · lines 659–667
-  - [A `multi reference`](#a-multi-reference) · lines 669–682
-  - [Sub-records](#sub-records) · lines 684–733
-  - [A `computed` field](#a-computed-field) · lines 735–744
-  - [A `date`](#a-date) · lines 746–775
-  - [A `month-day`](#a-month-day) · lines 777–797
-  - [A `recurrence`](#a-recurrence) · lines 799–820
-  - [An image on a record](#an-image-on-a-record) · lines 822–909
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 911–970
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 972–987
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 989–1001
-  - [The view](#the-view) · lines 1003–1142
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1144–1210
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1212–1279
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1281–1293
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1295–1312
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1314–1328
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1330–1928
-  - [The record view](#the-record-view) · lines 1490–1693
-  - [Forms](#forms) · lines 1695–1805
-  - [Dialogs](#dialogs) · lines 1807–1850
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1852–1928
-- [What not to copy](#what-not-to-copy) · lines 1930–1957
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1959–1976
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1978–2053
-- [A list of summaries](#a-list-of-summaries) · lines 2055–2112
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2114–2161
-- [Deleting](#deleting) · lines 2163–2212
-- [Names that must be unique](#names-that-must-be-unique) · lines 2214–2241
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2243–2262
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2264–2273
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2276–2295
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2298–2358
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2360–2394
+- [The reference files](#the-reference-files) · lines 77–112
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 114–157
+- [The steps](#the-steps) · lines 159–615
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 161–167
+  - Step 2: `npm run gen:api` · lines 168–171
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 172–180
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 181–186
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 187–230
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 231–424
+  - Step 7: Register routes · lines 425–447
+  - Step 8: Add Playwright specs for all three screens · lines 448–554
+  - Step 9: Register the nav entry and route names · lines 555–568
+  - Step 10: Build the backend side · lines 569–610
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 611–615
+- [Step 6 in detail](#step-6-in-detail) · lines 617–1329
+  - [A `reference`](#a-reference) · lines 622–627
+  - [A `single choice`](#a-single-choice) · lines 629–638
+  - [A `date-time`](#a-date-time) · lines 640–646
+  - [A `yes/no`](#a-yesno) · lines 648–658
+  - [A `multi choice`](#a-multi-choice) · lines 660–668
+  - [A `multi reference`](#a-multi-reference) · lines 670–683
+  - [Sub-records](#sub-records) · lines 685–734
+  - [A `computed` field](#a-computed-field) · lines 736–745
+  - [A `date`](#a-date) · lines 747–776
+  - [A `month-day`](#a-month-day) · lines 778–798
+  - [A `recurrence`](#a-recurrence) · lines 800–821
+  - [An image on a record](#an-image-on-a-record) · lines 823–910
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 912–971
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 973–988
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 990–1002
+  - [The view](#the-view) · lines 1004–1143
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1145–1211
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1213–1280
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1282–1294
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1296–1313
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1315–1329
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1331–1929
+  - [The record view](#the-record-view) · lines 1491–1694
+  - [Forms](#forms) · lines 1696–1806
+  - [Dialogs](#dialogs) · lines 1808–1851
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1853–1929
+- [What not to copy](#what-not-to-copy) · lines 1931–1958
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1960–1977
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1979–2054
+- [A list of summaries](#a-list-of-summaries) · lines 2056–2113
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2115–2162
+- [Deleting](#deleting) · lines 2164–2213
+- [Names that must be unique](#names-that-must-be-unique) · lines 2215–2242
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2244–2263
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2265–2274
+- [Walls between modules](#walls-between-modules) · lines 2277–2304
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2306–2325
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2328–2388
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2390–2424
 
 <!-- /index -->
 
@@ -2272,6 +2273,35 @@ lists each group's entities, and `group` is offered only when some entity
 has one; an unknown group is a refusal naming the ones there are. An
 entity with no group is searched only when no group is given.
 
+
+## Walls between modules
+
+An app of walled modules keeps each in a folder of its own under one
+folder (`src/modules/<module>/`), and an entity's screens go in its
+module's. `eslint.config.js` holds the walls (off unless set):
+
+```js
+...uiFoundation({
+  moduleWalls: {
+    dir: 'src/modules',
+    entries: ['module.tsx'],
+    importers: ['src/app-modules.ts'],
+  },
+})
+```
+
+- **`dir`:** a file in one module never imports from another. What two
+  modules need goes in a shared folder outside `dir`.
+- **`entries`** (optional): a file outside `dir` imports a module only
+  through these files, written from the module's own folder. An
+  `index.ts` entry is also the folder itself. Left out, any file.
+- **`importers`** (optional): the only files outside `dir` that may
+  import from a module, such as the registry that lists them. Every other
+  one imports nothing from a module. Left out, any file may.
+
+It covers `@/` and relative paths, dynamic imports and re-exports, in
+`src/` only: a test in `tests/` or `e2e/` may import what it tests. A
+comment that switches the rule off fails `check-lint-disables`.
 
 ## Moving an entity's pages
 
