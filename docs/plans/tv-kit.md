@@ -148,38 +148,63 @@ left open.)
   - `chapterStep`'s direction is `'previous'` or `'next'`; it returns the
     seconds to go to, or null for nowhere. Next skips a chapter starting
     within half a second, where a seek may have landed just short.
-- **Any step without a line here:** not built.
+- **F, the couch app, the guide and the release (880): built**, as
+  `TV/App` Evening (`src/tv/app.fixtures.tsx`, `e2e/tv-app.spec.ts`),
+  `conventions/docs/tv.md` and 6.71.0. The developer drove it on the real
+  TV before its merge ("The TV Drive"). What the build settled:
+  - The app is on the hash router, not a memory one: the shell's back
+    reads the browser's own history.
+  - The player is a page of the shell drawn over all of it, not a route
+    beside it, since an app has one `FocusProvider`. Its group is a trap
+    with nothing focusable, so it hears every action and the rail behind
+    is out of reach. The engine didn't tell the hint bar when such a trap
+    opened or its words changed; now it does.
+  - A trap keeps the Undo of a toast to itself, so the player's toasts
+    offer none.
+  - An action that only types (Space, submit) has no letter key.
 
 ## Done Looks Like
 
-- [ ] `import { … } from '@tristan2828/ui-foundation/tv'` resolves in a
+- [x] `import { … } from '@tristan2828/ui-foundation/tv'` resolves in a
   fresh app (`scripts/consume-test.sh --install-only`), and nothing under
   `src/tv/` is reachable from the main entry
   (`tests/tv-entry.test.ts`).
-- [ ] Every rule in "The Focus Rules" below is a named unit test on
+- [x] Every rule in "The Focus Rules" below is a named unit test on
   rectangles in `tests/tv-focus-rules.test.ts`, with no browser.
-- [ ] Each component in "The Parts" has a fixture in the harness and a
+- [x] Each component in "The Parts" has a fixture in the harness and a
   `tv-*.spec.ts` that drives it with `fakeGamepad` and with the arrow
   keys; no spec waits real time for a held button (Playwright's fake
   clock).
-- [ ] The harness has a whole couch app, `tv-app--evening`: a rail, a
+- [x] The harness has a whole couch app, `tv-app--evening`: a rail, a
   Home of rows, a section with tabs and a grid, a card menu, a confirm
   dialog, a search page with the keyboard, and a player. `tv-app.spec.ts`
   walks it: Home to a card, its menu and back; remove cards until a row
   empties; into a section and Back to the same card; search with the
   keyboard; the player's chrome hiding and coming back.
-- [ ] Axe passes on every `tv-*` fixture in both themes with the ring on
+- [x] Axe passes on every `tv-*` fixture in both themes with the ring on
   (`fixtures-visual.spec.ts` covers them through the fixture list).
-- [ ] The app fixture holds its layout at 3840, 1920 and 1280 wide: same
+- [x] The app fixture holds its layout at 3840, 1920 and 1280 wide: same
   proportions at the first two, nothing cut off or overlapping at the
   third.
-- [ ] `conventions/docs/tv.md` is the kit's guide, synced into the
+- [x] `conventions/docs/tv.md` is the kit's guide, synced into the
   template as `docs/foundation/tv.md`, and the conventions' `AGENTS.md`
   points to it.
 - [ ] `npm run verify` (root) is green.
-- [ ] The developer has driven `tv-app--evening` on the real TV with the
+- [x] The developer has driven `tv-app--evening` on the real TV with the
   real controller, from `npm run harness`, before the release PR merges.
 - [ ] Released as a minor version, with its `CHANGELOG.md` entry.
+
+## The TV Drive
+
+The developer drove `tv-app--evening` on the real TV and said to release
+the kit as it is. What the drive was to settle:
+
+- **A held direction** stays at 130 ms a step.
+- **Where the kit's look differs from the picked screens**, every finish
+  is fine as built: the outlined button hints, the dark toast, the filled
+  delete button and the dialog's size, the blur behind a menu, the seek
+  bar with no handle and its times at the ends, a setting's gray value,
+  and Home's one card size.
 
 ## The Developer's Answers (2026-12-23)
 
@@ -841,8 +866,7 @@ against this wording and leaves it.
   nothing else, only `standard` pads are read, and the stick has
   hysteresis. `dominantStick` keeps old Zoop's "a diagonal moves once".
 - A held direction repeats every 130 ms (the foundation's), not old
-  Zoop's 110. The developer judges it on the TV in step F; a faster
-  rate would be an option on `useControls`, not built here.
+  Zoop's 110. The developer judged it on the TV in step F and kept it.
 - The menu's Up and Down don't wrap, in the player as on a card. Old
   Zoop's player menu wraps; one menu component means one rule.
 

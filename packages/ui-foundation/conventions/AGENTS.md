@@ -122,6 +122,13 @@ a `keydown` listener of its own; its legend is `ControlsLegend` from the
 same table. Follow `docs/foundation/controls.md`, and test the pad with
 `fakeGamepad` from `@tristan2828/ui-foundation/testing`.
 
+## Couch Screens
+An app for a TV and a game controller is built from
+`@tristan2828/ui-foundation/tv`: `TvShell` around every page, focus moved
+only by the kit (never `.focus()`), sizes only in `rem`, no desk composite
+(`DataTable`, `EntityView`, `AppShell`) on a couch screen. Follow
+`docs/foundation/tv.md`.
+
 ## Reminders
 A notification at a time the user chose, with the app closed, is Web
 Push: `pwa()` in `vite.config.ts`, `AllowReminders` with

@@ -1,0 +1,324 @@
+# Couch Screens: an App for a TV and a Controller
+
+<!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
+## Index
+
+- [Setting an app up](#setting-an-app-up) · lines 55–93
+- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 95–131
+- [Focus](#focus) · lines 133–183
+  - [Where a page starts](#where-a-page-starts) · lines 154–175
+  - [Moving focus from code](#moving-focus-from-code) · lines 177–183
+- [Pages](#pages) · lines 185–201
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 203–221
+- [Typing](#typing) · lines 223–239
+- [The player](#the-player) · lines 241–282
+- [Testing a couch screen](#testing-a-couch-screen) · lines 284–309
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 311–324
+
+<!-- /index -->
+
+An app used from across the room, with a game controller, on a TV: a rail,
+rows of cards, menus, an on-screen keyboard, a player. One thing on screen
+is focused at a time, with a ring around it, and the controller, the arrow
+keys and the mouse all move it. The kit owns that focus and the parts a
+couch screen is built from. The app keeps what knows its records: which
+rows there are, what a card can do, the video itself.
+
+Everything is imported from `@tristan2828/ui-foundation/tv`, a separate
+entry, so a desk app never loads it. Its styles come with the package's
+own. For a pad on a desk screen, read [`controls.md`](controls.md)
+instead; its rules for keys, buttons and `does` hold here too.
+
+| Part | What it does |
+|---|---|
+| `TvShell` | The frame: the rail, the page, the hint bar, going back. Holds the app's one `FocusProvider` |
+| `TvPage`, `PillTabs` | A page's title, and tabs under it |
+| `Shelf`, `CardGrid` | Cards in a row that scrolls sideways, or in rows that wrap |
+| `MediaCard`, `MediaRow` | A record as a card, or as a row |
+| `TvList`, `TvRow`, `TvButton` | A column of rows (settings, sections); a button |
+| `HintBar` | What the buttons do now (`TvShell` and `PlayerChrome` draw it) |
+| `TvLoading`, `TvErrorState` | A shelf on its way; what failed, with one button |
+| `ActionMenu`, `TvDialog` | What a card can do, with sub-pages; a question that starts on Cancel |
+| `TvToaster`, `tvNotify` | What just happened, with an Undo on a button |
+| `useDiscardGuard` | Asks before Back throws away changes |
+| `OnScreenKeyboard`, `TvTextField`, `TextEntry` | Keys to type with, the text being typed, and both over the page |
+| `PlayerChrome`, `SeekBar`, `useIdleChrome` | What is drawn over a video, and when it hides |
+| `PLAYER_CONTROLS`, `chapterStep`, `currentChapter`, `formatClock` | A player's buttons, its chapters, a time |
+| `Focusable`, `useFocusable`, `FocusGroup` | A focusable item or a group of the app's own |
+| `useFocusRestore`, `useFocus`, `useFocusActions` | Where a page starts, moving focus from code, a page's actions |
+| `useFocusedKey`, `useFocusWithin`, `useInputMode`, `usePad`, `useShownCount` | What is focused, what is in use, how much of a paged row is loaded |
+| `tvFocus`, `pressOnClock` | Playwright helpers (`@tristan2828/ui-foundation/testing`) |
+
+In the foundation repo, `src/tv/app.fixtures.tsx` is a whole couch app
+made of these alone: read it for a page of each kind.
+
+## Setting an app up
+
+`data-density="extra-large"` goes on `<html>` in `index.html`. `TvShell`
+is the layout route, inside the Router:
+
+```tsx
+type Action = 'queue' | 'menu' | 'undo'
+
+const CONTROLS: readonly Control<Action>[] = [
+  { action: 'queue', keys: ['x'], buttons: ['west'] },
+  { action: 'menu', keys: ['m'], buttons: ['start'] },
+  { action: 'undo', keys: ['u'], buttons: ['select'] },
+]
+
+const SECTIONS: readonly TvSection[] = [
+  { key: 'home', label: 'Home', to: '/' },
+  { key: 'shows', label: 'Shows', to: '/shows', count: 12 },
+]
+
+<TvShell brand="evening" sections={SECTIONS} footer={FOOTER} controls={CONTROLS}>
+  <Outlet />
+  <TvToaster />
+</TvShell>
+```
+
+- **The current section** is the one whose `to` the path starts with.
+- **A on a section** opens it and puts focus in its page. Moving along
+  the rail opens nothing; the same goes for tabs.
+- **Back**, when nothing on the page takes it: on a section's own page,
+  focus goes to the rail; deeper, to the page before; in the rail,
+  nowhere. It reads the browser's history, so use a browser or hash
+  router, not a memory one.
+- **One `FocusProvider` in an app.** `TvShell` has it, so every page goes
+  inside the shell, the player too ("The player").
+- **Sizes follow the screen's width**: a page looks the same at 1920 and
+  3840 wide, whatever the TV's scaling, and reflows below 1440. This
+  holds only for `rem`, so never size anything in `px` or `vw`.
+- **Semantic tokens and Title Case as everywhere.** `focused:` styles
+  what is focused; `input-mouse:` applies while the mouse is in use.
+
+## Actions and the hint bar
+
+The directions (the arrows, the D-pad, the left stick), `select` (Enter,
+A) and `back` (Escape, Backspace, B) are built in. The app's `controls`
+name the rest; what one means is said where it applies:
+
+```tsx
+<MediaCard
+  id={`inbox-${video.id}`}
+  shape="landscape"
+  image={video.thumbnail}
+  title={video.title}
+  meta={video.channel}
+  does="Play"
+  onSelect={() => navigate(`/play/${video.id}`)}
+  actions={{
+    queue: { does: 'Add to Queue', run: () => queue(video) },
+    menu: { does: 'More', run: () => openMenu(video) },
+  }}
+/>
+```
+
+- **Who hears an action**, the first to take it ending it: the focused
+  item, the groups around it from the inside out, then the page
+  (`useFocusActions`). A handler that returns `false` passes it on. It is
+  told whether `'pad'` or `'key'` asked.
+- **`does`** puts an action in the hint bar while it applies. One with no
+  words still works and isn't listed. A hint that doesn't fit is left out
+  whole, so keep the words short and the most useful action first in the
+  table.
+- **Back is never listed by itself.** A page that wants it there says
+  `useFocusActions({ back: { does: 'Back', run: () => false } })`.
+- **One button can be several actions** (X queues a card and opens a
+  player's chapters), and every one of them fires. So never have two on
+  one button taken on the same screen.
+- **Every action needs a key too**, except one that only types
+  ("Typing").
+
+## Focus
+
+An item is anything with an `id`: every focusable part here, or the app's
+own `Focusable` (a `<button>`) or `useFocusable` (props to spread). Keys
+are unique among the items drawn at once, so a record that shows in two
+rows is `queue-12` in one and `inbox-12` in the other.
+
+- **Moving** picks the nearest item inside the group first, then the next
+  group that way. A row gives back the card it was left on; one never
+  visited gives the card straight below or above. A held direction stops
+  at the end of its row.
+- **`FocusGroup`** (`name`) makes a group of the app's own items. `enter`
+  is where focus lands: `remembered` (the default), `current` (a list of
+  sections) or `first`. `backTo="parts"` sends Back to another group
+  first, for a panel beside its list.
+- **An item that goes** hands focus to its neighbour, an emptied row to
+  the next row. Write no code for it: remove the record and that's all.
+- **`trap`** keeps focus and every action in a group while it is drawn,
+  with `onClose` as its Back. The menu, the dialog and `TextEntry` are
+  traps. One with nothing focusable in it hears every action itself.
+
+### Where a page starts
+
+```tsx
+useFocusRestore({ ready: !query.isPending, fallback: ['resume'] })
+```
+
+**Every page calls it, once.** After Back or a reload, focus lands where
+it was; otherwise on the first of `fallback` that is drawn, else in the
+page. `ready` is false while the cards are loading, so focus waits for
+them.
+
+A row that loads a page at a time keeps how far it got with
+`useShownCount(name, pageSize)`, so the card Back returns to is there:
+
+```tsx
+const [count, showMore] = useShownCount('history', 40)
+const { data } = useHistory({ limit: count })
+
+<Shelf name="history" title="History" total={data.total} onNearEnd={() => data.items.length < data.total && showMore()}>
+```
+
+Call `showMore` only while there are more: it adds a page each time.
+
+### Moving focus from code
+
+`useFocus()` gives `focus(key)`, for an item that is drawn, and
+`request(keys, { group })`, for one that will be. A request is met by what
+is on screen when it is made: after a `navigate()` that is still the old
+page, so make it in an effect on the new one. Never call `.focus()` on an
+element, and never wait with a timer.
+
+## Pages
+
+- **`Shelf`** goes straight in the page, not inside a padded box: its row
+  runs to the screen's edge. `total` shows the focused card's place ("7
+  of 125"). `empty` is a line for no cards; without it an empty row isn't
+  drawn.
+- **`CardGrid`**'s `minCard` is the narrowest a card gets, in `rem`
+  (default `20rem`; about `12rem` for portrait ones).
+- **`MediaCard`**: `art` is drawn until `image` has loaded and when it
+  can't. Text in `topLeft` and `bottomRight` gets a badge. `progress` is
+  0 to 1.
+- **`TvRow`**: `value` is a setting's value; `checked` draws a switch, and
+  A runs `onSelect`, which changes it.
+- **Loading and failing**: `TvLoading` while a page loads.
+  `TvErrorState` takes the page's `AppError` and shows Try Again when that
+  can help, else Go Back, so a failed page always has something focused. A
+  lapsed proxy sign-in shows Go Back: signing in again needs a keyboard.
+
+## Menus, dialogs and toasts
+
+- **`ActionMenu`** takes `items`: each with `onSelect`, or with `items` of
+  its own for a sub-page. `checked` marks one of a set, and the menu opens
+  on it. Selecting closes the menu unless the item says `keepOpen`.
+- **`TvDialog`** opens on Cancel, so a stray A does nothing. Use it for
+  what can't be undone, and an Undo for everything else.
+- **`tvNotify('Removed', { undo })`** shows for 4 seconds, 6.5 with an
+  Undo. The Undo is an action of the app's table (`undo`, or the one named
+  by `TvToaster`'s `undoAction`), since focus never goes to a toast. Only
+  the newest toast can be undone; with nothing to undo, a page's own
+  handler for that action hears it. A trap keeps it to itself: over an open
+  menu or in the player an Undo can't be pressed, so offer none there.
+- **The controller coming and going** is said by `TvToaster`. A browser
+  shows a pad only at its first press, so "Controller connected" comes
+  then, after every load.
+- **`useDiscardGuard({ dirty, onDiscard })`** returns `guard`, to render
+  in the page. It covers Back only: choosing another section in the rail
+  leaves without asking.
+
+## Typing
+
+`TvTextField` shows the text. With the pad it is a display, and the
+keyboard beside it types; with the keys or the mouse it is a text box. A
+search page puts both in the page, with `layout="search"`; anything else
+is a `TextEntry`, which asks over the page.
+
+- **Shortcuts** for Space, submit, Shift and the symbols page are actions
+  of the app's table, named by `spaceAction`, `submitAction`,
+  `shiftAction` and `pageAction` (`TextEntry` uses their defaults,
+  `secondary`, `menu`, `shift` and `symbols`). Give an action used for
+  this no letter keys, or typing that letter would run it.
+- **B deletes** a letter, and with nothing typed goes back. Escape goes
+  back at once.
+- **On a search page**, a letter typed on a real keyboard while the pad
+  is in use does nothing until an arrow has been pressed. `TextEntry`
+  takes it.
+
+## The player
+
+The player is a page of the shell, drawn over all of it. Nothing in it
+takes focus: its group is a trap, so it hears every action itself and the
+rail behind can't be reached. Its hint bar is `PlayerChrome`'s own.
+
+```tsx
+const { visible } = useIdleChrome({ hold: paused || menuOpen })
+
+<FocusGroup
+  name="player"
+  trap
+  onClose={() => navigate(-1)}
+  className="fixed inset-0"
+  actions={{
+    playPause: { does: paused ? 'Play' : 'Pause', run: togglePaused },
+    seekBack: { does: '10 Seconds', run: () => seekBy(-SEEK_SECONDS) },
+    seekForward: { does: '10 Seconds', run: () => seekBy(SEEK_SECONDS) },
+    left: () => seekBy(-SEEK_SECONDS),
+    right: () => seekBy(SEEK_SECONDS),
+    up: () => seekTo(chapterStep(position, chapters, 'next') ?? position),
+    down: () => seekTo(chapterStep(position, chapters, 'previous') ?? position),
+  }}
+>
+  <PlayerChrome visible={visible} title={title} back="Home" seek={{ position, duration, chapters }}>
+    <video … />
+  </PlayerChrome>
+</FocusGroup>
+```
+
+- **`PLAYER_CONTROLS`** goes into the app's table, whole or in part:
+  `playPause`, `seekBack`, `seekForward`, `seekBackLong`,
+  `seekForwardLong`, `chapterPrev`, `chapterNext`, `chapters`, `captions`
+  and `menu`. Leave out the app's own action of the same name.
+- **Take `playPause`, never `select`**: both are on A, and both fire.
+- **`chapterStep`** returns the seconds to go to, or null for nowhere.
+- **The chrome hides** 3.5 seconds after the last press or mouse move,
+  the cursor with it, unless `hold`. For a first press that only brings
+  it back, start a handler with `if (!bump()) return`.
+- **`--tv-chrome-inset`**, on `<html>`, is the height of what is drawn at
+  the bottom while it shows. Toasts sit above it; put captions there too.
+- **Menus** over the video go inside the group.
+
+## Testing a couch screen
+
+```ts
+import { fakeGamepad, tvFocus } from '@tristan2828/ui-foundation/testing'
+
+test('a removed card hands focus to the next', async ({ page }) => {
+  const pad = await fakeGamepad(page)
+  await page.goto('/')
+  await pad.connect()
+  const { expectKey } = tvFocus(page)
+  await expectKey('inbox-1')
+  await pad.press('north')
+  await expectKey('inbox-2')
+})
+```
+
+- **`tvFocus(page)`**: `expectKey(key)`, `expectOne()` (one item is
+  focused, no more and no fewer), `focused()`, `key()` and `mode()`.
+- **Walk each page twice**, with the pad and with the arrow keys, and
+  check Back lands on the card it left.
+- **Time** (a held direction, the chrome hiding) runs on Playwright's
+  clock: `page.clock.install()` before `goto`, `pauseAt` once the page is
+  up, then `pressOnClock(page, pad, button)`, where `pad.press` would wait
+  for ever. A toast is drawn after about 50 ms of it.
+- **Find a toast by its text**: "Controller connected" may be up as well.
+- **Find a menu's items by role and name**: their keys are the kit's own.
+
+## Trying it on a TV
+
+A test can't say whether a screen reads from the couch. Before a couch
+screen is done, use it on the TV it is for, with the real controller:
+
+1. Run the app on the PC the TV is plugged into, and open it there at its
+   `localhost` address, full screen (F11). Browsers may refuse a
+   controller to a page that is neither `localhost` nor `https`.
+2. Press a button: "Controller connected" shows. "This controller can't
+   be read" means another mode (X-input on most).
+3. From where you sit, check that the smallest text reads, that the ring
+   is easy to find after a glance away, and that holding a direction moves
+   at a speed you can stop.
+4. Go into every page and back out with B alone.
