@@ -39,24 +39,24 @@
   - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1282–1294
   - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1296–1313
   - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1315–1329
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1331–1929
-  - [The record view](#the-record-view) · lines 1491–1694
-  - [Forms](#forms) · lines 1696–1806
-  - [Dialogs](#dialogs) · lines 1808–1851
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1853–1929
-- [What not to copy](#what-not-to-copy) · lines 1931–1958
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1960–1977
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1979–2054
-- [A list of summaries](#a-list-of-summaries) · lines 2056–2113
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2115–2162
-- [Deleting](#deleting) · lines 2164–2213
-- [Names that must be unique](#names-that-must-be-unique) · lines 2215–2242
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2244–2263
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2265–2274
-- [Walls between modules](#walls-between-modules) · lines 2277–2304
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2306–2325
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2328–2388
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2390–2424
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1331–1938
+  - [The record view](#the-record-view) · lines 1500–1703
+  - [Forms](#forms) · lines 1705–1815
+  - [Dialogs](#dialogs) · lines 1817–1860
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1862–1938
+- [What not to copy](#what-not-to-copy) · lines 1940–1967
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1969–1986
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1988–2063
+- [A list of summaries](#a-list-of-summaries) · lines 2065–2122
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2124–2171
+- [Deleting](#deleting) · lines 2173–2222
+- [Names that must be unique](#names-that-must-be-unique) · lines 2224–2251
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2253–2272
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2274–2283
+- [Walls between modules](#walls-between-modules) · lines 2286–2313
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2315–2334
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2337–2397
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2399–2433
 
 <!-- /index -->
 
@@ -1467,6 +1467,15 @@ const created = useNewRecordDialog()
   on a card's link to it; a modified click still opens that link in a new
   tab. Other links and controls in a row keep their own click.
   `onRowClick`, when given, wins over `opens`.
+- **Knowing which row a key opens**: `onKeyOpen={(row, event) => …}` is
+  called as Enter is about to open a row (a table's row or its title
+  link, a phone's row, a card's link), in the press's own task, before
+  anything opens; never for a click. Use it when the next key must not be
+  lost, such as a list whose records open on an editor
+  (`holdKeysForNextEditor({ fromText: true })`).
+  `event.preventDefault()` leaves the opening to the app, which then
+  opens the record itself (`navigate(to, { flushSync: true })`, drawn
+  before the next key).
 - **The history entry decides dialog or page.** `opens`, `useOpenRecord`,
   `<RecordLink>` (a `<Link>`) and `recordDialogState(location)` (for a
   `<Link>`'s own `state`) put the list's address in the entry's state;

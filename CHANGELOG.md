@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.74.0 | None | Run `npx ui-foundation sync` and commit what it writes (lines of `cell-patterns.md` and `add-an-entity.md`); nothing else: on a phone, a `meta.fill` column with columns folded under it no longer keeps 12rem, so a button beside it stays on screen; optional: `onKeyOpen` on a DataTable whose rows open on an editor |
 | 6.73.0 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else; optional, for a couch app: `toastUndo` on the player's `FocusGroup`, so a toast's Undo can be pressed there |
 | 6.72.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Walls between modules" in `add-an-entity.md`); nothing else; optional: `moduleWalls` in `eslint.config.js`, for an app of modules that never import each other, in place of a lint rule of its own |
 | 6.71.3 | None | Run `npx ui-foundation sync` and commit what it writes (a passage each of `cell-patterns.md` and `add-an-entity.md`); nothing else: a record renamed elsewhere no longer stops a save of its text, and the change a long text sends as the page goes covers whole lines (a test that pinned that change's `insert` looks again) |
@@ -115,6 +116,39 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.74.0 — A table says which row a key opens, and a folded name gives way on a phone
+
+npm package and `ui-foundation-backend` 6.74.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **`onKeyOpen` on DataTable**, `(row, event) => void`, off unless given:
+  called as Enter is about to open a row's record, in the key press's own
+  task and before anything opens. It covers a table's row and its title
+  link, a phone's row (`phoneRow`) and a card's link to the record, with
+  `opens` or `onRowClick`; never a click or a tap. An app whose records
+  open on an editor holds what's typed next there, so no letter is lost
+  between Enter and the editor. `event.preventDefault()` leaves the
+  opening to the app.
+- **On a phone, a `meta.fill` column with columns folded under it
+  (`meta.phoneUnder`) has no least width.** It kept 12rem, which grows
+  with the density, so at `large` and `extra-large` a button at the row's
+  end was pushed off a 393 px screen. Now the name is cut and the folded
+  lines wrap, and the button is whole. A `fill` column with nothing folded
+  under it, and every table above 48rem, is as before.
+
+How an app adopts it: bump both packages to 6.74.0 and run
+`npx ui-foundation sync`. For a list whose records open on an editor,
+optionally:
+
+```tsx
+<DataTable
+  opens={{ kind: 'page', to: (note) => `/notes/${note.id}` }}
+  onKeyOpen={() => holdKeysForNextEditor({ fromText: true })}
+  …
+/>
+```
 
 ## 6.73.0 — The TV kit: a toast's Undo can be pressed in a player
 

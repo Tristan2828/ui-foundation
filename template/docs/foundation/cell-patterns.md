@@ -25,31 +25,31 @@
 - [15. Yes/no you flip in the row](#15-yesno-you-flip-in-the-row) · lines 619–721
   - [A variant: a pressed icon inside another value's cell](#a-variant-a-pressed-icon-inside-another-values-cell) · lines 642–721
 - [29. A control that saves at a pick](#29-a-control-that-saves-at-a-pick) · lines 723–764
-- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 766–815
-- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 817–894
-- [18. Editable value](#18-editable-value) · lines 896–2081
-  - [Leaving the page](#leaving-the-page) · lines 1442–1522
-  - [Presets: one line per field](#presets-one-line-per-field) · lines 1524–1597
-  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1599–1635
-  - [A link and its label](#a-link-and-its-label) · lines 1637–1661
-  - [A list of sub-items](#a-list-of-sub-items) · lines 1663–1855
-  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1857–1991
-  - [In a table's rows](#in-a-tables-rows) · lines 1993–2073
-  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2075–2081
-- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2083–2154
-- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2156–2219
-- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2221–2311
-- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2313–2344
-- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2346–2379
-- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2381–2432
-- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2434–2508
-  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2454–2508
-- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2510–2873
-  - [The line that matched](#the-line-that-matched) · lines 2762–2810
-  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2812–2873
-- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2875–3014
-  - [A record's own rows](#a-records-own-rows) · lines 2908–3014
-- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 3016–3063
+- [16. Title linking to the record's view](#16-title-linking-to-the-records-view) · lines 766–816
+- [17. Quick action on the view](#17-quick-action-on-the-view) · lines 818–895
+- [18. Editable value](#18-editable-value) · lines 897–2085
+  - [Leaving the page](#leaving-the-page) · lines 1443–1523
+  - [Presets: one line per field](#presets-one-line-per-field) · lines 1525–1598
+  - [Several fields edited as one](#several-fields-edited-as-one) · lines 1600–1636
+  - [A link and its label](#a-link-and-its-label) · lines 1638–1662
+  - [A list of sub-items](#a-list-of-sub-items) · lines 1664–1856
+  - [On a page of the app's own: `EditInPlaceScope`](#on-a-page-of-the-apps-own-editinplacescope) · lines 1858–1995
+  - [In a table's rows](#in-a-tables-rows) · lines 1997–2077
+  - [A table of a few short columns: `width="content"`](#a-table-of-a-few-short-columns-widthcontent) · lines 2079–2085
+- [19. Stage circle for an ordered status](#19-stage-circle-for-an-ordered-status) · lines 2087–2158
+- [20. Count linking to the related records](#20-count-linking-to-the-related-records) · lines 2160–2223
+- [21. Rows grouped under headings, and a pill filter](#21-rows-grouped-under-headings-and-a-pill-filter) · lines 2225–2315
+- [22. A highlighted row, and rows that are done](#22-a-highlighted-row-and-rows-that-are-done) · lines 2317–2348
+- [28. A list's rows: hover, lines, rows per page](#28-a-lists-rows-hover-lines-rows-per-page) · lines 2350–2383
+- [23. A Group menu, and a record read beside the list](#23-a-group-menu-and-a-record-read-beside-the-list) · lines 2385–2436
+- [24. A stored colour beside its name](#24-a-stored-colour-beside-its-name) · lines 2438–2512
+  - [Picking one on a form: `ColorField`](#picking-one-on-a-form-colorfield) · lines 2458–2512
+- [25. A list's tools: views, filters, columns, row actions, a phone's rows](#25-a-lists-tools-views-filters-columns-row-actions-a-phones-rows) · lines 2514–2877
+  - [The line that matched](#the-line-that-matched) · lines 2766–2814
+  - [The framed look, and sibling lists beside the title](#the-framed-look-and-sibling-lists-beside-the-title) · lines 2816–2877
+- [26. A record's related list, capped](#26-a-records-related-list-capped) · lines 2879–3021
+  - [A record's own rows](#a-records-own-rows) · lines 2912–3021
+- [27. A repeat and its next time](#27-a-repeat-and-its-next-time) · lines 3023–3070
 
 <!-- /index -->
 
@@ -809,7 +809,8 @@ cell: ({ row }) => (
   the cap instead, for a title worth reading whole in the row;
   `meta: { maxWidth: 'none' }` lifts the cap. In a `width="full"` table,
   `meta: { fill: true }` gives the title the table's spare width, cut at
-  the column's edge (never under 12rem), and the other columns only what
+  the column's edge (never under 12rem, unless columns fold under it on a
+  phone: pattern 26's `phoneUnder`), and the other columns only what
   they need: for a list whose name is its one long value, like a list of
   notes, where dates spread across the page and a name cut at 24rem
   beside empty space reads as a word missing.
@@ -1984,7 +1985,10 @@ const body = editInPlace<string>({
   loading the editor's code. A press made from inside a note (Alt+N with
   the caret in the note in front) passes `{ fromText: true }`: it holds
   even though focus is in editable text, so nothing typed lands in the
-  old note, and letting go gives focus back to that note, as it was.
+  old note, and letting go gives focus back to that note, as it was. A
+  note opened from a DataTable's row by Enter is held for in the table's
+  `onKeyOpen`, which is called in the press's own task
+  (add-an-entity.md "How a list opens a record").
 
 The stories are `app/EditInPlaceScope` (one note, two in one scope, and
 the two as URL tabs with `staysOnPage`);
@@ -2959,7 +2963,10 @@ server, and they change where they are. Never a hand-built `Table`.
   don't fit, with the add button on a line of its own under them; keep
   the fields narrow on a phone (`w-24 md:w-32` on an amount). At a laptop's width nothing changes. It folds only under a
   column that's showing and doesn't fold itself, never the first column,
-  and it keeps its place in the Columns menu. `phoneRow` is for rows
+  and it keeps its place in the Columns menu. Folded under a `meta.fill`
+  column, that column gives way to the ones beside it: its name is cut
+  and the folded lines wrap, so a button at the row's end (Restore in a
+  list of deleted records) is whole on screen at every density. `phoneRow` is for rows
   that open a record, so leave it out: with it, the add row isn't drawn.
   A group's sums fold the same way: a sum under a folded column is a
   second line under its column's sum, so a heading keeps its name and

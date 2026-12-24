@@ -159,7 +159,10 @@ declare module '@tanstack/table-core' {
      * don't spread across the page. Its text is one line, cut at the
      * column's edge with the whole of it in a tooltip, as `clip`'s is,
      * and the column is never narrower than 12rem (wider than the area,
-     * the table scrolls sideways). One column per table; `maxWidth`,
+     * the table scrolls sideways). On a phone with columns folded under it
+     * (`phoneUnder`) it has no least width: it gives way to the columns
+     * beside it, so a button at the row's end stays on screen, its own
+     * text cut and the folded lines wrapping. One column per table; `maxWidth`,
      * `wrap` and `clip` are ignored on it. Nothing changes with
      * `width="content"`.
      */
@@ -417,6 +420,18 @@ export type DataTableProps<TData extends Record<string, unknown>, TView extends 
    * `onRowClick`, when given, wins over it.
    */
   opens?: DataTableOpens<TData>
+  /**
+   * Called as Enter is about to open a row's record (`opens` with a `to`,
+   * or `onRowClick`), in the key press's own task and before anything
+   * opens: on a table's row or its title link, a phone's row (`phoneRow`)
+   * and a card's link to the record. For an app that must act before the
+   * next key, such as holding what's typed for the record's editor
+   * (`holdKeysForNextEditor`). `event.preventDefault()` leaves the opening
+   * to the app, which then opens the record itself. Never called for a
+   * click or a tap, a modified Enter on a link, a row that only picks
+   * itself for `detailPanel`, or a link to anything else.
+   */
+  onKeyOpen?: (row: TData, event: React.KeyboardEvent) => void
   /**
    * A record read beside the list without leaving it. Clicking a row (its
    * title link too: the row's first link, to a page of this app; a
@@ -681,6 +696,10 @@ export type DataTableOpens<TData> =
   | { kind: 'rows' }
 
 export type DataTableOpensKind = DataTableOpens<unknown>['kind']
+
+// Enter with no modifier: a modified one on a link is the browser's (a new tab).
+const isPlainEnter = (event: React.KeyboardEvent) =>
+  event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
 // Whether a link is to `to` (its path and query), the record the row opens.
 function linksTo(link: Element, to: string): boolean {
@@ -1246,8 +1265,12 @@ const TITLE_CLIP_CLASS = cn(CLIP_CLASS, '-m-1 p-1')
 // `meta.fill` in a full-width table, on its header and cells: `w-full`
 // takes the spare width from the auto layout, and `max-w-0` keeps the
 // cut text from asking for more (a nowrap line's min-content is all of
-// it); the min-width, which wins over the max, keeps it readable.
+// it); the min-width, which wins over the max, keeps it readable. With
+// columns folded under it on a phone (`meta.phoneUnder`) there's no
+// min-width: the columns beside it, a row's button most often, keep theirs
+// and stay on screen at every text size.
 const FILL_COLUMN_CLASS = 'w-full max-w-0 min-w-48'
+const FILL_FOLDED_COLUMN_CLASS = 'w-full max-w-0'
 
 // A pinned first column's content, capped below md at 45% of the table's
 // scroll area (`cqw`: the container is an inline-size query container)
@@ -1696,6 +1719,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
   grouping: groupingProp,
   onGroupingChange,
   opens: opensProp,
+  onKeyOpen,
   detailPanel,
   onRowClick: onRowClickProp,
   detailRow,
@@ -1766,6 +1790,22 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
         }
       : undefined
   const openRow = onRowClickProp ?? openRecord
+  // Enter on a row: the app is told first (`onKeyOpen`), then the record
+  // opens, unless the app opens it itself. The key's default is always
+  // stopped, so a link's own click never opens it a second time.
+  const openRowByKey = (row: TData, event: React.KeyboardEvent) => {
+    onKeyOpen?.(row, event)
+    if (event.defaultPrevented) return
+    event.preventDefault()
+    openRow?.(row)
+  }
+  // Enter on a link to the row's own record (its title, a card's link).
+  // Without `onKeyOpen` the browser's click on the link opens it.
+  const onRecordLinkKeyDown = (event: React.KeyboardEvent, row: TData) => {
+    if (!onKeyOpen || !openRecord || !opensTo || onRowClickProp || !isPlainEnter(event)) return
+    const link = (event.target as Element).closest('a[href]')
+    if (link && event.currentTarget.contains(link) && linksTo(link, opensTo.to(row))) openRowByKey(row, event)
+  }
 
   // The grouping on (`groupings`), the menu's own state for a table that
   // doesn't pass `grouping`.
@@ -2102,13 +2142,18 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
     } else if (event.key === 'Enter' && target.dataset.rowKey !== undefined) {
       const place = places.find((candidate) => candidate.key === target.dataset.rowKey)
       if (!place) return
-      event.preventDefault()
       if (openRow) {
         const row = rows.find((candidate) => candidate.id === place.rowId)
-        if (row) openRow(row.original)
+        if (row) openRowByKey(row.original, event)
         return
       }
+      event.preventDefault()
       setSelection(place)
+    } else if (event.key === 'Enter') {
+      const key = target.closest<HTMLElement>('tr[data-row-key]')?.dataset.rowKey
+      const place = places.find((candidate) => candidate.key === key)
+      const row = place && rows.find((candidate) => candidate.id === place.rowId)
+      if (row) onRecordLinkKeyDown(event, row.original)
     } else if (event.key === 'Escape' && selectedRow) {
       event.preventDefault()
       closeDetail()
@@ -2204,7 +2249,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
               (isPinnedFirst || isPinnedLast) && striped && PINNED_STRIPED_CELL_CLASS,
               alignClass(meta?.align),
               cell.column.id === ROW_ACTIONS_COLUMN_ID && ROW_ACTIONS_CELL_CLASS,
-              fills && FILL_COLUMN_CLASS,
+              fills && (folded ? FILL_FOLDED_COLUMN_CLASS : FILL_COLUMN_CLASS),
             )}
           >
             {isPinnedFirst ? <div className={PINNED_FIRST_CONTENT_CLASS}>{content}</div> : content}
@@ -2264,7 +2309,13 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
       : detailPanel
         ? () => setSelection({ key: row.id, rowId: row.id })
         : undefined
-    return { href, onOpen }
+    const onKeyOpenRow =
+      onKeyOpen && openRow
+        ? (event: React.KeyboardEvent) => {
+            if (isPlainEnter(event)) openRowByKey(row.original, event)
+          }
+        : undefined
+    return { href, onOpen, onKeyDown: onKeyOpenRow }
   }
   const phoneList = (items: readonly Row[]) => (
     <ul role="list" className={PHONE_LIST_CLASS}>
@@ -2452,6 +2503,7 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
               groupSummary={groupSummary}
               groupIcons={groupIcons}
               onCardClick={onCardClick}
+              onCardKeyDown={onRecordLinkKeyDown}
             />
           ) : showPhoneRows ? (
             <div data-state="success" data-slot="data-table-phone-rows" className="flex flex-col gap-4">
@@ -2564,7 +2616,9 @@ export function DataTable<TData extends Record<string, unknown>, TView extends D
                             stickyGroups && showHeader && STICKY_HEAD_CELL_CLASS,
                             showHeader && HEAD_CELL_CLASS,
                             alignClass(header.column.columnDef.meta?.align),
-                            width === 'full' && header.column.columnDef.meta?.fill && FILL_COLUMN_CLASS,
+                            width === 'full' &&
+                              header.column.columnDef.meta?.fill &&
+                              (phoneFolded[header.column.id] ? FILL_FOLDED_COLUMN_CLASS : FILL_COLUMN_CLASS),
                           )}
                           aria-sort={
                             !canSort
@@ -3015,6 +3069,7 @@ function Cards<TData extends Record<string, unknown>>({
   groupSummary,
   groupIcons,
   onCardClick,
+  onCardKeyDown,
 }: {
   layout: DataTableCardLayout<TData>
   runs: (GroupRun<CardRow<TData>> & { foldable: boolean })[] | null
@@ -3024,6 +3079,8 @@ function Cards<TData extends Record<string, unknown>>({
   groupSummary?: (rows: TData[], group: RowGroup) => ReactNode
   groupIcons?: ReadonlyMap<string, ReactNode>
   onCardClick: (event: React.MouseEvent<HTMLElement>, row: TData) => void
+  /** Enter on a card's link to its record (`onKeyOpen`). */
+  onCardKeyDown: (event: React.KeyboardEvent, row: TData) => void
 }) {
   const list = (items: readonly CardRow<TData>[]) => (
     <ul
@@ -3045,6 +3102,9 @@ function Cards<TData extends Record<string, unknown>>({
           className="min-w-0 rounded-lg outline-offset-2 not-data-grid-focused:outline-none *:data-[slot=card]:glow-edge data-grid-focused:outline-3 data-grid-focused:outline-ring"
           // In the capture phase, so the card's own link sees it prevented.
           onClickCapture={(event) => onCardClick(event, row.original)}
+          onKeyDown={(event) => {
+            if (!event.defaultPrevented) onCardKeyDown(event, row.original)
+          }}
         >
           {layout.renderCard(row.original)}
         </li>

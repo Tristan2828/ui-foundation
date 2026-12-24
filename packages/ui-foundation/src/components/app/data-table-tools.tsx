@@ -488,6 +488,7 @@ export function PhoneRow<TData>({
   highlighted,
   href,
   onOpen,
+  onKeyDown,
 }: {
   row: TData
   phoneRow: DataTablePhoneRow<TData>
@@ -499,6 +500,8 @@ export function PhoneRow<TData>({
   href?: string
   /** What a plain click (or Enter) on the row does; with no `href`, the row is a button. */
   onOpen?: () => void
+  /** The row's link or button's keys, before its own click (DataTable's `onKeyOpen`). */
+  onKeyDown?: (event: React.KeyboardEvent) => void
 }) {
   const facts = (phoneRow.facts?.(row) ?? []).filter((fact) => fact !== null && fact !== undefined && fact !== '' && fact !== false)
   const content = (
@@ -544,6 +547,7 @@ export function PhoneRow<TData>({
         <a
           href={href}
           className={cn(PHONE_TARGET_CLASS, PHONE_OPENS_CLASS)}
+          onKeyDown={onKeyDown}
           onClick={(event) => {
             if (!onOpen || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
@@ -553,7 +557,7 @@ export function PhoneRow<TData>({
           {content}
         </a>
       ) : onOpen ? (
-        <button type="button" className={cn(PHONE_TARGET_CLASS, PHONE_OPENS_CLASS)} onClick={onOpen}>
+        <button type="button" className={cn(PHONE_TARGET_CLASS, PHONE_OPENS_CLASS)} onKeyDown={onKeyDown} onClick={onOpen}>
           {content}
         </button>
       ) : (

@@ -139,6 +139,22 @@ describe('a column folded under another on a phone', () => {
     expect(headers(renderTable({ columns: chainedSource }))).toEqual(['As Of', 'Source'])
   })
 
+  it('on a phone, a `meta.fill` column with one folded under it has no least width; without, or at a laptop width, it keeps 12rem', () => {
+    const filling = columns.map((column) => (column.id === 'asOf' ? { ...column, meta: { fill: true } } : column))
+    const alone = filling.map((column) => (column.id === 'source' ? { ...column, meta: undefined } : column))
+    // The header cell and each row's: class names of the filling column.
+    const fills = (html: string) => [...html.matchAll(/<t[hd][^>]*class="([^"]*\bmax-w-0\b[^"]*)"/g)].map(([, names]) => names.split(' '))
+    const widths = (props: Partial<DataTableProps<Balance>>) => {
+      const cellsOf = fills(renderTable({ width: 'full', ...props }))
+      expect(cellsOf).toHaveLength(3)
+      return cellsOf.map((names) => names.includes('min-w-48'))
+    }
+    expect(widths({ columns: filling })).toEqual([true, true, true])
+    width.phone = true
+    expect(widths({ columns: filling })).toEqual([false, false, false])
+    expect(widths({ columns: alone })).toEqual([true, true, true])
+  })
+
   it('does nothing beside phoneRow, whose list replaces the table', () => {
     width.phone = true
     const html = renderTable({ phoneRow: { title: (row) => row.asOf, facts: (row) => [row.source] } })
