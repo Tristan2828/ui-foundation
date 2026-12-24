@@ -236,8 +236,10 @@ export function createFocusEngine() {
     const lost = went ? (change.returnTo ?? null) : change.opened ? null : place
     const back = lost && elements.has(lost.key) ? lost.key : null
     const key = back ?? (lost ? afterLoss(snapshot, memory(), lost) : enterGroup(snapshot, memory(), snapshot.root))
-    if (key === null) clear()
-    else settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
+    if (key !== null) settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
+    else if (place) clear()
+    // Nothing had focus and nothing takes it, but a trap came or went, so others hear the actions.
+    else if (change.opened || went) emit()
     return page
   }
 
@@ -520,7 +522,11 @@ export function createFocusEngine() {
     },
     /** An item's (`item`) or a group's (`group`, null for the page) handlers have new words. */
     handlersChanged({ item, group }: { item?: string; group?: string | null }) {
-      const heard = group === null || (item !== undefined && item === place?.key) || place?.levels.some((level) => level.group === group)
+      const heard =
+        group === null ||
+        (item !== undefined && item === place?.key) ||
+        // With nothing focused, an open trap is heard itself (`chain`).
+        (place ? place.levels.some((level) => level.group === group) : group !== undefined && group === traps.at(-1)?.key)
       if (heard) emit()
     },
   }
