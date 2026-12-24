@@ -8,7 +8,8 @@
 // Plain JavaScript on purpose: ESLint loads this before any TypeScript
 // tooling runs. The plugins are the app's own devDependencies (optional
 // peer dependencies of the package).
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
+import { posix } from 'node:path'
 import js from '@eslint/js'
 import tanstackQuery from '@tanstack/eslint-plugin-query'
 import checkFile from 'eslint-plugin-check-file'
@@ -197,8 +198,139 @@ export const RAW_DATE_INPUT_RULE = {
   },
 }
 
+// Module walls: in an app of walled modules (a folder each under one `dir`,
+// `src/modules/<name>/`), a module never imports from another, so one big
+// app doesn't become one tangled app. `entries` and `importers` close the
+// other side: what a file outside `dir` may import from a module, and which
+// files may. Covers '@/…' (the app's src/) and relative paths, in static and
+// dynamic imports and re-exports. On in an app with
+// `uiFoundation({ moduleWalls: { dir: 'src/modules' } })`. A rule of its own,
+// not `no-restricted-imports`: a second setting of that one replaces the
+// first, and the gateway boundary with it.
+const ESLINT_CONFIGS = ['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].map((extension) => `eslint.config.${extension}`)
+const CODE_EXTENSION = /(\.d)?\.[cm]?[jt]sx?$/
+
+// Every path is compared with forward slashes and a lower-case drive letter:
+// ESLint gives Windows paths with backslashes, and an editor may spell the
+// drive its own way.
+const slashed = (file) => file.replace(/\\/g, '/').replace(/^[A-Z]:/, (drive) => drive.toLowerCase())
+const tidy = (file) => posix.normalize(slashed(file)).replace(/\/$/, '')
+
+// The folder `dir` and `importers` are written from: the nearest one above
+// the file holding an ESLint config, as ESLint itself finds it, so linting
+// from another folder (a monorepo's root, an editor) checks the same.
+const appRoots = new Map()
+function appRootOf(filename, cwd) {
+  const start = posix.dirname(slashed(filename))
+  if (!appRoots.has(start)) {
+    let folder = start
+    while (!ESLINT_CONFIGS.some((name) => existsSync(`${folder}/${name}`))) {
+      const above = posix.dirname(folder)
+      if (above === folder || above === '.') {
+        folder = null
+        break
+      }
+      folder = above
+    }
+    appRoots.set(start, folder)
+  }
+  return appRoots.get(start) ?? tidy(cwd)
+}
+
+// Whether a path inside a module, as an import writes it, is one of its
+// entries: `section`, `section.tsx` and `section.js` are section.tsx, and a
+// folder is its index file.
+function isEntry(written, entries) {
+  const file = written.replace(CODE_EXTENSION, '')
+  const asIndex = file === '' ? 'index' : `${file}/index`
+  return entries.some((entry) => {
+    const name = tidy(entry).replace(CODE_EXTENSION, '')
+    return name === file || name === asIndex
+  })
+}
+
+export const MODULE_WALLS_RULE = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'A module never imports from another; a file outside imports one only as the app allows.' },
+    messages: {
+      crossModule:
+        '{{dir}}/{{from}} may not import from {{dir}}/{{to}}: modules never import each other. Move what both need to a shared folder outside {{dir}}.',
+      pastEntry: 'Outside {{dir}}, import {{dir}}/{{to}} only through {{entries}}: the rest of a module is its own.',
+      notAnImporter: 'This file may not import from {{dir}}/{{to}}: outside {{dir}}, only {{importers}} may import a module.',
+    },
+    schema: [
+      {
+        type: 'object',
+        properties: {
+          dir: { type: 'string', minLength: 1 },
+          entries: { type: 'array', items: { type: 'string' } },
+          importers: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['dir'],
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    const { entries, importers } = context.options[0]
+    const dir = tidy(context.options[0].dir)
+    const root = appRootOf(context.filename, context.cwd)
+    const filename = tidy(context.filename)
+    const walls = `${root}/${dir}/`
+    // The module a path is in and the path inside it, or null outside `dir`.
+    const placeOf = (file) => {
+      if (!file.startsWith(walls)) return null
+      const [name, ...rest] = file.slice(walls.length).split('/')
+      return { name, inside: rest.join('/') }
+    }
+    const from = placeOf(filename)
+    if (!from && !entries && !importers) return {}
+    const mayImport = !importers || importers.some((file) => `${root}/${tidy(file)}` === filename)
+
+    const check = (node) => {
+      const source = node?.value
+      if (typeof source !== 'string') return
+      const written = source.replace(/\?.*$/, '')
+      let target
+      if (written.startsWith('@/')) target = `${root}/src/${written.slice(2)}`
+      else if (written.startsWith('.')) target = `${posix.dirname(filename)}/${written}`
+      else return
+      const to = placeOf(tidy(target))
+      if (!to) return
+      if (from) {
+        if (to.name !== from.name) context.report({ node, messageId: 'crossModule', data: { dir, from: from.name, to: to.name } })
+      } else if (!mayImport) {
+        context.report({ node, messageId: 'notAnImporter', data: { dir, to: to.name, importers: importers.join(', ') || 'no file' } })
+      } else if (entries && !isEntry(to.inside, entries)) {
+        context.report({ node, messageId: 'pastEntry', data: { dir, to: to.name, entries: entries.join(', ') || 'no file' } })
+      }
+    }
+    return {
+      ImportDeclaration: (node) => check(node.source),
+      ExportNamedDeclaration: (node) => check(node.source),
+      ExportAllDeclaration: (node) => check(node.source),
+      ImportExpression: (node) => check(node.source),
+    }
+  },
+}
+
+function moduleWallsConfig(moduleWalls) {
+  // Only src/ is linted for this, so another folder would pass unchecked.
+  if (typeof moduleWalls.dir !== 'string' || !tidy(moduleWalls.dir).startsWith('src/')) {
+    throw new Error(`uiFoundation: moduleWalls.dir is a folder under src/, written from the app's root ('src/modules'), not ${JSON.stringify(moduleWalls.dir)}.`)
+  }
+  return {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { 'ui-foundation': FOUNDATION_PLUGIN },
+    rules: { 'ui-foundation/module-walls': ['error', moduleWalls] },
+  }
+}
+
 /** The package's own lint rules, as an ESLint plugin (`ui-foundation/<rule>`). */
-export const FOUNDATION_PLUGIN = { rules: { 'bare-link-list': BARE_LINK_LIST_RULE, 'raw-date-input': RAW_DATE_INPUT_RULE } }
+export const FOUNDATION_PLUGIN = {
+  rules: { 'bare-link-list': BARE_LINK_LIST_RULE, 'raw-date-input': RAW_DATE_INPUT_RULE, 'module-walls': MODULE_WALLS_RULE },
+}
 
 // A list's columns built once, not in render: TanStack's `flexRender` treats
 // each column's `cell` as a component, so columns rebuilt on every render
@@ -281,11 +413,12 @@ function appImportPatterns({ allowGateway }) {
 
 /**
  * The lint config for an app built on the foundation.
- * @param {{ ignores?: string[], requireTableOpens?: boolean, warnBareLinkLists?: boolean, warnRawDateInputs?: boolean, requireStableColumns?: boolean }} [options]
+ * @param {{ ignores?: string[], requireTableOpens?: boolean, warnBareLinkLists?: boolean, warnRawDateInputs?: boolean, requireStableColumns?: boolean, moduleWalls?: { dir: string, entries?: string[], importers?: string[] } }} [options]
  *   `ignores`: extra paths to ignore, on top of build output and generated files; `requireTableOpens`: every DataTable
  *   must say how it opens a record (`opens`); `warnBareLinkLists`: a warning on a list whose every item is only a link
  *   (a FactList); `warnRawDateInputs`: a warning on the browser's own date, time and date-and-time inputs (DateField);
- *   `requireStableColumns`: a table's `columns` isn't built inline in render
+ *   `requireStableColumns`: a table's `columns` isn't built inline in render; `moduleWalls`: the folders in `dir` never
+ *   import each other, and a file outside imports one only through `entries`, and only if it is in `importers`
  */
 export default function uiFoundation(options = {}) {
   return defineConfig([
@@ -334,6 +467,7 @@ export default function uiFoundation(options = {}) {
           },
         ]
       : []),
+    ...(options.moduleWalls ? [moduleWallsConfig(options.moduleWalls)] : []),
     {
       // App-added shadcn primitives: CLI-installed, and shadcn's convention
       // exports a component alongside its `*Variants` helper from one file

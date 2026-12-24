@@ -18,6 +18,7 @@ app's chain, renumbered, and run before the new version serves.
 | Version | Migration | What else an app must do |
 |---|---|---|
 | 6.73.0 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else; optional, for a couch app: `toastUndo` on the player's `FocusGroup`, so a toast's Undo can be pressed there |
+| 6.72.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Walls between modules" in `add-an-entity.md`); nothing else; optional: `moduleWalls` in `eslint.config.js`, for an app of modules that never import each other, in place of a lint rule of its own |
 | 6.71.3 | None | Run `npx ui-foundation sync` and commit what it writes (a passage each of `cell-patterns.md` and `add-an-entity.md`); nothing else: a record renamed elsewhere no longer stops a save of its text, and the change a long text sends as the page goes covers whole lines (a test that pinned that change's `insert` looks again) |
 | 6.71.2 | None | Nothing: a pooled database connection is tested before it is used, so a Postgres restart no longer fails the next request |
 | 6.71.1 | None | Run `npx ui-foundation sync` and commit what it writes (two lines of `add-an-entity.md`); nothing else: a phone's toasts sit above an open sheet, a locked read gives the row as it is, a chat's `edit_text` never overwrites a save made meanwhile, and an id too large for its column is a 404; optional: drop an app's own check of an id's size before `get_or_404` |
@@ -133,6 +134,33 @@ what it writes.
 
 **How an app adopts it:** nothing. A couch app adds `toastUndo` beside
 `trap` on its player's group (`docs/foundation/tv.md` "The player").
+
+## 6.72.0 — Walls between an app's modules, as a lint option
+
+npm package and `ui-foundation-backend` 6.72.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **`uiFoundation({ moduleWalls: { dir, entries, importers } })`** in
+  `eslint.config.js`, off unless set, for an app whose modules are a
+  folder each under one `dir` (`src/modules/<module>/`). It turns on a
+  rule of the package's own, `ui-foundation/module-walls`:
+  - A file in one module never imports from another.
+  - With `entries` (`['module.tsx']`), a file outside `dir` imports a
+    module only through those files.
+  - With `importers` (`['src/app-modules.ts']`), only those files outside
+    `dir` may import from a module; every other one imports nothing from
+    one.
+- It covers `@/` and relative paths, static and dynamic imports and
+  re-exports, in `src/`. The gateway's import rule is untouched.
+- **`check-lint-disables` refuses a comment that switches it off,** as it
+  does the Hard Rules' lint.
+
+How an app adopts it: bump both packages to 6.72.0 and run
+`npx ui-foundation sync`. An app with a rule of its own that keeps its
+modules apart deletes it and passes `moduleWalls: { dir: 'src/modules' }`,
+with its own folder; a disable comment for the old rule has to go, not
+move.
 
 ## 6.71.3 — A rename elsewhere no longer stops a save, and the change sent as the page goes covers whole lines
 

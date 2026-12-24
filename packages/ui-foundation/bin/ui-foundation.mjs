@@ -336,10 +336,10 @@ function checkDeps(allowlistPath, packagePath) {
 // ---------------------------------------------------- check-lint-disables
 
 // The rules that carry the Hard Rules (eslint/index.js): the token and
-// no-fetch rules, the import boundaries, kebab-case file names and
-// TanStack Query's. A comment that switches one off, or names no rule and
+// no-fetch rules, the import boundaries (the walls between an app's modules
+// with them), kebab-case file names and TanStack Query's. A comment that switches one off, or names no rule and
 // so switches off every rule, is refused; the check is right.
-const HARD_RULE_LINT = [/^no-restricted-syntax$/, /^no-restricted-imports$/, /^check-file\//, /^@tanstack\/query\//]
+const HARD_RULE_LINT = [/^no-restricted-syntax$/, /^no-restricted-imports$/, /^ui-foundation\/module-walls$/, /^check-file\//, /^@tanstack\/query\//]
 const LINT_DIRS = ['src', 'tests', 'e2e']
 const LINT_FILE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
 // `// eslint-disable-next-line a, b -- why`, `/* eslint-disable */`, and an
