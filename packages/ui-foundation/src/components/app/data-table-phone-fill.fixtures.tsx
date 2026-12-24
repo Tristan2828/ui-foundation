@@ -39,7 +39,8 @@ const NOT_FOLDED = removedColumns(false)
 
 function RemovedList({ columns }: { columns: LegacyColumnDef<Removed, unknown>[] }) {
   return (
-    <main className="p-4">
+    <main className="flex flex-col gap-4 p-4">
+      <h1 className="type-page-title text-foreground">Removed</h1>
       <DataTable<Removed>
         columns={columns}
         width="full"
