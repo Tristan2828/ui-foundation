@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.73.0 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else; optional, for a couch app: `toastUndo` on the player's `FocusGroup`, so a toast's Undo can be pressed there |
 | 6.72.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Walls between modules" in `add-an-entity.md`); nothing else; optional: `moduleWalls` in `eslint.config.js`, for an app of modules that never import each other, in place of a lint rule of its own |
 | 6.71.3 | None | Run `npx ui-foundation sync` and commit what it writes (a passage each of `cell-patterns.md` and `add-an-entity.md`); nothing else: a record renamed elsewhere no longer stops a save of its text, and the change a long text sends as the page goes covers whole lines (a test that pinned that change's `insert` looks again) |
 | 6.71.2 | None | Nothing: a pooled database connection is tested before it is used, so a Postgres restart no longer fails the next request |
@@ -114,6 +115,25 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.73.0 — The TV kit: a toast's Undo can be pressed in a player
+
+npm package and `ui-foundation-backend` 6.73.0 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **`FocusGroup` takes `toastUndo`:** while that trap is the one on top,
+  the newest toast's Undo can be pressed. A trap keeps every action to
+  itself, so in a player the Undo of `tvNotify` was drawn and did nothing;
+  a player that skips a stretch by itself can now say so and take it back
+  with one button. The toast is asked before the trap's own `actions`, as
+  it is before a page's.
+- **Off by default.** A menu, a dialog and `TextEntry` keep the action to
+  themselves as before, over a player with `toastUndo` too, until they
+  close.
+
+**How an app adopts it:** nothing. A couch app adds `toastUndo` beside
+`trap` on its player's group (`docs/foundation/tv.md` "The player").
 
 ## 6.72.0 — Walls between an app's modules, as a lint option
 

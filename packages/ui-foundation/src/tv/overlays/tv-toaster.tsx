@@ -36,7 +36,7 @@ function useControllerToasts() {
  * read. Once
  * per app, inside the FocusProvider. Focus never goes to a toast: its Undo
  * is the app's action, taken at the page level, so an open menu or dialog
- * keeps it to itself.
+ * keeps it to itself, and a trap with `toastUndo` (a player) doesn't.
  */
 export function TvToaster({ undoAction = 'undo' }: TvToasterProps) {
   useControllerToasts()

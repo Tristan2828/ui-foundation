@@ -2,8 +2,9 @@ import { useContext, useLayoutEffect, useRef, useSyncExternalStore } from 'react
 import { PadGlyphs } from '@/components/app/pad-glyph'
 import { Kbd } from '@/components/ui/kbd'
 import { keyLabel } from '@/hooks/use-controls'
-import { useFocusActions, useInputMode } from '../focus'
+import { useInputMode } from '../focus'
 import { useFocusContext } from '../focus/focus-context'
+import { useGroupHandlers } from '../focus/hooks'
 import { newestToast, onNewestToast } from './newest-toast'
 import { UndoActionContext } from './undo-action'
 
@@ -30,8 +31,10 @@ export function TvToast({ number, message, undo: ownUndo }: TvToastProps) {
   // Sonner makes each toast a tab stop.
   useLayoutEffect(() => ref.current?.closest('[data-sonner-toast]')?.removeAttribute('tabindex'), [])
 
-  useFocusActions(
-    undo
+  // The page's, and an open trap's that lets a toast's Undo in.
+  useGroupHandlers(null, {
+    isToast: true,
+    actions: undo
       ? {
           [action]: () => {
             // Once: it is still here while it fades.
@@ -41,7 +44,7 @@ export function TvToast({ number, message, undo: ownUndo }: TvToastProps) {
           },
         }
       : {},
-  )
+  })
 
   return (
     // The space above is the gap between toasts, in rem. A press on it leaves focus where it is.

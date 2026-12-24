@@ -13,6 +13,8 @@ type FocusGroupProps = {
   trap?: boolean
   /** What back does in a trap. */
   onClose?: () => void
+  /** The newest toast's Undo can be pressed while this trap is the one on top: a player's. Without it a trap keeps that action too. */
+  toastUndo?: boolean
   /** The group back goes to from this one, when nothing in this one took it: a panel's list. */
   backTo?: string
   /** Actions taken while focus is in the group. */
@@ -22,8 +24,8 @@ type FocusGroupProps = {
 } & ComponentProps<'div'>
 
 /** A row, a list, a grid, a dialog: items focus moves among before it leaves for the next group. */
-export function FocusGroup({ name, enter = 'remembered', trap = false, onClose, backTo, actions, block = false, ...props }: FocusGroupProps) {
-  useGroupHandlers(name, { actions, onClose, backTo })
+export function FocusGroup({ name, enter = 'remembered', trap = false, onClose, toastUndo, backTo, actions, block = false, ...props }: FocusGroupProps) {
+  useGroupHandlers(name, { actions, onClose, toastUndo, backTo })
   return (
     <FocusGroupContext value={name}>
       <div

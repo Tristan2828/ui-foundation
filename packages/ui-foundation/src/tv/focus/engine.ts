@@ -36,7 +36,16 @@ export type FocusAction = ((source: InputSource) => boolean | void) | { does: st
 export type FocusActions<A extends string> = Partial<Record<A | 'select' | 'back' | Direction, FocusAction>>
 
 /** An item's, a group's or the page's handlers, changed in place each render. */
-export type Handlers = { actions?: FocusActions<string>; does?: string; onClose?: () => void; backTo?: string }
+export type Handlers = {
+  actions?: FocusActions<string>
+  does?: string
+  onClose?: () => void
+  backTo?: string
+  /** The page's: a toast's Undo. */
+  isToast?: boolean
+  /** A trap's: it lets a toast's Undo in. */
+  toastUndo?: boolean
+}
 
 /** A page's restore, from its mount until it is met or dropped. */
 export type RestoreHold = { readonly saved: string | null }
@@ -268,12 +277,16 @@ export function createFocusEngine() {
   }
 
   // Who hears an action, in order: the focused item, its groups from the
-  // inside out, then the page, which an open trap keeps out.
+  // inside out, then the page, which an open trap keeps out. One that lets a
+  // toast's Undo in hears it just before its own, as the page does.
   const chain = (): Handlers[] => {
     const trap = traps.at(-1)
     const groups = place ? place.levels.map((level) => level.group) : trap ? [trap.key] : []
     const item = place && itemHandlers.get(place.key)
-    return [...(item ? [item] : []), ...groups.flatMap(handlersOf), ...(trap ? [] : pageHandlers)]
+    const letsUndoIn = trap && groupHandlers.get(trap.key)?.some((handlers) => handlers.toastUndo)
+    const heardIn = (group: string) =>
+      letsUndoIn && group === trap.key ? [...pageHandlers.filter((handlers) => handlers.isToast), ...handlersOf(group)] : handlersOf(group)
+    return [...(item ? [item] : []), ...groups.flatMap(heardIn), ...(trap ? [] : pageHandlers)]
   }
 
   const move = (page: Page, direction: Direction, repeat: boolean) => {
