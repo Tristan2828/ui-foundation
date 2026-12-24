@@ -12,6 +12,13 @@
 /** One request's most, under the browser's 64 KB keepalive budget, with room for a second. */
 export const KEEPALIVE_MAX_BYTES = 30_000
 
+/**
+ * The most a long text's change takes when it's sent as whole lines
+ * (`textChangeByLine`): half, so a long line leaves room for the page's
+ * other saves. Past it the smallest change goes instead.
+ */
+export const LINES_MAX_BYTES = KEEPALIVE_MAX_BYTES / 2
+
 /** The most in flight at once across the page's keepalive requests: under Chrome's 64 KiB. */
 export const KEEPALIVE_BUDGET_BYTES = 60_000
 

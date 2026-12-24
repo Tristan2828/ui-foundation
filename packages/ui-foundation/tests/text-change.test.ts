@@ -4,10 +4,11 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { applyTextChange, crc32, textChange, type TextChange } from '../src/lib/text-change'
+import { applyTextChange, crc32, textChange, textChangeByLine, type TextChange } from '../src/lib/text-change'
 
 type Fixture = {
   changes: { name: string; before: string; after: string; change: TextChange }[]
+  lineChanges: { name: string; before: string; after: string; change: TextChange }[]
   applies: { name: string; text: string; changes: TextChange[]; result: string | null }[]
 }
 
@@ -28,6 +29,46 @@ describe('textChange', () => {
   it('crc32 is zlib\'s (the standard check value)', () => {
     expect(crc32('123456789')).toBe(0xcbf43926)
     expect(crc32('')).toBe(0)
+  })
+})
+
+describe('textChangeByLine', () => {
+  it.each(fixture.lineChanges.map((c) => [c.name, c] as const))('%s', (_name, c) => {
+    expect(textChangeByLine(c.before, c.after)).toEqual(c.change)
+    expect(applyTextChange(c.before, c.change)).toBe(c.after)
+  })
+
+  it('any edit of any lines covers whole lines, and makes the same text', () => {
+    // Every pair of texts of up to three of these pieces, joined.
+    const pieces = ['', '- call Sue', '- call Sally', '😀', '😁\n', '\n', '\r\n', 'a\r\nb']
+    const texts = [...new Set(pieces.flatMap((a) => pieces.flatMap((b) => pieces.map((c) => a + b + c))))]
+    const bytes = new Map(texts.map((text) => [text, new TextEncoder().encode(text)]))
+    const cutsALine = (text: string, at: number) => {
+      const all = bytes.get(text)!
+      const [before, after] = [all[at - 1], all[at]]
+      if (at === 0 || at === all.length || before === 10) return false
+      return !((after === 10 && before !== 13) || (after === 13 && all[at + 1] === 10))
+    }
+    const wrong: unknown[] = []
+    for (const before of texts) {
+      for (const after of texts) {
+        const change = textChangeByLine(before, after)
+        const insertEnd = change.at + new TextEncoder().encode(change.insert).length
+        const whole =
+          !cutsALine(before, change.at) &&
+          !cutsALine(after, change.at) &&
+          !cutsALine(before, change.at + change.remove) &&
+          !cutsALine(after, insertEnd)
+        if (!whole || applyTextChange(before, change) !== after) wrong.push({ before, after, change })
+      }
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('the smallest change cuts the words typed above a line that begins the same way (negative control)', () => {
+    const [before, after] = ['- call Sue', '- call Sally at 4\n- call Sue']
+    expect(textChange(before, after).insert).toBe('ally at 4\n- call S')
+    expect(textChangeByLine(before, after).insert).toBe('- call Sally at 4\n')
   })
 })
 

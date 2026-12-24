@@ -36,6 +36,17 @@
 //   other saves of the record still waiting: those were made on the version
 //   refused, so they are sent on it and the server decides. Without
 //   `withVersion` nothing is sent and nothing is checked.
+// - **Another field changed elsewhere stops no edit in place.** The version
+//   is the whole record's, so a record renamed on a phone refuses the next
+//   save of its text here. With `optimistic: false`, a 409 fetches the
+//   record first: when the fields this save sends are still what they were
+//   on the record it was built on, it's sent again on the newer version, a
+//   few times at most (`CONFLICT_RETRIES`), each judged on a new read. A
+//   field that did change, a read that fails, or a 409 with the version
+//   unchanged (another reason) is the conflict as above. A `sendNow` save
+//   is never sent again, nor one that a `sendNow` save has gone past.
+//   A save waiting its turn meanwhile goes on the newer version too when
+//   nobody changed its fields, else on the one it was made on.
 // - **A save stays with its record.** Each record's saves have their own
 //   mutation key, so a screen that changes record (the same route, a new
 //   id) leaves a save in flight or waiting with the record it was made on:
@@ -160,7 +171,7 @@ type Known<TRecord, TSummary> = { whole: true; record: TRecord } | { whole: fals
 // `atOnce`: sent with `sendNow`, not waiting its turn. `sent`: its request
 // has gone. `overtaken`: sent before a `sendNow` save the server has since
 // accepted, so its own answer, landing later, is of an older record and
-// changes nothing.
+// changes nothing. `reread`: the detail has been read since its last 409.
 type Entry<TRecord, TUpdate, TSummary> = {
   change: RecordChange<TRecord, TUpdate>
   optimistic: boolean
@@ -168,6 +179,7 @@ type Entry<TRecord, TUpdate, TSummary> = {
   atOnce?: boolean
   sent?: boolean
   overtaken?: boolean
+  reread?: boolean
 }
 
 // Per record (by detail key) while any of its saves is in flight: the
@@ -200,6 +212,21 @@ function resolve<TRecord, TUpdate>(
 ): TUpdate | undefined {
   if (typeof change !== 'function') return change
   return known?.whole ? (change as (record: TRecord) => TUpdate)(known.record) : undefined
+}
+
+/** How many times a save refused only for its version is sent again. */
+const CONFLICT_RETRIES = 3
+
+// Whether every field `update` sends holds the same value in both copies of
+// the record: nobody changed it in between. A field the record doesn't have
+// (a text's change, a summary row's missing text) can't be told.
+function untouched(update: object | undefined, before: { record: unknown }, now: { record: unknown }): boolean {
+  if (!update) return false
+  const then = before.record as Record<string, unknown>
+  const latest = now.record as Record<string, unknown>
+  return Object.keys(update).every(
+    (field) => field in then && field in latest && JSON.stringify(then[field]) === JSON.stringify(latest[field]),
+  )
 }
 
 // A summary row with the fields it has taken from `record`, its others kept.
@@ -343,6 +370,59 @@ export function recordUpdateMutationOptions<
     }
   }
 
+  // The record as the server has it now. The detail is read even with
+  // nothing showing it: a field that left the view still has its words to save.
+  async function readAgain(entry: Entry<TRecord, TUpdate, TSummary>): Promise<Known<TRecord, TSummary> | undefined> {
+    entry.reread = false
+    if (queryClient.getQueryData(detailKey) === undefined) await queryClient.invalidateQueries(lists)
+    else await queryClient.invalidateQueries({ queryKey: detailKey, refetchType: 'all' })
+    const latest = refetched()
+    entry.reread = latest?.whole
+    return latest
+  }
+
+  // A `sendNow` save gone past this one, answered or not: it holds this
+  // one's words, and sending these again could put them back over its own.
+  const passed = (state: State, entry: Entry<TRecord, TUpdate, TSummary>) =>
+    entry.overtaken || state.pending.slice(state.pending.indexOf(entry) + 1).some((later) => later.atOnce)
+
+  // A save refused with `error`, built on `made`: sent again on the newer
+  // version for as long as only the version stood in its way.
+  async function sendAgain(
+    state: State,
+    entry: Entry<TRecord, TUpdate, TSummary>,
+    made: Known<TRecord, TSummary>,
+    error: AppError,
+  ): Promise<TRecord> {
+    let refusal = error
+    let sentOn = made
+    for (let tries = 0; tries < CONFLICT_RETRIES && refusal.kind === 'conflict'; tries++) {
+      if (passed(state, entry)) break
+      const latest = await readAgain(entry)
+      if (!latest || passed(state, entry)) break
+      const before = state.confirmed ?? made
+      for (const waiting of state.pending) {
+        if (waiting === entry || waiting.sent || waiting.base) continue
+        if (!untouched(resolve(waiting.change, before), before, latest)) waiting.base = before
+      }
+      state.confirmed = latest
+      render(state)
+      const built = resolve(entry.change, latest)
+      if (!withVersion || built === undefined || !untouched(built, made, latest)) break
+      const request = withVersion(built, latest.record)
+      // The version it was refused on: it's refused for another reason.
+      if (JSON.stringify(request) === JSON.stringify(withVersion(built, sentOn.record))) break
+      sentOn = latest
+      try {
+        return await update(id, request)
+      } catch (again) {
+        refusal = again as AppError
+        entry.reread = false
+      }
+    }
+    throw refusal
+  }
+
   return {
     // One save of this record at a time: the next waits for the last
     // one's answer, so its request is built on the server's latest record.
@@ -360,7 +440,11 @@ export function recordUpdateMutationOptions<
       if (entry) entry.sent = true
       const known = entry?.base ?? state?.confirmed ?? cached()
       const built = resolve(change, known)
-      if (known && built !== undefined) return update(id, withVersion ? withVersion(built, known.record) : built)
+      if (known && built !== undefined) {
+        const saved = update(id, withVersion ? withVersion(built, known.record) : built)
+        if (!withVersion || optimistic || atOnce || !state || !entry) return saved
+        return saved.catch((error: AppError) => sendAgain(state, entry, known, error))
+      }
       // The screen holds the record somewhere these keys don't reach (a
       // query gathering a related list's records, say). An object change
       // needs no current record, so it's still sent; a function change
@@ -416,7 +500,7 @@ export function recordUpdateMutationOptions<
           // The saves still waiting were made on the version refused.
           for (const waiting of state.pending) waiting.base ??= state.confirmed
           await Promise.all([
-            queryClient.invalidateQueries({ queryKey: detailKey }, { cancelRefetch: false }),
+            context.entry.reread ? undefined : queryClient.invalidateQueries({ queryKey: detailKey }, { cancelRefetch: false }),
             queryClient.invalidateQueries(lists, { cancelRefetch: false }),
           ])
           // With saves still waiting, the newer version is the one a Keep

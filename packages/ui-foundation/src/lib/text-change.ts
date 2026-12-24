@@ -81,6 +81,46 @@ export function textChange(before: string, after: string): TextChange {
   }
 }
 
+const LF = 0x0a
+const CR = 0x0d
+
+// Whether a cut at `at` leaves whole lines on both sides: at a line's start,
+// or at its end, before the line break (`\r\n` is one).
+function betweenLines(bytes: Uint8Array, at: number): boolean {
+  if (at === 0 || at === bytes.length || bytes[at - 1] === LF) return true
+  if (bytes[at] === LF) return bytes[at - 1] !== CR
+  return bytes[at] === CR && bytes[at + 1] === LF
+}
+
+/**
+ * `textChange`, covering whole lines: what the save sent as the page goes
+ * carries. A server that can't make the change (another writer saved since)
+ * may keep its `insert` as the only copy of those words, and the smallest
+ * change starts wherever the two texts first differ: words typed above a
+ * line that begins the same way lose their first letters, and a link's
+ * address is cut in two. It's applied as any other change is.
+ */
+export function textChangeByLine(before: string, after: string): TextChange {
+  const a = encoder.encode(before)
+  const b = encoder.encode(after)
+  const most = Math.min(a.length, b.length)
+  let start = 0
+  while (start < most && a[start] === b[start]) start++
+  while (start > 0 && !(betweenLines(a, start) && betweenLines(b, start))) start--
+  // Found again from there: a line put above one that begins the same way
+  // is then that line alone.
+  let end = 0
+  while (end < most - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++
+  while (end > 0 && !(betweenLines(a, a.length - end) && betweenLines(b, b.length - end))) end--
+  return {
+    at: start,
+    remove: a.length - end - start,
+    insert: decoder.decode(b.subarray(start, b.length - end)),
+    beforeCrc32: crc32Bytes(a),
+    afterCrc32: crc32Bytes(b),
+  }
+}
+
 function applied(bytes: Uint8Array, change: TextChange): string | null {
   const { at, remove } = change
   if (!Number.isInteger(at) || !Number.isInteger(remove) || at < 0 || remove < 0 || at + remove > bytes.length) return null

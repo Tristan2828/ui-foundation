@@ -1275,6 +1275,30 @@ test.describe('widget view: two writers', () => {
     await expect(page.getByRole('textbox', { name: 'Description' })).toContainText('Mine.')
   })
 
+  // The version is the whole record's: a rename refuses this tab's save of
+  // the description, which nobody else changed.
+  test('renamed elsewhere, the description typed here still saves, asking nothing', async ({ page }) => {
+    const answers: number[] = []
+    page.on('response', (response) => {
+      if (response.request().method() === 'PATCH' && response.request().headers()['x-requested-with']) answers.push(response.status())
+    })
+    await openWidget(page)
+    await page.evaluate(async () => {
+      const widget = await (await fetch('/api/widgets/1')).json()
+      await fetch('/api/widgets/1', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'Renamed on the phone', baseUpdatedAt: widget.updatedAt }),
+      })
+    })
+    await typeMine(page, ' Mine.')
+    await expect.poll(() => answers, { timeout: 5000 }).toEqual([409, 200])
+    await descriptionSaved(page)
+    expect(await stored(page)).toContain('USB receiver. Mine.')
+    await expect(page.getByRole('heading', { name: 'Renamed on the phone' })).toBeVisible()
+    await expect(page.getByText(/changed elsewhere/)).toHaveCount(0)
+  })
+
   test('"Keep Mine" keeps both: typed text laid onto the other writer\'s, block by block', async ({ page }) => {
     await openWidget(page)
     await saveElsewhere(page)

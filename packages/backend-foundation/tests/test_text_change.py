@@ -22,6 +22,13 @@ def test_the_change_from_before_to_after(case: dict[str, Any]) -> None:
     assert apply_text_change(case["before"], TextChange.model_validate(case["change"])) == case["after"]
 
 
+@pytest.mark.parametrize("case", CASES["lineChanges"], ids=lambda case: case["name"])
+def test_a_change_covering_whole_lines_is_made_as_any_other(case: dict[str, Any]) -> None:
+    change = TextChange.model_validate(case["change"])
+    assert apply_text_change(case["before"], change) == case["after"]
+    assert apply_text_change(case["after"], change) == case["after"]
+
+
 @pytest.mark.parametrize("case", CASES["applies"], ids=lambda case: case["name"])
 def test_applying_a_change(case: dict[str, Any]) -> None:
     changes = [TextChange.model_validate(change) for change in case["changes"]]
