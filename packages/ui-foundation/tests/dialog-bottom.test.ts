@@ -18,6 +18,10 @@ describe('the room a dialog takes at the bottom', () => {
     expect(dialogBottom({ window: WINDOW, top: 40, bottom: WINDOW, bar: 706 })).toBe(106)
   })
 
+  it('is no less than nothing while a tall sheet\'s buttons are scrolled out below', () => {
+    expect(dialogBottom({ window: WINDOW, top: 122, bottom: WINDOW, bar: 1400 })).toBe(0)
+  })
+
   it('is none for a full screen with no bar of buttons', () => {
     expect(dialogBottom({ window: WINDOW, top: 0, bottom: WINDOW })).toBe(0)
   })

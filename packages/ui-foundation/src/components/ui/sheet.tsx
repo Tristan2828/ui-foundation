@@ -6,6 +6,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { dialogBottomRef } from "@/lib/dialog-bottom"
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -61,22 +62,29 @@ const SHEET_CLOSE = {
 // portal's own prop, so a closed sheet's content stays mounted, hidden
 // (SecondaryFilters' filters reporting their chips). Re-running `shadcn add
 // sheet` here would overwrite it.
+//
+// An open sheet says how much of the window's bottom it takes
+// (lib/dialog-bottom.ts), so a phone's toasts sit above it, or above its
+// SheetFooter: this repo's patch too.
 function SheetContent({
   className,
   children,
   side = "right",
   showCloseButton = true,
   keepMounted,
+  ref,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
   keepMounted?: boolean
 }) {
+  const popupRef = React.useMemo(() => dialogBottomRef(ref), [ref])
   return (
     <SheetPortal keepMounted={keepMounted}>
       <SheetOverlay />
       <SheetPrimitive.Popup
+        ref={popupRef}
         data-slot="sheet-content"
         data-side={side}
         className={cn(

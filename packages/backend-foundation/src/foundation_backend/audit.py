@@ -33,12 +33,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import Depends
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession as AnyAsyncSession
 from sqlalchemy.orm import Session as AnySyncSession
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend.db import get_session
+from foundation_backend.id_range import id_fits
 from foundation_backend.models import AuditEntry, OAuthClient, User
 from foundation_backend.routers.auth import get_current_user
 from foundation_backend.schemas import CamelModel
@@ -245,13 +247,18 @@ async def read_history(
 ) -> list[Change]:
     """A record's rows, newest first, at most `limit`. For the next page,
     pass the last one's `id` as `before_id`."""
+    mapper = inspect(AuditEntry)
+    dialect = session.get_bind(mapper).dialect
+    if not id_fits(mapper.columns["record_id"].type, record_id, dialect):
+        return []
     stmt = (
         select(AuditEntry, User.name, OAuthClient.client_name)
         .outerjoin(User, col(User.id) == col(AuditEntry.user_id))
         .outerjoin(OAuthClient, col(OAuthClient.client_id) == col(AuditEntry.client_id))
         .where(AuditEntry.entity == entity, AuditEntry.record_id == record_id)
     )
-    if before_id is not None:
+    # One past what the column holds is after every row.
+    if before_id is not None and id_fits(mapper.columns["id"].type, before_id, dialect):
         stmt = stmt.where(col(AuditEntry.id) < before_id)
     stmt = stmt.order_by(col(AuditEntry.id).desc()).limit(limit)
     rows = (await session.exec(stmt)).all()

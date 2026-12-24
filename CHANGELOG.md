@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.71.1 | None | Run `npx ui-foundation sync` and commit what it writes (two lines of `add-an-entity.md`); nothing else: a phone's toasts sit above an open sheet, a locked read gives the row as it is, a chat's `edit_text` never overwrites a save made meanwhile, and an id too large for its column is a 404; optional: drop an app's own check of an id's size before `get_or_404` |
 | 6.71.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `controls.md`, the new `tv.md`); nothing else, unless it is a couch app: that one is built from `/tv` (`docs/foundation/tv.md`) |
 | 6.70.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line each of `cell-patterns.md` and `add-an-entity.md`); nothing else: a long text changed elsewhere while another tab is in front keeps its caret and scroll, and a phone's toasts sit above an open dialog's buttons |
 | 6.70.0 | None | Run `npx ui-foundation sync` and commit what it writes ("The line that matched" in `cell-patterns.md`, "A list of summaries" in `add-an-entity.md`); nothing else; optional: `titleLine` and `MarkedWords` for a list whose search looks through long text, and a list of summaries (`entityGateway`'s fifth type, `summaryRows`) for one that sends every row's long text |
@@ -110,6 +111,42 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.71.1 — A toast leaves a sheet's buttons clear, a chat's edit never overwrites a save made meanwhile, and a too-large id is not found
+
+npm package and `ui-foundation-backend` 6.71.1. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- **On a phone, a toast sits above an open `Sheet` from the bottom,** as
+  it does above a dialog since 6.70.1; above its `SheetFooter` when the
+  sheet is too tall for a toast to fit above it, wherever that footer has
+  been scrolled to. It lay over Clear Filters and Done in
+  `SecondaryFilters`' sheet and Reset in `WidgetLayoutSheet`'s. A sheet
+  kept mounted while closed (`keepMounted`) counts for nothing.
+- **`get_or_404(lock=True)` gives the row as it is once the lock is
+  held.** When the session had read the record before, SQLAlchemy handed
+  back the old values, so a version check passed on a version that was no
+  longer the record's. The object is now loaded again; what the caller had
+  changed on it and not written yet is flushed first, so it's kept.
+- **A chat's `edit_text` over a record saved meanwhile is refused, and
+  the save kept.** It made the whole new text from the one it read and
+  sent no version, so nothing could tell it was stale. It now sends the
+  version it read, for an entity whose update takes `baseUpdatedAt`; the
+  refusal tells the chat to fetch the record and make the edit again. An
+  entity whose update takes no version is saved as before.
+- **`get_or_404` answers 404 for an id its column can't hold,** by the
+  column's own type (`smallint`, `integer`, `bigint`). Postgres's driver
+  refused one before the query ran, a 500. `check_refs` and
+  `check_item_refs` call such an id unknown (their field error), a push
+  device's address is a 404, and a chat's `history` with one is refused
+  as a missing record's is.
+
+**How an app adopts it:** nothing. Optional: an app that checks an id's
+size itself before `get_or_404` drops the check. A row the app locks with
+its own `select(...).with_for_update()` still gives back what the session
+had read before: add `.execution_options(populate_existing=True)` where
+that matters. An id an app gives to `session.get` or a `where` of its own
+isn't checked: use `get_or_404`, or bound it in the route.
 
 ## 6.71.0 — The TV kit: screens for a couch and a controller
 

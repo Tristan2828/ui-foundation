@@ -231,6 +231,7 @@ async def test_every_route_is_404_when_push_is_off(client: AsyncClient) -> None:
     assert (await client.get("/api/push/public-key")).status_code == 404
     assert (await client.post("/api/push/subscriptions", json=_subscription(Device()))).status_code == 404
     assert (await client.delete("/api/push/subscriptions/1")).status_code == 404
+    assert (await client.delete(f"/api/push/subscriptions/{2**63}")).status_code == 404
 
 
 async def test_the_public_key_is_the_configured_keys(

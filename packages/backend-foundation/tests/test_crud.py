@@ -5,7 +5,7 @@ unknown to check_refs, free to check_unique, never in a list."""
 
 import json
 import re
-from collections.abc import AsyncGenerator, Sequence
+from collections.abc import AsyncGenerator, Iterator, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
@@ -14,7 +14,7 @@ import pytest_asyncio
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import Column, DateTime, event
+from sqlalchemy import BigInteger, Column, DateTime, event, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel import Field, SQLModel, col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -56,6 +56,11 @@ class CrudLabel(SQLModel, table=True):
     __tablename__ = "crud_labels"
     id: int | None = Field(default=None, primary_key=True)
     name: str
+
+
+class CrudReading(SQLModel, table=True):
+    __tablename__ = "crud_readings"
+    id: int | None = Field(default=None, sa_column=Column(BigInteger, primary_key=True))
 
 
 class NoteOut(CamelModel):
@@ -144,6 +149,96 @@ async def test_get_or_404_deleted_none_ignores_the_column(db: AsyncSession) -> N
 async def test_get_or_404_with_lock_reads_the_same_record(db: AsyncSession) -> None:
     note = await get_or_404(db, CrudNote, 2, scope=Owned(await user(db)), detail="x", lock=True)
     assert note.name == "Trips"
+
+
+async def saved_meanwhile(db: AsyncSession, name: str) -> None:
+    """Note 2 renamed by someone else: in the database, unseen by the session's objects."""
+    await (await db.connection()).execute(text("UPDATE crud_notes SET name = :name WHERE id = 2"), {"name": name})
+
+
+async def test_get_or_404_with_lock_gives_the_row_as_it_is_not_as_it_was_read(db: AsyncSession) -> None:
+    scope = Owned(await user(db))
+    read = await get_or_404(db, CrudNote, 2, scope=scope, detail="x")
+    assert read.name == "Trips"
+    await saved_meanwhile(db, "Trips in May")
+    locked = await get_or_404(db, CrudNote, 2, scope=scope, detail="x", lock=True)
+    assert locked is read
+    assert locked.name == "Trips in May"
+
+
+async def test_get_or_404_with_lock_sees_a_delete_made_meanwhile(db: AsyncSession) -> None:
+    scope = Owned(await user(db))
+    await get_or_404(db, CrudNote, 2, scope=scope, detail="x")
+    await (await db.connection()).execute(text("UPDATE crud_notes SET deleted_at = '2026-01-01' WHERE id = 2"))
+    with pytest.raises(HTTPException):
+        await get_or_404(db, CrudNote, 2, scope=scope, detail="x", lock=True)
+
+
+@pytest.mark.parametrize("autoflush", [True, False])
+async def test_get_or_404_with_lock_keeps_what_the_caller_had_changed(db: AsyncSession, autoflush: bool) -> None:
+    scope = Owned(await user(db))
+    note = await get_or_404(db, CrudNote, 2, scope=scope, detail="x")
+    await saved_meanwhile(db, "Trips in May")
+    note.rank = 7
+    db.sync_session.autoflush = autoflush
+    locked = await get_or_404(db, CrudNote, 2, scope=scope, detail="x", lock=True)
+    assert (locked.rank, locked.name) == (7, "Trips in May")
+    await db.commit()
+    await db.refresh(locked)
+    assert (locked.rank, locked.name) == (7, "Trips in May")
+
+
+@pytest.fixture
+def statements(db: AsyncSession) -> Iterator[list[str]]:
+    """What the session sends to the database from here on."""
+    sent: list[str] = []
+
+    def note(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
+        sent.append(statement)
+
+    engine = db.get_bind()
+    event.listen(engine, "before_cursor_execute", note)
+    yield sent
+    event.remove(engine, "before_cursor_execute", note)
+
+
+@pytest.mark.parametrize("record_id", [2**31, 99_999_999_999, 2**63, -(2**31) - 1])
+@pytest.mark.parametrize("lock", [False, True])
+async def test_get_or_404_an_id_past_the_columns_range_is_a_404_that_asks_nothing(
+    db: AsyncSession, statements: list[str], record_id: int, lock: bool
+) -> None:
+    # Postgres's driver refuses such an id (a 500); SQLite only past 64 bits.
+    scope = Owned(await user(db))
+    statements.clear()
+    with pytest.raises(HTTPException) as raised:
+        await get_or_404(db, CrudNote, record_id, scope=scope, detail="Note not found", lock=lock)
+    assert (raised.value.status_code, raised.value.detail) == (404, "Note not found")
+    assert statements == []
+
+
+async def test_get_or_404_the_range_is_the_columns_own(db: AsyncSession, statements: list[str]) -> None:
+    db.add(CrudReading(id=99_999_999_999))
+    await db.commit()
+    found = await get_or_404(db, CrudReading, 99_999_999_999, scope=Shared(), detail="x", deleted=None)
+    assert found.id == 99_999_999_999
+    # The largest an integer column holds is asked for, like any missing one.
+    statements.clear()
+    with pytest.raises(HTTPException):
+        await get_or_404(db, CrudLabel, 2**31 - 1, scope=Shared(), detail="x", deleted=None)
+    assert len(statements) == 1
+    with pytest.raises(HTTPException):
+        await get_or_404(db, CrudReading, 2**63, scope=Shared(), detail="x", deleted=None)
+
+
+async def test_check_refs_an_id_past_the_columns_range_is_unknown(db: AsyncSession, statements: list[str]) -> None:
+    with pytest.raises(RequestValidationError) as raised:
+        await check_refs(db, CrudLabel, [1, 2**31], field="labelIds", scope=Shared(), live=False)
+    assert raised.value.errors()[0]["msg"] == f"unknown ids: [{2**31}]"
+    with pytest.raises(RequestValidationError) as raised:
+        await check_item_refs(
+            db, CrudLabel, [2**63, 2], field="rows", item_field="labelId", scope=Shared(), live=False
+        )
+    assert locs(raised.value) == [("body", "rows", 0, "labelId")]
 
 
 async def test_a_misspelt_column_fails_on_the_call(db: AsyncSession) -> None:

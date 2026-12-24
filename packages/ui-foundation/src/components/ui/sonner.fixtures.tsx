@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ThemeProvider } from '@/components/theme-provider'
 import { FormDialog } from '@/components/app/form-dialog'
+import { SecondaryFilters } from '@/components/app/secondary-filters'
 import { Button } from '@/components/ui/button'
 import { DiscardChangesDialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Toaster } from '@/components/ui/sonner'
 
 // Toaster itself takes no interesting props — the Control that matters is
@@ -122,3 +124,37 @@ function OverADialog() {
 }
 
 export const OverDialog: Story = { render: () => <OverADialog /> }
+
+// The same toast over a phone's sheets from the bottom: "Chapters", short,
+// and two SecondaryFilters, kept mounted while closed: "Shelf", short, and
+// "Every Field", too tall for a toast above it, its buttons at the end of
+// what scrolls (e2e/feedback.spec.ts).
+function OverASheet() {
+  useEffect(() => {
+    toast.error('Couldn’t save Harbor Light', { duration: Number.POSITIVE_INFINITY, id: 'failed', description: 'The database is down.' })
+  }, [])
+  const fields = (count: number) =>
+    Array.from({ length: count }, (_, index) => <Input key={index} aria-label={`Field ${index + 1}`} />)
+  return (
+    <div className="flex flex-wrap gap-2 p-4">
+      <Sheet>
+        <SheetTrigger render={<Button variant="outline">Chapters</Button>} />
+        <SheetContent side="bottom">
+          <SheetHeader>
+            <SheetTitle>Chapters</SheetTitle>
+          </SheetHeader>
+          <p className="px-4 pb-4">The Harbor, The Light, The Long Walk</p>
+        </SheetContent>
+      </Sheet>
+      <SecondaryFilters label="Shelf" keepMounted active={[]} onClear={() => {}}>
+        {fields(2)}
+      </SecondaryFilters>
+      <SecondaryFilters label="Every Field" keepMounted active={[]} onClear={() => {}}>
+        {fields(30)}
+      </SecondaryFilters>
+      <Toaster />
+    </div>
+  )
+}
+
+export const OverSheet: Story = { render: () => <OverASheet /> }

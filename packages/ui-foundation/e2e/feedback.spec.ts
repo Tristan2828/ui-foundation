@@ -213,6 +213,39 @@ test.describe('the toaster', () => {
     await expect.poll(() => bottomGap(page)).toBe(overBar)
   })
 
+  test('on a phone, a toast sits above an open sheet from the bottom, and back down once it closes', async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await page.goto(story('ui-toast--over-sheet'))
+    await expect(toast(page, 'Couldn’t save Harbor Light')).toBeVisible()
+    // Two sheets are kept mounted, closed: they count for nothing.
+    await expect(page.locator('[data-slot=sheet-content][hidden]')).toHaveCount(2)
+    await expect.poll(() => bottomGap(page)).toBeLessThan(40)
+    for (const name of ['Chapters', 'Shelf']) {
+      await page.getByRole('button', { name }).click()
+      const sheet = page.getByRole('dialog', { name })
+      await expect(sheet).toBeVisible()
+      await above(page, '[data-slot=sheet-content]:not([hidden])')
+      await sheet.getByRole('button', { name: name === 'Shelf' ? 'Done' : 'Close' }).click({ timeout: 2_000 })
+      await expect(sheet).toBeHidden()
+      await expect.poll(() => bottomGap(page)).toBeLessThan(40)
+    }
+  })
+
+  test('on a phone, a sheet too tall for a toast above it keeps its buttons clear once they are scrolled to', async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await page.goto(story('ui-toast--over-sheet'))
+    await expect(toast(page, 'Couldn’t save Harbor Light')).toBeVisible()
+    await page.getByRole('button', { name: 'Every Field' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Every Field' })
+    await expect(sheet).toBeVisible()
+    await waitForTransitions(page)
+    await sheet.evaluate((element) => element.scrollTo({ top: element.scrollHeight }))
+    await above(page, '[data-slot=sheet-content]:not([hidden]) [data-slot=sheet-footer]')
+    await sheet.getByRole('button', { name: 'Done' }).click({ timeout: 2_000 })
+    await expect(sheet).toBeHidden()
+    await expect.poll(() => bottomGap(page)).toBeLessThan(40)
+  })
+
   test('the icons are in their tones: success, error, info and warning differ', async ({ page }) => {
     await page.goto(story('ui-toast--all-tones'))
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(5)
