@@ -8,12 +8,12 @@ const wordsIn = ({ actions, does }: Handlers) =>
   JSON.stringify([does, Object.entries(actions ?? {}).map(([action, handler]) => [action, typeof handler === 'object' ? handler.does : undefined])])
 
 /** Keeps a group's handlers (null: the page's) in the engine while the caller is mounted. */
-export function useGroupHandlers(group: string | null, { actions, onClose, backTo }: Pick<Handlers, 'actions' | 'onClose' | 'backTo'>) {
+export function useGroupHandlers(group: string | null, { actions, onClose, backTo, isToast, toastUndo }: Omit<Handlers, 'does'>) {
   const { engine } = useFocusContext()
   const handlers = useRef<Handlers>({})
   useLayoutEffect(() => {
     const changed = wordsIn(handlers.current) !== wordsIn({ actions })
-    Object.assign(handlers.current, { actions, onClose, backTo })
+    Object.assign(handlers.current, { actions, onClose, backTo, isToast, toastUndo })
     if (changed) engine.handlersChanged({ group })
   })
   useLayoutEffect(() => {

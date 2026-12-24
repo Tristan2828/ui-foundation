@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
-import { useEffect, useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { createHashRouter, Outlet, RouterProvider, useNavigate, useOutletContext, useParams } from 'react-router'
 import type { Control } from '@/hooks/use-controls'
 import {
@@ -493,11 +493,25 @@ function Player() {
   const [menu, setMenu] = useState<'chapters' | 'settings' | null>(null)
   const { visible } = useIdleChrome({ hold: paused || menu !== null })
 
+  // Skipped by itself, until an Undo asks to see it.
+  const [sponsorKept, setSponsorKept] = useState(false)
+  const sponsor = { start: Math.round(duration * 0.72), end: Math.round(duration * 0.78) }
+  const tick = useEffectEvent(() => {
+    const next = Math.min(duration, position + 1)
+    if (sponsorKept || next < sponsor.start || next >= sponsor.end) return setPosition(next)
+    setPosition(sponsor.end)
+    tvNotify('Skipped a sponsor', {
+      undo: () => {
+        setSponsorKept(true)
+        setPosition(sponsor.start)
+      },
+    })
+  })
   useEffect(() => {
     if (paused) return
-    const timer = setInterval(() => setPosition((now) => Math.min(duration, now + 1)), 1000)
+    const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
-  }, [paused, duration])
+  }, [paused])
 
   const seekBy = (seconds: number) => () => setPosition((now) => Math.min(duration, Math.max(0, now + seconds)))
   const chapter = (direction: 'previous' | 'next') => () => setPosition((now) => chapterStep(now, chapters, direction) ?? now)
@@ -531,8 +545,9 @@ function Player() {
 
   return (
     // Over the whole shell. Nothing in it takes focus: as a trap it hears every
-    // action itself and keeps the rail behind it out of reach.
-    <FocusGroup name="player" trap onClose={() => navigate(-1)} actions={actions} className="fixed inset-0">
+    // action itself and keeps the rail behind it out of reach. The one thing it
+    // lets in is a toast's Undo, for the sponsor it skipped.
+    <FocusGroup name="player" trap toastUndo onClose={() => navigate(-1)} actions={actions} className="fixed inset-0">
       <PlayerChrome
         visible={visible}
         title={video.title}
@@ -544,7 +559,7 @@ function Player() {
           duration,
           buffered: Math.min(duration, position + 120),
           chapters,
-          segments: [{ start: Math.round(duration * 0.72), end: Math.round(duration * 0.78) }],
+          segments: [sponsor],
         }}
         note="Gray: a sponsor, skipped"
         upNext={
