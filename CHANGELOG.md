@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.71.2 | None | Nothing: a pooled database connection is tested before it is used, so a Postgres restart no longer fails the next request |
 | 6.71.1 | None | Run `npx ui-foundation sync` and commit what it writes (two lines of `add-an-entity.md`); nothing else: a phone's toasts sit above an open sheet, a locked read gives the row as it is, a chat's `edit_text` never overwrites a save made meanwhile, and an id too large for its column is a 404; optional: drop an app's own check of an id's size before `get_or_404` |
 | 6.71.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `controls.md`, the new `tv.md`); nothing else, unless it is a couch app: that one is built from `/tv` (`docs/foundation/tv.md`) |
 | 6.70.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line each of `cell-patterns.md` and `add-an-entity.md`); nothing else: a long text changed elsewhere while another tab is in front keeps its caret and scroll, and a phone's toasts sit above an open dialog's buttons |
@@ -111,6 +112,19 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.71.2 — A Postgres restart no longer fails the next request
+
+npm package and `ui-foundation-backend` 6.71.2. No migration.
+
+- **The shared engine tests a pooled connection before using it
+  (`pool_pre_ping`).** After the database restarted, the pool still held
+  the connections the server had closed, and the first query on one raised
+  an `InterfaceError`: a 500, or a failed job run. A dead connection is now
+  replaced by a new one; SQLite is unaffected. `check_jobs_live.py` ends the
+  pooled connections from the server's side on real Postgres and runs a query.
+
+How an app adopts it: nothing to do. Bump both packages to 6.71.2.
 
 ## 6.71.1 — A toast leaves a sheet's buttons clear, a chat's edit never overwrites a save made meanwhile, and a too-large id is not found
 

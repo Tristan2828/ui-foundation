@@ -9,7 +9,11 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from foundation_backend.config import DATABASE_URL, database_connect_args
 
-engine = create_async_engine(DATABASE_URL, echo=False, connect_args=database_connect_args())
+# pool_pre_ping tests a pooled connection before it is handed out and replaces
+# a dead one, so a database restart doesn't fail the next request.
+engine = create_async_engine(
+    DATABASE_URL, echo=False, connect_args=database_connect_args(), pool_pre_ping=True
+)
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:

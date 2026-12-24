@@ -5,7 +5,8 @@ after `alembic upgrade head`, against the throwaway database).
 pytest runs on SQLite, where the only lock is the process's own. This checks
 what only Postgres has: the advisory lock holds across connections (as it
 would across processes), the "ran less than `every` ago" check reads
-job_runs' timestamps back correctly, and old runs are trimmed.
+job_runs' timestamps back correctly, old runs are trimmed, and a pooled
+connection the server ended is replaced, not failed on.
 
 Usage: check_jobs_live.py   (DATABASE_URL names the database)
 """
@@ -15,11 +16,15 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
 from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from foundation_backend import jobs  # noqa: E402
+from foundation_backend.config import DATABASE_URL, database_connect_args  # noqa: E402
 from foundation_backend.db import engine  # noqa: E402
 from foundation_backend.models import JobRunRecord  # noqa: E402
 
@@ -38,6 +43,34 @@ async def runs() -> list[JobRunRecord]:
             select(JobRunRecord).where(col(JobRunRecord.job) == NAME).order_by(col(JobRunRecord.id))
         )
         return list(result.all())
+
+
+async def check_dead_pooled_connection() -> None:
+    """Connections the server ended while they sat in the pool (a restart does
+    the same to every one) don't fail the next query: the pool tests each
+    first and opens a new one."""
+    async with engine.connect() as first, engine.connect() as second:
+        held = {
+            (await first.execute(text("SELECT pg_backend_pid()"))).scalar_one(),
+            (await second.execute(text("SELECT pg_backend_pid()"))).scalar_one(),
+        }
+    # Both are back in the pool now. End every backend this engine holds,
+    # from a connection of another engine (the pool is first-in, first-out,
+    # so ending one wouldn't be the one the next query takes).
+    killer = create_async_engine(DATABASE_URL, connect_args=database_connect_args(), poolclass=NullPool)
+    try:
+        async with killer.connect() as other:
+            for pid in held:
+                ended = (await other.execute(text("SELECT pg_terminate_backend(:pid)"), {"pid": pid})).scalar_one()
+                check(bool(ended), "a pooled connection's backend couldn't be ended")
+    finally:
+        await killer.dispose()
+    try:
+        async with engine.connect() as connection:
+            now_pid = (await connection.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+    except Exception as exc:  # what a restart does to the next request without a pre-ping: InterfaceError
+        check(False, f"a query on a pool whose connections the server ended failed: {type(exc).__name__}")
+    check(now_pid not in held, "the query ran on an ended connection's backend")
 
 
 async def main() -> None:
@@ -129,6 +162,7 @@ async def main() -> None:
     async with AsyncSession(engine) as session:
         await session.exec(delete(JobRunRecord).where(col(JobRunRecord.job) == NAME))
         await session.commit()
+    await check_dead_pooled_connection()
     await engine.dispose()
     print("check-jobs-live: PASS")
 
