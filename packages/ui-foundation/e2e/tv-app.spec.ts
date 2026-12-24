@@ -246,6 +246,79 @@ test.describe('the player', () => {
     await pressOnClock(page, pad, 'south')
     await expect(page.locator('[data-slot="player-badge"]')).toHaveText('2160p · 1.25×')
   })
+
+  // The sponsor in it, in seconds.
+  const SPONSOR = { start: 1368, end: 1482 }
+  // Behind an open menu too, where the page is hidden from a screen reader.
+  const isAt = (page: Page, seconds: number) =>
+    expect(page.getByRole('slider', { name: 'Position', includeHidden: true })).toHaveAttribute('aria-valuenow', String(seconds))
+  const skipped = (page: Page) => toast(page, 'Skipped a sponsor')
+  // A toast fades on timers set one after another, so the clock is moved until it has.
+  const gone = (page: Page) =>
+    expect(async () => {
+      await page.clock.fastForward(100)
+      expect(await skipped(page).count()).toBe(0)
+    }).toPass()
+
+  // Paused, into the sponsor's first minute, and played until it is skipped.
+  async function skipping(page: Page) {
+    const pad = await playing(page)
+    await pressOnClock(page, pad, 'south')
+    await expect(hint(page, /Play$/)).toBeVisible()
+    await pressOnClock(page, pad, 'up')
+    for (let i = 0; i < 8; i++) await pressOnClock(page, pad, 'r2')
+    await isAt(page, 1373)
+    await pressOnClock(page, pad, 'south')
+    await expect(hint(page, /Pause$/)).toBeVisible()
+    await page.clock.fastForward(1000)
+    await isAt(page, SPONSOR.end)
+    await page.clock.fastForward(100)
+    await expect(skipped(page)).toBeVisible()
+    return pad
+  }
+
+  for (const [name, undo] of [
+    ['the pad', (page: Page, pad: FakeGamepad) => pressOnClock(page, pad, 'select')],
+    ['a key', (page: Page) => page.keyboard.press('u')],
+  ] as const) {
+    test(`a sponsor it skipped is taken back with ${name}, once, and then plays`, async ({ page }) => {
+      const pad = await skipping(page)
+      await expect(skipped(page)).toContainText('Undo')
+      await undo(page, pad)
+      await isAt(page, SPONSOR.start)
+      await undo(page, pad)
+      await page.clock.fastForward(1000)
+      await isAt(page, SPONSOR.start + 1)
+      await gone(page)
+    })
+
+    test(`a menu over the player keeps the Undo from ${name} until it closes`, async ({ page }) => {
+      const pad = await skipping(page)
+      await pressOnClock(page, pad, 'start')
+      const menu = page.getByRole('menu', { name: 'Playback' })
+      await expect(menu).toBeVisible()
+      await undo(page, pad)
+      await page.clock.fastForward(100)
+      await isAt(page, SPONSOR.end)
+      await expect(menu).toBeVisible()
+      await expect(skipped(page)).toBeVisible()
+
+      await pressOnClock(page, pad, 'east')
+      await expect(menu).toHaveCount(0)
+      await undo(page, pad)
+      await isAt(page, SPONSOR.start)
+    })
+  }
+
+  test("a skip's Undo goes with its toast", async ({ page }) => {
+    const pad = await skipping(page)
+    await page.clock.fastForward(5000)
+    await expect(skipped(page)).toBeVisible()
+    await page.clock.fastForward(1500)
+    await gone(page)
+    await pressOnClock(page, pad, 'select')
+    expect(Number(await position(page).getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(SPONSOR.end)
+  })
 })
 
 // The frame at the sizes a TV runs at -------------------------------------------

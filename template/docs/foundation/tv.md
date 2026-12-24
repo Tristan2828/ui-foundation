@@ -5,15 +5,15 @@
 
 - [Setting an app up](#setting-an-app-up) · lines 55–93
 - [Actions and the hint bar](#actions-and-the-hint-bar) · lines 95–131
-- [Focus](#focus) · lines 133–183
-  - [Where a page starts](#where-a-page-starts) · lines 154–175
-  - [Moving focus from code](#moving-focus-from-code) · lines 177–183
-- [Pages](#pages) · lines 185–201
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 203–221
-- [Typing](#typing) · lines 223–239
-- [The player](#the-player) · lines 241–282
-- [Testing a couch screen](#testing-a-couch-screen) · lines 284–309
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 311–324
+- [Focus](#focus) · lines 133–185
+  - [Where a page starts](#where-a-page-starts) · lines 156–177
+  - [Moving focus from code](#moving-focus-from-code) · lines 179–185
+- [Pages](#pages) · lines 187–203
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 205–228
+- [Typing](#typing) · lines 230–246
+- [The player](#the-player) · lines 248–294
+- [Testing a couch screen](#testing-a-couch-screen) · lines 296–321
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 323–336
 
 <!-- /index -->
 
@@ -149,7 +149,9 @@ rows is `queue-12` in one and `inbox-12` in the other.
   the next row. Write no code for it: remove the record and that's all.
 - **`trap`** keeps focus and every action in a group while it is drawn,
   with `onClose` as its Back. The menu, the dialog and `TextEntry` are
-  traps. One with nothing focusable in it hears every action itself.
+  traps. One with nothing focusable in it hears every action itself. With
+  `toastUndo` it lets one action in, a toast's Undo ("Menus, dialogs and
+  toasts").
 
 ### Where a page starts
 
@@ -211,8 +213,13 @@ element, and never wait with a timer.
   Undo. The Undo is an action of the app's table (`undo`, or the one named
   by `TvToaster`'s `undoAction`), since focus never goes to a toast. Only
   the newest toast can be undone; with nothing to undo, a page's own
-  handler for that action hears it. A trap keeps it to itself: over an open
-  menu or in the player an Undo can't be pressed, so offer none there.
+  handler for that action hears it.
+- **An Undo inside a trap** can be pressed only when the trap says so:
+  `toastUndo` on its `FocusGroup`, which the player's has. The toast is
+  then asked before the trap's own `actions`, as it is before the page's.
+  A menu, a dialog and `TextEntry` keep the action to themselves, over a
+  player with `toastUndo` too, until they close. So offer no Undo from
+  something that leaves one of them open.
 - **The controller coming and going** is said by `TvToaster`. A browser
   shows a pad only at its first press, so "Controller connected" comes
   then, after every load.
@@ -250,6 +257,7 @@ const { visible } = useIdleChrome({ hold: paused || menuOpen })
 <FocusGroup
   name="player"
   trap
+  toastUndo
   onClose={() => navigate(-1)}
   className="fixed inset-0"
   actions={{
@@ -279,6 +287,10 @@ const { visible } = useIdleChrome({ hold: paused || menuOpen })
   it back, start a handler with `if (!bump()) return`.
 - **`--tv-chrome-inset`**, on `<html>`, is the height of what is drawn at
   the bottom while it shows. Toasts sit above it; put captions there too.
+- **A stretch the player skips by itself** (a sponsor) is said with an
+  Undo that goes back to it: `tvNotify('Skipped a sponsor', { undo })`.
+  `toastUndo` on the group is what lets it be pressed. After an Undo, don't
+  skip that stretch again.
 - **Menus** over the video go inside the group.
 
 ## Testing a couch screen
