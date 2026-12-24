@@ -1116,6 +1116,27 @@ describe('leaving the page with a long text that sends its change', () => {
     expect(notes.calls).toHaveLength(1)
   })
 
+  it('the change covers whole lines, so a server that refuses it can keep its words', () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    const notes = changeField(store, 'notes', '- call Sue')
+    store.change('notes', '- call Sally at 4\n- call Sue')
+    void store.saveAll({ leaving: true })
+    expect(notes.calls[0].changes.map((change) => change.insert)).toEqual(['- call Sally at 4\n'])
+  })
+
+  it('lines too long to go so are sent as the smallest change, still kept alive', () => {
+    const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
+    // One paragraph with no line break, past what lines may take but not the cap.
+    const paragraph = 'x'.repeat(20_000)
+    const notes = changeField(store, 'notes', paragraph)
+    store.change('notes', `${paragraph} and tea`)
+    void store.saveAll({ leaving: true })
+    expect(notes.whole.save).not.toHaveBeenCalled()
+    const { changes } = notes.calls[0]
+    expect(changes.map((change) => change.insert)).toEqual([' and tea'])
+    expect(applyTextChange(paragraph, changes)).toBe(`${paragraph} and tea`)
+  })
+
   it('a change over the keepalive cap goes whole, as before', async () => {
     const store = new EditInPlaceStore({ autosaveDelay: 60_000 })
     const notes = changeField(store, 'notes', 'One')

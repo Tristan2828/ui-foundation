@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.71.3 | None | Run `npx ui-foundation sync` and commit what it writes (a passage each of `cell-patterns.md` and `add-an-entity.md`); nothing else: a record renamed elsewhere no longer stops a save of its text, and the change a long text sends as the page goes covers whole lines (a test that pinned that change's `insert` looks again) |
 | 6.71.2 | None | Nothing: a pooled database connection is tested before it is used, so a Postgres restart no longer fails the next request |
 | 6.71.1 | None | Run `npx ui-foundation sync` and commit what it writes (two lines of `add-an-entity.md`); nothing else: a phone's toasts sit above an open sheet, a locked read gives the row as it is, a chat's `edit_text` never overwrites a save made meanwhile, and an id too large for its column is a 404; optional: drop an app's own check of an id's size before `get_or_404` |
 | 6.71.0 | None | Run `npx ui-foundation sync` and commit what it writes (the AGENTS.md block, `controls.md`, the new `tv.md`); nothing else, unless it is a couch app: that one is built from `/tv` (`docs/foundation/tv.md`) |
@@ -112,6 +113,37 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.71.3 — A rename elsewhere no longer stops a save, and the change sent as the page goes covers whole lines
+
+npm package and `ui-foundation-backend` 6.71.3. No migration. An app runs
+`npx ui-foundation sync` and commits what it writes.
+
+- **A field edited in place asks only when that field changed elsewhere.**
+  A record's version is the whole record's, so one renamed on a phone
+  refused the next save of its text on a laptop, which then said "This
+  changed elsewhere" about words nobody else had touched. `useRecordUpdate`
+  with `optimistic: false` (`useEditField`) now reads the record again
+  after a 409 and, when the fields it sends are what they were on the
+  record the save was built on, sends them again on the newer version:
+  three times at most, each judged on a new read. A field that did change
+  asks as before, and so does a save whose read fails. One refused with
+  the version unchanged isn't sent again, nor is one that the save sent as
+  the page goes has gone past. Another save of the record waiting its turn
+  goes on the newer version too when nobody changed its fields. A quick
+  action (`optimistic`, the default) is refused with its toast, as before.
+- **The change a long text sends as the page goes (`saveChange`) covers
+  whole lines.** It was the smallest one, so a line typed above one that
+  begins the same way arrived without its first letters, and a picture's
+  address could be cut in two. The server makes it as before; one that
+  refuses it and keeps its `insert` now has the words whole. Past 15,000
+  bytes of JSON (a very long paragraph) the smallest change is sent
+  instead, so it still fits what a browser finishes after the page is
+  gone. `textChange` and `text_change` are unchanged.
+
+How an app adopts it: bump both packages to 6.71.3 and run
+`npx ui-foundation sync`. A test that expected a conflict from a change to
+another field, or that pinned a leaving change's `insert`, looks again.
 
 ## 6.71.2 — A Postgres restart no longer fails the next request
 

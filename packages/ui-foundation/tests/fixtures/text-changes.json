@@ -1,5 +1,5 @@
 {
-  "_about": "A long text's change (lib/text-change.ts, foundation_backend.versions): each `changes` case is the change textChange/text_change make from before to after; each `applies` case is what applyTextChange/apply_text_change make of text (null: a 409). Positions are UTF-8 bytes; checksums zlib's CRC-32.",
+  "_about": "A long text's change (lib/text-change.ts, foundation_backend.versions): each `changes` case is the change textChange/text_change make from before to after; each `lineChanges` case is the one textChangeByLine makes, covering whole lines, which both apply as any other; each `lineChanges` case is the one textChangeByLine makes, covering whole lines, which both apply as any other; each `applies` case is what applyTextChange/apply_text_change make of text (null: a 409). Positions are UTF-8 bytes; checksums zlib's CRC-32.",
   "changes": [
     {
       "name": "typing at the end",
@@ -191,6 +191,200 @@
         "insert": "three\r\n",
         "beforeCrc32": 3821683872,
         "afterCrc32": 1097599439
+      }
+    }
+  ],
+  "lineChanges": [
+    {
+      "name": "a line typed above one that begins the same way",
+      "before": "Calls\n\n- call Sue\n",
+      "after": "Calls\n\n- call Sally at 4\n- call Sue\n",
+      "change": {
+        "at": 7,
+        "remove": 0,
+        "insert": "- call Sally at 4\n",
+        "beforeCrc32": 3864736360,
+        "afterCrc32": 2414548691
+      }
+    },
+    {
+      "name": "a word typed inside a line",
+      "before": "one\ntwo three\nfour",
+      "after": "one\ntwo and three\nfour",
+      "change": {
+        "at": 4,
+        "remove": 9,
+        "insert": "two and three",
+        "beforeCrc32": 76142494,
+        "afterCrc32": 2188824279
+      }
+    },
+    {
+      "name": "an address above one that begins the same way",
+      "before": "Top\n\n![](/api/files/11/content)\n",
+      "after": "Top\n\n![](/api/files/12/content)\n\n![](/api/files/11/content)\n",
+      "change": {
+        "at": 5,
+        "remove": 0,
+        "insert": "![](/api/files/12/content)\n\n",
+        "beforeCrc32": 824226718,
+        "afterCrc32": 279383891
+      }
+    },
+    {
+      "name": "the first line",
+      "before": "call Sue\nmilk",
+      "after": "call Sally\nmilk",
+      "change": {
+        "at": 0,
+        "remove": 8,
+        "insert": "call Sally",
+        "beforeCrc32": 4132207676,
+        "afterCrc32": 2203694002
+      }
+    },
+    {
+      "name": "the last line, with no line break after it",
+      "before": "milk\ncall Sue",
+      "after": "milk\ncall Sally",
+      "change": {
+        "at": 5,
+        "remove": 8,
+        "insert": "call Sally",
+        "beforeCrc32": 3837675786,
+        "afterCrc32": 2215506315
+      }
+    },
+    {
+      "name": "a line typed after the last one",
+      "before": "milk\n- call Sue",
+      "after": "milk\n- call Sue\n- call Sally",
+      "change": {
+        "at": 15,
+        "remove": 0,
+        "insert": "\n- call Sally",
+        "beforeCrc32": 2903846738,
+        "afterCrc32": 1428036851
+      }
+    },
+    {
+      "name": "a line taken out",
+      "before": "one\ntwo\nthree",
+      "after": "one\nthree",
+      "change": {
+        "at": 4,
+        "remove": 4,
+        "insert": "",
+        "beforeCrc32": 2255316638,
+        "afterCrc32": 1480624030
+      }
+    },
+    {
+      "name": "two lines changed, and the one between them",
+      "before": "a one\nb\nc one\nd",
+      "after": "a two\nb\nc two\nd",
+      "change": {
+        "at": 0,
+        "remove": 13,
+        "insert": "a two\nb\nc two",
+        "beforeCrc32": 1596145138,
+        "afterCrc32": 1212518450
+      }
+    },
+    {
+      "name": "Windows line endings: a line changed",
+      "before": "one\r\ntwo\r\nthree",
+      "after": "one\r\ntwo!\r\nthree",
+      "change": {
+        "at": 5,
+        "remove": 3,
+        "insert": "two!",
+        "beforeCrc32": 3422501808,
+        "afterCrc32": 4261112646
+      }
+    },
+    {
+      "name": "Windows line endings: a line above one that begins the same way",
+      "before": "- call Sue\r\nmilk",
+      "after": "- call Sally\r\n- call Sue\r\nmilk",
+      "change": {
+        "at": 0,
+        "remove": 0,
+        "insert": "- call Sally\r\n",
+        "beforeCrc32": 2092173840,
+        "afterCrc32": 2232485506
+      }
+    },
+    {
+      "name": "Windows line endings turned into plain ones",
+      "before": "one\r\ntwo",
+      "after": "one\ntwo",
+      "change": {
+        "at": 3,
+        "remove": 2,
+        "insert": "\n",
+        "beforeCrc32": 2533340046,
+        "afterCrc32": 42518133
+      }
+    },
+    {
+      "name": "an emoji at the line's start changed for one that shares its first bytes",
+      "before": "milk\n😀 eggs\ntea",
+      "after": "milk\n😁 eggs\ntea",
+      "change": {
+        "at": 5,
+        "remove": 9,
+        "insert": "😁 eggs",
+        "beforeCrc32": 3516937260,
+        "afterCrc32": 1046634258
+      }
+    },
+    {
+      "name": "an emoji typed at the line's end",
+      "before": "milk 😀\ntea",
+      "after": "milk 😀😁\ntea",
+      "change": {
+        "at": 0,
+        "remove": 9,
+        "insert": "milk 😀😁",
+        "beforeCrc32": 3123317511,
+        "afterCrc32": 79120205
+      }
+    },
+    {
+      "name": "from empty",
+      "before": "",
+      "after": "- call Sally",
+      "change": {
+        "at": 0,
+        "remove": 0,
+        "insert": "- call Sally",
+        "beforeCrc32": 0,
+        "afterCrc32": 2610222435
+      }
+    },
+    {
+      "name": "to empty",
+      "before": "one\ntwo",
+      "after": "",
+      "change": {
+        "at": 0,
+        "remove": 7,
+        "insert": "",
+        "beforeCrc32": 42518133,
+        "afterCrc32": 0
+      }
+    },
+    {
+      "name": "no change",
+      "before": "one\ntwo",
+      "after": "one\ntwo",
+      "change": {
+        "at": 7,
+        "remove": 0,
+        "insert": "",
+        "beforeCrc32": 42518133,
+        "afterCrc32": 42518133
       }
     }
   ],

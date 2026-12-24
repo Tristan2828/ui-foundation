@@ -61,15 +61,18 @@
 //   one it confirmed and the one in flight. The server makes the one that
 //   matches (`foundation_backend.versions.apply_text_change`). The save it
 //   overtook, refused when it lands later (its version is old), isn't a
-//   conflict: the change held its words. A change over the cap goes whole,
-//   in turn, as before. Every other save sends the whole value.
+//   conflict: the change held its words. The change covers whole lines, as
+//   a server that refuses it may keep its words alone; when the lines are
+//   too long to go so (LINES_MAX_BYTES), it's the smallest change. One over
+//   the cap even then goes whole, in turn. Every other save sends the whole
+//   value.
 // A field marked `alwaysEditable` is also open from the moment it joins:
 // it's the value itself, never "the open field", so it never closes and
 // opening another field leaves it alone.
 import { messageOf } from '@/lib/refusal'
 import { flushPendingEdits } from '@/lib/pending-edits'
-import { KEEPALIVE_MAX_BYTES } from '@/lib/page-leaving'
-import { textChange, type TextChange } from '@/lib/text-change'
+import { KEEPALIVE_MAX_BYTES, LINES_MAX_BYTES } from '@/lib/page-leaving'
+import { textChange, textChangeByLine, type TextChange } from '@/lib/text-change'
 
 type SafeParse = (
   value: unknown,
@@ -750,9 +753,13 @@ export class EditInPlaceStore {
       (text, at, all): text is string => typeof text === 'string' && all.indexOf(text) === at,
     )
     if (befores.length === 0) return this.flush(key)
-    const changes = befores.map((before) => textChange(before, after))
-    // Past the cap the change can't be kept alive either: whole, in turn.
-    if (new TextEncoder().encode(JSON.stringify(changes)).length > KEEPALIVE_MAX_BYTES) return this.flush(key)
+    const bytesOf = (changes: TextChange[]) => new TextEncoder().encode(JSON.stringify(changes)).length
+    let changes = befores.map((before) => textChangeByLine(before, after))
+    if (bytesOf(changes) > LINES_MAX_BYTES) {
+      changes = befores.map((before) => textChange(before, after))
+      // Past the cap the change can't be kept alive either: whole, in turn.
+      if (bytesOf(changes) > KEEPALIVE_MAX_BYTES) return this.flush(key)
+    }
     return this.startFlight(key, state, config, after, () => saveChange(changes), true)
   }
 

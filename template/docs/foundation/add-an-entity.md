@@ -46,16 +46,16 @@
   - [Toasts and feedback](#toasts-and-feedback) · lines 1852–1928
 - [What not to copy](#what-not-to-copy) · lines 1930–1957
 - [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1959–1976
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1978–2045
-- [A list of summaries](#a-list-of-summaries) · lines 2047–2104
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2106–2153
-- [Deleting](#deleting) · lines 2155–2204
-- [Names that must be unique](#names-that-must-be-unique) · lines 2206–2233
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2235–2254
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2256–2265
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2268–2287
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2290–2350
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2352–2386
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1978–2053
+- [A list of summaries](#a-list-of-summaries) · lines 2055–2112
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2114–2161
+- [Deleting](#deleting) · lines 2163–2212
+- [Names that must be unique](#names-that-must-be-unique) · lines 2214–2241
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2243–2262
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2264–2273
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2276–2295
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2298–2358
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2360–2394
 
 <!-- /index -->
 
@@ -1999,6 +1999,14 @@ through MCP) needs a version, or the last save wins. The fix is optimistic concu
   save never conflicts with the tab's own. The gateway needs no change:
   `toAppError` makes the 409 an `AppError` of kind `conflict`, and
   `useRecordUpdate` refetches the record.
+- **Another field's change stops no edit in place.** The version is the
+  whole record's, so a record renamed on a phone refuses the next save of
+  its notes here. `useEditField` (`optimistic: false`) then compares the
+  field it sends in the record it was built on and in the refetched one:
+  the same, and it saves again on the newer version by itself, three times
+  at most, each judged on a new read; changed, and the field asks, below.
+  It compares by name, so a field the record doesn't return under the name
+  it's sent by always asks.
 - **What the person sees.** A quick action's toast gives the 409's reason,
   and the refetch shows what the other writer saved. A field edited in
   place asks: "This changed elsewhere", with **Keep Mine** and **Show
