@@ -10,7 +10,7 @@ dependencies = [
   # ui-foundation repo it stays unpinned and is installed editable from
   # packages/backend-foundation in the same pip call as this project.
   "ui-foundation-backend",
-  "fastapi==0.168.3",
+  "fastapi==0.168.4",
   "sqlmodel[asyncio]==0.0.51",
   "alembic==1.20.1",
   "asyncpg==0.32.0",
