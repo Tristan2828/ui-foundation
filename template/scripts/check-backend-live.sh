@@ -144,6 +144,10 @@ grep -q '"total":0' "$WIDGETS_BODY" || fail "freshly-registered user can see oth
 seed_widget_status=$(curl -s -b "$COOKIE_JAR" -o /dev/null -w '%{http_code}' "$BASE/api/widgets/$SEED_WIDGET_ID")
 [ "$seed_widget_status" = "404" ] || fail "GET /api/widgets/$SEED_WIDGET_ID (the seeded user's widget) as a fresh user returned $seed_widget_status, expected 404"
 
+echo "check-backend-live: an id past its column's range is a 404, not the driver's refusal as a 500"
+huge_status=$(curl -s -b "$COOKIE_JAR" -o "$WIDGETS_BODY" -w '%{http_code}' -X DELETE "$BASE/api/push/subscriptions/99999999999")
+[ "$huge_status" = "404" ] || fail "DELETE /api/push/subscriptions/99999999999 returned $huge_status, expected 404 — got: $(cat "$WIDGETS_BODY")"
+
 # Every check above only *reads* widgets, and pytest runs on SQLite, which
 # ignores column timezone-awareness — so nothing had ever written a
 # timestamp column through the ORM against real Postgres. That's how

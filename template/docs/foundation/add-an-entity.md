@@ -1924,7 +1924,7 @@ sight.** What happened where the person is looking says so there.
   `useAction` uses when the component is gone.
 - **Where a toast shows**: top centre on a laptop; at the bottom on a
   phone, above the shell's bottom bar, a form's stuck bar
-  (`--toast-bottom-offset`) and an open dialog's sheet or buttons. The
+  (`--toast-bottom-offset`) and an open dialog or sheet, or its buttons. The
   shell's `Toaster` does this; never a `<Toaster>` of the app's own.
 
 ## What not to copy
@@ -2034,8 +2034,8 @@ through MCP) needs a version, or the last save wins. The fix is optimistic concu
 - **A chat** gets the same check through the entity's `McpEntity.update`:
   the `update` tool tells it to send the `updatedAt` it read as
   `baseUpdatedAt`, and a 409 comes back as a refusal that says to fetch
-  the record again. `edit_text` is safe without it (its `old` text must
-  still be there).
+  the record again. `edit_text` sends the version it read itself, so an
+  edit over a save made meanwhile is the same refusal.
 - **Copy:** `backend/app/routers/widgets.py` (`update_widget`),
   migration `0017_widget_updated_at.py`, `WidgetOut.updated_at` and
   `WidgetUpdate.base_updated_at` in `backend/app/schemas.py`, the PATCH mock in

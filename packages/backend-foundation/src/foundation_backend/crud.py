@@ -6,8 +6,8 @@ spec conformance check see no difference. What moves here is the code
 between them that every entity copied:
 
 - `get_or_404`: one record, or the entity's 404. Another user's record, a
-  missing one and one on the wrong side of the soft delete are the same
-  404, so a 404 never confirms an id exists.
+  missing one, one on the wrong side of the soft delete and an id its
+  column can't hold are the same 404, so a 404 never confirms an id exists.
 - `field_error`, `item_field_error`: one 422 on one field (or one item of a
   list field), FastAPI's shape, which openapi.yaml's ValidationErrorBody
   describes and a form binds to the field.
@@ -63,6 +63,7 @@ from sqlmodel.sql.expression import SelectOfScalar
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend.audit import Audit, snapshot
+from foundation_backend.id_range import id_fits
 from foundation_backend.models import User
 from foundation_backend.schemas import CamelModel
 
@@ -153,14 +154,28 @@ async def get_or_404(
     A record outside `scope` is the same 404 as a missing one: a 403 would
     confirm the id exists. `deleted` picks the side of the soft delete:
     False (live only, the default), True (deleted only: restore), None (the
-    model has no soft delete). `lock` holds the row until the commit
-    (SELECT ... FOR UPDATE on Postgres, nothing on SQLite), for an update
-    that checks its version."""
+    model has no soft delete). An id the primary key's column can't hold is
+    a missing record's 404 too.
+
+    `lock` holds the row until the commit (SELECT ... FOR UPDATE on
+    Postgres, nothing on SQLite), for an update that checks its version,
+    and gives it as it is once held: an object this session read before is
+    loaded again, so a save made since is seen. What the caller had changed
+    in the session and not written yet is written first (a flush), so it's
+    kept."""
     # (attribute, value) the record must have to be in scope; none when shared.
     owner = (_column(model, scope.column).key, _user_id(scope)) if isinstance(scope, Owned) else None
     if deleted is not None:
         _column(model, deleted_column)
-    record = await session.get(model, record_id, with_for_update=lock)
+    mapper = inspect(model)
+    if not id_fits(mapper.primary_key[0].type, record_id, session.get_bind(mapper).dialect):
+        raise HTTPException(status_code=404, detail=detail)
+    if lock:
+        # Loading the row again replaces the object's values. The query's own
+        # autoflush saves unwritten ones from that, but not in a session
+        # that has it off.
+        await session.flush()
+    record = await session.get(model, record_id, with_for_update=lock, populate_existing=lock)
     if (
         record is None
         or (owner is not None and getattr(record, owner[0]) != owner[1])
@@ -180,7 +195,12 @@ async def _found_ids(
     deleted_column: str,
 ) -> set[int]:
     id_column = _column(model, "id")
-    stmt: SelectOfScalar[Any] = select(id_column).where(id_column.in_(set(ids)))
+    dialect = session.get_bind(inspect(model)).dialect
+    # One the column can't hold is unknown, and must not reach the query.
+    wanted = {i for i in ids if id_fits(id_column.type, i, dialect)}
+    if not wanted:
+        return set()
+    stmt: SelectOfScalar[Any] = select(id_column).where(id_column.in_(wanted))
     stmt = _scope_where(stmt, model, scope)
     if live:
         stmt = stmt.where(_column(model, deleted_column).is_(None))

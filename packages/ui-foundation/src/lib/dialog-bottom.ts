@@ -1,17 +1,20 @@
-// The room an open dialog takes at the window's bottom, as
-// `--dialog-bottom` on <html>: a phone's toasts sit above it (ui/sonner.tsx),
-// so none lies over a dialog's buttons.
+// The room an open dialog or sheet (ui/dialog.tsx, ui/sheet.tsx) takes at
+// the window's bottom, as `--dialog-bottom` on <html>: a phone's toasts sit
+// above it (ui/sonner.tsx), so none lies over its buttons.
 //
-// - A sheet from the bottom (a confirm on a phone) takes its whole height:
-//   the toast sits over the dimmed page above it.
+// - A sheet from the bottom (a `Sheet`, a confirm on a phone) takes its
+//   whole height: the toast sits over the dimmed page above it.
 // - One too tall for a toast to fit above it (a form, the whole screen on a
 //   phone) takes the room of its bar of buttons, at the bottom.
-// - One that stands clear of the bottom takes none.
+// - One that stands clear of the bottom takes none, and so does a closed
+//   sheet kept mounted (`keepMounted`).
 //
 // With one dialog over another, the one on top counts.
 
-/** The bars that hold a dialog's buttons: DialogFooter, and FormDialog's own. */
-const BAR = '[data-slot="dialog-footer"], [data-slot="form-dialog-bar"]'
+import type { Ref, RefCallback } from 'react'
+
+/** The bars that hold a dialog's buttons: DialogFooter, FormDialog's own, and SheetFooter. */
+const BAR = '[data-slot="dialog-footer"], [data-slot="form-dialog-bar"], [data-slot="sheet-footer"]'
 
 /** The room a toast needs, its gaps from the window's edge and the dialog included: three lines and a button. */
 const TOAST_ROOM = 128
@@ -33,11 +36,12 @@ export function dialogBottom({ window: height, top, bottom, bar }: DialogEdges):
   return bar === undefined ? 0 : Math.max(0, Math.round(height - bar))
 }
 
-const open = new Set<HTMLElement>()
+const mounted = new Set<HTMLElement>()
 
-// The last in the page is the one on top: each opens after, or inside, the one under it.
+// The last in the page is the one on top: each opens after, or inside, the
+// one under it. Base UI marks one kept mounted while closed `hidden`.
 function onTop(): HTMLElement | undefined {
-  return [...open].reduce<HTMLElement | undefined>(
+  return [...mounted].filter((element) => !element.hidden).reduce<HTMLElement | undefined>(
     (top, element) => (top && !(top.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) ? top : element),
     undefined,
   )
@@ -60,21 +64,46 @@ function publish() {
   else root.style.removeProperty('--dialog-bottom')
 }
 
-/** An open dialog's popup, for as long as it's in the page. Returns its release. */
-export function holdDialogBottom(popup: HTMLElement): () => void {
-  open.add(popup)
+// What moves a popup or its bar: a dialog slides in by an animation, a
+// sheet by a transition, and a sheet's bar can be in what scrolls.
+const MOVES = ['animationend', 'transitionend', 'scroll'] as const
+
+/** A dialog's popup, for as long as it's in the page. Returns its release. */
+function holdDialogBottom(popup: HTMLElement): () => void {
+  mounted.add(popup)
   publish()
-  // Its size changes with what's in it, and its place as it slides in.
+  // Its size changes with what's in it.
   const resized = new ResizeObserver(publish)
   resized.observe(popup)
   for (const bar of popup.querySelectorAll(BAR)) resized.observe(bar)
-  popup.addEventListener('animationend', publish)
+  // Opened, closed, and let go from where its slide starts.
+  const changed = new MutationObserver(publish)
+  changed.observe(popup, { attributeFilter: ['hidden', 'data-starting-style'] })
+  // Capture: a scroll inside it doesn't bubble.
+  for (const move of MOVES) popup.addEventListener(move, publish, { capture: true, passive: true })
   window.addEventListener('resize', publish)
   return () => {
     resized.disconnect()
-    popup.removeEventListener('animationend', publish)
+    changed.disconnect()
+    for (const move of MOVES) popup.removeEventListener(move, publish, { capture: true })
     window.removeEventListener('resize', publish)
-    open.delete(popup)
+    mounted.delete(popup)
     publish()
+  }
+}
+
+/** A popup's ref callback that says what room it takes, for as long as it's open; `ref` is the caller's own, kept. */
+export function dialogBottomRef(ref: Ref<HTMLDivElement> | undefined): RefCallback<HTMLDivElement> {
+  return (popup) => {
+    if (!popup) return
+    const release = holdDialogBottom(popup)
+    const theirs = typeof ref === 'function' ? ref(popup) : undefined
+    if (ref && typeof ref !== 'function') ref.current = popup
+    return () => {
+      release()
+      if (typeof theirs === 'function') theirs()
+      else if (typeof ref === 'function') ref(null)
+      else if (ref) ref.current = null
+    }
   }
 }

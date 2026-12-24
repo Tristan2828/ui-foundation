@@ -18,6 +18,7 @@ from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import config, push, rate_window
+from foundation_backend.crud import Owned, get_or_404
 from foundation_backend.db import get_session
 from foundation_backend.models import User
 from foundation_backend.push_models import PushSubscription
@@ -125,10 +126,7 @@ async def delete_push_subscription(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> Response:
-    row = await session.get(PushSubscription, subscription_id)
-    # Another user's device is a plain 404, as if it didn't exist.
-    if row is None or row.user_id != user.id:
-        raise HTTPException(status_code=404, detail="No such subscription.")
+    row = await _mine(session, subscription_id, user)
     await session.delete(row)
     await session.commit()
     return Response(status_code=204)
@@ -140,11 +138,15 @@ def _device(row: PushSubscription) -> PushDeviceOut:
 
 
 async def _mine(session: AsyncSession, subscription_id: int, user: User) -> PushSubscription:
-    row = await session.get(PushSubscription, subscription_id)
     # Another user's device is a plain 404, as if it didn't exist.
-    if row is None or row.user_id != user.id:
-        raise HTTPException(status_code=404, detail="No such subscription.")
-    return row
+    return await get_or_404(
+        session,
+        PushSubscription,
+        subscription_id,
+        scope=Owned(user, column="user_id"),
+        detail="No such subscription.",
+        deleted=None,
+    )
 
 
 @router.get(

@@ -514,5 +514,8 @@ async def test_read_history_is_newest_first_with_names_and_pages(session: AsyncS
     assert history[0].before == {"title": "B"} and history[2].before is None
 
     first = await read_history(session, "memos", 5, limit=2)
+    # Ids past what the columns hold: no such record, and before every row there is.
+    assert await read_history(session, "memos", 2**63) == []
+    assert await read_history(session, "memos", 5, limit=2, before_id=2**63) == first
     rest = await read_history(session, "memos", 5, limit=2, before_id=first[-1].id)
     assert [change.id for change in first + rest] == [change.id for change in history]

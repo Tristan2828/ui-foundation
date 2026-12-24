@@ -4,7 +4,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
-import { holdDialogBottom } from "@/lib/dialog-bottom"
+import { dialogBottomRef } from "@/lib/dialog-bottom"
 
 // The foundation's additions to shadcn's dialog:
 //
@@ -186,22 +186,7 @@ function DialogContent({
     guard?.setDirty(dirty)
   }, [guard, dirty])
   React.useEffect(() => () => guard?.setDirty(false), [guard])
-  // The popup is in the page only while the dialog is open.
-  const popupRef = React.useCallback(
-    (popup: HTMLDivElement | null) => {
-      if (!popup) return
-      const release = holdDialogBottom(popup)
-      const theirs = typeof ref === "function" ? ref(popup) : undefined
-      if (ref && typeof ref !== "function") ref.current = popup
-      return () => {
-        release()
-        if (typeof theirs === "function") theirs()
-        else if (typeof ref === "function") ref(null)
-        else if (ref) ref.current = null
-      }
-    },
-    [ref]
-  )
+  const popupRef = React.useMemo(() => dialogBottomRef(ref), [ref])
   return (
     <DialogPortal>
       <DialogOverlay className={overlayClassName} />

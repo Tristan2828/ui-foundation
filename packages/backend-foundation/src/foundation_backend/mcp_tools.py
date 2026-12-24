@@ -451,7 +451,15 @@ async def tool_update(session: AsyncSession, caller: Caller, args: dict[str, Any
     if not fields:
         raise ToolError("fields is empty; name at least one field to change.")
     record = await _record(session, caller.user, entity, record_id)
-    return await _save_update(session, caller, entity, record_id, _dump(entity, record), fields)
+    return await _save_update(
+        session,
+        caller,
+        entity,
+        record_id,
+        _dump(entity, record),
+        fields,
+        again="make the change on what it says now, sending its updatedAt as baseUpdatedAt.",
+    )
 
 
 async def _save_update(
@@ -461,9 +469,12 @@ async def _save_update(
     record_id: int,
     before_all: dict[str, Any],
     fields: dict[str, Any],
+    *,
+    again: str,
 ) -> str:
     """update's save, from the record as read (`before_all`): validated as
-    the API's PATCH, saved by the entity's function, audited."""
+    the API's PATCH, saved by the entity's function, audited. `again` is what
+    to do once it's fetched again, when another save got there first."""
     assert entity.update is not None and entity.update_schema is not None
     payload = _validate(entity.update_schema, fields, entity.script_only)
     try:
@@ -475,8 +486,7 @@ async def _save_update(
         # The baseUpdatedAt sent isn't the record's any more: someone (a
         # person in the app, another chat) saved since it was read.
         raise ToolError(
-            f"{exc.detail} Fetch {_address(entity, record_id)} again and make the change on what it says now, "
-            "sending its updatedAt as baseUpdatedAt."
+            f"{exc.detail} Fetch {_address(entity, record_id)} again and {again}"
         ) from exc
     await session.refresh(caller.user)
     after_all = _dump(entity, updated)
@@ -539,7 +549,14 @@ async def tool_edit_text(session: AsyncSession, caller: Caller, args: dict[str, 
         if not isinstance(append, str) or not append:
             raise ToolError("append must be the text to add.")
         text = append if not current else current + ("" if current.endswith("\n") else "\n") + append
-    return await _save_update(session, caller, entity, record_id, before_all, {name: text})
+    fields: dict[str, Any] = {name: text}
+    # The whole new text is made from the one just read, so the save is built
+    # on that version: one that landed in between is a refusal, not lost.
+    if _has_version(entity) and before_all.get("updatedAt") is not None:
+        fields["baseUpdatedAt"] = before_all["updatedAt"]
+    return await _save_update(
+        session, caller, entity, record_id, before_all, fields, again="make the edit on what it says now."
+    )
 
 
 async def tool_delete(session: AsyncSession, caller: Caller, args: dict[str, Any]) -> str:

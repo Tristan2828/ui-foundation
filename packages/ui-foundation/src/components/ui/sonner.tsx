@@ -18,7 +18,7 @@
 //   (`--toast-bottom-base`, styles/core.css), the editor's row of tools on
 //   a touch screen (`--keyboard-row-inset`), a field's status line
 //   pinned above it (`--pinned-status-top`; components/app/screen-bottom.ts)
-//   and an open dialog's sheet or buttons (`--dialog-bottom`;
+//   and an open dialog's or sheet's room or buttons (`--dialog-bottom`;
 //   lib/dialog-bottom.ts).
 // - Toasts last 4 seconds, Undo too. An error from `notify.failed` stays
 //   until it's closed.

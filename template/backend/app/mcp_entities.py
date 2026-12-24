@@ -20,11 +20,11 @@ Adding an entity: one `McpEntity` below (docs/foundation/add-an-entity.md).
 
 from typing import Any
 
-from fastapi import HTTPException
 from pydantic import ConfigDict
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend.audit import Audit
+from foundation_backend.crud import Owned, Shared, get_or_404
 from foundation_backend.mcp import ListArgs, McpEntity, register_entities
 
 from app.models import User, Widget, WidgetCategory, WidgetChecklistState, WidgetStatus, WidgetTag
@@ -95,13 +95,13 @@ async def _widget_history(session: AsyncSession, user: User, record_id: int) -> 
     """Who may read a widget's history (the history tool): its owner, a
     deleted widget's too ("who deleted it?"). Someone else's widget is 404,
     as everywhere."""
-    widget = await session.get(Widget, record_id)
-    if widget is None or widget.owner_id != user.id:
-        raise HTTPException(status_code=404, detail="Widget not found")
+    await get_or_404(session, Widget, record_id, scope=Owned(user), detail="Widget not found", deleted=None)
 
 
-async def _get_category(session: AsyncSession, _: User, record_id: int) -> WidgetCategory | None:
-    return await session.get(WidgetCategory, record_id)
+async def _get_category(session: AsyncSession, _: User, record_id: int) -> WidgetCategory:
+    return await get_or_404(
+        session, WidgetCategory, record_id, scope=Shared(), detail="Widget category not found", deleted=None
+    )
 
 
 async def _list_categories(session: AsyncSession, _: User, args: ListArgs) -> tuple[list[Any], int]:

@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient, Response
+from sqlalchemy import text as sql
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -737,7 +738,7 @@ async def test_history_refuses_another_users_widget_as_fetch_does(
         )
     )
     await session.commit()
-    for record_id in (2, 99):
+    for record_id in (2, 99, 2**63 - 1):
         text, is_error = await call(web, token, "history", {"entity": "widgets", "id": record_id})
         assert is_error and text == f"No widget at /widgets/{record_id}.", text
 
@@ -945,6 +946,41 @@ async def test_an_update_built_on_an_old_read_is_refused_not_saved_over(
     )
     assert not is_error, text
     assert text.startswith("Updated widget /widgets/1. Changed description.")
+
+
+async def test_edit_text_over_a_save_made_meanwhile_is_refused_and_the_save_kept(
+    web: AsyncClient, token: str, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """edit_text reads the widget, makes the whole new text and saves it, in
+    one session: a save landing in between is the text that stays."""
+    await call(web, token, "update", {"url": "/widgets/1", "fields": {"description": "Quiet clicks. Blue."}})
+    widgets = ENTITIES["widgets"]
+
+    async def read_then_saved_elsewhere(session: AsyncSession, user: User, record_id: int) -> Widget:
+        widget: Widget = await widgets.get(session, user, record_id)
+        # Another request's save, which this session's objects don't see.
+        await (await session.connection()).execute(
+            sql("UPDATE widgets SET description = :text, updated_at = :now WHERE id = 1"),
+            {"text": "Quiet clicks. Blue. Saved meanwhile.", "now": "2099-01-01 00:00:00.000000"},
+        )
+        return widget
+
+    edit = {"url": "/widgets/1", "field": "description", "old": "Blue.", "new": "Grey."}
+    with monkeypatch.context() as patched:
+        patched.setitem(mcp_tools.ENTITIES, "widgets", replace(widgets, get=read_then_saved_elsewhere))
+        text, is_error = await call(web, token, "edit_text", edit)
+    assert is_error, text
+    assert "Nothing was saved" in text and "make the edit on what it says now" in text
+    widget = await session.get(Widget, 1)
+    assert widget is not None
+    await session.refresh(widget)
+    assert widget.description == "Quiet clicks. Blue. Saved meanwhile."
+
+    # Made again on what it says now, it's saved.
+    text, is_error = await call(web, token, "edit_text", edit)
+    assert not is_error, text
+    await session.refresh(widget)
+    assert widget.description == "Quiet clicks. Grey. Saved meanwhile."
 
 
 async def test_update_tool_tells_the_chat_to_send_the_version(web: AsyncClient, token: str) -> None:
