@@ -3,15 +3,16 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The view](#the-view) · lines 40–201
-  - [The dark stage](#the-dark-stage) · lines 96–133
-  - [Fitting the Stage](#fitting-the-stage) · lines 135–201
-- [The clock](#the-clock) · lines 203–233
-- [Sound](#sound) · lines 235–303
-- [Background tabs](#background-tabs) · lines 305–377
-  - [Interruptions](#interruptions) · lines 340–377
-- [Motion](#motion) · lines 379–383
-- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 385–546
+- [The view](#the-view) · lines 41–202
+  - [The dark stage](#the-dark-stage) · lines 97–134
+  - [Fitting the Stage](#fitting-the-stage) · lines 136–202
+- [The clock](#the-clock) · lines 204–234
+- [Sound](#sound) · lines 236–304
+- [Background tabs](#background-tabs) · lines 306–410
+  - [Interruptions](#interruptions) · lines 341–378
+  - [A context that stops for good](#a-context-that-stops-for-good) · lines 380–410
+- [Motion](#motion) · lines 412–416
+- [Testing a timed screen in Playwright](#testing-a-timed-screen-in-playwright) · lines 418–579
 
 <!-- /index -->
 
@@ -375,6 +376,38 @@ a fallback a few seconds past its length). A chime due while the line
 speaks stays silent, as it already did while the context stood still; the
 recovery after the line rebooks from there on. Clips never stop the
 context: that's why lines are clips.
+
+### A context that stops for good
+
+A page kept open for days (an app on a phone's home screen) can be left
+with an audio context that never comes back: on iOS it can stay
+`interrupted` with a `resume()` that never settles, have its resume
+refused, or say `running` while its clock stands still and nothing is
+heard. A context made after the click can't start, so the package mends
+it in the one place it can, **`unlockAudio()`**, before the click books
+anything:
+
+- It makes a new context there and then when the old one has run and is
+  stopped now (not while a fallback line holds it, above), is closed, has
+  a resume asked for more than 2 s ago that hasn't settled, had the
+  click's resume refused, or has said `running` with a clock that stood
+  still for a second. A watch 2 s after each click, and `cuesInSync()` on
+  a screen's tick, look for a clock standing still, so a context that dies
+  in a run is replaced by the next click (Pause, then Resume).
+- Nothing else for a screen to do: the start and resume clicks already
+  call `unlockAudio()`. What was booked on the old context is silenced,
+  and the new context's first run calls `onCuesRecovered()` once, as any
+  first run with bookings does, so the screen rebooks as it does after an
+  interruption. Loaded lines play on the new context as clips, without
+  decoding again or falling back to speech.
+- The old context is closed and its events and settling resume are
+  ignored. A healthy context is never replaced: one that's running with
+  its clock moving, as it is on a pause and resume mid-run.
+- **`onAudioReplaced(callback)`** calls back with why (`stopped`,
+  `closed`, `resume-stuck`, `resume-refused`, `clock-frozen`), for a sound
+  log, and returns the unsubscribe. A log that wraps the browser's
+  `AudioContext` sees the same thing as a new context made in the click
+  and the old one's `close()`.
 
 ## Motion
 

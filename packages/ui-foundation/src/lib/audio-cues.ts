@@ -39,6 +39,23 @@
 // context, and a resume cut the line off), so with clips the two never mix.
 // A line with no clip falls back to speech, with the rule above.
 //
+// A context can also stop for good. WebKit has open reports of a context
+// left "interrupted" whose resume() never settles, a resume() that never
+// resolves after the page was in the background, and a context that says
+// "running" while its clock stands still and nothing is heard; a page kept
+// open for days on a home screen meets them. A context, once made, can only
+// start inside a click, so unlockAudio() replaces it there, synchronously,
+// before anything is booked on it: when it has run and is now stopped (not
+// while a spoken line holds it), is closed, or has been seen dead since (a
+// resume that didn't settle in time or was refused, or a clock that stood
+// still while "running"). A watch shortly after each click, and cuesInSync()
+// on a screen's tick, look for the last two, so the next click mends a
+// context that died in a run. The old context is closed and its events
+// ignored; decoded clips play on the new one, since a buffer isn't tied to
+// the context that decoded it. Bookings taken back with the old context are
+// owed to the screen: the new context's first run calls onCuesRecovered()
+// once, as a first run does. onAudioReplaced() says when and why.
+//
 // createAudioCues takes the browser's APIs, so the rules are unit tested
 // against fakes (tests/audio-cues.test.ts); the functions exported below
 // are one shared instance over the real ones.
@@ -97,6 +114,14 @@ export type AudioCuesEnvironment = {
   setTimeout?: (callback: () => void, ms: number) => unknown
 }
 
+/**
+ * Why unlockAudio() made a new context: the old one had run and stopped
+ * (`stopped`), was `closed`, had a resume that didn't settle in time
+ * (`resume-stuck`) or was refused (`resume-refused`), or said "running" with
+ * a clock standing still (`clock-frozen`).
+ */
+export type AudioReplacedReason = 'stopped' | 'closed' | 'resume-stuck' | 'resume-refused' | 'clock-frozen'
+
 export type AudioCues = {
   /** Call from the click or tap that starts a session; sound is allowed from then on. */
   unlockAudio: () => void
@@ -147,6 +172,12 @@ export type AudioCues = {
   hush: () => void
   /** A vibration pattern in milliseconds; Android only, a no-op elsewhere. */
   vibrate: (pattern: number | number[]) => void
+  /**
+   * Calls `callback` with the reason whenever unlockAudio() replaces a dead
+   * context with a new one, for a sound log. Nothing to do on it: a run's
+   * bookings come back through onCuesRecovered(). Returns the unsubscribe.
+   */
+  onAudioReplaced: (callback: (reason: AudioReplacedReason) => void) => () => void
 }
 
 const ATTACK = 0.015
@@ -158,6 +189,10 @@ const SYNC_MARGIN = 250
 // interrupted context's resume no longer than this, plus its length's worth.
 const LINE_MS = 3000
 const LINE_MS_PER_CHARACTER = 120
+// How long after a click its resume has to settle and its clock to move.
+const WATCH_MS = 2000
+// How long a "running" clock may stand still before it counts as dead.
+const FROZEN_MS = 1000
 
 // A chime's strike or a line's clip, as booked. A line keeps its clip's own
 // end, since a later line may cut it short and a cancel of that one puts it back.
@@ -198,6 +233,19 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
   const clips = new Map<string, Clip>()
   // Speech held for a future `at` (a line with no clip): a cancel empties it.
   const held = new Set<object>()
+  // What has been seen wrong with the context since it was made, so the
+  // next click replaces it.
+  let dead: AudioReplacedReason | null = null
+  // When a resume was asked for that hasn't settled yet (a Date.now() time).
+  let resumeSince: number | null = null
+  // The audio clock, and when it was last seen moving while "running".
+  let moving: { audio: number; wall: number } | null = null
+  // A replaced context had run or had bookings: its successor's first run
+  // calls back even if nothing was booked on it.
+  let owed = false
+  // Takes the current context's statechange listener off.
+  let unwatch = () => {}
+  const replaced = new Set<(reason: AudioReplacedReason) => void>()
 
   const playable = () => context !== null && (context.state === 'running' || resuming)
 
@@ -288,11 +336,101 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
 
   const delayUntil = (at: number | undefined) => (at === undefined ? 0 : at - now())
 
-  const resume = (ctx: AudioContext) => {
+  // Asks the context to run. `settled` hears how it went, only while `ctx`
+  // is still the context; a resume that never settles leaves `resumeSince`
+  // for the watch and the next click to find.
+  const resume = (ctx: AudioContext, settled?: (refused: boolean) => void) => {
+    const since = now()
+    resumeSince ??= since
+    const done = (refused: boolean) => {
+      if (ctx !== context) return
+      resumeSince = null
+      settled?.(refused)
+    }
     try {
-      Promise.resolve(ctx.resume()).catch(() => {})
+      Promise.resolve(ctx.resume()).then(
+        () => done(false),
+        () => done(true),
+      )
     } catch {
       // Not allowed yet: the next click or return to the page tries again.
+      done(true)
+    }
+  }
+
+  // Notes the clock moving while the context says "running"; a clock that
+  // stood still for FROZEN_MS since is dead.
+  const frozen = (ctx: AudioContext) => {
+    if (ctx.state !== 'running') {
+      moving = null
+      return false
+    }
+    const at = now()
+    if (!moving || ctx.currentTime > moving.audio) {
+      moving = { audio: ctx.currentTime, wall: at }
+      return false
+    }
+    return at - moving.wall >= FROZEN_MS
+  }
+
+  // Shortly after a click: a resume that hasn't settled stops cues being
+  // booked on a clock that won't start (the next click replaces the context
+  // if it still hasn't), and a clock that hasn't moved marks it dead.
+  const watchClick = (ctx: AudioContext) => {
+    later(() => {
+      if (ctx !== context || dead) return
+      if (resumeSince !== null && now() - resumeSince >= WATCH_MS) resuming = false
+      else if (frozen(ctx)) dead = 'clock-frozen'
+    }, WATCH_MS)
+  }
+
+  // Why the context can't be trusted to start from this click, if so.
+  const replaceReason = (ctx: AudioContext): AudioReplacedReason | null => {
+    if (ctx.state === 'closed') return 'closed'
+    if (dead) return dead
+    if (resumeSince !== null && now() - resumeSince >= WATCH_MS) return 'resume-stuck'
+    if (everRan && stoppedState(ctx.state) && !speaking) return 'stopped'
+    if (frozen(ctx)) return 'clock-frozen'
+    return null
+  }
+
+  // Drops the context: its bookings are silenced and owed to the screen,
+  // its events are ignored from now on, and it's closed.
+  const replace = (reason: AudioReplacedReason) => {
+    const old = context
+    if (!old) return
+    unwatch()
+    context = null
+    // A context that ran is recovered, as a resume would have been.
+    if (everRan || booked.size > 0 || held.size > 0) owed = true
+    for (const booking of booked) {
+      try {
+        booking.gain.disconnect()
+        booking.source.stop()
+      } catch {
+        // Already stopped.
+      }
+    }
+    booked.clear()
+    held.clear()
+    anchor = null
+    everRan = false
+    stopped = false
+    resuming = false
+    resumeSince = null
+    moving = null
+    dead = null
+    try {
+      Promise.resolve(old.close?.()).catch(() => {})
+    } catch {
+      // Closed already.
+    }
+    for (const callback of [...replaced]) {
+      try {
+        callback(reason)
+      } catch {
+        // A log failing mustn't stop the sound.
+      }
     }
   }
 
@@ -315,7 +453,8 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
   // line said at once from the click, plays on), and say so once, so the
   // screen books again on the running clock. Held speech is left alone.
   const firstRun = (ctx: AudioContext) => {
-    if (booked.size === 0) return
+    if (booked.size === 0 && !owed) return
+    owed = false
     anchor = { audio: ctx.currentTime, wall: now() }
     for (const booking of [...booked]) unbook(ctx, booking)
     recut()
@@ -329,6 +468,7 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     const ctx = context
     if (!ctx) return
     if (ctx.state === 'running') {
+      frozen(ctx)
       if (!everRan) {
         everRan = true
         firstRun(ctx)
@@ -444,7 +584,12 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
   }
 
   const watch = (ctx: AudioContext) => {
-    ctx.addEventListener?.('statechange', check)
+    // A replaced context's late events (its "closed" among them) are ignored.
+    const listener = () => {
+      if (ctx === context) check()
+    }
+    ctx.addEventListener?.('statechange', listener)
+    unwatch = () => ctx.removeEventListener?.('statechange', listener)
     const page = env.document
     if (page && !watchingPage) {
       watchingPage = true
@@ -458,18 +603,24 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     unlockAudio() {
       if (env.AudioContext) {
         try {
+          if (context) {
+            const reason = replaceReason(context)
+            if (reason) replace(reason)
+          }
           makeContext()
           if (!context) throw new Error('No Web Audio')
+          const ctx = context
           for (const text of clips.keys()) void decode(text)
           check()
-          if (context.state !== 'running' && context.state !== 'closed') {
+          if (ctx.state !== 'running' && ctx.state !== 'closed') {
             resuming = true
-            const done = () => {
+            resume(ctx, (refused) => {
               resuming = false
+              if (refused) dead = 'resume-refused'
               check()
-            }
-            context.resume().then(done, done)
+            })
           }
+          watchClick(ctx)
         } catch {
           context = null
         }
@@ -516,6 +667,7 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
     cuesInSync(at = now()) {
       if (!context || !everRan || !anchor || booked.size === 0) return true
       if (stopped) return false
+      if (!dead && frozen(context)) dead = 'clock-frozen'
       const audioElapsed = (context.currentTime - anchor.audio) * 1000
       return Math.abs(audioElapsed - (at - anchor.wall)) <= SYNC_MARGIN
     },
@@ -570,6 +722,10 @@ export function createAudioCues(env: AudioCuesEnvironment): AudioCues {
       } catch {
         // No vibration motor, or not allowed here.
       }
+    },
+    onAudioReplaced(callback) {
+      replaced.add(callback)
+      return () => void replaced.delete(callback)
     },
   }
 }
@@ -633,5 +789,10 @@ export const hasLine: AudioCues['hasLine'] = (text) => browserCues().hasLine(tex
 export const say: AudioCues['say'] = (text, options) => browserCues().say(text, options)
 /** Stops every line sounding, spoken or booked; chimes ring on. */
 export const hush: AudioCues['hush'] = () => browserCues().hush()
+/**
+ * Calls back with the reason whenever unlockAudio() replaces a dead audio
+ * context, for a sound log. Returns the unsubscribe.
+ */
+export const onAudioReplaced: AudioCues['onAudioReplaced'] = (callback) => browserCues().onAudioReplaced(callback)
 /** A vibration pattern in ms; Android only, a no-op elsewhere. */
 export const vibrate: AudioCues['vibrate'] = (pattern) => browserCues().vibrate(pattern)
