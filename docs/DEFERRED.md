@@ -204,6 +204,7 @@ app's first entities moved onto it are the trial the plan measures.
 | [A list-like table can't say which column takes the width](deferred/a-list-like-table-cant-say-which-column-takes-the-width.md) |
 | [`AppShell`'s version entry doesn't show the schema](deferred/appshells-version-entry-doesnt-show-the-schema.md) |
 | [Package harness specs that have flaked in local runs and pass on CI](deferred/package-harness-specs-that-have-flaked-in-local-runs-and.md) |
+| [The typing budget fails on a machine whose CPU speed swings](deferred/the-typing-budget-fails-where-the-cpus-speed-swings.md) |
 | [Full local runs flake under load, and the template's two-writers specs on the phone project](deferred/full-local-runs-flake-under-load-and-the-templates-two.md) |
 | [`tests/markdown-merge-budget.test.ts` missed its 200 ms budget in full local runs](deferred/tests-markdown-merge-budget-test-ts-missed-its-200-ms.md) |
 | [The step row's keep-in-view math looks off by the row's own offset](deferred/the-step-rows-keep-in-view-math-looks-off-by-the-rows-own.md) |
