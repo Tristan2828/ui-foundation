@@ -1,0 +1,7 @@
+# The typing budget fails on a machine whose CPU speed swings
+
+A row of [`DEFERRED.md`](../DEFERRED.md). Remove this file and its row there when it ships.
+
+**The typing budget fails on a machine whose CPU speed swings.** `e2e/rich-text-perf.spec.ts` "no key is a long task over 50 ms, throttled 4×" fails more often than not on one 8-thread Windows laptop with nothing else running, and passes on CI at the same commits. Measured 2026-12-25: it is no regression and no one key. The first release with the test fails there too (4.125.0, 5 of 12 runs; 6.6.1, 11 of 12; 6.74.0, 9 of 12), and a key's CPU time has hardly moved (5.6, 5.6 and 5.8 ms unthrottled). In 12 runs, 24 of 144 keys went over, spread across every position; only 2 of the 24 used enough CPU to pass 50 ms at a true 4×, the rest having been slowed 6.5× typically and up to 9.2×. A blank page running a fixed 5 ms loop at 4× goes over 50 ms there too (2 of 120, then 21 of 120). Our own table code is 0.25 ms of a key
+
+**Revisit when:** It fails on CI, or the local gate has to be trusted on such a machine. Then measure each key's CPU time from a trace with no throttle, against 12.5 ms (50 ÷ 4; the highest of about 800 keys was 9.3 ms): it needs a trace, stops counting time a key only waits, and its limit has to be tried on the CI runner first, with the 80 ms control still failing. Not the middle key of a run: it reached 48 ms there, and it hides a single slow key. Until then, a local failure of this one test, with `harness-perf` green on the same commit, isn't the change's
