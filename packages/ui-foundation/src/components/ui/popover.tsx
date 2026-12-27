@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "cn"
+import { usePortalAccent } from "@/hooks/use-accent"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
@@ -33,7 +34,7 @@ function PopoverContent({
   > &
   Pick<PopoverPrimitive.Portal.Props, "keepMounted">) {
   return (
-    <PopoverPrimitive.Portal keepMounted={keepMounted}>
+    <PopoverPrimitive.Portal {...usePortalAccent()} keepMounted={keepMounted}>
       <PopoverPrimitive.Positioner
         anchor={anchor}
         align={align}

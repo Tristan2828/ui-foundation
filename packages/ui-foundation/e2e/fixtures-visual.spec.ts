@@ -48,6 +48,8 @@ type CompositeStory = { id: string; mustShow: string; waitFor?: string }
 const COMPOSITE_STORIES: CompositeStory[] = [
   // Every Button variant: the link one reads in --link, never the accent.
   { id: 'ui-button--variants', mustShow: 'Secondary' },
+  // A section accent's card beside the app's own colour, and one that keeps it inside.
+  { id: 'app-accent--cards', mustShow: 'Kept' },
   // A value against named marks: the track, band, pin, ticks and labels,
   // full and dropped to their values, and the empty scale.
   { id: 'app-markedscale--on-a-card', mustShow: 'Heating on' },

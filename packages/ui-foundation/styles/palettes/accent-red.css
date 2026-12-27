@@ -1,0 +1,38 @@
+/*
+ * The red section accent (design-language.md "Section accents"): a second
+ * main colour for part of an app on a graphite palette. Needs core.css,
+ * palettes/graphite.css and the app's hue; with core.css, import it after
+ * them.
+ */
+
+:root {
+  /*
+   * On the greys' background / card / raised:
+   *   accent         3.83 / 3.40 / 2.95: the ring and fills only
+   *   on-accent      on accent 4.68
+   *   accent-light   10.6 / 9.44 / 8.17: links
+   *   accent-deep    a chart's third series, never text
+   *   second         a pink, 5.81 / 5.16 / 4.46
+   * Delete buttons, so that a solid red is only ever the main action: a
+   * dark fill (danger at 14% on the card) with pale red words, 5.46.
+   */
+  --palette-accent-red-accent: #e12524;
+  --palette-accent-red-accent-light: #ffb5ac;
+  --palette-accent-red-accent-deep: #b31217;
+  --palette-accent-red-on-accent: #ffffff;
+  --palette-accent-red-second: #e467a8;
+  --palette-accent-red-danger-fill: color-mix(in srgb, var(--palette-danger) 14%, var(--palette-graphite-panel));
+  --palette-accent-red-on-danger-fill: #ea9089;
+}
+
+/* A page (on <html>, over the palette's own block), or one element. */
+.dark[data-palette^="graphite-"][data-accent="red"],
+[data-palette^="graphite-"] [data-accent="red"] {
+  --palette-main-accent: var(--palette-accent-red-accent);
+  --palette-main-accent-light: var(--palette-accent-red-accent-light);
+  --palette-main-accent-deep: var(--palette-accent-red-accent-deep);
+  --palette-main-on-accent: var(--palette-accent-red-on-accent);
+  --palette-main-second: var(--palette-accent-red-second);
+  --destructive-fill: var(--palette-accent-red-danger-fill);
+  --destructive-fill-foreground: var(--palette-accent-red-on-danger-fill);
+}

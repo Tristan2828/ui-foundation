@@ -69,7 +69,7 @@ const TONE: Record<NoticeTone, { surface: string; icon: string; Icon: LucideIcon
     Icon: TriangleAlertIcon,
   },
   destructive: {
-    surface: 'border-destructive-text/30 bg-destructive/10 dark:bg-destructive/20',
+    surface: 'border-destructive-text/30 bg-(--destructive)/10 dark:bg-(--destructive)/20',
     icon: 'text-destructive-text',
     Icon: CircleAlertIcon,
   },

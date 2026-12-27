@@ -1,6 +1,6 @@
 /*
  * The graphite palettes' shared part (design-language.md "Palettes"): the
- * greys, the status text shades and the block that maps them, with a
+ * greys, the status text shades and the blocks that map them, with a
  * palette's main colour, onto the tokens components use. A graphite
  * palette is this file and its hue's (graphite-<hue>.css), after core.css:
  *
@@ -76,7 +76,7 @@
  * FoundationProviders' `palette` puts data-palette on <html> and forces
  * the dark theme (Palm LCD, the light one, has its own file, palm-lcd.css),
  * so the block below always sits on top of .dark and sets only what
- * differs from it. Every dark palette is graphite: one block maps the
+ * differs from it. Every dark palette is graphite: two blocks map the
  * shared greys and the palette's main colour, read through five
  * --palette-main-* names that each palette's own small block sets. The
  * solid fills (--destructive, --success, --warning, --info, each with
@@ -99,9 +99,10 @@
  * print-notes.spec.ts).
  *
  * A subtree that turns dark itself (SessionView's `dark`, ImageViewer's
- * stage) re-declares .dark's tokens on its own element, so the block also
- * matches a .dark inside a palette: the palette's colours, not .dark's.
- * The palette's own --palette-main-* are inherited from <html>.
+ * stage) re-declares .dark's tokens on its own element, so the blocks also
+ * match a .dark inside a palette: the palette's colours, not .dark's.
+ * The --palette-main-* they read are inherited, from <html> or
+ * from a section accent's element.
  */
 
 .dark[data-palette^="graphite-"],
@@ -112,15 +113,12 @@
   --card-foreground: var(--palette-graphite-text);
   --popover: var(--palette-graphite-panel);
   --popover-foreground: var(--palette-graphite-text);
-  --primary: var(--palette-main-accent);
-  --primary-foreground: var(--palette-main-on-accent);
   --secondary: var(--palette-graphite-raised);
   --secondary-foreground: var(--palette-graphite-text);
   --muted: var(--palette-graphite-raised);
   --muted-foreground: var(--palette-graphite-dim);
   --accent: var(--palette-graphite-raised);
   --accent-foreground: var(--palette-graphite-text);
-  --accent-second: var(--palette-main-second);
   --destructive-text: var(--palette-danger);
   --success-text: var(--palette-success);
   --warning-text: var(--palette-warning);
@@ -128,25 +126,54 @@
   --status-ended-text: var(--palette-ended);
   --status-next-text: var(--palette-next);
   --status-again-text: var(--palette-again);
-  --link: var(--palette-main-accent-light);
-  --primary-text: var(--palette-main-accent-light);
-  --heading-bar: var(--palette-main-accent-light);
   --rule: var(--palette-graphite-strong-border);
   --table-highlight-muted-foreground: var(--palette-graphite-dim);
   --border: var(--palette-graphite-border);
   --input: var(--palette-graphite-strong-border);
+  --chart-5: var(--palette-graphite-border);
+  --sidebar: var(--palette-graphite-panel);
+  --sidebar-foreground: var(--palette-graphite-text);
+  --sidebar-accent-foreground: var(--palette-graphite-text);
+  --sidebar-border: var(--palette-graphite-border);
+}
+
+/*
+ * The tokens made from the main colour, apart from the greys': a custom
+ * property is resolved where it is declared, so they are declared again on
+ * every element with a section accent (data-accent, design-language.md
+ * "Section accents"), whose own block (accent-<name>.css, or a hue's for
+ * "app") names --palette-main-* there. theme.css does the same for the glow.
+ */
+.dark[data-palette^="graphite-"],
+[data-palette^="graphite-"] .dark,
+[data-palette^="graphite-"] [data-accent] {
+  --primary: var(--palette-main-accent);
+  --primary-foreground: var(--palette-main-on-accent);
+  --accent-second: var(--palette-main-second);
+  --link: var(--palette-main-accent-light);
+  --primary-text: var(--palette-main-accent-light);
+  --heading-bar: var(--palette-main-accent-light);
   --ring: var(--palette-main-accent);
   --chart-1: var(--palette-main-accent-light);
   --chart-2: var(--palette-main-accent);
   --chart-3: var(--palette-main-accent-deep);
   --chart-4: var(--palette-main-second);
-  --chart-5: var(--palette-graphite-border);
-  --sidebar: var(--palette-graphite-panel);
-  --sidebar-foreground: var(--palette-graphite-text);
   --sidebar-primary: var(--palette-main-accent);
   --sidebar-primary-foreground: var(--palette-main-on-accent);
   --sidebar-accent: color-mix(in srgb, var(--palette-main-accent) 16%, var(--palette-graphite-panel));
-  --sidebar-accent-foreground: var(--palette-graphite-text);
-  --sidebar-border: var(--palette-graphite-border);
   --sidebar-ring: var(--palette-main-accent);
+}
+
+/* The app's own colour keeps the app's own delete buttons: an accent's
+   quiet ones (--destructive-fill, core.css) are unset. */
+[data-palette^="graphite-"] [data-accent="app"] {
+  --destructive-fill: initial;
+  --destructive-fill-foreground: initial;
+}
+
+/* While a page's accent changes (lib/accents.ts): nothing fades. */
+html[data-accent-switch] *,
+html[data-accent-switch] *::before,
+html[data-accent-switch] *::after {
+  transition: none !important;
 }

@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url'
 
 const STYLES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'styles')
 
-/** The palette files, in the order styles.css (styles/index.css) imports them. */
-export const PALETTE_FILES = ['graphite', 'graphite-periwinkle', 'graphite-amber', 'graphite-silver', 'graphite-green', 'palm-lcd']
+/** The palette files, the section accents' last, in the order styles.css (styles/index.css) imports them. */
+export const PALETTE_FILES = ['graphite', 'graphite-periwinkle', 'graphite-amber', 'graphite-silver', 'graphite-green', 'palm-lcd', 'accent-red']
 
 const read = (file) => fs.readFileSync(path.join(STYLES, file), 'utf8').replaceAll('\r\n', '\n')
 

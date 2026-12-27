@@ -58,7 +58,7 @@ What it costs, and how the cost is kept small:
 ```
 packages/ui-foundation/     the npm package
   src/                      components/{ui,app}, lib/, auth/, api/, gateway.ts, hooks/, error-reporting/, mocks/, testing/, fixtures/, routes/ (login, register), tv/ (couch screens)
-  styles/                   theme.css (tokens), core.css (no palette), palettes/ + index.css (styles.css: core and every palette)
+  styles/                   theme.css (tokens), core.css (no palette), palettes/ (a file per palette and per section accent) + index.css (styles.css: core and all of those)
   eslint/                   the shared flat config
   vite/                     buildInfo(): dist/build-info.json and the build's commit/PR
   bin/ui-foundation.mjs     sync | check-contract | check-deps | check-lint-disables

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { accentAt } from '@/lib/accents'
 import { useFocusContext } from './focus-context'
 import { glide, milliseconds, type RingBox } from './ring'
 import { reducedMotion, remToken } from './scroll'
@@ -60,7 +61,14 @@ export function FocusRing() {
         startedAt = time
         lasts = from ? glideMs() : 0
       }
-      const target = ringBoxOf(focused.querySelector('[data-focus-ring]') ?? focused)
+      const drawnOn = focused.querySelector('[data-focus-ring]') ?? focused
+      // The ring is on <body>, so it wears the item's accent as its own.
+      const accent = accentAt(drawnOn)
+      if (ring.dataset.accent !== accent) {
+        if (accent) ring.dataset.accent = accent
+        else delete ring.dataset.accent
+      }
+      const target = ringBoxOf(drawnOn)
       const progress = lasts > 0 ? (time - startedAt) / lasts : 1
       shown = from && progress < 1 ? glide(from, target, progress) : target
       ring.style.transform = `translate(${shown.x}px, ${shown.y}px)`

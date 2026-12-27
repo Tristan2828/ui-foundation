@@ -59,7 +59,12 @@
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
-    --color-destructive-foreground: var(--destructive-foreground);
+    /* A solid destructive fill and the words on it. A section accent may set
+       quieter ones (--destructive-fill, palettes/accent-red.css); without
+       one they are the tokens. Borders, rings and text stay --destructive,
+       and so does a tint, written bg-(--destructive)/10. */
+    --background-color-destructive: var(--destructive-fill, var(--destructive));
+    --color-destructive-foreground: var(--destructive-fill-foreground, var(--destructive-foreground));
     --color-destructive-text: var(--destructive-text);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);

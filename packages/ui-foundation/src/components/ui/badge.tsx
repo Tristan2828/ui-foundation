@@ -15,7 +15,7 @@ const badgeVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
-          "bg-destructive text-destructive-foreground focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/90",
+          "bg-(--destructive) text-(--destructive-foreground) focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-(--destructive)/90",
         success:
           "bg-success text-success-foreground focus-visible:ring-success/20 dark:focus-visible:ring-success/40 [a]:hover:bg-success/90",
         warning:
@@ -41,7 +41,7 @@ const badgeVariants = cva(
         "tinted-warning": "bg-warning/15 text-warning-text dark:bg-warning/20",
         "tinted-info": "bg-info/15 text-info-text dark:bg-info/20",
         "tinted-destructive":
-          "bg-destructive/15 text-destructive-text dark:bg-destructive/20",
+          "bg-(--destructive)/15 text-destructive-text dark:bg-(--destructive)/20",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-link underline decoration-link/40 hover:decoration-link underline-offset-4",

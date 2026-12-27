@@ -3,6 +3,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { usePortalAccent } from "@/hooks/use-accent"
 import { XIcon } from "lucide-react"
 import { dialogBottomRef } from "@/lib/dialog-bottom"
 
@@ -20,6 +21,9 @@ import { dialogBottomRef } from "@/lib/dialog-bottom"
 //
 // - An open dialog says how much of the window's bottom it takes
 //   (lib/dialog-bottom.ts), so a phone's toasts sit above its buttons.
+//
+// - Its portal wears the section accent of where it was opened
+//   (hooks/use-accent.ts), as every popup's here does.
 //
 // The guard lives in Dialog, the Root: DialogContent tells it whether
 // what's inside is dirty, and its onOpenChange stops a close and asks
@@ -101,7 +105,7 @@ function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
 }
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...usePortalAccent()} {...props} />
 }
 
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
