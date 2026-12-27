@@ -10,6 +10,16 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Read keys limited to paths need a migration in every app with
+  `read_keys`: went ahead with a minor (6.76.0), as 6.16.0 did for
+  `job_runs`.** The package's `ReadKey` gains `only_paths`, so an app that
+  turned read keys on and upgrades without `0022_read_key_paths` fails
+  every key request until it runs it. `AGENTS.md` counts a migration an
+  app must copy as breaking; only apps that opted into read keys have the
+  table, and the release notes and `docs/consuming.md` give the steps. A
+  major (7.0.0) instead would mean every app's upgrade waits on it,
+  including those without the table.
+
 - **The template has no Dockerfile: went ahead with the lock and the
   install lines, not a new file.** Issue 816 says the template's
   Dockerfile installs with `pip install ./backend`, but each app wrote its

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.76.0 | **Yes**, every app with `read_keys` (`0022_read_key_paths`) | Nothing else; for another app's server, a key made with `create_read_key … --only <path>` in place of one that reads everything (`docs/consuming.md` "Read keys limited to paths") |
 | 6.75.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A context that stops for good" in `timed-screens.md`); nothing else: a start or resume click restarts or replaces an audio context iOS left dead, so a timer's sound comes back without reloading; optional: `onAudioMended` for a sound log |
 | 6.74.0 | None | Run `npx ui-foundation sync` and commit what it writes (lines of `cell-patterns.md` and `add-an-entity.md`); nothing else: on a phone, a `meta.fill` column with columns folded under it no longer keeps 12rem, so a button beside it stays on screen; optional: `onKeyOpen` on a DataTable whose rows open on an editor |
 | 6.73.0 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else; optional, for a couch app: `toastUndo` on the player's `FocusGroup`, so a toast's Undo can be pressed there |
@@ -118,6 +119,47 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
+## 6.76.0 — A read key that reads only the paths it was made for
+
+npm package and `ui-foundation-backend` 6.76.0 (the npm package doesn't
+change). **One migration**, every app with `read_keys` (an app that
+turned read keys on); an app without the table does nothing.
+
+- **`create_read_key <email> <label> --only <path>`**, repeatable, makes
+  a key that reads those paths and the ones under them, and is a 403
+  ("This read key can't read this path") anywhere else. The check comes
+  after the key is found good, as the method check does, so a wrong key
+  is still a 401 and a refused path isn't a use (`last_used_at`).
+  `create_read_key(session, user, label, only=[…])` in code.
+- **Whole segments, and one way to write a path.** `/api/media/shows`
+  opens `/api/media/shows/3`, never `/api/media/shows-private`. For a
+  limited key, a path the server decoded into a `.` or `..` segment, an
+  empty segment (a double slash), or one with a `%` or `\` left in it is
+  a 403; a trailing slash is the same path, and an encoded letter reads as
+  the letter. The paths given are checked the same way when the key is
+  made.
+- **A key made with no `--only` reads every path its user can**, as
+  before; every existing key is one.
+- **`read_keys.only_paths`**: a JSON array of strings in text, null for a
+  key that reads every path, with its `COMMENT ON COLUMN`.
+
+How an app adopts it: bump both packages to 6.76.0 and run
+`npx ui-foundation sync`. An app with `read_keys`:
+
+1. Copy `foundation_backend/migrations/0022_read_key_paths.py` into
+   `backend/migrations/versions/`, renumbered after the app's last
+   revision (the template's `0025`), and run it before 6.76.0 serves: the
+   package's `ReadKey` reads `only_paths` on every key.
+2. For another app's server, make a limited key and swap it in for the
+   old one, then revoke the old one:
+
+   ```bash
+   cd backend && .venv/Scripts/python -m foundation_backend.scripts.create_read_key <email> "<label>" --only /api/media/shows
+   cd backend && .venv/Scripts/python -m foundation_backend.scripts.revoke_read_key "<old label>"
+   ```
+
+3. Copy the new passage and rows of the template's `docs/deploy.md` "Read
+   keys" into the app's.
 ## 6.75.0 — A click brings back the sound of an audio context iOS left dead
 
 npm package and `ui-foundation-backend` 6.75.0 (the backend doesn't

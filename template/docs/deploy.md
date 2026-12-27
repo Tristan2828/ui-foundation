@@ -417,6 +417,22 @@ what it's for:
 cd backend && .venv/Scripts/python -m foundation_backend.scripts.create_read_key <email> "<label>"
 ```
 
+**For another app's server, make a key limited to what it reads.** Each
+`--only <path>` (repeat it for more) lets the key read that path and the
+ones under it, and nothing else:
+
+```bash
+cd backend && .venv/Scripts/python -m foundation_backend.scripts.create_read_key <email> "<label>" --only /api/media/shows
+```
+
+A key with no `--only` reads every record its account can, so one leaked
+from the other app opens all of them; a limited one opens only its list.
+A path matches by whole segments: `/api/media/shows` opens
+`/api/media/shows` and `/api/media/shows/3`, never
+`/api/media/shows-private`. The paths are kept in `read_keys.only_paths`.
+A limit is set when the key is made; to change one, revoke the key and
+make another.
+
 It prints the key once: put it straight into the other app's settings
 (a secret, never in a repo). Only its sha256 is kept (`read_keys`), so it
 can't be shown again; a lost key is revoked and a new one made. A label is
@@ -432,6 +448,8 @@ What a key gets, enforced in `get_current_user`:
 |---|---|
 | `GET` or `HEAD` with a good key, no session cookie | As its user. `read_keys.last_used_at` is written, at most once a minute |
 | Any other method with a good key | 403, "Read keys can only read" |
+| A key made with `--only`, on a path outside its list | 403, "This read key can't read this path" |
+| A key made with `--only`, on a path written so it could mean another: a `.` or `..` segment, a double slash, or a `%` or `\` left once the server has decoded it | 403, the same: such a key never guesses which path was meant. A trailing slash is the same path, and an encoded letter reads as the letter |
 | A wrong or revoked key, or one of a disabled account | 401, as no session is |
 | `/auth/*`, `/mcp`, `/oauth/*`, `/.well-known/*` (with or without `/api`) | 401: a key never signs in or opens AI chats' sign-in |
 | A session cookie as well | The cookie decides, as if no key were sent |

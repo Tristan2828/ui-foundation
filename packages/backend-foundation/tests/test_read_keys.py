@@ -3,7 +3,9 @@ this one's API as a user with `Authorization: Bearer rk_…`. Each rule has
 its test: off by default, a good key reads, a wrong or revoked key is a
 401, any write is a 403, the sign-in routes, AI chats' and their OAuth
 never take one, bad keys count in the sign-in limits, only the hash is
-stored, and last_used_at is written at most once a minute."""
+stored, last_used_at is written at most once a minute, and a key made
+with `--only` reads those paths by whole segments and nothing else, however
+the path is written."""
 
 import os
 import sqlite3
@@ -57,6 +59,13 @@ register_error_handlers(app)
 app.include_router(auth.router, prefix="/api")
 app.include_router(records, prefix="/api")
 app.include_router(probes)
+
+
+# Every other path answers, whatever its method, so a 403 is the key's own
+# limit and never a missing route: `//api/media/shows` reaches here too.
+@app.api_route("/{rest:path}", methods=["GET", "HEAD", "POST", "DELETE"])
+async def everything_else(rest: str, user: User = Depends(get_current_user)) -> dict[str, int | str | None]:
+    return {"userId": user.id, "rest": rest}
 
 ClientFor = Callable[..., AsyncClient]
 
@@ -205,6 +214,119 @@ async def test_a_session_cookie_wins_over_a_key(key: str, client_for: ClientFor,
     assert (await client.post("/api/records")).status_code == 200
 
 
+# --- A key limited to paths -----------------------------------------------
+
+SHOWS = "/api/media/shows"
+LIMITED = "Shows app"
+
+
+@pytest_asyncio.fixture
+async def limited(key: str, session: AsyncSession) -> str:
+    """A key for user 7 that reads /api/media/shows and /api/media/films only."""
+    user = await session.get(User, USER_ID)
+    assert user is not None
+    return await read_keys.create_read_key(session, user, LIMITED, [SHOWS, "/api/media/films/"])
+
+
+async def test_a_limited_key_stores_its_paths(limited: str, session: AsyncSession) -> None:
+    session.expire_all()
+    row = (await session.exec(select(ReadKey).where(ReadKey.label == LIMITED))).one()
+    assert read_keys.only_paths_of(row) == [SHOWS, "/api/media/films"]
+    assert read_keys.only_paths_of(await _row(session)) is None
+
+
+@pytest.mark.parametrize("path", [SHOWS, SHOWS + "/", SHOWS + "/3", SHOWS + "/3/episodes", "/api/media/films",
+     # An encoded letter, or a slash the server decodes into one inside.
+     "/api/media/show%73", "/api/media/shows%2F3"])
+async def test_a_limited_key_reads_its_paths_and_those_under_them(limited: str, client_for: ClientFor, path: str) -> None:
+    response = await client_for(limited).get(path)
+    assert response.status_code == 200, path
+    assert response.json()["userId"] == USER_ID
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/records",
+        "/api/media/shows-private",
+        "/api/media/showsx/3",
+        "/api/media/Shows",
+        "/api/media",
+        "/api/media/",
+        # A double slash, before, inside and after the prefix.
+        "//api/media/shows",
+        "/api//media/shows",
+        "/api/media//shows",
+        "/api/media/shows//3",
+        # `..` and `.`, encoded so the client sends them as written.
+        "/api/media/shows/%2E%2E/shows-private",
+        "/api/media/shows/%2e%2e/%2e%2e/records",
+        "/api/media/shows/%2E/3",
+        # An encoded slash or a twice-encoded letter.
+        "/api/media/shows%2F..%2Fshows-private",
+        "/api/media/shows/%252e%252e/shows-private",
+        "/api/media/shows/%5C..%5Cshows-private",
+    ],
+)
+async def test_a_limited_key_is_a_403_anywhere_else(limited: str, client_for: ClientFor, path: str) -> None:
+    response = await client_for(limited).get(path)
+    assert response.status_code == 403, path
+    assert read_keys.NOT_THIS_PATH in response.text
+
+
+async def test_a_limited_key_still_never_writes_or_signs_in(limited: str, client_for: ClientFor) -> None:
+    assert (await client_for(limited).post(SHOWS)).status_code == 403
+    assert read_keys.READ_ONLY in (await client_for(limited).delete(SHOWS + "/3")).text
+    assert (await client_for(limited).get("/api/auth/me")).status_code == 401
+
+
+async def test_a_wrong_key_on_a_limited_path_is_a_401_not_a_403(limited: str, client_for: ClientFor) -> None:
+    assert (await client_for("rk_wrong").get("/api/records")).status_code == 401
+
+
+async def test_a_key_with_no_list_reads_every_path(key: str, client_for: ClientFor) -> None:
+    for path in (SHOWS, "/api/media/shows-private", "/api/records"):
+        assert (await client_for(key).get(path)).status_code == 200, path
+
+
+async def test_a_refused_path_doesnt_count_as_a_use(limited: str, client_for: ClientFor, session: AsyncSession) -> None:
+    assert (await client_for(limited).get("/api/records")).status_code == 403
+    session.expire_all()
+    row = (await session.exec(select(ReadKey).where(ReadKey.label == LIMITED))).one()
+    assert row.last_used_at is None
+
+
+def test_whole_segments_and_paths_written_another_way() -> None:
+    only = [SHOWS]
+    assert read_keys.path_is_within(SHOWS, only)
+    assert read_keys.path_is_within(SHOWS + "/", only)
+    assert read_keys.path_is_within(SHOWS + "/3", only)
+    for path in (
+        "/api/media/shows-private",
+        "/api/media",
+        "/api/media/shows/../shows-private",
+        "/api/media/shows/./3",
+        "/api/media/shows/..",
+        "//api/media/shows",
+        "/api//media/shows",
+        "/api/media/shows//",
+        "/api/media/shows/%2e%2e",
+        "/api/media/shows\\..\\x",
+        "api/media/shows",
+        "",
+    ):
+        assert not read_keys.path_is_within(path, only), path
+
+
+async def test_a_limited_keys_paths_are_checked_when_it_is_made(key: str, session: AsyncSession) -> None:
+    user = await session.get(User, USER_ID)
+    assert user is not None
+    for bad in ([], ["api/media"], ["/"], ["/api/../auth"], ["/api//media"], ["/api/%2e%2e"], ["  "]):
+        with pytest.raises(ValueError):
+            await read_keys.create_read_key(session, user, "Bad paths", bad)
+    assert not (await session.exec(select(ReadKey).where(ReadKey.label == "Bad paths"))).all()
+
+
 # --- The sign-in limits ---------------------------------------------------
 
 
@@ -306,7 +428,7 @@ def test_the_scripts_from_the_command_line(tmp_path: Path) -> None:
             totp_secret TEXT, totp_last_step INTEGER, disabled_at TIMESTAMP);
         CREATE TABLE read_keys (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
             label VARCHAR(100) NOT NULL UNIQUE, key_hash VARCHAR(64) NOT NULL UNIQUE,
-            created_at TIMESTAMP NOT NULL, last_used_at TIMESTAMP, revoked_at TIMESTAMP);
+            created_at TIMESTAMP NOT NULL, last_used_at TIMESTAMP, revoked_at TIMESTAMP, only_paths TEXT);
         INSERT INTO users (id, email, name, password_hash) VALUES (1, 'reader@example.com', 'R', 'x');
         INSERT INTO users (id, email, name, password_hash, disabled_at) VALUES (2, 'gone@example.com', 'G', 'x', '2026-01-01');
         """
@@ -317,8 +439,8 @@ def test_the_scripts_from_the_command_line(tmp_path: Path) -> None:
     assert made.returncode == 0, made.stderr
     printed = [line for line in made.stdout.splitlines() if line.startswith("rk_")]
     assert len(printed) == 1
-    stored = connection.execute("SELECT user_id, key_hash, revoked_at FROM read_keys").fetchall()
-    assert stored == [(1, hash_token(printed[0]), None)]
+    stored = connection.execute("SELECT user_id, key_hash, revoked_at, only_paths FROM read_keys").fetchall()
+    assert stored == [(1, hash_token(printed[0]), None, None)]
     assert printed[0] not in database.read_bytes().decode("latin-1")
 
     taken = _run_script("create_read_key", "reader@example.com", LABEL, database=database, cwd=tmp_path)
@@ -327,6 +449,17 @@ def test_the_scripts_from_the_command_line(tmp_path: Path) -> None:
         refused = _run_script("create_read_key", email, "Another", database=database, cwd=tmp_path)
         assert refused.returncode == 1 and "No account in use" in refused.stderr
     assert connection.execute("SELECT count(*) FROM read_keys").fetchone()[0] == 1
+
+    only = _run_script(
+        "create_read_key", "reader@example.com", LIMITED, "--only", "/api/media/shows", "--only", "/api/media/films/",
+        database=database, cwd=tmp_path,
+    )
+    assert only.returncode == 0, only.stderr
+    paths = connection.execute("SELECT only_paths FROM read_keys WHERE label = ?", (LIMITED,)).fetchone()[0]
+    assert paths == '["/api/media/shows", "/api/media/films"]'
+    bad = _run_script("create_read_key", "reader@example.com", "Bad", "--only", "/api/../auth", database=database, cwd=tmp_path)
+    assert bad.returncode == 1 and "isn't a path" in bad.stderr
+    assert connection.execute("SELECT count(*) FROM read_keys").fetchone()[0] == 2
 
     revoked = _run_script("revoke_read_key", LABEL, database=database, cwd=tmp_path)
     assert revoked.returncode == 0, revoked.stderr

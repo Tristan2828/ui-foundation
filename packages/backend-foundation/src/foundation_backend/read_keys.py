@@ -20,9 +20,17 @@ has no session cookie and does have a Bearer header. The rules:
   password does; over the limit, a key is refused with the same 429
   before it is looked up;
 - a key of a disabled account is a 401;
+- a key made with `--only <path>` (one or more) reads those paths and the
+  ones under them, by whole segments, and is refused with a 403 anywhere
+  else, after the key is found good as a write is. A path written so it
+  could mean another (a `.` or `..` segment, an empty one from a double
+  slash, a `%` or `\\` left after the server's decoding) is a 403 for
+  such a key; a trailing slash is the same path. A key made with no list
+  reads every path its user can;
 - `last_used_at` is written at most once a minute.
 """
 
+import json
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -41,6 +49,7 @@ READ_METHODS = frozenset({"GET", "HEAD"})
 _REFUSED_FIRST_SEGMENTS = frozenset({"auth", "mcp", "oauth", ".well-known"})
 LAST_USED_EVERY = timedelta(minutes=1)
 READ_ONLY = "Read keys can only read"
+NOT_THIS_PATH = "This read key can't read this path"
 LABEL_MAX_LENGTH = 100
 
 
@@ -69,6 +78,52 @@ def path_refuses_keys(path: str) -> bool:
     if segments and segments[0] == "api":
         segments = segments[1:]
     return bool(segments) and segments[0] in _REFUSED_FIRST_SEGMENTS
+
+
+def path_segments(path: str) -> list[str] | None:
+    """The segments of a request's path, compared as written (case kept);
+    None when the path could be read as another: a `.` or `..` segment, an
+    empty one (a double slash, or a leading one), or a `%` or `\\` left
+    after the server decoded it once. One trailing slash is dropped."""
+    if not path.startswith("/") or "%" in path or "\\" in path:
+        return None
+    segments = path[1:].split("/")
+    if segments == [""]:
+        return []
+    if segments[-1] == "":
+        segments = segments[:-1]
+    if any(segment in ("", ".", "..") for segment in segments):
+        return None
+    return segments
+
+
+def normalize_only_path(path: str) -> str:
+    """A path for `--only`, as stored: `/api/media/shows`. ValueError when it
+    isn't one a request could be matched to (no leading slash, nothing
+    after it, or a segment `path_segments` refuses)."""
+    segments = path_segments(path.strip())
+    if not segments:
+        raise ValueError(f"{path!r} isn't a path such as /api/media/shows.")
+    return "/" + "/".join(segments)
+
+
+def only_paths_of(key: ReadKey) -> list[str] | None:
+    """The paths a key is limited to, or None when it reads every path."""
+    return None if key.only_paths is None else list(json.loads(key.only_paths))
+
+
+def path_is_within(path: str, only: list[str]) -> bool:
+    """Whether a request's path is one of `only` or under one, by whole
+    segments: `/api/media/shows` holds `/api/media/shows/3` and not
+    `/api/media/shows-private`."""
+    segments = path_segments(path)
+    if segments is None:
+        return False
+    for allowed in only:
+        prefix = allowed.strip("/").split("/")
+        if segments[: len(prefix)] == prefix:
+            return True
+    return False
 
 
 def _aware(moment: datetime) -> datetime:
@@ -101,6 +156,11 @@ async def user_for_key(request: Request, token: str, session: AsyncSession) -> U
     if request.method.upper() not in READ_METHODS:
         raise HTTPException(status_code=403, detail=READ_ONLY)
 
+    only = only_paths_of(key)
+    # scope["path"]: the path decoded once, as the router matches it.
+    if only is not None and not path_is_within(request.scope["path"], only):
+        raise HTTPException(status_code=403, detail=NOT_THIS_PATH)
+
     key_id = key.id
     now = datetime.now(timezone.utc)
     if key.last_used_at is None or now - _aware(key.last_used_at) >= LAST_USED_EVERY:
@@ -115,19 +175,35 @@ async def user_for_key(request: Request, token: str, session: AsyncSession) -> U
     return user
 
 
-async def create_read_key(session: AsyncSession, user: User, label: str) -> str:
+async def create_read_key(session: AsyncSession, user: User, label: str, only: list[str] | None = None) -> str:
     """Stores a new key's hash for `user` under `label` and returns the key,
-    which is never stored or shown again. Commits. LabelInUse when a key,
-    revoked or not, has the label."""
+    which is never stored or shown again. Commits. With `only`, the key
+    reads those paths and the ones under them and nothing else; without,
+    every path its user can. LabelInUse when a key, revoked or not, has the
+    label; ValueError for a bad label or path, or an empty `only`."""
     label = label.strip()
     if not label or len(label) > LABEL_MAX_LENGTH:
         raise ValueError(f"A label is 1 to {LABEL_MAX_LENGTH} characters.")
+    only_paths: str | None = None
+    if only is not None:
+        paths = list(dict.fromkeys(normalize_only_path(path) for path in only))
+        if not paths:
+            raise ValueError("A key limited to paths needs at least one.")
+        only_paths = json.dumps(paths)
     existing = await session.exec(select(ReadKey).where(ReadKey.label == label))
     if existing.first() is not None:
         raise LabelInUse(label)
     assert user.id is not None
     key = generate_key()
-    session.add(ReadKey(user_id=user.id, label=label, key_hash=hash_token(key), created_at=datetime.now(timezone.utc)))
+    session.add(
+        ReadKey(
+            user_id=user.id,
+            label=label,
+            key_hash=hash_token(key),
+            created_at=datetime.now(timezone.utc),
+            only_paths=only_paths,
+        )
+    )
     await session.commit()
     return key
 
