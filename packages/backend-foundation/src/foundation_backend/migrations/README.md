@@ -19,7 +19,9 @@ nullable (`foundation_backend.audit`; the template's `0021`), and
 `0020_job_run_starter.py`, `job_runs.user_id` and `job_runs.params`, who
 started a run and the parameters it ran with (the template's `0023`), and
 `0021_read_keys.py`, the `read_keys` table (`foundation_backend.read_keys`;
-the template's `0024`).
+the template's `0024`), and `0022_read_key_paths.py`,
+`read_keys.only_paths`, the paths a key is limited to (the template's
+`0025`).
 
 They are copies to take, never run from here: an app's migration chain is
 its own (`backend/migrations/versions/`), so revision ids and

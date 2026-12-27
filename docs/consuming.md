@@ -561,6 +561,29 @@ then the app's choice, route by route.
 6. `npm run verify` and `npm run verify:backend`, and
    `scripts/check-backend-postgres.sh` where Docker is.
 
+## Read keys limited to paths (6.76)
+
+6.76 adds a column to `read_keys`, so **every app with the table** (it
+turned read keys on, "Read keys" below) runs a migration before the new
+version serves: the package's `ReadKey` reads the column on every key.
+An app without `read_keys` does nothing.
+
+1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
+   version), then `npx ui-foundation sync`.
+2. **The migration, every app with `read_keys`:** copy
+   `foundation_backend/migrations/0022_read_key_paths.py` into
+   `backend/migrations/versions/`, renumbered after the app's last
+   revision (the template carries it as `0025`). It adds
+   `read_keys.only_paths`, nullable, with its `COMMENT ON COLUMN`. Every
+   existing key gets null and reads as it did.
+3. **Limit a key for another app's server:** make a new one with
+   `create_read_key <email> <label> --only <path>` (repeatable), give it
+   to the reading app in place of the old one, then `revoke_read_key` the
+   old one. The template's `docs/deploy.md` "Read keys" has the rules;
+   copy its new passage and table rows into the app's.
+4. `npm run verify:backend`, and `scripts/check-backend-postgres.sh` where
+   Docker is.
+
 ## Read keys: another app's server reading this one (6.20)
 
 Optional: only an app another app's server reads from needs this. An app
@@ -569,15 +592,17 @@ that doesn't turn it on needs no migration and no change.
 1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
    version), then `npx ui-foundation sync`.
 2. **The migration:** copy `foundation_backend/migrations/0021_read_keys.py`
-   into `backend/migrations/versions/`, renumbered after the app's last
-   revision (the template carries it as `0024`). It creates `read_keys`
+   and, from 6.76, `0022_read_key_paths.py` into
+   `backend/migrations/versions/`, renumbered after the app's last
+   revision (the template carries them as `0024` and `0025`). It creates `read_keys`
    with its `COMMENT ON`s. Add `ReadKey as ReadKey` to the app's
    `app/models.py` re-export of `foundation_backend.models`, so the table
    is on its metadata.
 3. **Turn it on:** `READ_KEYS_ENABLED=true` in the app's environment (its
    compose file or `.env`), then make a key with `python -m
-   foundation_backend.scripts.create_read_key <email> <label>` and give it
-   to the reading app. The template's `docs/deploy.md` "Read keys" has the
+   foundation_backend.scripts.create_read_key <email> <label> --only <path>`
+   (from 6.76; a key for another app's server is best limited to the paths
+   it reads) and give it to the reading app. The template's `docs/deploy.md` "Read keys" has the
    rules and the table of answers; copy it into the app's.
 4. **The reading app** sends `Authorization: Bearer <key>` on `GET`s to
    the app's API, best over a private network.

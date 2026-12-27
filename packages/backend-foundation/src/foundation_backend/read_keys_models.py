@@ -2,12 +2,12 @@
 server sends to read this one's API as a user. Apart from models.py, so it
 reaches `SQLModel.metadata` only for an app that uses read keys: importing
 read_keys or this module puts it there. Its migration is the reference
-copy 0021 in `migrations/`.
+copies 0021 and 0022 in `migrations/`.
 """
 
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime
+from sqlalchemy import Column, DateTime, Text
 from sqlmodel import Field, SQLModel
 
 # users, the table its user_id points at.
@@ -35,3 +35,7 @@ class ReadKey(SQLModel, table=True):
     # When the key was revoked (scripts.revoke_read_key), or None while it
     # is in use. A revoked key is refused as an unknown one is.
     revoked_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
+    # The paths the key may read, and those under them, as a JSON array of
+    # strings in text (`["/api/media/shows"]`); None: every path its user
+    # can (read_keys.only_paths_of).
+    only_paths: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
