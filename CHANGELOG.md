@@ -17,7 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.75.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A context that stops for good" in `timed-screens.md`); nothing else: a start or resume click replaces an audio context iOS left dead, so a timer's sound comes back without reloading; optional: `onAudioReplaced` for a sound log |
+| 6.75.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A context that stops for good" in `timed-screens.md`); nothing else: a start or resume click restarts or replaces an audio context iOS left dead, so a timer's sound comes back without reloading; optional: `onAudioMended` for a sound log |
 | 6.74.0 | None | Run `npx ui-foundation sync` and commit what it writes (lines of `cell-patterns.md` and `add-an-entity.md`); nothing else: on a phone, a `meta.fill` column with columns folded under it no longer keeps 12rem, so a button beside it stays on screen; optional: `onKeyOpen` on a DataTable whose rows open on an editor |
 | 6.73.0 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else; optional, for a couch app: `toastUndo` on the player's `FocusGroup`, so a toast's Undo can be pressed there |
 | 6.72.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Walls between modules" in `add-an-entity.md`); nothing else; optional: `moduleWalls` in `eslint.config.js`, for an app of modules that never import each other, in place of a lint rule of its own |
@@ -124,26 +124,34 @@ npm package and `ui-foundation-backend` 6.75.0 (the backend doesn't
 change). No migration. An app runs `npx ui-foundation sync` and commits
 what it writes.
 
-- **`unlockAudio()` replaces a dead context.** The cues kept one audio
+- **`unlockAudio()` mends a dead context.** The cues kept one audio
   context for the page's life, so a page left open for days (a home-screen
   app) whose context iOS left `interrupted` with a `resume()` that never
   settled, or `running` with a clock standing still, stayed silent until
   it was reloaded: cues were booked on the dead clock with no error, and
   each tick's rebook landed on the same context. Now the start or resume
-  click makes a new context, synchronously, before anything is booked,
-  when the old one had run and is stopped (not while a fallback line holds
-  it), is closed, has a resume that hasn't settled in 2 s, had the click's
-  resume refused, or said `running` while its clock stood still for a
-  second. A watch 2 s after each click and `cuesInSync()` on the tick look
-  for a frozen clock, so a context that dies in a run is replaced by the
-  next click. The old context is closed, its bookings silenced and its late
+  click mends it, synchronously, before anything is booked:
+  - a context saying `running` while its clock stood still for a second
+    is restarted (suspended, then resumed once that settles), and replaced
+    at the next click if its clock still stands;
+  - one that had run and is stopped (not while a fallback line holds it),
+    is closed, has a resume that hasn't settled in 2 s, or had the click's
+    resume refused is replaced by a new context. Around a replacement, an
+    audio session (`navigator.audioSession`) that isn't `"playback"` has its
+    type changed and put back; `keepAudioAlive`'s `"playback"` is left
+    alone.
+  A watch 2 s after each click and `cuesInSync()` on the tick look for a
+  frozen clock, so a context that dies in a run is mended by the next
+  click. A replaced context is closed, its bookings silenced and its late
   events ignored; loaded lines play on the new one as clips; the new
-  context's first run calls `onCuesRecovered()` once. A running context
-  whose clock moves is never replaced.
-- **`onAudioReplaced(callback)`**, new and optional: called with why a
-  context was replaced (`AudioReplacedReason`), for a sound log. A log that
-  wraps the browser's `AudioContext` sees the replacement as a new context
-  made in the click and the old one's `close()`.
+  context's first run calls `onCuesRecovered()` once, and a restart's
+  recovery does the same. A running context whose clock moves is left be.
+- **`onAudioMended(callback)`**, new and optional: called with what was
+  done and why (`AudioMend`: `action` `restarted` or `replaced`, `reason`
+  an `AudioMendReason`), for a sound log. A log that wraps the browser's
+  `AudioContext` sees a restart as `suspend()` then `resume()`, and a
+  replacement as a new context made in the click and the old one's
+  `close()`.
 
 How an app adopts it: bump both packages to 6.75.0 and run
 `npx ui-foundation sync`. A screen that calls `unlockAudio()` from its
@@ -151,7 +159,7 @@ start and resume clicks and rebooks in `onCuesRecovered()` needs nothing
 else. For a sound log, optionally:
 
 ```ts
-useEffect(() => onAudioReplaced((reason) => log(`audio replaced: ${reason}`)), [])
+useEffect(() => onAudioMended(({ action, reason }) => log(`audio ${action}: ${reason}`)), [])
 ```
 
 ## 6.74.0 — A table says which row a key opens, and a folded name gives way on a phone

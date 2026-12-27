@@ -34,6 +34,11 @@ function fakeAudio(initialState: AudioContextState = 'suspended') {
     removeEventListener(type: string, listener: () => void) {
       if (type === 'statechange') this.listeners = this.listeners.filter((other) => other !== listener)
     }
+    suspends = 0
+    suspend() {
+      this.suspends++
+      return Promise.resolve().then(() => this.change('suspended'))
+    }
     closes = 0
     close() {
       this.closes++
@@ -997,7 +1002,7 @@ describe('replacing a dead context', () => {
     const recovered = vi.fn()
     cues.onCuesRecovered(recovered)
     const reasons: string[] = []
-    cues.onAudioReplaced((reason) => reasons.push(reason))
+    cues.onAudioMended(({ action, reason }) => reasons.push(action === 'replaced' ? reason : `${action}:${reason}`))
     cues.unlockAudio()
     await settle()
     const advance = (ms: number) => {
@@ -1007,7 +1012,8 @@ describe('replacing a dead context', () => {
     // Runs the watch each click left.
     const watch = () => timers.splice(0).forEach((callback) => callback())
     const freeze = (context: object) => stuck.add(context)
-    return { audio, speaking, cues, recovered, reasons, advance, watch, freeze, first: audio.contexts[0] }
+    const thaw = (context: object) => stuck.delete(context)
+    return { audio, speaking, cues, recovered, reasons, advance, watch, freeze, thaw, first: audio.contexts[0] }
   }
 
   it('a click replaces a context left interrupted whose resume never settles', async () => {
@@ -1048,7 +1054,7 @@ describe('replacing a dead context', () => {
       setTimeout: (callback) => void timers.push(callback),
     })
     const reasons: string[] = []
-    cues.onAudioReplaced((reason) => reasons.push(reason))
+    cues.onAudioMended(({ action, reason }) => reasons.push(action === 'replaced' ? reason : `${action}:${reason}`))
     await cues.loadLines([clip('Go')])
     never(audio.contexts[0])
     cues.unlockAudio()
@@ -1083,7 +1089,7 @@ describe('replacing a dead context', () => {
     const audio = fakeAudio('suspended')
     const cues = createAudioCues({ AudioContext: audio.AudioContext, setTimeout: () => {} })
     const reasons: string[] = []
-    cues.onAudioReplaced((reason) => reasons.push(reason))
+    cues.onAudioMended(({ action, reason }) => reasons.push(action === 'replaced' ? reason : `${action}:${reason}`))
     await cues.loadLines([clip('Go')])
     audio.contexts[0].resumeWorks = false
     cues.unlockAudio()
@@ -1095,30 +1101,83 @@ describe('replacing a dead context', () => {
     expect(audio.contexts).toHaveLength(2)
   })
 
-  it('a click replaces a context that says "running" while its clock stands still', async () => {
-    const { audio, cues, recovered, reasons, first, advance, freeze } = await running()
+  it('a click restarts a context that says "running" while its clock stands still: suspended, then resumed', async () => {
+    const { audio, cues, recovered, reasons, first, advance, freeze, thaw } = await running()
+    freeze(first)
+    advance(1500)
+    thaw(first)
+    cues.unlockAudio()
+    cues.chime({ at: 4000 })
+    expect(reasons).toEqual(['restarted:clock-frozen'])
+    expect(audio.contexts).toHaveLength(1)
+    expect(first.suspends).toBe(1)
+    await settle()
+    expect(first.state).toBe('running')
+    expect(first.resumes).toBe(2)
+    // The chime booked on the frozen clock is taken back and the screen rebooks, once.
+    expect(audio.strikes[0].cancelled).toBe(true)
+    expect(recovered).toHaveBeenCalledTimes(1)
+    // Its clock moves again: the next click leaves it be.
+    advance(3000)
+    cues.unlockAudio()
+    expect(reasons).toEqual(['restarted:clock-frozen'])
+  })
+
+  it('a clock a restart did not bring back is replaced by the next click', async () => {
+    const { audio, cues, recovered, reasons, first, advance, freeze, watch } = await running()
     freeze(first)
     advance(1500)
     cues.unlockAudio()
-    cues.chime({ at: 4000 })
+    await settle()
+    advance(2000)
+    watch()
+    cues.unlockAudio()
+    cues.chime({ at: 9000 })
+    expect(reasons).toEqual(['restarted:clock-frozen', 'clock-frozen'])
+    expect(audio.contexts).toHaveLength(2)
+    expect(first.closes).toBe(1)
+    await settle()
+    expect(recovered).toHaveBeenCalledTimes(2)
+  })
+
+  it('a clock that froze again after a restart that worked is restarted again, not replaced', async () => {
+    const { audio, cues, reasons, first, advance, freeze, thaw, watch } = await running()
+    freeze(first)
+    advance(1500)
+    thaw(first)
+    cues.unlockAudio()
+    await settle()
+    advance(2000)
+    // The click's watch sees the clock moving again.
+    watch()
+    freeze(first)
+    advance(1500)
+    cues.unlockAudio()
+    expect(reasons).toEqual(['restarted:clock-frozen', 'restarted:clock-frozen'])
+    expect(audio.contexts).toHaveLength(1)
+  })
+
+  it('a context with no suspend() is replaced at once for a frozen clock', async () => {
+    const { audio, cues, reasons, first, advance, freeze } = await running()
+    Reflect.set(first, 'suspend', undefined)
+    freeze(first)
+    advance(1500)
+    cues.unlockAudio()
     expect(reasons).toEqual(['clock-frozen'])
     expect(audio.contexts).toHaveLength(2)
-    await settle()
-    expect(recovered).toHaveBeenCalledTimes(1)
   })
 
   it('a clock that stops after the click is caught by its watch', async () => {
-    const { audio, cues, reasons, first, advance, freeze, watch } = await running()
+    const { cues, reasons, first, advance, freeze, watch } = await running()
     freeze(first)
     advance(2000)
     watch()
     cues.unlockAudio()
-    expect(reasons).toEqual(['clock-frozen'])
-    expect(audio.contexts).toHaveLength(2)
+    expect(reasons).toEqual(['restarted:clock-frozen'])
   })
 
   it('a context that dies in a run is noticed on the tick, and the next click brings the sound back once', async () => {
-    const { audio, cues, recovered, reasons, first, advance, freeze } = await running()
+    const { audio, cues, recovered, reasons, first, advance, freeze, thaw } = await running()
     cues.chime({ at: 6000 })
     advance(500)
     expect(cues.cuesInSync()).toBe(true)
@@ -1128,17 +1187,19 @@ describe('replacing a dead context', () => {
     advance(1000)
     expect(cues.cuesInSync()).toBe(false)
     // The screen's Resume: unlock, then book again from where the run is.
+    thaw(first)
     cues.unlockAudio()
     cues.chime({ at: 6000 })
-    expect(reasons).toEqual(['clock-frozen'])
-    expect(audio.strikes.map((strike) => strike.cancelled)).toEqual([true, false])
+    expect(reasons).toEqual(['restarted:clock-frozen'])
     await settle()
+    expect(audio.strikes.map((strike) => strike.cancelled)).toEqual([true, true])
     expect(recovered).toHaveBeenCalledTimes(1)
-    // The new context keeps time: no further replacement, nor callback.
+    // The clock keeps time again: nothing more, nor a second callback.
     advance(3000)
     cues.unlockAudio()
     await settle()
-    expect(audio.contexts).toHaveLength(2)
+    expect(audio.contexts).toHaveLength(1)
+    expect(reasons).toEqual(['restarted:clock-frozen'])
     expect(recovered).toHaveBeenCalledTimes(1)
   })
 
@@ -1254,5 +1315,63 @@ describe('replacing a dead context', () => {
     speaking.lines.find((line) => line.text === 'Next: stretch')!.onend?.(new Event('end') as SpeechSynthesisEvent)
     await settle()
     expect(first.state).toBe('running')
+  })
+})
+
+// Reports say a new context in a tab whose output died is heard only once
+// the audio session's type has changed; keepAudioAlive's "playback" is left alone.
+describe('the audio session around a replacement', () => {
+  const replaced = async (type: string) => {
+    const audio = fakeAudio()
+    const sets: string[] = []
+    let current = type
+    const audioSession = {
+      get type() {
+        return current
+      },
+      set type(value: string) {
+        sets.push(value)
+        current = value
+      },
+    }
+    const cues = createAudioCues({ AudioContext: audio.AudioContext, audioSession, setTimeout: () => {} })
+    cues.unlockAudio()
+    await settle()
+    const first = audio.contexts[0]
+    first.resume = () => new Promise<void>(() => {})
+    first.change('interrupted')
+    const before = sets.length
+    cues.unlockAudio()
+    return { audio, sets: sets.slice(before), type: () => current }
+  }
+
+  it('changes an "auto" session to "ambient" and puts it back, around closing the old context', async () => {
+    const { audio, sets, type } = await replaced('auto')
+    expect(audio.contexts).toHaveLength(2)
+    expect(sets).toEqual(['ambient', 'auto'])
+    expect(type()).toBe('auto')
+  })
+
+  it('changes an "ambient" session to "auto" and puts it back', async () => {
+    const { sets, type } = await replaced('ambient')
+    expect(sets).toEqual(['auto', 'ambient'])
+    expect(type()).toBe('ambient')
+  })
+
+  it('leaves a "playback" session alone', async () => {
+    const { audio, sets } = await replaced('playback')
+    expect(audio.contexts).toHaveLength(2)
+    expect(sets).toEqual([])
+  })
+
+  it('never touches the session when nothing is replaced', async () => {
+    const audio = fakeAudio()
+    const sets: string[] = []
+    const audioSession = { get type() { return 'auto' }, set type(value: string) { sets.push(value) } }
+    const cues = createAudioCues({ AudioContext: audio.AudioContext, audioSession, setTimeout: () => {} })
+    cues.unlockAudio()
+    await settle()
+    cues.unlockAudio()
+    expect(sets).toEqual([])
   })
 })
