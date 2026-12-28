@@ -631,6 +631,10 @@ export {
   type LightPaletteName,
   type PaletteName,
 } from '@/lib/palettes'
+// A second main colour for a page or one part of it (docs/foundation/design-language.md "Section accents")
+export { Accent, type AccentProps } from '@/components/app/accent'
+export { usePageAccent } from '@/hooks/use-accent'
+export { ACCENTS, type AccentChoice, type AccentName } from '@/lib/accents'
 export { useRows, type RowsState } from '@/hooks/use-rows'
 export { ROWS, ROWS_LABELS, ROWS_STORAGE_KEY, isRowsName, type RowsName } from '@/lib/rows'
 export {

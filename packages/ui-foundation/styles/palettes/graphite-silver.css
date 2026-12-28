@@ -1,7 +1,8 @@
 /*
  * Graphite and Silver's main colour (design-language.md "Palettes"): its
  * five values, and the block that names them --palette-main-* for
- * graphite.css's shared block. Needs core.css and palettes/graphite.css
+ * graphite.css's shared block: on <html>, and where a part that wears
+ * a section accent keeps the app's own colour (data-accent="app"). Needs core.css and palettes/graphite.css
  * before it; the ratios are beside the greys in graphite.css.
  */
 
@@ -13,7 +14,8 @@
   --palette-graphite-silver-second: #959595;
 }
 
-.dark[data-palette="graphite-silver"] {
+.dark[data-palette="graphite-silver"],
+[data-palette="graphite-silver"] [data-accent="app"] {
   --palette-main-accent: var(--palette-graphite-silver-accent);
   --palette-main-accent-light: var(--palette-graphite-silver-accent-light);
   --palette-main-accent-deep: var(--palette-graphite-silver-accent-deep);
@@ -24,9 +26,11 @@
 /* Silver's main colour is neutral, so its steps would make five greys of
    the chart series. Its series are the categorical slots instead (.dark's
    lighter shades): 4.5 to 8.5 on a card. Also on a subtree that turns
-   dark itself, which would take the shared block's greys again. */
+   dark itself and on a section accent's element, which would take the
+   shared block's steps again. */
 .dark[data-palette="graphite-silver"],
-[data-palette="graphite-silver"] .dark {
+[data-palette="graphite-silver"] .dark,
+[data-palette="graphite-silver"] [data-accent] {
   --chart-1: var(--category-1);
   --chart-2: var(--category-2);
   --chart-3: var(--category-3);

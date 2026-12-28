@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"
 import { cn } from "cn"
+import { usePortalAccent } from "@/hooks/use-accent"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -103,7 +104,7 @@ function ComboboxContent({
     "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
   >) {
   return (
-    <ComboboxPrimitive.Portal>
+    <ComboboxPrimitive.Portal {...usePortalAccent()}>
       <ComboboxPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

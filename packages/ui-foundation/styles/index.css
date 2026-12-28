@@ -1,4 +1,4 @@
-/* The foundation's styles with every palette (the styles.css export). An
+/* The foundation's styles with every palette and section accent (the styles.css export). An
    app's own CSS entry imports Tailwind first, then this:
 
      @import "tailwindcss";
@@ -13,3 +13,4 @@
 @import "./palettes/graphite-silver.css";
 @import "./palettes/graphite-green.css";
 @import "./palettes/palm-lcd.css";
+@import "./palettes/accent-red.css";

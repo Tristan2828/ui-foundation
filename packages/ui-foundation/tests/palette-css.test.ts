@@ -13,6 +13,8 @@ const ALL: AppPaletteName[] = [...PALETTES, ...LIGHT_PALETTES]
 // A palette's own names: its primitives (--palette-graphite-amber-*) and the
 // selectors that name it (data-palette="graphite-amber").
 const namesPalette = (key: string, palette: string) => key.includes(`--palette-${palette}-`) || key.includes(`"${palette}"`)
+// A section accent's own (tests/accents.test.ts): its file is loaded apart from a palette's.
+const accentOnly = (key: string) => /--palette-accent-|\[data-accent="(?!app")/.test(key)
 const graphiteShared = (key: string) => /--palette-graphite-(background|panel|raised|border|strong-border|text|dim)\b|--palette-(success|warning|danger|done|ended|next|again)\b|\^="graphite-"/.test(key)
 
 describe('styles.css', () => {
@@ -44,7 +46,7 @@ describe('core.css', () => {
       const others = ALL.filter((other) => other !== palette)
       const shared = palette.startsWith('graphite-')
       const expected = [...customProperties(styles('index.css'))].filter(
-        ([key]) => !others.some((other) => namesPalette(key, other)) && (shared || !graphiteShared(key)),
+        ([key]) => !others.some((other) => namesPalette(key, other)) && (shared || !graphiteShared(key)) && !accentOnly(key),
       )
       expect(sorted(own)).toEqual(sorted(new Map(expected)))
     })

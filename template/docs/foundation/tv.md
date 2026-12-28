@@ -3,17 +3,18 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Setting an app up](#setting-an-app-up) · lines 55–93
-- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 95–131
-- [Focus](#focus) · lines 133–185
-  - [Where a page starts](#where-a-page-starts) · lines 156–177
-  - [Moving focus from code](#moving-focus-from-code) · lines 179–185
-- [Pages](#pages) · lines 187–203
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 205–228
-- [Typing](#typing) · lines 230–246
-- [The player](#the-player) · lines 248–294
-- [Testing a couch screen](#testing-a-couch-screen) · lines 296–321
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 323–336
+- [Setting an app up](#setting-an-app-up) · lines 57–95
+- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 97–133
+- [Focus](#focus) · lines 135–187
+  - [Where a page starts](#where-a-page-starts) · lines 158–179
+  - [Moving focus from code](#moving-focus-from-code) · lines 181–187
+- [Pages](#pages) · lines 189–205
+- [A section's own colour](#a-sections-own-colour) · lines 207–235
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 237–260
+- [Typing](#typing) · lines 262–278
+- [The player](#the-player) · lines 280–326
+- [Testing a couch screen](#testing-a-couch-screen) · lines 328–353
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 355–368
 
 <!-- /index -->
 
@@ -44,6 +45,7 @@ instead; its rules for keys, buttons and `does` hold here too.
 | `OnScreenKeyboard`, `TvTextField`, `TextEntry` | Keys to type with, the text being typed, and both over the page |
 | `PlayerChrome`, `SeekBar`, `useIdleChrome` | What is drawn over a video, and when it hides |
 | `PLAYER_CONTROLS`, `chapterStep`, `currentChapter`, `formatClock` | A player's buttons, its chapters, a time |
+| `accent`, `usePageAccent`, `Accent` | A section's own colour: on one item, on a page, around a part (the last two are the package's main entry's) |
 | `Focusable`, `useFocusable`, `FocusGroup` | A focusable item or a group of the app's own |
 | `useFocusRestore`, `useFocus`, `useFocusActions` | Where a page starts, moving focus from code, a page's actions |
 | `useFocusedKey`, `useFocusWithin`, `useInputMode`, `usePad`, `useShownCount` | What is focused, what is in use, how much of a paged row is loaded |
@@ -201,6 +203,36 @@ element, and never wait with a timer.
   `TvErrorState` takes the page's `AppError` and shows Try Again when that
   can help, else Go Back, so a failed page always has something focused. A
   lapsed proxy sign-in shows Go Back: signing in again needs a keyboard.
+
+## A section's own colour
+
+A section can wear a second main colour, and so can its cards on a page
+that mixes sections ("Section accents" in
+[`design-language.md`](design-language.md) has the names and the rules):
+
+```tsx
+function ClipsLayout() {
+  usePageAccent('red') // from '@tristan2828/ui-foundation'
+  return <Outlet />
+}
+
+<MediaCard id={clip.id} accent="red" title={clip.title} … />
+
+<TvShell brand={<Accent accent="app" render={<span />}>evening</Accent>} … />
+```
+
+- **A page or a section**: `usePageAccent` in it. The rail, the ring, the
+  menus, the dialogs and the toasts wear it until the page goes.
+- **One card**: `accent` on a `MediaCard`, `MediaRow`, `TvRow`,
+  `TvButton` or `Focusable` (an item made with `useFocusable` goes inside
+  an `<Accent>`). The ring is its colour while
+  focus is on it, and an `ActionMenu` or `TvDialog` opened from it wears it
+  too, wherever the page keeps them. The rest of the page never changes as
+  focus moves.
+- **`accent="app"`** keeps the app's own colour inside a page that wears
+  another.
+- **A `danger` button is quiet in the red**, so it never reads as the main
+  button beside it.
 
 ## Menus, dialogs and toasts
 

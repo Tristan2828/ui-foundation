@@ -382,19 +382,6 @@
      cards; comfortable opens them up. */
   --table-cell-py: 0.25rem;
   --table-head-height: 2rem;
-  /*
-   * Glow (the shared style guide), drawn only under a palette (core.css's
-   * `palette:` variant and glow-edge): the accent as one soft layer, from
-   * --primary, so each palette's glow is its own accent.
-   *   --primary-glow   a primary button on hover, keyboard focus and press:
-   *                    38px blur, 2px spread, 38%
-   *   --edge-glow      a hovered hub tile, widget or card: a softer halo
-   *                    beside its accent edge
-   *   --thumb-glow     a slider's thumb
-   */
-  --primary-glow: 0 0 38px 2px color-mix(in srgb, var(--primary) 38%, transparent);
-  --edge-glow: 0 0 18px 0 color-mix(in srgb, var(--primary) 28%, transparent);
-  --thumb-glow: 0 0 10px 2px color-mix(in srgb, var(--primary) 50%, transparent);
 
   /* The small size of Button and Toggle (and the calendar's weekdays):
      between text-xs and text-sm, so it has a token of its own for the
@@ -673,6 +660,24 @@
   --sidebar-accent-foreground: var(--gray-950);
   --sidebar-border: var(--gray-200);
   --sidebar-ring: var(--gray-400);
+}
+
+/*
+ * Glow (the shared style guide), drawn only under a palette (core.css's
+ * `palette:` variant and glow-edge): the accent as one soft layer, from
+ * --primary, so each palette's glow is its own accent.
+ *   --primary-glow   a primary button on hover, keyboard focus and press:
+ *                    38px blur, 2px spread, 38%
+ *   --edge-glow      a hovered hub tile, widget or card: a softer halo
+ *                    beside its accent edge
+ *   --thumb-glow     a slider's thumb
+ * Declared again on an element with a section accent, from its --primary.
+ */
+:root,
+[data-accent] {
+  --primary-glow: 0 0 38px 2px color-mix(in srgb, var(--primary) 38%, transparent);
+  --edge-glow: 0 0 18px 0 color-mix(in srgb, var(--primary) 28%, transparent);
+  --thumb-glow: 0 0 10px 2px color-mix(in srgb, var(--primary) 50%, transparent);
 }
 
 /*

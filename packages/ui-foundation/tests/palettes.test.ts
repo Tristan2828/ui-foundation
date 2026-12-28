@@ -102,8 +102,8 @@ describe('the palettes', () => {
     }
   })
 
-  // theme.css maps the shared graphite greys and a main colour in one
-  // block; each palette's own block sets that main colour, the same five
+  // graphite.css maps the shared graphite greys and a main colour in two
+  // blocks; each palette's own block sets that main colour, the same five
   // names, from primitives that exist. A palette missing one would show
   // .dark's grey in its place, and a misspelt primitive would paint nothing.
   const css = readThemeCss()
@@ -115,13 +115,14 @@ describe('the palettes', () => {
     if (start === -1) throw new Error(`theme.css has no block for ${selector}`)
     return css.slice(start, css.indexOf('\n}', start))
   }
-  const shared = block('.dark[data-palette^="graphite-"]')
+  const greys = block('.dark[data-palette^="graphite-"]')
+  const shared = greys + css.slice(css.indexOf('.dark[data-palette^="graphite-"]', css.indexOf(greys) + greys.length)).split('\n}')[0]
   const own = (name: string) => block(`.dark[data-palette="${name}"]`)
   const tokens = (text: string) => [...text.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1])
   const reads = (text: string) => [...text.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1])
   const declared = new Set(tokens(css))
 
-  it('the shared block maps the greys and the main colour, and reads nothing else', () => {
+  it('the shared blocks map the greys and the main colour, and read nothing else', () => {
     expect(tokens(shared).length).toBeGreaterThan(20)
     expect(reads(shared).filter((token) => !/^--palette-(graphite-[a-z-]+|main-[a-z-]+|success|warning|danger|done|ended|next|again)$/.test(token))).toEqual([])
     expect(reads(shared).filter((token) => token.startsWith('--palette-graphite-') && !declared.has(token))).toEqual([])

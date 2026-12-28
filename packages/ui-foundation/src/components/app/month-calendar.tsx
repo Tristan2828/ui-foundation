@@ -99,7 +99,7 @@ const TONE_DOT: Record<MonthCalendarTone, string> = {
   info: 'bg-info',
   success: 'bg-success',
   warning: 'bg-warning',
-  destructive: 'bg-destructive',
+  destructive: 'bg-(--destructive)',
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')

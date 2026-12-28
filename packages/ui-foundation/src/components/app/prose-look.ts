@@ -132,7 +132,7 @@ export const CALLOUT_LOOK: Record<CalloutKind, CalloutLook> = {
   caution: {
     label: 'Caution',
     icon: OctagonAlertIcon,
-    box: 'bg-destructive/10 border-destructive/25',
+    box: 'bg-(--destructive)/10 border-destructive/25',
     tint: 'text-destructive-text',
   },
 }

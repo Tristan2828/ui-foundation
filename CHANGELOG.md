@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.77.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Section accents" in `design-language.md`, "A section's own colour" in `tv.md`); nothing else: an app that names no accent looks as it did; an app on `core.css` that names one imports `palettes/accent-red.css`; optional: `usePageAccent('red')` or `accent="red"` for a section with a colour of its own |
 | 6.76.0 | **Yes**, every app with `read_keys` (`0022_read_key_paths`) | Nothing else; for another app's server, a key made with `create_read_key … --only <path>` in place of one that reads everything (`docs/consuming.md` "Read keys limited to paths") |
 | 6.75.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A context that stops for good" in `timed-screens.md`); nothing else: a start or resume click restarts or replaces an audio context iOS left dead, so a timer's sound comes back without reloading; optional: `onAudioMended` for a sound log |
 | 6.74.0 | None | Run `npx ui-foundation sync` and commit what it writes (lines of `cell-patterns.md` and `add-an-entity.md`); nothing else: on a phone, a `meta.fill` column with columns folded under it no longer keeps 12rem, so a button beside it stays on screen; optional: `onKeyOpen` on a DataTable whose rows open on an editor |
@@ -118,6 +119,48 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.77.0 — A section accent: a second main colour for a page or a card
+
+npm package and `ui-foundation-backend` 6.77.0 (the backend doesn't
+change). No migration. An app that names no accent looks as it did.
+
+- **An accent is a second main colour over a graphite palette**, named
+  like `palette`: `red`, or `app` for the app's own (`ACCENTS`,
+  `AccentName`, `AccentChoice`). It takes the place of the palette's main
+  colour: the primary fill, the ring, links, progress bars, the active
+  item's tint, the glow, the chart series but Silver's. The greys, the
+  text and the status colours stay.
+- **`usePageAccent('red')`**, in a page or a section's layout: everything
+  on screen wears it, with dialogs, menus, toasts and a couch app's focus
+  ring, from the page's first frame and with no fade, until the page goes.
+  A page's wins over its layout's and the next page's over the one leaving.
+- **`<Accent accent="red">`**, around an element or on it (`render`), and
+  **`accent`** on `MediaCard`, `MediaRow`, `TvRow`, `TvButton` and
+  `Focusable`: that element alone. What is opened from it wears it too,
+  and the focus ring while focus is on it; the rest of the page doesn't
+  change.
+- **`accent="app"`** keeps the app's own colour inside either.
+- **Delete buttons are quiet in the red**: `Button`'s `destructive` and
+  `TvButton`'s `danger` are a dark fill with pale red words, so they don't
+  read as the main button. Errors and statuses keep their red. In classes,
+  `bg-destructive` is a button's fill and goes quiet;
+  `bg-(--destructive)`, with or without an opacity, doesn't.
+- **`styles/palettes/accent-red.css`** is its file. `styles.css` loads it.
+
+How an app adopts it: bump both packages to 6.77.0 and run
+`npx ui-foundation sync`. For a section with a colour of its own:
+
+1. An app that imports `core.css` rather than `styles.css` adds
+   `@import "@tristan2828/ui-foundation/styles/palettes/accent-red.css";`
+   after its palette's files.
+2. `usePageAccent('red')` in the section's layout.
+3. On pages that mix sections, `accent="red"` on that section's cards, or
+   `<Accent accent="red">` around them.
+4. `<Accent accent="app" render={<span />}>` around the app's name, if it
+   should stay in the app's colour.
+5. A status the app fills or tints itself with `bg-destructive` inside a
+   red part: `bg-(--destructive)`, so it stays the status red.
 
 ## 6.76.0 — A read key that reads only the paths it was made for
 

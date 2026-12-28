@@ -3,62 +3,63 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Palettes](#palettes) · lines 71–205
-- [Glow](#glow) · lines 207–226
-- [Semantic tones](#semantic-tones) · lines 228–256
-- [The three badge styles](#the-three-badge-styles) · lines 258–275
-- [Status marks](#status-marks) · lines 277–388
-- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 390–420
-- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 422–433
-- [Logos and brand marks](#logos-and-brand-marks) · lines 435–475
-- [Emoji](#emoji) · lines 477–520
-- [Categorical colour](#categorical-colour) · lines 522–587
-- [Heat scale](#heat-scale) · lines 589–641
-- [Depth ramps](#depth-ramps) · lines 643–710
-- [A stored colour](#a-stored-colour) · lines 712–759
-- [Shapes and sizes](#shapes-and-sizes) · lines 761–782
-- [Typography](#typography) · lines 784–1003
-  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 818–850
-  - [Written text (notes)](#written-text-notes) · lines 852–1003
-- [Density](#density) · lines 1005–1134
-  - [Rows on this device](#rows-on-this-device) · lines 1078–1106
-  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1108–1134
-- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1136–1265
-- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1267–1339
-- [Error states](#error-states) · lines 1341–1378
-- [Notices](#notices) · lines 1380–1420
-- [Which chart](#which-chart) · lines 1422–1434
-- [A value over time](#a-value-over-time) · lines 1436–1625
-  - [Several values over time](#several-values-over-time) · lines 1507–1579
-  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1581–1625
-- [A list as a board](#a-list-as-a-board) · lines 1627–1749
-  - [Order, groups and the header](#order-groups-and-the-header) · lines 1692–1749
-- [A list as cards](#a-list-as-cards) · lines 1751–1798
-- [Images full screen](#images-full-screen) · lines 1800–1848
-- [Key numbers on a record](#key-numbers-on-a-record) · lines 1850–1900
-- [A value against named marks](#a-value-against-named-marks) · lines 1902–1951
-- [Parts of the page standards](#parts-of-the-page-standards) · lines 1953–2004
-- [A record's dated history](#a-records-dated-history) · lines 2006–2065
-- [A few equal things](#a-few-equal-things) · lines 2067–2187
-- [An overview page](#an-overview-page) · lines 2189–2262
-- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2264–2328
-- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2330–2428
-- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2430–2495
-- [Picking at random](#picking-at-random) · lines 2497–2528
-- [Filling in what's missing](#filling-in-whats-missing) · lines 2530–2597
-- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2599–2618
-- [A quick add line](#a-quick-add-line) · lines 2620–2653
-- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2655–2680
-- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2682–2723
-- [A month calendar](#a-month-calendar) · lines 2725–2758
-- [A settings page](#a-settings-page) · lines 2760–2818
-- [A guide page](#a-guide-page) · lines 2820–2967
-  - [The pictures](#the-pictures) · lines 2923–2967
-- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 2969–3068
-- [A bare shell](#a-bare-shell) · lines 3070–3110
-- [When the sign-in ends](#when-the-sign-in-ends) · lines 3112–3140
-- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3142–3208
-  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3174–3208
+- [Palettes](#palettes) · lines 72–206
+- [Section accents](#section-accents) · lines 208–269
+- [Glow](#glow) · lines 271–290
+- [Semantic tones](#semantic-tones) · lines 292–320
+- [The three badge styles](#the-three-badge-styles) · lines 322–339
+- [Status marks](#status-marks) · lines 341–452
+- [Mapping an enum to tones](#mapping-an-enum-to-tones) · lines 454–484
+- [Glyphs and icons: 3:1](#glyphs-and-icons-31) · lines 486–497
+- [Logos and brand marks](#logos-and-brand-marks) · lines 499–539
+- [Emoji](#emoji) · lines 541–584
+- [Categorical colour](#categorical-colour) · lines 586–651
+- [Heat scale](#heat-scale) · lines 653–705
+- [Depth ramps](#depth-ramps) · lines 707–774
+- [A stored colour](#a-stored-colour) · lines 776–823
+- [Shapes and sizes](#shapes-and-sizes) · lines 825–846
+- [Typography](#typography) · lines 848–1067
+  - [Words on screen: Title Case and sentence case](#words-on-screen-title-case-and-sentence-case) · lines 882–914
+  - [Written text (notes)](#written-text-notes) · lines 916–1067
+- [Density](#density) · lines 1069–1198
+  - [Rows on this device](#rows-on-this-device) · lines 1142–1170
+  - [Page width (a record on a wide screen)](#page-width-a-record-on-a-wide-screen) · lines 1172–1198
+- [Widget cards (hub pages)](#widget-cards-hub-pages) · lines 1200–1329
+- [Module cards (a hub's places)](#module-cards-a-hubs-places) · lines 1331–1403
+- [Error states](#error-states) · lines 1405–1442
+- [Notices](#notices) · lines 1444–1484
+- [Which chart](#which-chart) · lines 1486–1498
+- [A value over time](#a-value-over-time) · lines 1500–1689
+  - [Several values over time](#several-values-over-time) · lines 1571–1643
+  - [Parts of a whole over time](#parts-of-a-whole-over-time) · lines 1645–1689
+- [A list as a board](#a-list-as-a-board) · lines 1691–1813
+  - [Order, groups and the header](#order-groups-and-the-header) · lines 1756–1813
+- [A list as cards](#a-list-as-cards) · lines 1815–1862
+- [Images full screen](#images-full-screen) · lines 1864–1912
+- [Key numbers on a record](#key-numbers-on-a-record) · lines 1914–1964
+- [A value against named marks](#a-value-against-named-marks) · lines 1966–2015
+- [Parts of the page standards](#parts-of-the-page-standards) · lines 2017–2068
+- [A record's dated history](#a-records-dated-history) · lines 2070–2129
+- [A few equal things](#a-few-equal-things) · lines 2131–2251
+- [An overview page](#an-overview-page) · lines 2253–2326
+- [A record's header and empty values](#a-records-header-and-empty-values) · lines 2328–2392
+- [A record's tabs, mark and facts](#a-records-tabs-mark-and-facts) · lines 2394–2492
+- [A list of things in a box](#a-list-of-things-in-a-box) · lines 2494–2559
+- [Picking at random](#picking-at-random) · lines 2561–2592
+- [Filling in what's missing](#filling-in-whats-missing) · lines 2594–2661
+- [Values edited in place: the presets' looks](#values-edited-in-place-the-presets-looks) · lines 2663–2682
+- [A quick add line](#a-quick-add-line) · lines 2684–2717
+- [A date field's quick picks](#a-date-fields-quick-picks) · lines 2719–2744
+- [A few choices, then the month](#a-few-choices-then-the-month) · lines 2746–2787
+- [A month calendar](#a-month-calendar) · lines 2789–2822
+- [A settings page](#a-settings-page) · lines 2824–2882
+- [A guide page](#a-guide-page) · lines 2884–3031
+  - [The pictures](#the-pictures) · lines 2987–3031
+- [The sidebar and the phone's bar](#the-sidebar-and-the-phones-bar) · lines 3033–3132
+- [A bare shell](#a-bare-shell) · lines 3134–3174
+- [When the sign-in ends](#when-the-sign-in-ends) · lines 3176–3204
+- [Printing a page of the app's own](#printing-a-page-of-the-apps-own) · lines 3206–3272
+  - [From a menu item: `usePrintNotes`](#from-a-menu-item-useprintnotes) · lines 3238–3272
 
 <!-- /index -->
 
@@ -203,6 +204,69 @@ fails: there is no light theme to find. `plainThemes: true` adds the
 plain light and dark themes, the palette kept off the page: the template
 passes it, since it is where the foundation's plain tokens are checked on
 whole screens, and an app made from it may drop it.
+
+## Section accents
+
+One part of an app can wear a second main colour over its graphite
+palette: a section of it, or one card on a page of many kinds. The greys,
+the text and the status colours stay; what the palette takes from its main
+colour (the primary fill, the ring, links, progress bars, the active
+item's tint, the [glow](#glow), the chart series but Silver's) is the
+accent's. An app that names none looks as it did.
+
+| Name | `accent` | Accent | Light (links) | Second colour |
+|---|---|---|---|---|
+| Red | `red` | `#e12524`, white on it 4.68:1 | `#ffb5ac` | pink, `#e467a8` |
+| The app's own | `app` | its palette's | its palette's | its palette's |
+
+- **A whole page**: `usePageAccent('red')` in the page, or in its layout
+  for a section. Everything on screen wears it from the first frame, with
+  no fade: the shell, and what is drawn under `<body>` (dialogs, menus,
+  toasts, a couch app's focus ring). It goes when the page does. A page
+  with none passes `null`.
+- **One element**: `<Accent accent="red">` around it, or on it with
+  `render={<Card />}`. A menu, popover, dialog, sheet, select or tooltip
+  inside it wears it too, though it is drawn elsewhere. A dialog a page
+  keeps outside its cards is given its own `<Accent>` around it.
+- **What keeps the app's colour** inside either: `accent="app"`, such as
+  the app's name in the shell.
+
+```tsx
+function ClipsLayout() {
+  usePageAccent('red')
+  return <Outlet />
+}
+
+<Accent accent="red" render={<Card />}>…</Accent>
+<Accent accent="app" render={<span />}>evening</Accent>
+```
+
+**Which one wins.** The nearest element's. Between pages, the newest: a
+page's over its layout's, and the next page's over the one leaving,
+whose late going never clears it.
+
+**Delete buttons go quiet in the red.** A solid red Delete beside a solid
+red Save reads the same, so there the destructive Button is a dark fill
+with pale red words (`#ea9089`, 5.46:1). Errors and statuses keep their
+red: an invalid field, a Notice, a badge, a menu's Delete. In classes,
+`bg-destructive text-destructive-foreground` is the button's fill and goes
+quiet; a status's fill or tint of the app's own is
+`bg-(--destructive)` or `bg-(--destructive)/10`, which doesn't. Borders,
+rings and `text-destructive` never change.
+
+**It is for the graphite palettes.** Under Palm LCD, or with no palette,
+naming one changes nothing. It is a page's or a kind of record's mark, not
+a status: one that means good or bad is a [tone](#semantic-tones), and a
+category's is a [categorical slot](#categorical-colour).
+
+**Its file** is `styles/palettes/accent-red.css`, which `styles.css`
+loads. An app on `core.css` imports it after its palette's files; in
+development, naming an accent whose file isn't loaded warns once on the
+console.
+
+```css
+@import "@tristan2828/ui-foundation/styles/palettes/accent-red.css";
+```
 
 ## Glow
 
