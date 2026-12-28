@@ -18,7 +18,7 @@ dependencies = [
   # no longer takes, and every request fails. Lifted when a fastapi that
   # works with it is taken.
   "opentelemetry-api>=1.44.0,<1.47",
-  "sqlmodel[asyncio]==0.0.51",
+  "sqlmodel[asyncio]==0.0.52",
   "pydantic>=2.14.3,<2.15",
   "python-dotenv>=1.2.4,<1.3",
   "email-validator>=2.4.0,<2.5",
