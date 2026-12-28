@@ -11,10 +11,10 @@
 - [Pages](#pages) · lines 189–205
 - [A section's own colour](#a-sections-own-colour) · lines 207–235
 - [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 237–260
-- [Typing](#typing) · lines 262–278
-- [The player](#the-player) · lines 280–326
-- [Testing a couch screen](#testing-a-couch-screen) · lines 328–353
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 355–368
+- [Typing](#typing) · lines 262–282
+- [The player](#the-player) · lines 284–330
+- [Testing a couch screen](#testing-a-couch-screen) · lines 332–357
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 359–372
 
 <!-- /index -->
 
@@ -276,6 +276,10 @@ is a `TextEntry`, which asks over the page.
 - **On a search page**, a letter typed on a real keyboard while the pad
   is in use does nothing until an arrow has been pressed. `TextEntry`
   takes it.
+- **The text box takes focus as it appears**, except on Back, where
+  focus goes to the item the page was left on. Keep the text in state
+  that outlives the page (not the URL, where each letter would be a new
+  history entry), so the results are there to land on.
 
 ## The player
 

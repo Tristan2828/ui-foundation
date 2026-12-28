@@ -10,6 +10,7 @@ import { createServer, type ViteDevServer } from 'vite'
 // own Vite dev server on e2e/dev-console/ (FoundationProviders around a
 // page, as an app's root has it) and fails on React 19's "Encountered a
 // script tag", which next-themes' inline script set off on every page.
+// Its tv.html draws TV/App Evening in StrictMode, where effects run twice.
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(dirname, 'dev-console')
 
@@ -57,4 +58,21 @@ test("FoundationProviders sets off no script-tag warning in React's development 
   // The theme provider ran (the class it sets on <html>).
   await expect(page.locator('html')).toHaveClass(/\b(light|dark)\b/)
   expect(messages.filter((text) => text.includes('Encountered a script tag'))).toEqual([])
+})
+
+test('in StrictMode, Back from a search result lands on it, not on the text box', async ({ page }) => {
+  test.setTimeout(90_000)
+  // TV/App Evening, unstyled: clicked and gone back, not steered with arrows.
+  await page.goto(`${url}tv.html#/search`)
+  await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible({ timeout: 60_000 })
+  await page.mouse.click(1, 1)
+  const box = page.getByRole('textbox', { name: 'Search' })
+  await box.click()
+  await page.keyboard.type('bridge')
+  const result = page.locator('[data-focus-item="found-town"]')
+  await result.click()
+  await expect(page.getByRole('slider', { name: 'Position' })).toHaveCount(1)
+  await page.goBack()
+  await expect(box).toBeVisible()
+  await expect(page.locator('[data-focused]')).toHaveAttribute('data-focus-item', 'found-town')
 })

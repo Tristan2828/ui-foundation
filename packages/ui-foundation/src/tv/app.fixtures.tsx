@@ -110,6 +110,9 @@ type Evening = {
   queue: (video: Video) => void
   dismiss: (card: OnCard) => void
   openMenu: (card: OnCard) => void
+  /** Search's text, kept here so Back finds the results again: not in the URL, where each letter would be a new history entry. */
+  search: string
+  setSearch: (text: string) => void
 }
 const useEvening = () => useOutletContext<Evening>()
 
@@ -134,6 +137,7 @@ function App() {
   const [lists, setLists] = useState(LISTS)
   const [watched, setWatched] = useState<readonly string[]>([])
   const [menu, setMenu] = useState<OnCard | null>(null)
+  const [search, setSearch] = useState('')
 
   const change = (list: ListName, to: (ids: readonly string[]) => readonly string[]) => setLists((now) => ({ ...now, [list]: to(now[list]) }))
   const drop = (list: ListName, id: string) => change(list, (ids) => ids.filter((other) => other !== id))
@@ -181,6 +185,8 @@ function App() {
     queue,
     dismiss,
     openMenu: setMenu,
+    search,
+    setSearch,
   }
   const sections: readonly TvSection[] = [
     { key: 'home', label: 'Home', to: '/' },
@@ -347,7 +353,7 @@ function Results({ name, title, children }: { name: string; title: string; child
 
 function Search() {
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
+  const { search: query, setSearch: setQuery } = useEvening()
   const asked = query.trim().toLowerCase()
   const has = ({ title }: { title: string }) => asked !== '' && title.toLowerCase().includes(asked)
   const videos = VIDEOS.filter(has)
