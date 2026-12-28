@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.77.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `tv.md`); nothing else: on a couch app's search page used with the keys or the mouse, Back lands on the result the page was left on, not on the text box; an app that put focus back on that result itself can stop |
 | 6.77.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Section accents" in `design-language.md`, "A section's own colour" in `tv.md`); nothing else: an app that names no accent looks as it did; an app on `core.css` that names one imports `palettes/accent-red.css`; optional: `usePageAccent('red')` or `accent="red"` for a section with a colour of its own |
 | 6.76.0 | **Yes**, every app with `read_keys` (`0022_read_key_paths`) | Nothing else; for another app's server, a key made with `create_read_key … --only <path>` in place of one that reads everything (`docs/consuming.md` "Read keys limited to paths") |
 | 6.75.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A context that stops for good" in `timed-screens.md`); nothing else: a start or resume click restarts or replaces an audio context iOS left dead, so a timer's sound comes back without reloading; optional: `onAudioMended` for a sound log |
@@ -119,6 +120,27 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.77.1 — Back to a search page lands on the result, not on the text box
+
+npm package and `ui-foundation-backend` 6.77.1 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **A `TvTextField` takes focus as it appears, except on Back.** On a
+  page that puts the text box beside a list (a search page), Back to the
+  page with the keys or the mouse in use landed on the box, which took
+  focus as it appeared, before the page's restore was asked for, and was
+  saved as the item to go back to. Now a page come back to whose saved
+  item is another one leaves the box alone and lands on that item once
+  the page is ready. A first visit, an arrow pressed on a page used with
+  the pad until then, and a `TextEntry` opening still focus the box, and
+  so does a page left on the box itself. The same holds in React's
+  StrictMode, where effects run twice.
+- An app that kept the last result focused and put focus back on it
+  itself can drop that.
+- The story `TV/App` Evening keeps its search text in the app, so Back
+  finds the results again.
 
 ## 6.77.0 — A section accent: a second main colour for a page or a card
 

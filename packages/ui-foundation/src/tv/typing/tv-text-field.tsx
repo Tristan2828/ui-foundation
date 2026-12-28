@@ -58,9 +58,14 @@ function TextBox({ id, value, onChange, label, placeholder, onSubmit, onCancel }
   const { props: item } = useFocusable({ id })
   const box = useRef<HTMLInputElement>(null)
   const pressed = useRef<string | null>(null)
+  // The id it last appeared as: StrictMode's second run comes after a restore has landed, and would take focus back.
+  const appeared = useRef<string | null>(null)
 
   useLayoutEffect(() => {
-    engine.focus(id)
+    if (appeared.current !== id) {
+      appeared.current = id
+      engine.appear(id)
+    }
     const end = box.current?.value.length ?? 0
     box.current?.setSelectionRange(end, end)
   }, [engine, id])

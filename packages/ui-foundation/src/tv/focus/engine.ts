@@ -120,6 +120,8 @@ export function createFocusEngine() {
   let onBack: (() => void) | undefined
   let mouse: { x: number; y: number; at: number; travel: number } | null = null
   let pressedKey: string | null = null
+  // The item this visit's history entry was left on, until something is saved for the visit.
+  let returnsTo: string | null = null
 
   const emit = () => {
     for (const listener of listeners) listener()
@@ -185,10 +187,12 @@ export function createFocusEngine() {
     if (!el) return false
     mark(el)
     place = placeOf(page.snapshot, key)
+    // What a waiting restore is for stays saved, for a reload meanwhile, and so does the page's under a trap.
+    const saves = traps.length === 0 && !pending?.waiting
+    if (saves) returnsTo = null
     entries.set(entryKey, {
       memory: remember(page.snapshot, memory(), key),
-      // What a waiting restore is for stays saved, for a reload meanwhile.
-      last: traps.length > 0 || pending?.waiting ? entries.get(entryKey).last : key,
+      last: saves ? key : entries.get(entryKey).last,
     })
     takeFocus(el)
     if (scroll !== 'none') bringIntoView(el, page.root, scroll === 'smooth')
@@ -404,6 +408,13 @@ export function createFocusEngine() {
     if (el !== focusedEl) settle(page, keyOf(el), mode === 'mouse' ? 'none' : 'smooth')
   }
 
+  const focus = (key: string): boolean => {
+    const page = check()
+    if (!page.elements.has(key)) return false
+    pending = null
+    return settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
+  }
+
   const without = <T>(list: T[], entry: T) => {
     const at = list.indexOf(entry)
     if (at !== -1) list.splice(at, 1)
@@ -438,16 +449,24 @@ export function createFocusEngine() {
       if (key === entryKey) return
       entryKey = key
       pending = null
+      returnsTo = entries.get(key).last
     },
     setOnBack(next: (() => void) | undefined) {
       onBack = next
     },
     /** Focuses a drawn item; false when it isn't. */
-    focus(key: string): boolean {
-      const page = check()
-      if (!page.elements.has(key)) return false
-      pending = null
-      return settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
+    focus,
+    /**
+     * Focuses an item as it appears (a text box), unless the page was come
+     * back to and left on another item not focused since: there the page's
+     * restore lands on that one. An open trap takes it all the same. It
+     * doesn't call `check()` before deciding: on a page come back to, before
+     * its hold, that would take the last page's item as lost and save a
+     * neighbour in its place.
+     */
+    appear(key: string) {
+      if (returnsTo !== null && returnsTo !== key && drawnTraps().length === 0) return
+      focus(key)
     },
     /** Focuses the first of `keys` that is drawn, or enters `group`, as soon as one can be. */
     request(keys: readonly string[], { group }: { group?: string } = {}) {

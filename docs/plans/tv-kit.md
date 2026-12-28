@@ -949,6 +949,14 @@ Full layout in a `TextEntry`), `e2e/tv-typing.spec.ts` (both layouts'
 keys; Shift's three states; the symbols page keeps the cell; Back
 deletes, then cancels; a physical key types; the look switches with the
 input mode and keeps the text).
+Settled since (Roadmap 978): the text box takes focus as it appears
+(`engine.appear`), except on a page come back to whose saved item is
+another one and hasn't had focus yet. There it does nothing, and the
+page's restore lands on that item once the page is ready; nothing is
+focused meanwhile (focus rule 8). A trap drawn on arrival still gives it
+focus. It doesn't run `check()` first, which would take the last page's
+item as lost and save a neighbour, and it runs once per mount and id, so
+StrictMode's second effect doesn't take focus back after the restore.
 
 **E. The player's chrome** (Roadmap 902): `src/tv/player/`,
 `styles/tv/player.css`, `player.fixtures.tsx` (title `TV/Player`:

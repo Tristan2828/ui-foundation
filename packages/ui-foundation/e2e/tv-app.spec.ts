@@ -163,6 +163,7 @@ test('a search typed on the on-screen keyboard, to a result and back', async ({ 
   await expect(title(page).filter({ hasText: 'The Bridge That Built a Town' })).toBeVisible()
   await press('east')
   await expect(position(page)).toHaveCount(0)
+  await tv.expectKey('found-town')
 })
 
 test('a search typed on a real keyboard', async ({ page }) => {
@@ -177,6 +178,52 @@ test('a search typed on a real keyboard', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(toast(page, '3 found')).toBeVisible()
   await expect(box).toHaveValue('bridge')
+})
+
+test('with the keys, Back from a result lands on it, not on the text box', async ({ page }) => {
+  const { tv } = await open(page, 'search-keys:0:0', { path: '/search' })
+  await page.keyboard.press('ArrowRight')
+  await tv.expectKey('query')
+  await page.keyboard.type('bridge')
+  await page.keyboard.press('ArrowDown')
+  await tv.expectKey('search-keys:0:0')
+  // Along the keyboard's top row and out of it to the results.
+  for (let presses = 0; presses < 20 && !(await tv.key())?.startsWith('found-'); presses++) await page.keyboard.press('ArrowRight')
+  await expect(tv.focused()).toHaveAttribute('data-focus-item', /^found-/)
+  await page.keyboard.press('ArrowDown')
+  const row = (await tv.key())!
+  expect(row).toMatch(/^found-/)
+  await page.keyboard.press('Enter')
+  await expect(position(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(position(page)).toHaveCount(0)
+  await tv.expectKey(row)
+})
+
+test('with the mouse, Back from a result lands on it', async ({ page }) => {
+  const { tv } = await open(page, 'search-keys:0:0', { path: '/search' })
+  await page.mouse.click(10, 10)
+  const box = page.getByRole('textbox', { name: 'Search' })
+  await box.click()
+  await page.keyboard.type('bridge')
+  await item(page, 'found-town').click()
+  await expect(position(page)).toBeVisible()
+  await page.goBack()
+  await expect(position(page)).toHaveCount(0)
+  await tv.expectKey('found-town')
+})
+
+test('with the keys, Search opened from the rail focuses its text box', async ({ page }) => {
+  const { tv } = await open(page, 'resume')
+  await page.keyboard.press('ArrowLeft')
+  await tv.expectKey('rail:home')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await tv.expectKey('rail:search')
+  await page.keyboard.press('Enter')
+  await tv.expectKey('query')
+  await expect(page.getByRole('textbox', { name: 'Search' })).toBeFocused()
 })
 
 test.describe('the player', () => {

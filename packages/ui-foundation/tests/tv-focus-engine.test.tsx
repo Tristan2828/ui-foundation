@@ -188,6 +188,73 @@ describe('memory per history entry', () => {
   })
 })
 
+describe('a text box as it appears', () => {
+  // Another page's item, focused on entry e2 and gone as e1 is come back to.
+  const leave = (engine: ReturnType<typeof createFocusEngine>, content: () => FakeElement) => {
+    engine.setEntry('e2')
+    content().append(item('other', 200, 600))
+    engine.focus('other')
+    engine.setEntry('e1')
+    content().querySelector('[data-focus-item="other"]')!.remove()
+  }
+  const box = () => item('search', 200, 400)
+
+  it('on a first visit it takes focus, and the page\'s restore keeps it there', () => {
+    const { engine, content } = start()
+    engine.setEntry('e3')
+    content().append(box())
+    engine.appear('search')
+    expect(engine.focusedKey()).toBe('search')
+    engine.release(engine.hold()!, [])
+    expect(engine.focusedKey()).toBe('search')
+  })
+
+  it('back on an entry left on another item, it leaves the restore to land there', () => {
+    const { page, engine, content } = start()
+    engine.focus('b2')
+    leave(engine, content)
+    content().append(box())
+    engine.appear('search')
+    const hold = engine.hold()!
+    page.changed()
+    expect(engine.focusedKey()).toBeNull()
+    expect(hold.saved).toBe('b2')
+    engine.release(hold, [])
+    expect(engine.focusedKey()).toBe('b2')
+  })
+
+  it('back on an entry left on the box itself, it takes focus at once', () => {
+    const { engine, content } = start()
+    content().append(box())
+    engine.focus('search')
+    leave(engine, content)
+    engine.appear('search')
+    expect(engine.focusedKey()).toBe('search')
+  })
+
+  it('once the restore has landed, it takes focus (the pad giving way to the keys)', () => {
+    const { page, engine, content } = start()
+    engine.focus('b2')
+    leave(engine, content)
+    const hold = engine.hold()!
+    page.changed()
+    engine.release(hold, [])
+    expect(engine.focusedKey()).toBe('b2')
+    content().append(box())
+    engine.appear('search')
+    expect(engine.focusedKey()).toBe('search')
+  })
+
+  it('in a trap drawn on arrival, it takes focus, on an entry with an item saved', () => {
+    const { page, engine, content } = start()
+    engine.focus('b2')
+    leave(engine, content)
+    page.body.append(group('entry', [item('typed', 0, 0)], { 'data-focus-trap': true }))
+    engine.appear('typed')
+    expect(engine.focusedKey()).toBe('typed')
+  })
+})
+
 describe('the sessionStorage mirror', () => {
   it('a reload lands where focus was, rows and all', () => {
     const { engine, page } = start()
