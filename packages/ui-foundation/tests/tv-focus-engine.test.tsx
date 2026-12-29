@@ -255,6 +255,66 @@ describe('a text box as it appears', () => {
   })
 })
 
+describe('between two pages', () => {
+  // The address is on `key`'s entry, as React Router keeps it.
+  const addressOn = (key: string | undefined, idx = 1) => void ((window.history as { state: unknown }).state = { idx, key })
+
+  it('Back waits for the new page, and is heard by it alone', () => {
+    const { engine } = start()
+    const heard: string[] = []
+    engine.setOnBack(() => heard.push('shell'))
+    const removeOld = engine.addGroup('a', { actions: { back: () => void heard.push('old page') } })
+    engine.focus('a2')
+    addressOn('e2')
+    expect(engine.act('back', 'pad')).toBe(true)
+    expect([heard, engine.focusedKey()]).toEqual([[], 'a2'])
+    removeOld()
+    engine.addGroup(null, { actions: { back: (source) => void heard.push(`new page, ${source}`) } })
+    engine.setEntry('e2')
+    engine.arrived()
+    engine.arrived()
+    expect(heard).toEqual(['new page, pad'])
+  })
+
+  it('a Back for a page that never came is dropped', () => {
+    const { engine } = start()
+    const onBack = vi.fn()
+    engine.setOnBack(onBack)
+    addressOn('e2')
+    engine.act('back', 'key')
+    addressOn('e3')
+    engine.setEntry('e3')
+    engine.arrived()
+    expect(onBack).not.toHaveBeenCalled()
+    engine.act('back', 'key')
+    expect(onBack).toHaveBeenCalledOnce()
+  })
+
+  it('moving on the page being left leaves its saved place alone', () => {
+    const { engine } = start()
+    addressOn('e1')
+    engine.focus('a2')
+    addressOn('e2')
+    engine.act('left', 'pad')
+    engine.act('left', 'pad')
+    expect(engine.focusedKey()).toBe('home')
+    expect(engine.hold()!.saved).toBe('a2')
+  })
+
+  it("the app's first entry has no key of its own in the address, and one with nothing there is never between pages", () => {
+    const { engine } = start(undefined, { entry: 'default' })
+    const onBack = vi.fn()
+    engine.setOnBack(onBack)
+    addressOn(undefined, 0)
+    engine.act('back', 'pad')
+    expect(onBack).toHaveBeenCalledTimes(1)
+    ;(window.history as { state: unknown }).state = null
+    engine.setEntry('e9')
+    engine.act('back', 'pad')
+    expect(onBack).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('the sessionStorage mirror', () => {
   it('a reload lands where focus was, rows and all', () => {
     const { engine, page } = start()

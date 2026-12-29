@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.78.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `tv.md`); nothing else: on a couch screen, Back pressed just as a page opens is no longer lost, and Back lands on the card that was left |
 | 6.78.0 | None | Run `npx ui-foundation sync` and commit what it writes (`tv.md`); a couch app drops a negative margin that took back the shell's room at the foot of a page; optional: `current` on a `MediaRow`, `sidebarRoute` in the a11y suite, the type `ItemProps` from `/tv` |
 | 6.77.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `tv.md`); nothing else: on a couch app's search page used with the keys or the mouse, Back lands on the result the page was left on, not on the text box; an app that put focus back on that result itself can stop |
 | 6.77.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Section accents" in `design-language.md`, "A section's own colour" in `tv.md`); nothing else: an app that names no accent looks as it did; an app on `core.css` that names one imports `palettes/accent-red.css`; optional: `usePageAccent('red')` or `accent="red"` for a section with a colour of its own |
@@ -121,6 +122,24 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.78.1 — TV kit: Back pressed as a page opens is no longer lost
+
+npm package and `ui-foundation-backend` 6.78.1 (the backend doesn't
+change). No migration. Only couch apps change.
+
+- **Back pressed before a new page is drawn goes back from that page.**
+  React Router changes the address first and draws the page a moment
+  later, longer on a busy machine or for a page loaded on demand. A Back
+  in between was heard by the page being left, which sent focus to the
+  rail: the press was lost. It now waits for the new page.
+- **The page being left keeps the card it was left on.** Anything focused
+  in that moment was saved as its place, so the next Back landed on the
+  rail.
+
+How an app adopts it: bump both packages to 6.78.1, run
+`npx ui-foundation sync` and commit what it writes. A spec that waited for
+the new page only to get past this can stop.
 
 ## 6.78.0 — TV kit: a list entered at its current MediaRow, and small gaps closed
 

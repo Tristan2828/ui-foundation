@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
-import { useEffect, useEffectEvent, useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { use, useEffect, useEffectEvent, useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { createHashRouter, Outlet, RouterProvider, useNavigate, useOutletContext, useParams } from 'react-router'
 import type { Control } from '@/hooks/use-controls'
 import {
@@ -20,6 +20,7 @@ import {
   TvButton,
   TvDialog,
   TvList,
+  TvLoading,
   tvNotify,
   TvPage,
   TvRow,
@@ -474,6 +475,101 @@ function Settings() {
   )
 }
 
+// Between two pages ---------------------------------------------------------------
+
+// A page that isn't drawn until the spec says so (`page-ready` on the
+// window): the address has changed by then, and the page left stays drawn.
+// SlowApp makes the wait, so it hears a word sent before the page is asked for.
+const untilReady = () => new Promise<void>((resolve) => window.addEventListener('page-ready', () => resolve(), { once: true }))
+
+const SLOW_SHOWS = [
+  { to: 'held', title: 'Held Back', meta: 'Its page is drawn late', fill: 2 },
+  { to: 'loading', title: 'Still Loading', meta: 'Its page never loads', fill: 5 },
+]
+
+function SlowShows() {
+  const navigate = useNavigate()
+  useFocusRestore({ ready: true })
+  return (
+    <TvPage title="Shows">
+      <CardGrid name="slow" title="Slow to Open" minCard="12rem">
+        {[SHOWS[0], ...SLOW_SHOWS].map((show, i) => (
+          <MediaCard
+            key={show.title}
+            id={`slow-${i}`}
+            shape="portrait"
+            art={<Art fill={show.fill} />}
+            title={show.title}
+            meta={'meta' in show ? show.meta : 'Its page opens at once'}
+            does="Open"
+            onSelect={() => navigate('to' in show ? `/shows/${show.to}` : '/shows/ready')}
+          />
+        ))}
+      </CardGrid>
+    </TvPage>
+  )
+}
+
+function SlowShow({ ready = true }: { ready?: boolean }) {
+  useFocusRestore({ ready, fallback: ['show-play'] })
+  return (
+    <TvPage title="One Show">
+      {ready ? (
+        <TvButton id="show-play" variant="primary" does="Play" onSelect={() => tvNotify('It would play here')}>
+          Play
+        </TvButton>
+      ) : (
+        <TvLoading shape="portrait" />
+      )}
+    </TvPage>
+  )
+}
+
+function HeldShow({ ready }: { ready: Promise<void> }) {
+  use(ready)
+  return <SlowShow />
+}
+
+const SLOW_SECTIONS: readonly TvSection[] = [
+  { key: 'home', label: 'Home', to: '/' },
+  { key: 'shows', label: 'Shows', to: '/shows' },
+]
+
+function SlowHome() {
+  useFocusRestore({ ready: true })
+  return (
+    <TvPage title="Home">
+      <TvButton id="welcome" variant="primary" does="Press" onSelect={() => tvNotify('Pressed')}>
+        Welcome
+      </TvButton>
+    </TvPage>
+  )
+}
+
+function SlowApp() {
+  useCouchDensity()
+  const [ready] = useState(untilReady)
+  const [router] = useState(() =>
+    createHashRouter([
+      {
+        element: (
+          <TvShell brand={<span className="text-link">evening</span>} sections={SLOW_SECTIONS}>
+            <Outlet />
+          </TvShell>
+        ),
+        children: [
+          { path: '/', element: <SlowHome /> },
+          { path: '/shows', element: <SlowShows /> },
+          { path: '/shows/ready', element: <SlowShow /> },
+          { path: '/shows/held', element: <HeldShow ready={ready} /> },
+          { path: '/shows/loading', element: <SlowShow ready={false} /> },
+        ],
+      },
+    ]),
+  )
+  return <RouterProvider router={router} />
+}
+
 // The player ----------------------------------------------------------------------
 
 const PARTS_OF_A_VIDEO = [
@@ -637,3 +733,6 @@ const meta: Meta = {
 export default meta
 
 export const Evening: StoryObj = { render: () => <EveningApp /> }
+
+/** Pages slow to open, for what Back does between two of them. */
+export const SlowPages: StoryObj = { render: () => <SlowApp /> }

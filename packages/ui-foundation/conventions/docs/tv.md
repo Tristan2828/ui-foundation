@@ -85,7 +85,9 @@ const SECTIONS: readonly TvSection[] = [
 - **Back**, when nothing on the page takes it: on a section's own page,
   focus goes to the rail; deeper, to the page before; in the rail,
   nowhere. It reads the browser's history, so use a browser or hash
-  router, not a memory one.
+  router, not a memory one. Pressed before a page just opened is drawn,
+  it waits for that page and goes back from it, to the card that was
+  left.
 - **One `FocusProvider` in an app.** `TvShell` has it, so every page goes
   inside the shell, the player too ("The player").
 - **Sizes follow the screen's width**: a page looks the same at 1920 and
