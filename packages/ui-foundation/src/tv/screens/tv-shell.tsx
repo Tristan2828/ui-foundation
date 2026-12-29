@@ -10,7 +10,7 @@ import { isSectionPage, sectionAt, type TvSection } from './sections'
 // A couch app's frame: the rail of sections, the page beside it and the hint
 // bar under that. A on a section opens it and puts focus in its page. Back
 // goes up a page, then from a section's own page to the rail, and there
-// does nothing. The content's sides are padded here, so a page needs no
+// only tells the app (`onBackAtRail`). The content's sides are padded here, so a page needs no
 // padding of its own and a Shelf can run through it.
 
 const NO_SECTIONS: readonly TvSection[] = []
@@ -28,24 +28,30 @@ type TvShellProps<A extends string> = {
   controls?: readonly Control<A>[]
   /** The letters on every pad glyph. Default `xbox`. */
   letters?: 'xbox' | 'nintendo'
+  /** The app is on a TV with its own remote, whose buttons come as keys: hints name them, and typing is on the on-screen keyboard. Default false. */
+  remote?: boolean
+  /** The app's action that holding Enter or the pad's bottom button for half a second runs (`menu`), wherever it is taken. There a short press acts on the release. */
+  holdSelect?: NoInfer<A>
+  /** Back was pressed in the rail, with nowhere left to go: the section the page is in. Default: nothing. */
+  onBackAtRail?: (section: TvSection) => void
   children: ReactNode
 }
 
 /** The frame every screen of a couch app is in, and its FocusProvider. Inside the Router. */
-export function TvShell<A extends string>({ controls, letters, ...frame }: TvShellProps<A>) {
+export function TvShell<A extends string>({ controls, letters, remote, holdSelect, ...frame }: TvShellProps<A>) {
   // The frame is below the provider, whose focus its back needs.
   const back = useRef<() => void>(() => {})
   const onBack = useCallback(() => back.current(), [])
   return (
-    <FocusProvider controls={controls} letters={letters} onBack={onBack}>
+    <FocusProvider controls={controls} letters={letters} remote={remote} holdSelect={holdSelect} onBack={onBack}>
       <Frame {...frame} backRef={back} />
     </FocusProvider>
   )
 }
 
-type FrameProps = Omit<TvShellProps<string>, 'controls' | 'letters'> & { backRef: RefObject<() => void> }
+type FrameProps = Omit<TvShellProps<string>, 'controls' | 'letters' | 'remote' | 'holdSelect'> & { backRef: RefObject<() => void> }
 
-function Frame({ brand, sections, footer = NO_SECTIONS, clock = true, backRef, children }: FrameProps) {
+function Frame({ brand, sections, footer = NO_SECTIONS, clock = true, onBackAtRail, backRef, children }: FrameProps) {
   const { engine } = useFocusContext()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -65,7 +71,11 @@ function Frame({ brand, sections, footer = NO_SECTIONS, clock = true, backRef, c
 
   useLayoutEffect(() => {
     backRef.current = () => {
-      if (rail.current?.contains(engine.focusedElement())) return
+      if (rail.current?.contains(engine.focusedElement())) {
+        // A back that waited for this page was pressed on the one before it.
+        if (current && !engine.backWaited()) onBackAtRail?.(current)
+        return
+      }
       if (current && isSectionPage(current, pathname)) engine.focus(railKey(current))
       // React Router keeps each entry's place in `history.state`: 0 is where the app was opened.
       else if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) void navigate(-1)

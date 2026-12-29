@@ -13,6 +13,7 @@ import {
   shiftAfter,
   SYMBOL_KEYS,
   typedBy,
+  typesOnScreen,
   withoutLast,
   type KeyboardLayout,
   type Shift,
@@ -70,7 +71,7 @@ export function KeyGrid({
   ignore,
 }: KeyGridProps & { opened: string; ignore?: () => boolean }) {
   const { engine } = useFocusContext()
-  const pad = useInputMode() === 'pad'
+  const onScreen = typesOnScreen(useInputMode())
   const full = layout === 'full'
   const empty = value === ''
   const [shift, setShift] = useState<Shift>(autoCapitalize === 'first' && empty ? 'next' : 'off')
@@ -100,15 +101,15 @@ export function KeyGrid({
     },
   })
   const deletes = !empty && value !== opened
-  // The pad's button deletes, then cancels, and so does Backspace. Escape cancels at once.
+  // The pad's button deletes, then cancels, and so do Backspace and a remote's Back. A keyboard's Escape cancels at once.
   const back = (source: InputSource) => {
-    const atOnce = source === 'key' && engine.pressedKey() !== 'Backspace'
+    const atOnce = source === 'key' && engine.mode() !== 'remote' && engine.pressedKey() !== 'Backspace'
     if (!atOnce && ignore?.()) return
     if (deletes && !atOnce) remove()
     else if (onCancel) onCancel()
     else return false
   }
-  const backDoes = pad && deletes ? 'Delete' : onCancel && 'Cancel'
+  const backDoes = onScreen && deletes ? 'Delete' : onCancel && 'Cancel'
   const actions: FocusActions<string> = {
     [spaceAction]: shortcut('Space', space),
     [submitAction]: shortcut(submitLabel, submit),
@@ -131,6 +132,7 @@ export function KeyGrid({
       aria-label="On-screen keyboard"
       data-slot="on-screen-keyboard"
       data-layout={layout}
+      data-focus-no-hold=""
       className="tv-keys"
     >
       {rows.map((row, y) =>

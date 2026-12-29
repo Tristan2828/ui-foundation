@@ -7,12 +7,13 @@ import { Focusable, FocusGroup, FocusProvider, useFocusRestore } from '../focus'
 
 // Typing from a couch, driven in e2e/tv-typing.spec.ts: the search layout in
 // a page beside its results, and the full layout in a TextEntry a button
-// opens. The results and the button are plain boxes.
+// opens, there with a TV's own remote too. The results and the button are
+// plain boxes.
 
 type Action = 'secondary' | 'menu' | 'shift' | 'symbols'
 const CONTROLS: readonly Control<Action>[] = [
   { action: 'secondary', keys: ['y'], buttons: ['north'] },
-  { action: 'menu', keys: ['F2'], buttons: ['start'] },
+  { action: 'menu', keys: ['F2'], buttons: ['start'], remote: 'Hold OK' },
   { action: 'shift', buttons: ['l2'] },
   { action: 'symbols', buttons: ['r2'] },
 ]
@@ -93,10 +94,10 @@ function Rename() {
   )
 }
 
-function Screen({ title, children }: { title: string; children: ReactNode }) {
+function Screen({ title, remote = false, children }: { title: string; remote?: boolean; children: ReactNode }) {
   useCouchSize()
   return (
-    <FocusProvider controls={CONTROLS}>
+    <FocusProvider controls={CONTROLS} remote={remote} holdSelect={remote ? 'menu' : undefined}>
       <FocusGroup name="content" role="main" className="fixed inset-0 flex flex-col gap-8 overflow-y-auto bg-background p-12 text-foreground">
         <h1 className="type-page-title">{title}</h1>
         {children}
@@ -131,6 +132,16 @@ export const FullLayout: StoryObj = {
   render: () => (
     <InRouter>
       <Screen title="Shelves">
+        <Rename />
+      </Screen>
+    </InRouter>
+  ),
+}
+
+export const FullLayoutRemote: StoryObj = {
+  render: () => (
+    <InRouter>
+      <Screen title="Shelves" remote>
         <Rename />
       </Screen>
     </InRouter>

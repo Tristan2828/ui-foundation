@@ -609,6 +609,7 @@ export {
   type ControlSticks,
   type LegendRow,
   type PadButton,
+  type RemoteButton,
   type PadState,
   type StickHandler,
   type UseControlsOptions,

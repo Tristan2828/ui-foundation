@@ -42,11 +42,16 @@ export type PadButton =
   | 'rsLeft'
   | 'rsRight'
 
+/** A TV remote's button, by the name a hint gives it. */
+export type RemoteButton = 'OK' | 'Hold OK' | 'Back' | 'Play/Pause' | 'Rewind' | 'Fast-Forward'
+
 export type Control<A extends string = string> = {
   action: A
   /** `'ArrowLeft'`, `'Space'`, `'a'` (either case), `'?'`, `'Ctrl+ArrowLeft'`. */
   keys?: readonly string[]
   buttons?: readonly PadButton[]
+  /** The button of a TV's own remote that does it, for a couch app's hints: the remote itself is heard as `keys`. */
+  remote?: RemoteButton
   /** Fires again while held: a key by the keyboard's own repeat, a button after 400 ms and then every 130 ms. */
   repeat?: boolean
   /** The legend's words; controls with the same words share a row. None: not in the legend. */
@@ -125,6 +130,8 @@ export type ControlsOptions<A extends string> = {
   controls: () => readonly Control<A>[]
   onAction: ControlHandler<A>
   sticks?: () => ControlSticks | undefined
+  /** A pad button let go, whatever it fired. A pad that went lets go of nothing. */
+  onButtonUp?: (button: PadButton) => void
   /** Of a stick's two axes only the further one counts as down, so a diagonal is one direction. Default false. */
   dominantStick?: boolean
 }
@@ -203,7 +210,7 @@ export function stickPosition(x: number, y: number): [number, number] | null {
 
 /** The rules of `useControls`, React-free: the hook owns the listeners and the frame loop around it. */
 export function createControls<A extends string>(options: ControlsOptions<A>): ControlsEngine {
-  const { now, readPads, controls, onAction, sticks, dominantStick = false } = options
+  const { now, readPads, controls, onAction, sticks, onButtonUp, dominantStick = false } = options
   const listeners = new Set<() => void>()
   const held = new Map<PadButton, Held>()
   // Stick directions down by the hysteresis, carried between frames.
@@ -319,7 +326,11 @@ export function createControls<A extends string>(options: ControlsOptions<A>): C
     resting = false
     const down = readDown(pads)
 
-    for (const name of held.keys()) if (!down.has(name)) held.delete(name)
+    for (const name of held.keys()) {
+      if (down.has(name)) continue
+      held.delete(name)
+      if (pads.length > 0) onButtonUp?.(name)
+    }
     for (const name of down) {
       const entry = held.get(name)
       if (!entry) {
@@ -368,22 +379,24 @@ export type UseControlsOptions<A extends string> = {
   /** Default true. Off, nothing is listened to and `pad` is `none`. */
   enabled?: boolean
   sticks?: ControlSticks
+  /** A pad button let go, for a button that is held: a key has its own `keyup`. */
+  onButtonUp?: (button: PadButton) => void
   /** Of a stick's two axes only the further one counts as down: a diagonal moves one way, not two. Default false. */
   dominantStick?: boolean
 }
 
 /**
- * Keys and pad buttons as one set of actions. `controls`, `onAction` and
- * `sticks` are read through refs, so new ones each render subscribe
+ * Keys and pad buttons as one set of actions. `controls` and the handlers
+ * are read through refs, so new ones each render subscribe
  * nothing again. Returns the pad's state, for glyphs and messages.
  */
-export function useControls<A extends string>({ controls, onAction, enabled: enabledProp = true, sticks, dominantStick = false }: UseControlsOptions<A>): { pad: PadState } {
+export function useControls<A extends string>({ controls, onAction, enabled: enabledProp = true, sticks, onButtonUp, dominantStick = false }: UseControlsOptions<A>): { pad: PadState } {
   // Under the box that asks for an ended sign-in, the screen takes no keys and no pad.
   const signInEnded = useSyncExternalStore(signInHold.subscribe, signInHold.hasEnded, () => false)
   const enabled = enabledProp && !signInEnded
-  const latest = useRef({ controls, onAction, sticks })
+  const latest = useRef({ controls, onAction, sticks, onButtonUp })
   useEffect(() => {
-    latest.current = { controls, onAction, sticks }
+    latest.current = { controls, onAction, sticks, onButtonUp }
   })
   const [pad, setPad] = useState<PadState>('none')
 
@@ -395,6 +408,7 @@ export function useControls<A extends string>({ controls, onAction, enabled: ena
       controls: () => latest.current.controls,
       onAction: (action, source) => latest.current.onAction(action, source),
       sticks: () => latest.current.sticks,
+      onButtonUp: (button) => latest.current.onButtonUp?.(button),
       dominantStick,
     })
     const unsubscribe = engine.subscribe(() => setPad(engine.pad()))

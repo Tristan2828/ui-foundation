@@ -4,7 +4,7 @@ import { Kbd } from '@/components/ui/kbd'
 import { keyLabel } from '@/hooks/use-controls'
 import { useInputMode } from '../focus'
 import { useFocusContext } from '../focus/focus-context'
-import { useGroupHandlers, useHearsToasts } from '../focus/hooks'
+import { useGroupHandlers, useHearsToasts, useRemoteName } from '../focus/hooks'
 import { newestToast, onNewestToast } from './newest-toast'
 import { UndoActionContext } from './undo-action'
 
@@ -27,7 +27,10 @@ export function TvToast({ number, message, undo: ownUndo }: TvToastProps) {
   const undone = useRef(false)
   const bound = controls.filter((control) => control.action === action)
   const buttons = bound.flatMap((control) => control.buttons ?? [])
-  const keys = bound.flatMap((control) => control.keys ?? [])
+  const remoteName = useRemoteName()
+  // A remote with no button for it can't press it.
+  const keys = bound.flatMap((control) => (mode === 'remote' ? (remoteName(control) ?? []) : (control.keys ?? [])))
+  const hasButton = mode === 'remote' ? keys.length > 0 : bound.length > 0
 
   // Sonner makes each toast a tab stop.
   useLayoutEffect(() => ref.current?.closest('[data-sonner-toast]')?.removeAttribute('tabindex'), [])
@@ -52,7 +55,7 @@ export function TvToast({ number, message, undo: ownUndo }: TvToastProps) {
     <div ref={ref} className="pt-3 font-sans" onMouseDown={(event) => event.preventDefault()}>
       <div className="mx-auto flex w-fit max-w-full items-center gap-6 rounded-xl border border-border bg-popover px-5 py-3 text-sm text-popover-foreground shadow-lg">
         <span className="min-w-0">{message}</span>
-        {undo && canPress && bound.length > 0 && (
+        {undo && canPress && hasButton && (
           <span className="flex shrink-0 items-center gap-2 font-semibold">
             {mode === 'pad' && buttons.length > 0 ? (
               <PadGlyphs buttons={buttons} letters={letters} />
