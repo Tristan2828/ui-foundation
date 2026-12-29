@@ -33,6 +33,13 @@ function EngineOnPage({ engine }: { engine: FocusEngine }) {
   return null
 }
 
+// Rendered after the app, so its effect runs after the new page's own.
+function EngineAfterPage({ engine }: { engine: FocusEngine }) {
+  const { key } = useLocation()
+  useLayoutEffect(() => engine.arrived(), [engine, key])
+  return null
+}
+
 type FocusProviderProps<A extends string> = {
   /** The app's own actions, after the directions, `select` and `back`. */
   controls?: readonly Control<A>[]
@@ -72,6 +79,7 @@ export function FocusProvider<A extends string>({ controls, onBack, letters = 'x
       <PadContext value={pad}>
         <EngineOnPage engine={engine} />
         {children}
+        <EngineAfterPage engine={engine} />
         <FocusRing />
       </PadContext>
     </FocusContext>

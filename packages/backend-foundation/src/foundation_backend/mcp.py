@@ -15,10 +15,16 @@ destroy data a backup alone would return.
 Beyond the entities, an app can add to the server's instructions
 (`register_instructions`, or `register_entities(..., instructions=...)`)
 and append a note to the tools' answers (`register_answer_note`).
+
+An entity's functions may read their records from another app, over the
+network. When that app can't be reached they raise `ToolError`
+(mcp_tools.py), its message in words for the chat: `search` then answers
+from the other entities and names this one, and a record that points at
+one of its records still opens. Any other exception is an error in the app.
 """
 
 import re
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, TypeAlias
 
@@ -112,6 +118,13 @@ class McpEntity:
     # history is readable is the app's rule. None means the entity has no
     # history tool.
     history: Callable[[AsyncSession, User, int], Awaitable[None]] | None = None
+    # The titles of many records in one call, by id, for the records that
+    # point at them (`relations`): `fetch` then asks once for all of a
+    # relation's ids, each given once, instead of calling `get` for each.
+    # For an entity whose reads are slow (another app's, over the network).
+    # An id with no record the user may read is left out of the answer; an
+    # app that can't be reached is a ToolError. None means `get` is called.
+    titles: Callable[[AsyncSession, User, Sequence[int]], Awaitable[Mapping[int, str]]] | None = None
 
     @property
     def page_path(self) -> str:

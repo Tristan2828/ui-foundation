@@ -1,5 +1,6 @@
 export { CardGrid } from './card-grid'
 export { HintBar } from './hint-bar'
+export type { ItemProps } from './item-props'
 export { MediaCard } from './media-card'
 export { MediaRow } from './media-row'
 export { PillTabs, type PillTab } from './pill-tabs'

@@ -23,6 +23,13 @@ test.describe('a ModuleStrip mobile="row" page, at a desktop width', () => {
   defineA11ySuite({ nav: [], checkSidebar: false, formRoutes: [], viewRoutes: [ROW_PAGE] })
 })
 
+// The sidebar is read from `sidebarRoute`: the harness's own `/` has none.
+const OWN_ADDRESS = '/story.html?id=app-appshell--own-address'
+
+test.describe('an app whose / has no sidebar', () => {
+  defineA11ySuite({ nav: [{ to: OWN_ADDRESS, label: 'This Page', icon: () => null }], sidebarRoute: OWN_ADDRESS, formRoutes: [] })
+})
+
 // A scan runs axe inside the page (legacy mode) and opens no other page.
 // axe's default mode finishes each scan in a fresh blank page, and when
 // several browsers started at once, starting that page stalled single-scan

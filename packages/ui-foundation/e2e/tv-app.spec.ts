@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import AxeBuilder from './axe'
 import { expect, test } from './test'
 import { fakeGamepad, type FakeGamepad } from '../src/testing/gamepad'
+import { waitForTransitions } from '../src/testing/transitions'
 import { pressOnClock, tvFocus } from '../src/testing/tv'
 
 // TV/App Evening, a whole couch app from the kit's exports, walked with the
@@ -134,6 +135,40 @@ for (const [name, pressing] of [
     })
   })
 }
+
+test('a toast is drawn over an open menu, and its Undo is hidden until the menu closes', async ({ page }) => {
+  const { pad, tv } = await open(page, 'resume')
+  const menu = page.getByRole('menu')
+  // Up first: a toast after the one below would take its Undo.
+  await expect(toast(page, 'Controller connected')).toBeVisible()
+  await pad.press('down')
+  await tv.expectKey('continue-synth')
+  await pad.press('west')
+  const added = toast(page, 'Added to Queue')
+  await expect(added).toContainText('Undo')
+  await pad.press('start')
+  await expect(menu).toBeVisible()
+  await expect(added).toBeVisible()
+  await expect(added).not.toContainText('Undo')
+  await pad.press('east')
+  await expect(menu).toHaveCount(0)
+  await expect(added).toContainText('Undo')
+  await expect(item(page, 'queue-synth')).toHaveCount(1)
+  await pad.press('select')
+  await expect(item(page, 'queue-synth')).toHaveCount(0)
+
+  await pad.press('start')
+  await expect(menu).toBeVisible()
+  await pad.disconnect()
+  const said = toast(page, 'Controller disconnected')
+  await expect(said).toBeVisible()
+  await waitForTransitions(page)
+  const onTop = await said.getByText('Controller disconnected').evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  })
+  expect(onTop).toBe(true)
+})
 
 test('a search typed on the on-screen keyboard, to a result and back', async ({ page }) => {
   const { pad, tv } = await open(page, 'search-keys:0:0', { path: '/search' })
@@ -349,9 +384,11 @@ test.describe('the player', () => {
       await isAt(page, SPONSOR.end)
       await expect(menu).toBeVisible()
       await expect(skipped(page)).toBeVisible()
+      await expect(skipped(page)).not.toContainText('Undo')
 
       await pressOnClock(page, pad, 'east')
       await expect(menu).toHaveCount(0)
+      await expect(skipped(page)).toContainText('Undo')
       await undo(page, pad)
       await isAt(page, SPONSOR.start)
     })
@@ -365,6 +402,108 @@ test.describe('the player', () => {
     await gone(page)
     await pressOnClock(page, pad, 'select')
     expect(Number(await position(page).getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(SPONSOR.end)
+  })
+})
+
+// Back between two pages ----------------------------------------------------------
+
+// React Router changes the address before it draws the page, so for a moment
+// the page left is still on screen. Back there is the new page's.
+test.describe('Back pressed before the page is drawn', () => {
+  const SLOW = 'http://localhost:6180/story.html?id=tv-app--slow-pages&theme=dark'
+  const at = (page: Page, path: string) => expect(page).toHaveURL(`${SLOW}#${path}`)
+
+  async function openShows(page: Page) {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    const pad = await fakeGamepad(page)
+    await page.goto(`${SLOW}#/`)
+    const tv = tvFocus(page)
+    await tv.expectKey('welcome')
+    await pad.connect()
+    await pad.press('left')
+    await tv.expectKey('rail:home')
+    await pad.press('down')
+    await pad.press('south')
+    await tv.expectKey('slow-0')
+    return { pad, tv }
+  }
+
+  for (const [name, pressing] of [
+    ['the pad', withPad],
+    ['the keys', withKeys],
+  ] as const) {
+    test(`with ${name}, goes back from the new page, to the card left`, async ({ page }) => {
+      const { pad, tv } = await openShows(page)
+      const press = pressing(page, pad)
+      await press('right')
+      await tv.expectKey('slow-1')
+      await press('south')
+      await at(page, '/shows/held')
+      await expect(title(page)).toHaveText('Shows')
+      await press('east')
+      // The page left does nothing with it.
+      await tv.expectKey('slow-1')
+      await page.evaluate(() => window.dispatchEvent(new Event('page-ready')))
+      await at(page, '/shows')
+      await expect(title(page)).toHaveText('Shows')
+      await tv.expectKey('slow-1')
+      await tv.expectOne()
+      await press('east')
+      await tv.expectKey('rail:shows')
+    })
+
+    test(`with ${name}, moving on the page left keeps its card for Back`, async ({ page }) => {
+      const { pad, tv } = await openShows(page)
+      const press = pressing(page, pad)
+      await press('right', 'south')
+      await at(page, '/shows/held')
+      await press('left', 'left')
+      await tv.expectKey('rail:shows')
+      await page.evaluate(() => window.dispatchEvent(new Event('page-ready')))
+      await tv.expectKey('show-play')
+      await press('east')
+      await at(page, '/shows')
+      await tv.expectKey('slow-1')
+    })
+
+    test(`with ${name}, a page that is still loading goes back to the card left`, async ({ page }) => {
+      const { pad, tv } = await openShows(page)
+      const press = pressing(page, pad)
+      await press('right', 'right', 'south')
+      await expect(page.getByRole('status', { name: 'Loading' }).first()).toBeVisible()
+      await press('east')
+      await at(page, '/shows')
+      await tv.expectKey('slow-2')
+    })
+  }
+
+  // Both presses in one task: the page can't have been drawn between them.
+  const pressAtOnce = (page: Page, ...keys: string[]) =>
+    page.evaluate((keys) => {
+      for (const key of keys) document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    }, keys)
+
+  test('right after the press that opens a page', async ({ page }) => {
+    const { tv } = await openShows(page)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowRight')
+    await tv.expectKey('slow-0')
+    const entries = await page.evaluate(() => window.history.length)
+    await pressAtOnce(page, 'Enter', 'Escape')
+    await expect.poll(() => page.evaluate(() => window.history.length)).toBe(entries + 1)
+    await at(page, '/shows')
+    await expect(title(page)).toHaveText('Shows')
+    await tv.expectKey('slow-0')
+  })
+
+  test('right after the press that plays a card, closes the player', async ({ page }) => {
+    const { pad, tv } = await open(page, 'inbox-bread', { path: '/videos' })
+    await pad.press('right')
+    await tv.expectKey('inbox-maps')
+    await pressAtOnce(page, 'Enter', 'Escape')
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/videos')
+    await tv.expectKey('inbox-maps')
+    await expect(position(page)).toHaveCount(0)
   })
 })
 
@@ -469,6 +608,12 @@ for (const theme of ['light', 'dark'] as const) {
         await pad.press('start')
         await expect(page.getByRole('menu')).toBeVisible()
         await passes('a card menu')
+        await pad.press('east')
+        await pad.press('west')
+        await expect(toast(page, 'Already in Queue')).toBeVisible()
+        await pad.press('start')
+        await expect(page.getByRole('menu')).toBeVisible()
+        await passes('a card menu with a toast over it')
       }
       if (name === 'Settings') {
         for (const button of ['right', 'down', 'down', 'down', 'south'] as const) await pad.press(button)

@@ -12,11 +12,12 @@ const STORY = 'http://localhost:6180/story.html'
 
 const item = (page: Page, key: string) => page.locator(`[data-focus-item="${key}"]`)
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
+const content = (page: Page) => page.locator('[data-focus-group="content"]')
 const hints = (page: Page) => page.getByRole('list', { name: 'Controls' }).getByRole('listitem')
 
-type OpenOptions = { path?: string; theme?: 'light' | 'dark'; width?: number }
-async function open(page: Page, story: string, start: string, { path = '', theme = 'dark', width = 1920 }: OpenOptions = {}) {
-  await page.setViewportSize({ width, height: (width * 9) / 16 })
+type OpenOptions = { path?: string; theme?: 'light' | 'dark'; width?: number; height?: number }
+async function open(page: Page, story: string, start: string, { path = '', theme = 'dark', width = 1920, height = (width * 9) / 16 }: OpenOptions = {}) {
+  await page.setViewportSize({ width, height })
   const pad = await fakeGamepad(page)
   await page.goto(`${STORY}?id=tv-screens--${story}&theme=${theme}${path && `#${path}`}`)
   const tv = tvFocus(page)
@@ -140,6 +141,30 @@ for (const [name, pressing] of [
       await expect(page.getByText(/^\d of 9$/)).toBeVisible()
     })
 
+    test('a list with a current row is entered at it each time, and Back lands on the row left', async ({ page }) => {
+      const { pad, tv } = await open(page, 'shell', 'season-play', { path: '/season' })
+      const press = pressing(page, pad)
+      await expect(item(page, 'episode-14')).toHaveAttribute('aria-current', 'true')
+      await press('right')
+      await tv.expectKey('episode-14')
+      await expect(item(page, 'episode-14')).toBeInViewport({ ratio: 1 })
+
+      await press('down')
+      await press('down')
+      await tv.expectKey('episode-16')
+      await press('left')
+      await expect(tv.focused()).toHaveAttribute('data-focus-item', /^season-/)
+      await press('right')
+      await tv.expectKey('episode-14')
+
+      await press('down')
+      await tv.expectKey('episode-15')
+      await press('south')
+      await tv.expectKey('play')
+      await press('east')
+      await tv.expectKey('episode-15')
+    })
+
     test('A changes a switch row', async ({ page }) => {
       const { pad } = await open(page, 'rows', 'captions')
       const press = pressing(page, pad)
@@ -253,12 +278,60 @@ test('at 1280 wide nothing in the frame is cut off or overlaps', async ({ page }
   }
 })
 
+for (const width of [1920, 3840]) {
+  test(`a page that fits stays at its top with focus at its foot, and a longer one scrolls, at ${width} wide`, async ({ page }) => {
+    await open(page, 'shell', 'fits-end', { path: '/fits', width })
+    // It would scroll: the shell's room at the foot is past the screen.
+    expect(await content(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(1)
+    expect(await content(page).evaluate((el) => el.scrollTop)).toBe(0)
+    await expect(title(page)).toBeInViewport({ ratio: 1 })
+    await expect(item(page, 'fits-end')).toBeInViewport({ ratio: 1 })
+
+    await page.goto('about:blank')
+    const { pad, tv } = await open(page, 'shell', 'resume', { width })
+    for (let i = 0; i < 3; i++) await pad.press('down')
+    await expect(tv.focused()).toHaveAttribute('data-focus-item', /^show-/)
+    await expect.poll(() => content(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+  })
+}
+
+test("at a phone's width a shelf's title, note and place are whole, one under another", async ({ page }) => {
+  const { pad, tv } = await open(page, 'shell', 'resume', { width: 412, height: 839 })
+  for (let i = 0; i < 6 && !(await tv.focused().getAttribute('data-focus-item'))?.startsWith('queue-'); i++) await pad.press('down')
+  await expect(tv.focused()).toHaveAttribute('data-focus-item', /^queue-/)
+  const cut = await page.locator('h2').evaluateAll((titles) => titles.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent))
+  expect(cut).toEqual([])
+
+  const queue = page.locator('[data-focus-group="queue"]')
+  await expect(queue.getByText(/^\d+ of 14$/)).toBeVisible()
+  // Read at once: the page is still gliding to the shelf.
+  const { column, parts } = await queue.getByRole('heading', { name: 'Queue' }).evaluate((heading) => {
+    const page = heading.closest('[data-focus-group="content"]')!
+    const { left, right } = page.getBoundingClientRect()
+    const { paddingLeft, paddingRight } = getComputedStyle(page)
+    return {
+      column: { left: left + Number.parseFloat(paddingLeft), right: right - Number.parseFloat(paddingRight) },
+      parts: Array.from(heading.parentElement!.children, (el) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect()
+        return { text: el.textContent, left, right, top, bottom }
+      }),
+    }
+  })
+  expect(parts.map(({ text }) => text)).toEqual(['Queue', 'Videos', expect.stringMatching(/^\d+ of 14$/)])
+  parts.forEach((part, i) => {
+    expect(part.left).toBeGreaterThanOrEqual(column.left - 1)
+    expect(part.right).toBeLessThanOrEqual(column.right + 1)
+    if (i > 0) expect(part.top).toBeGreaterThanOrEqual(parts[i - 1].bottom - 1)
+  })
+})
+
 for (const theme of ['light', 'dark'] as const) {
   test(`axe passes on the shell's pages, ${theme}`, async ({ page }) => {
     for (const [path, start] of [
       ['/', 'resume'],
       ['/videos', 'new-1'],
       ['/settings', 'captions'],
+      ['/season', 'season-play'],
     ]) {
       await open(page, 'shell', start, { path, theme })
       const results = await new AxeBuilder({ page }).analyze()
