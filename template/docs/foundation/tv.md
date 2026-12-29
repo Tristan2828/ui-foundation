@@ -3,18 +3,18 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Setting an app up](#setting-an-app-up) · lines 57–95
-- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 97–133
-- [Focus](#focus) · lines 135–189
-  - [Where a page starts](#where-a-page-starts) · lines 160–181
-  - [Moving focus from code](#moving-focus-from-code) · lines 183–189
-- [Pages](#pages) · lines 191–215
-- [A section's own colour](#a-sections-own-colour) · lines 217–245
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 247–273
-- [Typing](#typing) · lines 275–295
-- [The player](#the-player) · lines 297–343
-- [Testing a couch screen](#testing-a-couch-screen) · lines 345–370
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 372–385
+- [Setting an app up](#setting-an-app-up) · lines 57–97
+- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 99–135
+- [Focus](#focus) · lines 137–191
+  - [Where a page starts](#where-a-page-starts) · lines 162–183
+  - [Moving focus from code](#moving-focus-from-code) · lines 185–191
+- [Pages](#pages) · lines 193–217
+- [A section's own colour](#a-sections-own-colour) · lines 219–247
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 249–275
+- [Typing](#typing) · lines 277–297
+- [The player](#the-player) · lines 299–345
+- [Testing a couch screen](#testing-a-couch-screen) · lines 347–372
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 374–387
 
 <!-- /index -->
 
