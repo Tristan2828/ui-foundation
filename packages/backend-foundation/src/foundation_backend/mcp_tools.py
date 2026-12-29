@@ -6,6 +6,8 @@ texts an entity names in `text_edits`, and, for entities that delete
 softly only, delete(url) and restore(url). Never a delete that can't be undone.
 history(entity, id) reads a record's changes back from `audit_log`, for the
 entities that set `history` (the app's check of who may read them).
+A url may be a record's address under its parent (`nested_paths`): the
+record is read by its own id, and refused unless it is under that parent.
 Every answer is text a chat can read;
 a refusal (an unknown record, a field the API would reject) is raised as
 `ToolError` and goes back as a tool result marked as an error, with the
@@ -51,7 +53,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from foundation_backend import audit
 from foundation_backend.error_reporting import ErrorContext, report_error
-from foundation_backend.mcp import ANSWER_NOTES, ENTITIES, ListArgs, McpEntity
+from foundation_backend.mcp import ANSWER_NOTES, ENTITIES, ListArgs, McpEntity, nested_form, nested_parts
 from foundation_backend.models import User
 from foundation_backend.schemas import CamelModel
 from foundation_backend.versions import VersionConflict
@@ -102,22 +104,86 @@ def _entity(name: Any) -> McpEntity:
     raise ToolError(f"Unknown entity {name!r}. Entities: {', '.join(ENTITIES)}.")
 
 
-def _address(entity: McpEntity, record_id: int) -> str:
-    """The record's page in the app: what a chat links to."""
+def _nested_address(entity: McpEntity, record_id: int, data: dict[str, Any]) -> str | None:
+    """The record's address under the first of its nested paths, filled
+    from its fields, or None when one of them holds no id."""
+    parts = []
+    for text, name in nested_parts(entity.nested_paths[0]):
+        value = text if name is None else data.get(name)
+        if name is not None and (isinstance(value, bool) or not isinstance(value, int)):
+            return None
+        parts.append(str(value))
+    return "/" + "/".join(parts) + f"/{record_id}"
+
+
+def _address(entity: McpEntity, record_id: int, data: dict[str, Any] | None = None) -> str:
+    """The record's page in the app: what a chat links to. Under the
+    entity's first nested path when it sets `address_nested` and the record
+    (`data`) is at hand, else under `path`."""
+    if entity.address_nested and data is not None:
+        nested = _nested_address(entity, record_id, data)
+        if nested is not None:
+            return nested
     return f"{entity.page_path}/{record_id}"
 
 
-def _address_forms() -> str:
-    return ", ".join(f"{entity.page_path}/<id>" for entity in ENTITIES.values())
+def _address_forms(*, nested: bool = True) -> str:
+    """The address forms a tool's description offers: each entity's path,
+    then its nested paths unless `nested` is False (restore's)."""
+    forms = []
+    for entity in ENTITIES.values():
+        forms.append(f"{entity.page_path}/<id>")
+        if nested:
+            forms.extend(f"{nested_form(pattern)}/<id>" for pattern in entity.nested_paths)
+    return ", ".join(forms)
 
 
-def _parse_address(value: Any) -> tuple[McpEntity, int]:
+@dataclass(frozen=True)
+class _Target:
+    """A record as an address names it: the entity, the record's own id, and
+    for a nested address the parent ids it gives, by field, with the
+    address itself (without host, query or trailing /)."""
+
+    entity: McpEntity
+    record_id: int
+    parents: tuple[tuple[str, int], ...] = ()
+    nested: str = ""
+
+
+def _match_nested(prefix: str) -> tuple[McpEntity, tuple[tuple[str, int], ...]] | None:
+    """The entity whose nested path `prefix` is in, with the ids its
+    {field}s are given. check_entities keeps nested paths from overlapping
+    anything else, so at most one matches."""
+    segments = prefix.split("/")[1:]
+    for entity in ENTITIES.values():
+        for pattern in entity.nested_paths:
+            parts = nested_parts(pattern)
+            if len(parts) != len(segments):
+                continue
+            parents: list[tuple[str, int]] = []
+            for (text, name), segment in zip(parts, segments, strict=True):
+                if name is None:
+                    if segment != text:
+                        break
+                elif _RECORD_ID.match(segment):
+                    parents.append((name, int(segment)))
+                else:
+                    break
+            else:
+                return entity, tuple(parents)
+    return None
+
+
+def _parse_address(value: Any) -> _Target:
     """A record from its page's address (`/media/channels/3`, or the full
     link with the app's host) or the API's (`/api/media/channels/3`), or
-    under one of the entity's `aliases`, the page paths it had before. Paths
-    are matched whole: check_entities makes every page path, alias and API
-    path distinct, and keeps pages and aliases apart from the API's (never
-    under /api). An answer names the record by `_address`, never an alias."""
+    under one of the entity's `aliases`, the page paths it had before, or
+    one of its `nested_paths` (`/tasks/80/pages/5`). Paths are matched
+    whole: check_entities makes every page path, alias and API path
+    distinct, keeps pages and aliases apart from the API's (never under
+    /api), and keeps a nested path from reaching any of their addresses.
+    An answer names the record by `_address`, never an alias. A nested
+    address's parents are checked when the record is read (`_record`)."""
     path = urlparse(value).path.rstrip("/") if isinstance(value, str) else ""
     prefix, _, record_id = path.rpartition("/")
     entity: McpEntity | None = None
@@ -126,12 +192,14 @@ def _parse_address(value: Any) -> tuple[McpEntity, int]:
         entity = next(
             (e for e in ENTITIES.values() if prefix in (e.page_path, e.api_base) or prefix in e.aliases), None
         )
+        if entity is None and (nested := _match_nested(prefix)) is not None:
+            return _Target(nested[0], int(record_id), nested[1], f"{prefix}/{int(record_id)}")
     if entity is None:
         raise ToolError(
             f"{value!r} isn't a record address. Use a record's address in the app, one of: "
             f"{_address_forms()}."
         )
-    return entity, int(record_id)
+    return _Target(entity, int(record_id))
 
 
 def _label(key: str) -> str:
@@ -172,7 +240,11 @@ def _dump(entity: McpEntity, record: Any) -> dict[str, Any]:
     return audit.snapshot(entity.out, record)
 
 
-async def _record(session: AsyncSession, user: User, entity: McpEntity, record_id: int) -> Any:
+async def _record(session: AsyncSession, user: User, target: _Target) -> Any:
+    """The record the address names, or a refusal: none there, or for a
+    nested address, a record whose fields don't hold the parent ids the
+    address gives (it is under another one, so the address isn't its)."""
+    entity, record_id = target.entity, target.record_id
     try:
         record = await entity.get(session, user, record_id)
     except HTTPException as exc:
@@ -180,7 +252,16 @@ async def _record(session: AsyncSession, user: User, entity: McpEntity, record_i
             raise
         record = None
     if record is None:
-        raise ToolError(f"No {entity.singular} at {_address(entity, record_id)}.")
+        raise ToolError(f"No {entity.singular} at {target.nested or _address(entity, record_id)}.")
+    if target.parents:
+        data = _dump(entity, record)
+        for name, parent_id in target.parents:
+            held = data.get(name)
+            if isinstance(held, bool) or held != parent_id:
+                raise ToolError(
+                    f"No {entity.singular} at {target.nested}: {entity.singular} {record_id} isn't under "
+                    f"{_label(name).lower()} {parent_id}."
+                )
     return record
 
 
@@ -246,7 +327,7 @@ async def _related_titles(
 
 
 async def _render(session: AsyncSession, user: User, entity: McpEntity, data: dict[str, Any]) -> str:
-    lines = [f"# {data[entity.title]}", f"Address: {_address(entity, data['id'])}"]
+    lines = [f"# {data[entity.title]}", f"Address: {_address(entity, data['id'], data)}"]
     for key, value in data.items():
         if key == "id":
             continue
@@ -340,7 +421,7 @@ async def _render_saved(
         await session.refresh(caller.user)
         return (
             f"The {entity.singular} was saved, but it couldn't be shown here. "
-            f"Don't save it again: fetch {_address(entity, data['id'])} to read it."
+            f"Don't save it again: fetch {_address(entity, data['id'], data)} to read it."
         )
 
 
@@ -348,8 +429,9 @@ async def _render_saved(
 
 
 async def tool_fetch(session: AsyncSession, caller: Caller, args: dict[str, Any]) -> str:
-    entity, record_id = _parse_address(args.get("url"))
-    record = await _record(session, caller.user, entity, record_id)
+    target = _parse_address(args.get("url"))
+    entity, record_id = target.entity, target.record_id
+    record = await _record(session, caller.user, target)
     _shown(entity)
     return await _render(session, caller.user, entity, _dump(entity, record))
 
@@ -357,7 +439,7 @@ async def tool_fetch(session: AsyncSession, caller: Caller, args: dict[str, Any]
 def _list_line(entity: McpEntity, data: dict[str, Any]) -> str:
     extra = ", ".join(f"{_label(key).lower()}: {_format_value(data[key])}" for key in entity.summary)
     suffix = f" ({extra})" if extra else ""
-    return f"- {data[entity.title]} — {_address(entity, data['id'])}{suffix}"
+    return f"- {data[entity.title]} — {_address(entity, data['id'], data)}{suffix}"
 
 
 def _matches_only_hidden(data: dict[str, Any], query: str) -> bool:
@@ -482,17 +564,18 @@ async def tool_create(session: AsyncSession, caller: Caller, args: dict[str, Any
     await _audit(session, caller, "create", entity, data["id"], None, data)
     _shown(entity)
     text = await _render_saved(session, caller, entity, data, "create")
-    return f"Created {entity.singular} {_address(entity, data['id'])}.\n\n{text}"
+    return f"Created {entity.singular} {_address(entity, data['id'], data)}.\n\n{text}"
 
 
 async def tool_update(session: AsyncSession, caller: Caller, args: dict[str, Any]) -> str:
-    entity, record_id = _parse_address(args.get("url"))
+    target = _parse_address(args.get("url"))
+    entity, record_id = target.entity, target.record_id
     if entity.update is None or entity.update_schema is None:
         raise ToolError(f"{entity.name} can't be changed through MCP.")
     fields = _as_dict(args.get("fields"), "fields")
     if not fields:
         raise ToolError("fields is empty; name at least one field to change.")
-    record = await _record(session, caller.user, entity, record_id)
+    record = await _record(session, caller.user, target)
     return await _save_update(
         session,
         caller,
@@ -528,7 +611,7 @@ async def _save_update(
         # The baseUpdatedAt sent isn't the record's any more: someone (a
         # person in the app, another chat) saved since it was read.
         raise ToolError(
-            f"{exc.detail} Fetch {_address(entity, record_id)} again and {again}"
+            f"{exc.detail} Fetch {_address(entity, record_id, before_all)} again and {again}"
         ) from exc
     await session.refresh(caller.user)
     after_all = _dump(entity, updated)
@@ -547,13 +630,14 @@ async def _save_update(
     _shown(entity)
     text = await _render_saved(session, caller, entity, after_all, "update")
     summary = f"Changed {', '.join(changed)}." if changed else "Nothing changed; the record already had these values."
-    return f"Updated {entity.singular} {_address(entity, record_id)}. {summary}\n\n{text}"
+    return f"Updated {entity.singular} {_address(entity, record_id, after_all)}. {summary}\n\n{text}"
 
 
 async def tool_edit_text(session: AsyncSession, caller: Caller, args: dict[str, Any]) -> str:
     """One long text changed in part: `old` replaced by `new` (old found
     exactly once), or `append` added on a new line after the text."""
-    entity, record_id = _parse_address(args.get("url"))
+    target = _parse_address(args.get("url"))
+    entity, record_id = target.entity, target.record_id
     name = args.get("field")
     if not entity.text_edits or entity.update is None:
         raise ToolError(f"{entity.name} has no text edit_text can change.")
@@ -563,7 +647,7 @@ async def tool_edit_text(session: AsyncSession, caller: Caller, args: dict[str, 
     replacing = old is not None or new is not None
     if replacing == (append is not None):
         raise ToolError("Give either old and new (to replace a passage) or append (to add to the end), not both.")
-    record = await _record(session, caller.user, entity, record_id)
+    record = await _record(session, caller.user, target)
     before_all = _dump(entity, record)
     current = before_all.get(name) or ""
     if not isinstance(current, str):
@@ -602,27 +686,40 @@ async def tool_edit_text(session: AsyncSession, caller: Caller, args: dict[str, 
 
 
 async def tool_delete(session: AsyncSession, caller: Caller, args: dict[str, Any]) -> str:
-    entity, record_id = _parse_address(args.get("url"))
+    target = _parse_address(args.get("url"))
+    entity, record_id = target.entity, target.record_id
     if entity.delete is None or entity.restore is None:
         raise ToolError(f"{entity.name} can't be deleted through MCP.")
-    record = await _record(session, caller.user, entity, record_id)
+    record = await _record(session, caller.user, target)
     whole = _dump(entity, record)
     _shown(entity)
     with audit.chat_write(caller.client_id, entity.name, record_id, "delete"):
         await entity.delete(session, caller.user, record_id)
     await session.refresh(caller.user)
     await _audit(session, caller, "delete", entity, record_id, whole, whole)
+    shown, own = _address(entity, record_id, whole), _address(entity, record_id)
+    # A deleted record's parent can't be read to check a nested address, so
+    # restore takes the one under `path`.
+    again = "this address" if shown == own else own
     return (
-        f"Deleted {entity.singular} {_address(entity, record_id)} ({whole[entity.title]}). "
-        f"It isn't gone: restore with the restore tool and this address, "
+        f"Deleted {entity.singular} {shown} ({whole[entity.title]}). "
+        f"It isn't gone: restore with the restore tool and {again}, "
         f"or find it with list (filters: {{\"deleted\": true}})."
     )
 
 
 async def tool_restore(session: AsyncSession, caller: Caller, args: dict[str, Any]) -> str:
-    entity, record_id = _parse_address(args.get("url"))
+    target = _parse_address(args.get("url"))
+    entity, record_id = target.entity, target.record_id
     if entity.restore is None:
         raise ToolError(f"{entity.name} can't be restored: it isn't deleted through MCP.")
+    if target.parents:
+        # get doesn't read a deleted record, so the parent the address gives
+        # can't be checked before the restore writes.
+        raise ToolError(
+            f"Nothing was restored: restore a deleted {entity.singular} by its own address, "
+            f"{_address(entity, record_id)}, not {target.nested}."
+        )
     try:
         with audit.chat_write(caller.client_id, entity.name, record_id, "restore"):
             restored = await entity.restore(session, caller.user, record_id)
@@ -635,7 +732,7 @@ async def tool_restore(session: AsyncSession, caller: Caller, args: dict[str, An
     await _audit(session, caller, "restore", entity, record_id, data, data)
     _shown(entity)
     text = await _render_saved(session, caller, entity, data, "restore")
-    return f"Restored {entity.singular} {_address(entity, record_id)}.\n\n{text}"
+    return f"Restored {entity.singular} {_address(entity, record_id, data)}.\n\n{text}"
 
 
 def _history_entity(name: Any) -> McpEntity:
@@ -1006,7 +1103,7 @@ def _build_definitions() -> list[dict[str, Any]]:
                 ),
                 "inputSchema": {
                     "type": "object",
-                    "properties": {"url": {"type": "string", "description": f"The deleted record's address ({_address_forms()})."}},
+                    "properties": {"url": {"type": "string", "description": f"The deleted record's address ({_address_forms(nested=False)})."}},
                     "required": ["url"],
                 },
                 "annotations": {**write, "idempotentHint": True, "title": "Restore a deleted record"},

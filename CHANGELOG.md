@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.80.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Records under another record" in `add-an-entity.md`); nothing else: an entity that sets neither field answers as before; optional: `nested_paths` (and `address_nested`) on an `McpEntity` whose records the app shows under a parent, so a chat reaches one by the link the app gives it |
 | 6.79.0 | **Yes**, every app (`0023_read_key_scopes`; without a `read_keys` table, take out its lines) | Copy and run the migration before the new version serves, or every write that logs fails; nothing else: keys made before still only read; optional: `register_scopes` and `create_read_key … --scope <name>`, for another app's server that writes to named routes (`docs/consuming.md` "Keys that may write, for named routes only") |
 | 6.78.0 | None | Run `npx ui-foundation sync` and commit what it writes (`tv.md`, "Records that live in another app" in `add-an-entity.md`); a couch app drops a negative margin that took back the shell's room at the foot of a page; optional: `current` on a `MediaRow`, `sidebarRoute` in the a11y suite, the type `ItemProps` from `/tv`, `titles` on an `McpEntity` whose records live in another app |
 | 6.77.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `tv.md`); nothing else: on a couch app's search page used with the keys or the mouse, Back lands on the result the page was left on, not on the text box; an app that put focus back on that result itself can stop |
@@ -122,6 +123,44 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.80.0 — AI chats: a record reached by its address under its parent
+
+`ui-foundation-backend` and npm package 6.80.0. No migration. An entity
+that sets neither new field answers exactly as before.
+
+- **`nested_paths` on `McpEntity`** (optional): the app's addresses for a
+  record it shows under its parent, before `/<id>`, with the parent's id
+  as `{field}`, a field of `out` by its wire name:
+  `nested_paths=("/tasks/{taskId}/pages",)` for a task's pages at
+  `/tasks/<task>/pages/<id>`. Until now only `path` reached such a record,
+  so a chat that followed the link in the parent's notes was told it
+  "isn't a record address".
+- **That address opens the record by its own id** in `fetch`, `update`,
+  `edit_text` and `delete`, as a path or a full link, with a query or a
+  trailing `/`. The record's `{field}` must hold the id the address
+  gives: under any other parent the answer is "No page at
+  /tasks/81/pages/5: page 5 isn't under task 81.", with nothing of the
+  record and nothing written. A segment that isn't a number is no record
+  address. `restore` takes `path`'s address only, as a deleted record's
+  parent can't be read; `delete`'s answer names it.
+- **`address_nested=True`** (optional) makes answers give the first nested
+  path, filled from the record (`fetch`, `list`, `search`, and each
+  write's answer). A record with no parent, and a relation's link, are
+  given under `path`. The tools' descriptions and the server's
+  instructions name the nested form whenever an entity has one.
+- **The backend refuses to start** on a nested path that can be the same
+  address as any entity's `path`, alias or other nested path, that isn't
+  segments and `{field}`s, starts with a `{field}` or names none, is
+  under `/api`, or whose field isn't a whole number of `out` (or is `id`);
+  and on `address_nested` with no nested path.
+
+How an app adopts it: bump both packages to 6.80.0, run
+`npx ui-foundation sync` and commit what it writes. Then, optionally, for
+each entity whose records the app shows under a parent, set
+`nested_paths` (and `address_nested`, for answers that give that address)
+in `backend/app/mcp_entities.py` (`docs/foundation/add-an-entity.md`
+"Records under another record").
 
 ## 6.79.0 — Keys that may write, for named routes only
 

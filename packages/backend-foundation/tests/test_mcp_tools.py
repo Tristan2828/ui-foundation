@@ -899,3 +899,205 @@ def test_check_entities_refuses_an_alias_that_collides() -> None:
         check_entities({"memos": replace(MOVED, aliases=("memos",))})
     with pytest.raises(ValueError, match=r"alias '/api/memos' is under /api"):
         check_entities({"memos": replace(MOVED, aliases=("/api/memos",))})
+
+
+# -------------------------------------------------------------- nested paths
+
+# A task's pages: the app shows one at /tasks/<task>/pages/<id>, and links
+# it there from the task's notes.
+
+
+class PageOut(CamelModel):
+    id: int
+    title: str
+    task_id: int | None
+
+
+class PageUpdate(CamelModel):
+    title: str | None = None
+
+
+PAGES: dict[int, PageOut] = {}
+DELETED_PAGES: set[int] = set()
+
+
+async def _get_page(_session: AsyncSession, _user: User, record_id: int) -> PageOut:
+    if record_id not in PAGES or record_id in DELETED_PAGES:
+        raise HTTPException(status_code=404)
+    return PAGES[record_id]
+
+
+async def _list_pages(_session: AsyncSession, _user: User, args: ListArgs) -> tuple[list[Any], int]:
+    found = [p for i, p in PAGES.items() if i not in DELETED_PAGES and (not args.search or args.search in p.title)]
+    return found[args.offset : args.offset + args.limit], len(found)
+
+
+async def _update_page(_session: AsyncSession, _user: User, record_id: int, payload: PageUpdate) -> PageOut:
+    PAGES[record_id] = PAGES[record_id].model_copy(update=payload.model_dump(exclude_unset=True))
+    return PAGES[record_id]
+
+
+async def _delete_page(_session: AsyncSession, _user: User, record_id: int) -> None:
+    DELETED_PAGES.add(record_id)
+
+
+async def _restore_page(_session: AsyncSession, _user: User, record_id: int) -> PageOut:
+    if record_id not in DELETED_PAGES:
+        raise HTTPException(status_code=404)
+    DELETED_PAGES.discard(record_id)
+    return PAGES[record_id]
+
+
+PAGE = McpEntity(
+    name="task-pages",
+    singular="page",
+    out=PageOut,
+    title="title",
+    get=_get_page,
+    list=_list_pages,
+    update_schema=PageUpdate,
+    update=_update_page,
+    delete=_delete_page,
+    restore=_restore_page,
+    path="/tasks/pages",
+    nested_paths=("/tasks/{taskId}/pages",),
+)
+PARENT = replace(NOTE, name="tasks", singular="task")
+SHOWN_NESTED = replace(PAGE, address_nested=True)
+
+
+@pytest.fixture(autouse=True)
+def pages() -> Iterator[None]:
+    PAGES.clear()
+    DELETED_PAGES.clear()
+    PAGES[5] = PageOut(id=5, title="Core concepts", task_id=80)
+    PAGES[6] = PageOut(id=6, title="Loose page", task_id=None)
+    yield
+
+
+async def test_a_nested_address_opens_the_record_by_its_own_id(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"tasks": PARENT, "task-pages": PAGE})
+    for url in (
+        "/tasks/80/pages/5",
+        "https://app.example.com/tasks/80/pages/5",
+        "https://app.example.com/tasks/80/pages/5?tab=notes",
+        "https://app.example.com/tasks/80/pages/5/",
+        "/tasks/80/pages/5/?tab=notes#core",
+        # Its own path and the API's still work.
+        "/tasks/pages/5",
+        "/api/task-pages/5",
+    ):
+        fetched = await call_tool(session, caller, "fetch", {"url": url})
+        # An entity that doesn't set address_nested answers under its path.
+        assert fetched is not None and fetched.startswith("# Core concepts\nAddress: /tasks/pages/5\n"), (url, fetched)
+    # The other entities' addresses are as they were.
+    fetched = await call_tool(session, caller, "fetch", {"url": "/tasks/2"})
+    assert fetched is not None and fetched.startswith("# Garden plan\nAddress: /tasks/2\n")
+    # The tools and the instructions offer the nested form.
+    assert "/tasks/<taskId>/pages/<id>" in json.dumps(tool_definitions())
+    assert "(/tasks/<taskId>/pages/<id>)" in mcp.server_instructions()
+    # But restore's: it takes the path's address only.
+    restore = next(t for t in tool_definitions() if t["name"] == "restore")
+    assert restore["inputSchema"]["properties"]["url"]["description"] == (
+        "The deleted record's address (/tasks/<id>, /tasks/pages/<id>)."
+    )
+
+
+async def test_a_nested_address_under_the_wrong_parent_is_no_record(session: AsyncSession, writer: Caller) -> None:
+    register_entities({"tasks": PARENT, "task-pages": PAGE})
+    for tool, args in (
+        ("fetch", {"url": "https://app.example.com/tasks/81/pages/5?tab=notes"}),
+        ("update", {"url": "/tasks/81/pages/5", "fields": {"title": "Moved"}}),
+        ("delete", {"url": "/tasks/81/pages/5"}),
+    ):
+        with pytest.raises(ToolError, match=r"^No page at /tasks/81/pages/5: page 5 isn't under task 81\.$"):
+            await call_tool(session, writer, tool, args)
+    # Nothing was written, and nothing of the record was shown.
+    assert PAGES[5].title == "Core concepts" and not DELETED_PAGES
+    # A page with no task is under none.
+    with pytest.raises(ToolError, match=r"^No page at /tasks/80/pages/6: page 6 isn't under task 80\.$"):
+        await call_tool(session, writer, "fetch", {"url": "/tasks/80/pages/6"})
+    # No record at all is named by the address given.
+    with pytest.raises(ToolError, match=r"^No page at /tasks/80/pages/9\.$"):
+        await call_tool(session, writer, "fetch", {"url": "/tasks/80/pages/9"})
+
+
+async def test_a_nested_address_with_a_segment_that_isnt_a_number_is_refused(
+    session: AsyncSession, caller: Caller
+) -> None:
+    register_entities({"tasks": PARENT, "task-pages": PAGE})
+    for url in ("/tasks/abc/pages/5", "/tasks/80/pages/five", "/tasks/80/pages", "/tasks/80/notes/5", "/tasks/1/2/pages/5"):
+        with pytest.raises(ToolError, match=r"isn't a record address.*/tasks/<taskId>/pages/<id>"):
+            await call_tool(session, caller, "fetch", {"url": url})
+
+
+async def test_address_nested_gives_the_nested_address_in_answers(session: AsyncSession, writer: Caller) -> None:
+    register_entities({"tasks": PARENT, "task-pages": SHOWN_NESTED})
+    fetched = await call_tool(session, writer, "fetch", {"url": "/tasks/pages/5"})
+    assert fetched is not None and fetched.startswith("# Core concepts\nAddress: /tasks/80/pages/5\n")
+    listed = await call_tool(session, writer, "list", {"entity": "task-pages"})
+    assert listed is not None
+    assert "- Core concepts — /tasks/80/pages/5" in listed
+    # A page with no task is given under the path.
+    assert "- Loose page — /tasks/pages/6" in listed
+    found = await call_tool(session, writer, "search", {"query": "Core"})
+    assert found is not None and "/tasks/80/pages/5" in found
+    updated = await call_tool(session, writer, "update", {"url": "/tasks/80/pages/5", "fields": {"title": "Core"}})
+    assert updated is not None and updated.startswith("Updated page /tasks/80/pages/5. Changed title.")
+    # A deleted page's task can't be read, so restore takes its own address.
+    deleted = await call_tool(session, writer, "delete", {"url": "/tasks/80/pages/5"})
+    assert deleted is not None and deleted.startswith(
+        "Deleted page /tasks/80/pages/5 (Core). It isn't gone: restore with the restore tool and /tasks/pages/5,"
+    )
+    with pytest.raises(ToolError, match=r"^Nothing was restored: .* by its own address, /tasks/pages/5, not /tasks/80/pages/5\.$"):
+        await call_tool(session, writer, "restore", {"url": "/tasks/80/pages/5"})
+    assert DELETED_PAGES == {5}
+    restored = await call_tool(session, writer, "restore", {"url": "/tasks/pages/5"})
+    assert restored is not None and restored.startswith("Restored page /tasks/80/pages/5.")
+
+
+def test_check_entities_refuses_a_nested_path_that_collides() -> None:
+    check_entities({"tasks": PARENT, "task-pages": PAGE, "memos": MOVED})
+    # Another entity's path or alias that the form can reach. (An API path
+    # can't be: a nested path is never under /api.)
+    with pytest.raises(ValueError, match=r"nested path '/tasks/\{taskId\}/pages' and the path of 'notes', '/tasks/80/pages'"):
+        check_entities({"task-pages": PAGE, "notes": replace(NOTE, path="/tasks/80/pages")})
+    with pytest.raises(ValueError, match=r"and an alias of 'memos', '/tasks/1/pages'"):
+        check_entities({"memos": replace(MOVED, aliases=("/tasks/1/pages",)), "task-pages": PAGE})
+    # Another entity's nested path, whichever is registered first, or its own twice.
+    other = replace(PAGE, name="task-files", path="/tasks/files")
+    with pytest.raises(ValueError, match=r"'task-files': nested path .* and the nested path '/tasks/\{taskId\}/pages' of 'task-pages'"):
+        check_entities({"task-pages": PAGE, "task-files": other})
+    with pytest.raises(ValueError, match=r"'task-pages': nested path .* and the nested path '/tasks/\{taskId\}/pages' of 'task-files'"):
+        check_entities({"task-files": other, "task-pages": PAGE})
+    with pytest.raises(ValueError, match=r"nested path '/tasks/\{taskId\}/pages' is listed twice"):
+        check_entities({"task-pages": replace(PAGE, nested_paths=PAGE.nested_paths * 2)})
+    # Different lengths, or a literal where the other takes an id that isn't a number, are told apart.
+    check_entities({"task-pages": PAGE, "task-files": replace(other, nested_paths=("/tasks/{taskId}/files",))})
+    check_entities({"task-pages": PAGE, "notes": replace(NOTE, path="/tasks/all/pages")})
+
+
+def test_check_entities_refuses_a_nested_path_it_cant_read() -> None:
+    for pattern, message in (
+        ("/tasks/{taskId}/pages/", r"must be lowercase segments and \{field\}s"),
+        ("tasks/{taskId}/pages", r"must be lowercase segments and \{field\}s"),
+        ("/{taskId}/pages", r"must start with a lowercase segment"),
+        ("/api/{taskId}/pages", r"is under /api"),
+        ("/tasks/all/pages", r"names no \{field\}; an old page path is one of aliases"),
+        ("/tasks/{task}/pages", r"\{task\} must be a field of its out schema"),
+        ("/tasks/{title}/pages", r"\{title\} must be a field of its out schema"),
+        ("/tasks/{id}/pages", r"\{id\} must be a field of its out schema"),
+        ("/tasks/{taskId}/pages/{taskId}/x", r"names a \{field\} twice"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            check_entities({"task-pages": replace(PAGE, nested_paths=(pattern,))})
+    with pytest.raises(ValueError, match=r"address_nested needs a nested path"):
+        check_entities({"task-pages": replace(PAGE, nested_paths=(), address_nested=True)})
+
+
+async def test_aliases_still_reach_their_records_beside_a_nested_path(session: AsyncSession, writer: Caller) -> None:
+    register_entities({"memos": MOVED, "tasks": PARENT, "task-pages": SHOWN_NESTED})
+    for url in ("/memos/1", "https://app.example.com/jottings/1/?x=1", "/notebook/memos/1"):
+        fetched = await call_tool(session, writer, "fetch", {"url": url})
+        assert fetched is not None and fetched.startswith("# Plan\nAddress: /notebook/memos/1\n"), (url, fetched)
+    assert _old_addresses(json.dumps(tool_definitions())) == []
