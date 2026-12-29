@@ -139,23 +139,10 @@ for (const [name, pressing] of [
 test('a toast is drawn over an open menu, and its Undo is hidden until the menu closes', async ({ page }) => {
   const { pad, tv } = await open(page, 'resume')
   const menu = page.getByRole('menu')
+  // Up first: a toast after the one below would take its Undo.
+  await expect(toast(page, 'Controller connected')).toBeVisible()
   await pad.press('down')
   await tv.expectKey('continue-synth')
-  await pad.press('start')
-  await expect(menu).toBeVisible()
-  await pad.disconnect()
-  const said = toast(page, 'Controller disconnected')
-  await expect(said).toBeVisible()
-  await waitForTransitions(page)
-  const onTop = await said.getByText('Controller disconnected').evaluate((el) => {
-    const { left, top, width, height } = el.getBoundingClientRect()
-    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
-  })
-  expect(onTop).toBe(true)
-  await page.keyboard.press('Escape')
-  await expect(menu).toHaveCount(0)
-
-  await pad.connect()
   await pad.press('west')
   const added = toast(page, 'Added to Queue')
   await expect(added).toContainText('Undo')
@@ -169,6 +156,18 @@ test('a toast is drawn over an open menu, and its Undo is hidden until the menu 
   await expect(item(page, 'queue-synth')).toHaveCount(1)
   await pad.press('select')
   await expect(item(page, 'queue-synth')).toHaveCount(0)
+
+  await pad.press('start')
+  await expect(menu).toBeVisible()
+  await pad.disconnect()
+  const said = toast(page, 'Controller disconnected')
+  await expect(said).toBeVisible()
+  await waitForTransitions(page)
+  const onTop = await said.getByText('Controller disconnected').evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  })
+  expect(onTop).toBe(true)
 })
 
 test('a search typed on the on-screen keyboard, to a result and back', async ({ page }) => {

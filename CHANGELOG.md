@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.78.0 | None | Run `npx ui-foundation sync` and commit what it writes (`tv.md`); a couch app drops a negative margin that took back the shell's room at the foot of a page; optional: `current` on a `MediaRow`, `sidebarRoute` in the a11y suite, the type `ItemProps` from `/tv` |
 | 6.77.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `tv.md`); nothing else: on a couch app's search page used with the keys or the mouse, Back lands on the result the page was left on, not on the text box; an app that put focus back on that result itself can stop |
 | 6.77.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Section accents" in `design-language.md`, "A section's own colour" in `tv.md`); nothing else: an app that names no accent looks as it did; an app on `core.css` that names one imports `palettes/accent-red.css`; optional: `usePageAccent('red')` or `accent="red"` for a section with a colour of its own |
 | 6.76.0 | **Yes**, every app with `read_keys` (`0022_read_key_paths`) | Nothing else; for another app's server, a key made with `create_read_key … --only <path>` in place of one that reads everything (`docs/consuming.md` "Read keys limited to paths") |
@@ -120,6 +121,40 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.78.0 — TV kit: a list entered at its current MediaRow, and small gaps closed
+
+npm package and `ui-foundation-backend` 6.78.0 (the backend doesn't
+change). No migration. Only couch apps look any different.
+
+- **`MediaRow` takes `current`**, as `TvRow` does: a `TvList` with
+  `enter="current"` is entered at it, for a season's next episode. The row
+  is filled and says `aria-current`. Back to the page still lands on the
+  row it was left on.
+- **A page that fits the screen isn't scrolled.** `TvShell` keeps room at
+  the foot of a page, and focus on a button down there scrolled a page
+  that fits, its title out of view. A longer page still centres what is
+  focused.
+- **A toast shown over an open menu or dialog is drawn above its
+  dimming**, not under it. Its Undo, which can't be pressed there, is
+  hidden until the menu closes. A player with `toastUndo` shows it as
+  before.
+- **At a phone's width a `Shelf`'s and a `CardGrid`'s title is whole**,
+  with the note and the place under it. From 768px up nothing changes.
+- **`defineA11ySuite` takes `sidebarRoute`** (default `/`), the page it
+  reads the sidebar from, for an app whose `/` has none.
+- **`/tv` exports the type `ItemProps`**: what every part focus can land
+  on takes.
+
+How an app adopts it: bump both packages to 6.78.0, run
+`npx ui-foundation sync` and commit what it writes. Then, in a couch app:
+
+1. Drop a negative margin (or anything like it) that took back the
+   shell's room at the foot, so a page that fits stayed still.
+2. For a list with a next one: `enter="current"` on its `TvList` and
+   `current` on that `MediaRow`.
+3. A test that expects "Undo" in a toast while a menu is open looks after
+   the menu has closed.
 
 ## 6.77.1 — Back to a search page lands on the result, not on the text box
 

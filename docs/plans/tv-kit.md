@@ -162,6 +162,18 @@ left open.)
   - A trap keeps the Undo of a toast to itself, so the player's toasts
     offer none.
   - An action that only types (Space, submit) has no letter key.
+- **Small gaps the first couch app found (6.78.0): built.** What was
+  settled:
+  - A page whose content fits without the shell's room at the foot stays
+    at its top (`focus/scroll.ts`). The room stays, for a longer page.
+  - `TvToaster` draws in the body, since the shell's frame is a stacking
+    context of its own. The developer picked a toast over a menu's
+    dimming, its Undo hidden until it works (`useHearsToasts`).
+  - Below `md` a `Shelf`'s and a `CardGrid`'s title, note and place are
+    stacked, the title whole (the developer's pick).
+  - `MediaRow` takes `current`, filled as a `TvRow`'s is (the developer's
+    pick). `ItemProps` doesn't have it: a card or a button would take a
+    prop that does nothing.
 
 ## Done Looks Like
 

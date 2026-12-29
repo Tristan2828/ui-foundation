@@ -5,16 +5,16 @@
 
 - [Setting an app up](#setting-an-app-up) · lines 57–95
 - [Actions and the hint bar](#actions-and-the-hint-bar) · lines 97–133
-- [Focus](#focus) · lines 135–187
-  - [Where a page starts](#where-a-page-starts) · lines 158–179
-  - [Moving focus from code](#moving-focus-from-code) · lines 181–187
-- [Pages](#pages) · lines 189–205
-- [A section's own colour](#a-sections-own-colour) · lines 207–235
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 237–260
-- [Typing](#typing) · lines 262–282
-- [The player](#the-player) · lines 284–330
-- [Testing a couch screen](#testing-a-couch-screen) · lines 332–357
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 359–372
+- [Focus](#focus) · lines 135–189
+  - [Where a page starts](#where-a-page-starts) · lines 160–181
+  - [Moving focus from code](#moving-focus-from-code) · lines 183–189
+- [Pages](#pages) · lines 191–215
+- [A section's own colour](#a-sections-own-colour) · lines 217–245
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 247–273
+- [Typing](#typing) · lines 275–295
+- [The player](#the-player) · lines 297–343
+- [Testing a couch screen](#testing-a-couch-screen) · lines 345–370
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 372–385
 
 <!-- /index -->
 
@@ -137,7 +137,9 @@ name the rest; what one means is said where it applies:
 An item is anything with an `id`: every focusable part here, or the app's
 own `Focusable` (a `<button>`) or `useFocusable` (props to spread). Keys
 are unique among the items drawn at once, so a record that shows in two
-rows is `queue-12` in one and `inbox-12` in the other.
+rows is `queue-12` in one and `inbox-12` in the other. `ItemProps` is the
+type of what every such part takes, for a component of the app's own that
+passes it on.
 
 - **Moving** picks the nearest item inside the group first, then the next
   group that way. A row gives back the card it was left on; one never
@@ -188,6 +190,10 @@ element, and never wait with a timer.
 
 ## Pages
 
+- **A page that fits the screen isn't scrolled**: its title stays in view
+  with focus on a button at its foot. A longer one is scrolled to keep
+  what is focused in the middle. Take none of the shell's room at the foot
+  back with a negative margin.
 - **`Shelf`** goes straight in the page, not inside a padded box: its row
   runs to the screen's edge. `total` shows the focused card's place ("7
   of 125"). `empty` is a line for no cards; without it an empty row isn't
@@ -199,6 +205,10 @@ element, and never wait with a timer.
   0 to 1.
 - **`TvRow`**: `value` is a setting's value; `checked` draws a switch, and
   A runs `onSelect`, which changes it.
+- **`MediaRow`**'s `current` is the one a list is entered at, drawn
+  filled: the next episode in a season, with `enter="current"` on its
+  `TvList`. The list is entered there every time, not at the row last
+  used; Back to the page still lands on the row it was left on.
 - **Loading and failing**: `TvLoading` while a page loads.
   `TvErrorState` takes the page's `AppError` and shows Try Again when that
   can help, else Go Back, so a failed page always has something focused. A
@@ -252,6 +262,9 @@ function ClipsLayout() {
   A menu, a dialog and `TextEntry` keep the action to themselves, over a
   player with `toastUndo` too, until they close. So offer no Undo from
   something that leaves one of them open.
+- **A toast is drawn over an open menu or dialog**, with its Undo hidden
+  while it can't be pressed. The Undo is back if the menu closes while the
+  toast is up.
 - **The controller coming and going** is said by `TvToaster`. A browser
   shows a pad only at its first press, so "Controller connected" comes
   then, after every load.
