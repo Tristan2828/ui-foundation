@@ -406,7 +406,8 @@ removed, until it registers a handler.
 
 A read key lets **another app's server read this app's API as one of its
 users**: it sends `Authorization: Bearer rk_…` on its requests instead of
-a session cookie. A key reads and never writes, and it never signs in. Off
+a session cookie. A key reads and never writes, unless it was made for a
+scope ("A key that may write" below), and it never signs in. Off
 until the app sets `READ_KEYS_ENABLED=true`; with it off a Bearer header is
 ignored.
 
@@ -433,6 +434,42 @@ A path matches by whole segments: `/api/media/shows` opens
 A limit is set when the key is made; to change one, revoke the key and
 make another.
 
+### A key that may write
+
+An app that lets another app's server write names a **scope** in its code:
+a name, and the routes it opens, each with its method and its path as the
+app serves it. In `app/main.py`, after the last `include_router`:
+
+```python
+read_keys.register_scopes(app, {
+    "notes": [
+        ("GET", "/api/notes"),
+        ("GET", "/api/notes/{note_id}"),
+        ("PATCH", "/api/notes/{note_id}"),
+    ],
+})
+```
+
+```bash
+cd backend && .venv/Scripts/python -m foundation_backend.scripts.create_read_key <email> "<label>" --scope notes
+```
+
+- **The key opens those routes and nothing else,** reads included. Give
+  `--scope` more than once for several; it doesn't go with `--only`.
+- **The route the request matched is compared,** never the address's text.
+  Name each method: a `GET` doesn't bring its `HEAD`.
+- **A route the app doesn't have stops the app at start,** and so does a
+  sign-in, `/mcp` or OAuth route in a scope.
+- **A scope changes with a deploy,** for every key made for it, with no new
+  key. A key can't gain a scope: make another. A scope taken out of the
+  code opens nothing.
+- **An app that registers no scope can't make a key that writes.**
+- **`audit_log.read_key` names the key** (its label) on every row a write
+  made with it logged, so a route in a scope asks for the log
+  ("AI chats (MCP)", "The log").
+- **Test what a key opens:** walk the app's routes and compare with
+  `read_keys.scope_routes(app)`, or with a list written in the test.
+
 It prints the key once: put it straight into the other app's settings
 (a secret, never in a repo). Only its sha256 is kept (`read_keys`), so it
 can't be shown again; a lost key is revoked and a new one made. A label is
@@ -447,7 +484,9 @@ What a key gets, enforced in `get_current_user`:
 | Request | Answer |
 |---|---|
 | `GET` or `HEAD` with a good key, no session cookie | As its user. `read_keys.last_used_at` is written, at most once a minute |
-| Any other method with a good key | 403, "Read keys can only read" |
+| Any other method with a good key made for no scope | 403, "Read keys can only read" |
+| A key made with `--scope`, on a route and method its scopes name | As its user, writes included |
+| A key made with `--scope`, anywhere else, reads included, or once the app no longer registers its scope | 403, "This key can't use this route" |
 | A key made with `--only`, on a path outside its list | 403, "This read key can't read this path" |
 | A key made with `--only`, on a path written so it could mean another: a `.` or `..` segment, a double slash, or a `%` or `\` left once the server has decoded it | 403, the same: such a key never guesses which path was meant. A trailing slash is the same path, and an encoded letter reads as the letter |
 | A wrong or revoked key, or one of a disabled account | 401, as no session is |
@@ -526,12 +565,13 @@ address below answers 404.
 - **The log:** every create, update (an `edit_text` included), delete and
   restore is a row in `audit_log`, whether a chat made it or a person in
   the app (`foundation_backend.audit`): the user, the chat (`client_id`;
-  null for a write made in the app), the time, the entity and record, and
+  null for a write made in the app), the key another app's server wrote
+  with (`read_key`, its label; null without one), the time, the entity and record, and
   the changed fields before and after (JSON, as the API names them; the
   whole record for a delete or restore). Nothing prunes it.
   `SELECT at, action, entity, record_id, client_id, before, after FROM audit_log
   ORDER BY id DESC LIMIT 20;` One record's history:
-  `SELECT at, action, user_id, client_id, before, after FROM audit_log
+  `SELECT at, action, user_id, client_id, read_key, before, after FROM audit_log
   WHERE entity = 'widgets' AND record_id = <id> ORDER BY id;` Chats only:
   `WHERE client_id IS NOT NULL`. A write made in the app is logged in its
   own transaction; a chat's row for the record it acted on is written

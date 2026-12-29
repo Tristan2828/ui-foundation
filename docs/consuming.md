@@ -561,6 +561,32 @@ then the app's choice, route by route.
 6. `npm run verify` and `npm run verify:backend`, and
    `scripts/check-backend-postgres.sh` where Docker is.
 
+## Keys that may write, for named routes only (6.79)
+
+6.79 adds a column to `audit_log`, so **every app** runs a migration before
+the new version serves: without it, every write that logs fails. The same
+migration adds a column to `read_keys`, for an app with that table.
+
+1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
+   version), then `npx ui-foundation sync`.
+2. **The migration, every app:** copy
+   `foundation_backend/migrations/0023_read_key_scopes.py` into
+   `backend/migrations/versions/`, renumbered after the app's last
+   revision (the template carries it as `0026`). An app without
+   `read_keys` takes out the lines that name it (the two `COMMENTS`
+   entries, the `add_column` and the `drop_column`). It adds
+   `audit_log.read_key` and `read_keys.scopes`, both nullable, with their
+   `COMMENT ON`s. Every existing key gets null and only reads, as it did.
+3. **Optional, to let another app's server write:** name a scope after the
+   last `include_router` in `app/main.py`
+   (`read_keys.register_scopes(app, {"notes": [("PATCH",
+   "/api/notes/{note_id}")]})`), then make a key with `create_read_key
+   <email> <label> --scope notes`. The template's `docs/deploy.md` "A key
+   that may write" has the rules; copy it and the new table rows into the
+   app's.
+4. `npm run verify:backend`, and `scripts/check-backend-postgres.sh` where
+   Docker is.
+
 ## Read keys limited to paths (6.76)
 
 6.76 adds a column to `read_keys`, so **every app with the table** (it
@@ -592,9 +618,10 @@ that doesn't turn it on needs no migration and no change.
 1. **Upgrade both packages** (npm and `ui-foundation-backend`, same
    version), then `npx ui-foundation sync`.
 2. **The migration:** copy `foundation_backend/migrations/0021_read_keys.py`
-   and, from 6.76, `0022_read_key_paths.py` into
+   and, from 6.76, `0022_read_key_paths.py`, and from 6.79 the `read_keys`
+   lines of `0023_read_key_scopes.py` (all of it if the app hasn't run it), into
    `backend/migrations/versions/`, renumbered after the app's last
-   revision (the template carries them as `0024` and `0025`). It creates `read_keys`
+   revision (the template carries them as `0024`, `0025` and `0026`). It creates `read_keys`
    with its `COMMENT ON`s. Add `ReadKey as ReadKey` to the app's
    `app/models.py` re-export of `foundation_backend.models`, so the table
    is on its metadata.

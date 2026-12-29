@@ -608,11 +608,13 @@ def _json(value: Any) -> str:
 
 
 def _change_line(entity: McpEntity, change: audit.Change) -> str:
-    """One change as a line: when (UTC), who, which chat, what."""
+    """One change as a line: when (UTC), who, which chat or key, what."""
     at = change.at if change.at.tzinfo is not None else change.at.replace(tzinfo=timezone.utc)
     who = change.user_name or "someone"
     if change.client_id is not None:
         who += f" via {change.chat_name or 'an AI chat'}"
+    if change.read_key is not None:
+        who += f" with the key {change.read_key!r}"
     head = f"- {at.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} {who}"
     if change.action == "update":
         before = change.before or {}

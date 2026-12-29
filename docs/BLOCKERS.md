@@ -10,6 +10,13 @@ This is the only place a question for the developer goes, never a PR
 
 ## Open
 
+- **Keys that may write need a migration in every app: went ahead with a
+  minor (6.79.0), as 6.76.0 did.** `AuditEntry` gains `read_key`, so an app
+  that upgrades without `0023_read_key_scopes` fails every write that
+  logs until it runs it. `AGENTS.md` counts a migration an app must copy
+  as breaking; the release notes and `docs/consuming.md` say to copy it
+  first. A major (7.0.0) instead would only change the number.
+
 - **Read keys limited to paths need a migration in every app with
   `read_keys`: went ahead with a minor (6.76.0), as 6.16.0 did for
   `job_runs`.** The package's `ReadKey` gains `only_paths`, so an app that

@@ -1,6 +1,6 @@
-"""The audit log (`audit_log`): every record a person or an AI chat created,
-changed, deleted or restored, who did it, when, which chat if one, and the
-fields before and after.
+"""The audit log (`audit_log`): every record a person, an AI chat or another
+app's key created, changed, deleted or restored, who did it, when, which
+chat or key if one, and the fields before and after.
 
 An app's write route asks for an `Audit` (`audit: Audit = Depends(get_audit)`)
 and tells it what it wrote. Each call only adds a row to the route's own
@@ -17,8 +17,10 @@ function, inside `chat_write`. While it is set, the route's row for the
 record the tool acts on is dropped, because the tool writes that record's
 own row (the whole change across every function it called), and every
 other row the route adds carries the chat's `client_id`. So a chat's write
-is one row for its record, never two. A null `client_id` means the write
-was made in the app itself.
+is one row for its record, never two. A write made with a key
+(foundation_backend.read_keys) carries the key's label in `read_key`, in
+either kind of session. Both null means the write was made in the app
+itself.
 
 `read_history` reads a record's rows back, newest first. Who may read them
 is the app's rule: it is a function, never a route.
@@ -30,9 +32,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession as AnyAsyncSession
 from sqlalchemy.orm import Session as AnySyncSession
@@ -74,6 +76,7 @@ def _row(
     *,
     user_id: int,
     client_id: str | None,
+    read_key: str | None = None,
     action: str,
     entity: str,
     record_id: int,
@@ -84,6 +87,7 @@ def _row(
     return AuditEntry(
         user_id=user_id,
         client_id=client_id,
+        read_key=read_key,
         action=action,
         entity=entity,
         record_id=record_id,
@@ -119,15 +123,16 @@ def chat_write(client_id: str, entity: str, record_id: int | None, action: str) 
 
 class Audit:
     """The write log for one request (or one chat tool call): who, in which
-    session. Rows are added to `session` and saved by its next commit; `add`
-    is all it ever calls on it."""
+    session, with which key (its label) if one. Rows are added to `session`
+    and saved by its next commit; `add` is all it ever calls on it."""
 
-    def __init__(self, session: AuditSession, user: User) -> None:
+    def __init__(self, session: AuditSession, user: User, read_key: str | None = None) -> None:
         # Read now: a commit expires the user, and reading an expired
         # attribute under asyncio is MissingGreenlet.
         assert user.id is not None
         self._session = session
         self._user_id = user.id
+        self._read_key = read_key
 
     def _add(
         self, action: str, entity: str, record_id: int, before: Mapping[str, Any] | None, after: Mapping[str, Any]
@@ -142,6 +147,7 @@ class Audit:
             _row(
                 user_id=self._user_id,
                 client_id=None if chat is None else chat.client_id,
+                read_key=self._read_key,
                 action=action,
                 entity=entity,
                 record_id=record_id,
@@ -208,8 +214,12 @@ def audit_dependency(
     async def audit(
         user: User = Depends(get_current_user),
         session: AuditSession = Depends(session_dependency),
+        # Last, so a call outside FastAPI's injection may leave it out.
+        request: Request = cast(Request, None),
     ) -> Audit:
-        return Audit(session, user)
+        # Set by read_keys.user_for_key, which `user` above came through.
+        read_key = None if request is None else getattr(request.state, "read_key_label", None)
+        return Audit(session, user, read_key)
 
     setattr(audit, _BUILT_MARK, True)
     return audit
@@ -234,12 +244,14 @@ class Change:
     user_id: int
     # None once the account is removed.
     user_name: str | None
-    # None for a write made in the app itself.
+    # None for a write made in the app itself, or with a key.
     client_id: str | None
     # None for a write made in the app, or a chat that is gone.
     chat_name: str | None
     before: dict[str, Any] | None
     after: dict[str, Any]
+    # The label of the key the write was made with; None without one.
+    read_key: str | None = None
 
 
 async def read_history(
@@ -273,6 +285,7 @@ async def read_history(
             chat_name=chat_name,
             before=None if entry.before is None else json.loads(entry.before),
             after=json.loads(entry.after),
+            read_key=entry.read_key,
         )
         for entry, user_name, chat_name in rows
         if entry.id is not None
