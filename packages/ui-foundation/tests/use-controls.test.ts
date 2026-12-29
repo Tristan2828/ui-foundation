@@ -54,7 +54,8 @@ function setup({
   controls = CONTROLS,
   answer,
   dominantStick,
-}: { controls?: Control<Action>[]; answer?: (action: Action) => boolean | void; dominantStick?: boolean } = {}) {
+  onButtonUp,
+}: { onButtonUp?: (button: PadButton) => void; controls?: Control<Action>[]; answer?: (action: Action) => boolean | void; dominantStick?: boolean } = {}) {
   let time = 1_000
   let pads: (PadReading | null)[] = []
   const fired: string[] = []
@@ -69,6 +70,7 @@ function setup({
     },
     sticks: () => ({ right: (x, y, ms) => sticks.push([x, y, ms]) }),
     dominantStick,
+    onButtonUp,
   })
   return {
     engine,
@@ -94,6 +96,23 @@ function connected(options?: Parameters<typeof setup>[0]) {
 }
 
 describe('createControls: the pad', () => {
+  it('says once when a button is let go, and nothing for a pad that went', () => {
+    const up: PadButton[] = []
+    const t = connected({ onButtonUp: (button) => up.push(button) })
+    t.pad.hold('south')
+    t.pad.hold('l1')
+    t.frame()
+    t.frame()
+    expect(up).toEqual([])
+    t.pad.release('south')
+    t.frame()
+    t.frame()
+    expect(up).toEqual(['south'])
+    t.setPads([])
+    t.frame()
+    expect(up).toEqual(['south'])
+  })
+
   it('fires a press once, however long it is held, when the control has no repeat', () => {
     const t = connected()
     t.pad.hold('south')

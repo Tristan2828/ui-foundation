@@ -28,7 +28,7 @@ import { bringIntoView } from './scroll'
 // remembers it, and watches the page for a request met, a trap opened or
 // closed and the focused item leaving. React-free; focus-provider.tsx owns one.
 
-export type InputMode = 'pad' | 'keys' | 'mouse'
+export type InputMode = 'pad' | 'keys' | 'remote' | 'mouse'
 export type InputSource = 'pad' | 'key'
 
 /** What an action does, told whether the pad or a key asked for it; `does` is its words in a hint bar. A handler that returns `false` passes the action on. */
@@ -61,18 +61,43 @@ type Pending = {
   root: string
 }
 
+/** What the app's table and `TvShell` say of the buttons the engine hears itself. */
+export type EngineButtons = {
+  /** The keys are a TV's own remote. */
+  remote: boolean
+  /** The action a held Enter or a held bottom pad button runs. */
+  hold: string | undefined
+  /** The actions on Enter, on the pad's bottom button and on the Play/Pause key. */
+  key: readonly string[]
+  pad: readonly string[]
+  media: readonly string[]
+}
+
+/** A press that may turn into a hold: its actions wait for the release. */
+type Press = {
+  source: InputSource
+  actions: readonly string[]
+  timer: ReturnType<typeof setTimeout>
+  on: { item: string | null; trap: string | undefined; entry: string; address: string | null }
+}
+
 type Page = { root: Element; snapshot: Snapshot; elements: Map<string, HTMLElement> }
 
 const ITEM = '[data-focus-item]'
 const GROUP = '[data-focus-group]'
 const TRAP = '[data-focus-trap]'
 const FOCUSED = 'data-focused'
+const NO_HOLD = '[data-focus-no-hold]'
 const TYPING = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
 
 /** The mouse takes over after this far with no pause... */
 export const MOUSE_TRAVEL = 24
 /** ...longer than this, so a knocked table doesn't. */
 export const MOUSE_PAUSE_MS = 400
+/** Enter or the pad's bottom button is held after this long. */
+export const HOLD_MS = 500
+/** Media that started or stopped by itself this soon before a Play/Pause key was the browser answering that key. */
+export const MEDIA_KEY_MS = 250
 
 const DIRECTIONS: readonly string[] = ['up', 'down', 'left', 'right'] satisfies Direction[]
 const isDirection = (action: string): action is Direction => DIRECTIONS.includes(action)
@@ -110,7 +135,7 @@ const drawnTraps = () => Array.from(document.querySelectorAll<HTMLElement>(GROUP
 
 export type FocusEngine = ReturnType<typeof createFocusEngine>
 
-export function createFocusEngine() {
+export function createFocusEngine({ remote = false }: { remote?: boolean } = {}) {
   const entries = createEntries()
   const listeners = new Set<() => void>()
   const activity = new Set<() => void>()
@@ -119,7 +144,8 @@ export function createFocusEngine() {
   const pageHandlers: Handlers[] = []
 
   let entryKey = ''
-  let mode: InputMode = 'pad'
+  let buttons: EngineButtons = { remote, hold: undefined, key: ['select'], pad: ['select'], media: [] }
+  let mode: InputMode = remote ? 'remote' : 'pad'
   let traps: OpenTrap[] = []
   let place: Place | null = null
   let focusedEl: HTMLElement | null = null
@@ -131,12 +157,26 @@ export function createFocusEngine() {
   let returnsTo: string | null = null
   // A Back pressed between two pages, for the entry whose page wasn't drawn yet.
   let waitingBack: { entry: string; source: InputSource } | null = null
+  let backWaited = false
+  let pressing: Press | null = null
+  // When something was last pressed or the mouse moved, and when media last changed with neither just before it.
+  let activeAt = -Infinity
+  let mediaAt = -Infinity
 
   const emit = () => {
     for (const listener of listeners) listener()
   }
   const active = () => {
+    activeAt = Date.now()
     for (const listener of activity) listener()
+  }
+
+  const modeOf = (source: InputSource): InputMode => (source === 'pad' ? 'pad' : buttons.remote ? 'remote' : 'keys')
+
+  // A press being held comes to nothing: focus moved, the page changed, the mouse took over.
+  const dropPress = () => {
+    clearTimeout(pressing?.timer)
+    pressing = null
   }
 
   // The element focus is kept in: the trap on top, else the page.
@@ -202,6 +242,7 @@ export function createFocusEngine() {
   const settle = (page: Page, key: string, scroll: 'smooth' | 'jump' | 'none') => {
     const el = page.elements.get(key)
     if (!el) return false
+    if (pressing && pressing.on.item !== key) dropPress()
     mark(el)
     place = placeOf(page.snapshot, key)
     // What a waiting restore is for stays saved, for a reload meanwhile, and so does the page's under a trap.
@@ -222,6 +263,7 @@ export function createFocusEngine() {
 
   const clear = () => {
     if (!focusedEl && !place) return
+    dropPress()
     mark(null)
     place = null
     emit()
@@ -279,6 +321,7 @@ export function createFocusEngine() {
   const setMode = (next: InputMode) => {
     if (next !== 'mouse') mouse = null
     if (next === mode) return
+    if (next === 'mouse') dropPress()
     mode = next
     document.documentElement.dataset.input = next
     emit()
@@ -367,7 +410,7 @@ export function createFocusEngine() {
   /** An action from the pad or a key. Its answer is `useControls`': `false` leaves a key's default alone. */
   const act = (action: string, source: InputSource, { repeat = false }: { repeat?: boolean } = {}): boolean => {
     active()
-    const next: InputMode = source === 'pad' ? 'pad' : 'keys'
+    const next = modeOf(source)
     if (mode === 'mouse') {
       // The press that puts the mouse down only shows where focus is.
       setMode(next)
@@ -377,24 +420,104 @@ export function createFocusEngine() {
     return perform(action, source, repeat)
   }
 
+  // The action holding Enter or the pad's bottom button would run now, if any.
+  const holdNow = (): string | null => {
+    const { hold } = buttons
+    if (hold === undefined || focusedEl?.closest(NO_HOLD)) return null
+    return chain().some(({ actions }) => actions?.[hold]) ? hold : null
+  }
+
+  const placeNow = (): Press['on'] => ({ item: place?.key ?? null, trap: traps.at(-1)?.key, entry: entryKey, address: addressEntry() })
+
+  // Whether the press is still where it was made, with the page looked at first.
+  const pressStays = (press: Press) => {
+    check()
+    const now = placeNow()
+    return pressing === press && now.item === press.on.item && now.trap === press.on.trap && now.entry === press.on.entry && now.address === press.on.address
+  }
+
+  /**
+   * Enter or the pad's bottom button goes down: every action on it, at once.
+   * Where holding it does something now, they wait for `letGo` instead,
+   * and after a hold it does nothing.
+   */
+  const press = (source: InputSource, actions: readonly string[] = buttons[source]): boolean => {
+    dropPress()
+    if (buttons.hold !== undefined) check()
+    const wasMouse = mode === 'mouse'
+    const hold = holdNow()
+    // The press that puts the mouse down only shows where focus is.
+    if (hold === null || (wasMouse && place)) return actions.map((action) => act(action, source)).some(Boolean)
+    setMode(modeOf(source))
+    const made: Press = {
+      source,
+      actions: wasMouse ? actions.slice(1) : actions,
+      on: placeNow(),
+      timer: setTimeout(() => {
+        const stays = pressStays(made)
+        dropPress()
+        if (stays) act(hold, source)
+      }, HOLD_MS),
+    }
+    pressing = made
+    return true
+  }
+
+  /** The button of `press` comes up: what waited for it runs. */
+  const letGo = (source: InputSource) => {
+    const made = pressing
+    if (made?.source !== source) return
+    const stays = pressStays(made)
+    dropPress()
+    if (stays) for (const action of made.actions) act(action, source)
+  }
+
   const itemAt = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(ITEM) : null)
 
   // Enter on an item goes the way the pad's button does. Space presses a
   // native button by itself; a held one of either never presses twice.
   const onKeyDown = (event: KeyboardEvent) => {
     pressedKey = event.key
+    if (event.key === 'MediaPlayPause' && !event.repeat && browserTook()) {
+      active()
+      setMode(modeOf('key'))
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
     if (event.key !== 'Enter' && event.key !== ' ') return
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const item = itemAt(event.target)
     if (!item || (event.target as Element).closest(TYPING)) return
     if (event.key === ' ' && !event.repeat && mode !== 'mouse') {
       active()
-      setMode('keys')
+      setMode(modeOf('key'))
       return
     }
     event.preventDefault()
     event.stopImmediatePropagation()
-    if (!event.repeat) act('select', 'key')
+    if (event.repeat) return
+    if (event.key === ' ') act('select', 'key')
+    // With nothing focused the browser's own focus was left on an item behind a player: Enter is the player's.
+    else press('key', place ? ['select'] : undefined)
+  }
+
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (event.key === 'Enter') letGo('key')
+  }
+
+  // A browser may answer the keyboard's Play/Pause key itself, then hand the
+  // page the same press: media that changes with nothing pressed in the page
+  // just before the key is that.
+  const onMedia = () => {
+    if (Date.now() - activeAt > MEDIA_KEY_MS) mediaAt = Date.now()
+  }
+  const browserTook = () => {
+    if (Date.now() - mediaAt > MEDIA_KEY_MS) return false
+    check()
+    const took = chain().some(({ actions }) => buttons.media.some((action) => actions?.[action]))
+    if (took) mediaAt = -Infinity
+    return took
   }
 
   const hover = (target: EventTarget | null) => {
@@ -450,6 +573,21 @@ export function createFocusEngine() {
 
   return {
     act,
+    press,
+    letGo,
+    /** The pad went: a button held on it comes to nothing. */
+    padGone() {
+      if (pressing?.source === 'pad') dropPress()
+    },
+    setButtons(next: EngineButtons) {
+      buttons = next
+      if (mode === 'keys' || mode === 'remote') setMode(modeOf('key'))
+      emit()
+    },
+    hasRemote: () => buttons.remote,
+    holdNow,
+    /** Whether the back being done was pressed before its page was drawn. */
+    backWaited: () => backWaited,
     /** Goes back, as the action does, for a button that says so: with the mouse too. */
     back: () => void perform('back', mode === 'pad' ? 'pad' : 'key'),
     /** The key of the last key press: an action bound to several keys can ask which it was. */
@@ -460,12 +598,23 @@ export function createFocusEngine() {
       const observer = new MutationObserver(() => void check())
       observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-focus-item', 'data-focus-trap'] })
       window.addEventListener('keydown', onKeyDown, true)
+      window.addEventListener('keyup', onKeyUp, true)
+      window.addEventListener('blur', dropPress)
+      document.addEventListener('visibilitychange', dropPress)
+      document.addEventListener('play', onMedia, true)
+      document.addEventListener('pause', onMedia, true)
       window.addEventListener('pointermove', onPointerMove, true)
       window.addEventListener('pointerdown', onPointerDown, true)
       document.addEventListener('click', onClick, true)
       return () => {
+        dropPress()
         observer.disconnect()
         window.removeEventListener('keydown', onKeyDown, true)
+        window.removeEventListener('keyup', onKeyUp, true)
+        window.removeEventListener('blur', dropPress)
+        document.removeEventListener('visibilitychange', dropPress)
+        document.removeEventListener('play', onMedia, true)
+        document.removeEventListener('pause', onMedia, true)
         window.removeEventListener('pointermove', onPointerMove, true)
         window.removeEventListener('pointerdown', onPointerDown, true)
         document.removeEventListener('click', onClick, true)
@@ -476,6 +625,7 @@ export function createFocusEngine() {
     setEntry(key: string) {
       if (key === entryKey) return
       entryKey = key
+      dropPress()
       pending = null
       returnsTo = entries.get(key).last
     },
@@ -483,7 +633,10 @@ export function createFocusEngine() {
     arrived() {
       const back = waitingBack
       waitingBack = null
-      if (back?.entry === entryKey) perform('back', back.source)
+      if (back?.entry !== entryKey) return
+      backWaited = true
+      perform('back', back.source)
+      backWaited = false
     },
     setOnBack(next: (() => void) | undefined) {
       onBack = next

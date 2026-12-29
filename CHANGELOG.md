@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.81.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A remote" in `tv.md`); nothing else, unless it is a couch app with `PLAYER_CONTROLS` in its table: Enter now plays and pauses, and so do the keyboard's media keys, so an action of its own on Enter in a player goes; optional, for a couch app on a TV with only its own remote: `remote`, `holdSelect` and `onBackAtRail` on `TvShell` |
 | 6.80.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Records under another record" in `add-an-entity.md`); nothing else: an entity that sets neither field answers as before; optional: `nested_paths` (and `address_nested`) on an `McpEntity` whose records the app shows under a parent, so a chat reaches one by the link the app gives it |
 | 6.79.0 | **Yes**, every app (`0023_read_key_scopes`; without a `read_keys` table, take out its lines) | Copy and run the migration before the new version serves, or every write that logs fails; nothing else: keys made before still only read; optional: `register_scopes` and `create_read_key … --scope <name>`, for another app's server that writes to named routes (`docs/consuming.md` "Keys that may write, for named routes only") |
 | 6.78.0 | None | Run `npx ui-foundation sync` and commit what it writes (`tv.md`, "Records that live in another app" in `add-an-entity.md`); a couch app drops a negative margin that took back the shell's room at the foot of a page; optional: `current` on a `MediaRow`, `sidebarRoute` in the a11y suite, the type `ItemProps` from `/tv`, `titles` on an `McpEntity` whose records live in another app |
@@ -123,6 +124,38 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.81.0 — TV kit: a TV's own remote
+
+npm package and `ui-foundation-backend` 6.81.0 (the backend doesn't
+change). No migration. Only couch apps change.
+
+A couch app can run on an Android TV with only the TV's remote: arrows, OK,
+Back, Play/Pause, Rewind and Fast-Forward, which reach the page as keys.
+
+- **`remote` on `TvShell`:** the keys are a remote's, a fourth value of
+  `useInputMode()` (`remote`). The hint bar, a player's Back and a toast's
+  Undo name its buttons: OK, Hold OK, Back, Play/Pause, Rewind,
+  Fast-Forward. A `Control` names its own in a new field, `remote`; one with
+  none is left out of the hints. Typing is on the on-screen keyboard, where
+  Back deletes a letter, then cancels.
+- **`holdSelect` on `TvShell`:** the action that holding Enter or the pad's
+  bottom button for half a second runs, such as `menu`. Where it is taken, a
+  short press acts on the release; everywhere else a press acts at once, as
+  before.
+- **`onBackAtRail` on `TvShell`:** called when Back is pressed in the rail,
+  with the section the page is in.
+- **`PLAYER_CONTROLS` has more keys:** Enter and the Play/Pause key on
+  `playPause`, Rewind on `seekBack`, Fast-Forward on `seekForward`. A
+  Play/Pause key the browser has just answered itself isn't counted again.
+  This is the one change for an app that passes no new prop.
+- **`useControls` takes `onButtonUp`,** called as a pad button is let go.
+- **For tests, `tvFocus(page).mode()`** can be `remote`.
+
+How an app adopts it: bump both packages to 6.81.0, run
+`npx ui-foundation sync` and commit what it writes. For a TV's remote,
+follow "A remote" in `docs/foundation/tv.md`. A `switch` or a `Record` over
+every `InputMode` gains `remote` (`tsc` names it).
 
 ## 6.80.0 — AI chats: a record reached by its address under its parent
 

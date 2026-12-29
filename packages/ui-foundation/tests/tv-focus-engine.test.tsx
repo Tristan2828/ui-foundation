@@ -4,7 +4,7 @@
 // held Enter, traps, requests and a lost item as the page changes. Which
 // item each rule picks is tv-focus-rules.test.ts's.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createFocusEngine, type FocusActions } from '../src/tv/focus/engine'
+import { createFocusEngine, HOLD_MS, MEDIA_KEY_MS, type FocusActions } from '../src/tv/focus/engine'
 import { STORAGE_PREFIX } from '../src/tv/focus/entries'
 import { glide, milliseconds } from '../src/tv/focus/ring'
 import { fakePage, FakeElement, group, item } from './fake-page'
@@ -670,6 +670,226 @@ describe('Enter and Space', () => {
     find('a1').append(field)
     expect(page.key('Enter', field, { repeat: true })).toBe(false)
     expect(page.key('Enter', page.body)).toBe(false)
+  })
+})
+
+describe('holding Enter or the bottom button', () => {
+  // `a1` and the whole of row `b` have a menu; `a2` has none.
+  function holding({ remote = false } = {}) {
+    vi.useFakeTimers()
+    const all = start()
+    const { engine, find } = all
+    engine.setButtons({ remote, hold: 'menu', key: ['select', 'play'], pad: ['select', 'play'], media: ['play'] })
+    const menu = vi.fn()
+    const pressed: string[] = []
+    engine.addItem('a1', { actions: { menu } })
+    engine.addGroup('b', { actions: { menu } })
+    for (const key of ['a1', 'a2', 'b1', 'home']) find(key).onclick = () => pressed.push(key)
+    engine.focus('a1')
+    return { ...all, menu, pressed }
+  }
+  afterEach(() => void vi.useRealTimers())
+
+  // The pad's button comes from useControls, Enter from the page: on the item, or off it, where useControls hands it over.
+  type Held = ReturnType<typeof holding>
+  const WAYS = [
+    ['the pad', { down: ({ engine }: Held) => void engine.press('pad'), up: ({ engine }: Held) => engine.letGo('pad') }],
+    ['Enter', { down: ({ page, engine, find }: Held) => void page.key('Enter', find(engine.focusedKey()!)), up: ({ page }: Held) => page.keyUp('Enter') }],
+  ] as const
+
+  it.each(WAYS)('%s: a short press acts on the release, once, and a hold runs the menu and nothing after', (_, { down, up }) => {
+    const t = holding()
+    down(t)
+    vi.advanceTimersByTime(HOLD_MS - 1)
+    expect([t.pressed, t.menu.mock.calls.length]).toEqual([[], 0])
+    up(t)
+    expect(t.pressed).toEqual(['a1'])
+    vi.advanceTimersByTime(HOLD_MS * 2)
+    expect(t.menu).not.toHaveBeenCalled()
+
+    down(t)
+    vi.advanceTimersByTime(HOLD_MS)
+    expect(t.menu).toHaveBeenCalledTimes(1)
+    up(t)
+    vi.advanceTimersByTime(HOLD_MS * 2)
+    expect([t.pressed, t.menu.mock.calls.length]).toEqual([['a1'], 1])
+  })
+
+  it.each(WAYS)('%s: an item with no menu acts on the press', (_, { down, up }) => {
+    const t = holding()
+    t.engine.focus('a2')
+    down(t)
+    expect(t.pressed).toEqual(['a2'])
+    vi.advanceTimersByTime(HOLD_MS)
+    up(t)
+    expect([t.pressed, t.menu.mock.calls.length]).toEqual([['a2'], 0])
+  })
+
+  it.each(WAYS)('%s: a press whose focus moved, even away and back, comes to nothing', (_, { down, up }) => {
+    const t = holding()
+    down(t)
+    t.engine.act('down', 'pad')
+    expect(t.engine.focusedKey()).toBe('b1')
+    up(t)
+    down(t)
+    t.engine.focus('a1')
+    t.engine.focus('b1')
+    vi.advanceTimersByTime(HOLD_MS)
+    up(t)
+    expect([t.pressed, t.menu.mock.calls.length]).toEqual([[], 0])
+  })
+
+  it.each(WAYS)('%s: a page that changes during the press, drawn or not, ends it', (_, { down, up }) => {
+    const t = holding()
+    down(t)
+    t.engine.setEntry('e2')
+    up(t)
+    // The address is on the next page, this one still drawn.
+    down(t)
+    ;(window.history as { state: unknown }).state = { idx: 1, key: 'e3' }
+    vi.advanceTimersByTime(HOLD_MS)
+    up(t)
+    expect([t.pressed, t.menu.mock.calls.length]).toEqual([[], 0])
+  })
+
+  it('an item gone, a trap opened, the mouse, another window and a lost pad each end it', () => {
+    const ends: ((t: Held) => void)[] = [
+      ({ find }) => find('a1').remove(),
+      ({ page }) => page.body.append(group('dialog', [item('close', 0, 0)], { 'data-focus-trap': true })),
+      ({ page }) => page.pointerDown(),
+      ({ page }) => page.happens('blur'),
+      ({ page }) => page.happens('visibilitychange'),
+      ({ engine }) => engine.padGone(),
+    ]
+    for (const end of ends) {
+      for (const wait of [0, HOLD_MS]) {
+        const t = holding()
+        t.engine.press('pad')
+        end(t)
+        vi.advanceTimersByTime(wait)
+        t.engine.letGo('pad')
+        expect([t.pressed, t.menu.mock.calls.length], `${ends.indexOf(end)} after ${wait}`).toEqual([[], 0])
+        stop()
+      }
+    }
+  })
+
+  it("only its own button's release ends a press", () => {
+    const t = holding()
+    t.engine.press('pad')
+    t.page.keyUp('Enter')
+    expect(t.pressed).toEqual([])
+    t.engine.letGo('pad')
+    expect(t.pressed).toEqual(['a1'])
+  })
+
+  it('in a player, everything on the button waits; the first press after the mouse holds too', () => {
+    const t = holding()
+    const [menu, play] = [vi.fn(), vi.fn()]
+    t.engine.addGroup('player', { actions: { menu, play } })
+    t.page.body.append(group('player', [], { 'data-focus-trap': true }))
+    t.page.changed()
+    t.engine.press('pad')
+    expect(play).not.toHaveBeenCalled()
+    t.engine.letGo('pad')
+    expect(play).toHaveBeenCalledTimes(1)
+    t.page.pointerDown()
+    t.engine.press('pad')
+    expect(t.engine.mode()).toBe('pad')
+    vi.advanceTimersByTime(HOLD_MS)
+    t.engine.letGo('pad')
+    expect([menu.mock.calls.length, play.mock.calls.length, t.pressed]).toEqual([1, 1, []])
+  })
+
+  it('the press that puts the mouse down only shows where focus is, held or not', () => {
+    const t = holding()
+    t.page.pointerDown()
+    t.page.key('Enter', t.find('a1'))
+    vi.advanceTimersByTime(HOLD_MS)
+    t.page.keyUp('Enter')
+    expect([t.engine.mode(), t.pressed, t.menu.mock.calls.length]).toEqual(['keys', [], 0])
+  })
+
+  it('a group that takes no hold types at once, and says a hold does nothing there', () => {
+    const t = holding()
+    t.engine.focus('b1')
+    expect(t.engine.holdNow()).toBe('menu')
+    t.find('b1').parentElement!.setAttribute('data-focus-no-hold', '')
+    expect(t.engine.holdNow()).toBeNull()
+    t.engine.press('pad')
+    expect(t.pressed).toEqual(['b1'])
+  })
+})
+
+describe("a player's keys", () => {
+  function playing() {
+    vi.useFakeTimers({ now: 1_000_000 })
+    const all = start()
+    all.engine.setButtons({ remote: false, hold: undefined, key: ['select', 'play'], pad: ['select', 'play'], media: ['play'] })
+    const play = vi.fn()
+    all.engine.focus('home')
+    all.engine.addGroup('player', { actions: { play } })
+    all.page.body.append(group('player', [], { 'data-focus-trap': true }))
+    all.page.changed()
+    return { ...all, play }
+  }
+  afterEach(() => void vi.useRealTimers())
+
+  it("Enter is the player's with the browser's focus left on an item behind it", () => {
+    const { page, find, play } = playing()
+    expect(document.activeElement).toBe(find('home'))
+    expect(page.key('Enter', find('home'))).toBe(true)
+    expect(play).toHaveBeenCalledTimes(1)
+  })
+
+  it('Play/Pause is kept from the page when the browser has just answered it, once', () => {
+    const { page, engine } = playing()
+    page.happens('pause')
+    vi.advanceTimersByTime(MEDIA_KEY_MS)
+    expect([page.key('MediaPlayPause', page.body), page.key('MediaPlayPause', page.body)]).toEqual([true, false])
+    // Media the page changed itself, for a press, is not the browser's.
+    vi.advanceTimersByTime(5_000)
+    engine.act('play', 'key')
+    page.happens('play')
+    expect(page.key('MediaPlayPause', page.body)).toBe(false)
+    // Nor is a change long before the key.
+    vi.advanceTimersByTime(5_000)
+    page.happens('pause')
+    vi.advanceTimersByTime(MEDIA_KEY_MS + 1)
+    expect(page.key('MediaPlayPause', page.body)).toBe(false)
+  })
+})
+
+describe('a remote', () => {
+  it('keys are a remote from the start, and a pad and the mouse take turns with it', () => {
+    const page = fakePage([railOf()])
+    const engine = createFocusEngine({ remote: true })
+    stop = engine.start()
+    expect([engine.mode(), page.html.dataset.input]).toEqual(['remote', 'remote'])
+    engine.act('down', 'pad')
+    expect(engine.mode()).toBe('pad')
+    engine.act('down', 'key')
+    expect(engine.mode()).toBe('remote')
+    page.pointerDown()
+    expect(engine.mode()).toBe('mouse')
+    engine.act('down', 'key')
+    expect(engine.mode()).toBe('remote')
+    engine.setButtons({ remote: false, hold: undefined, key: [], pad: [], media: [] })
+    expect(engine.mode()).toBe('keys')
+  })
+
+  it("says whether a back waited for its page", () => {
+    const { engine } = start()
+    const waited: boolean[] = []
+    engine.setOnBack(() => void waited.push(engine.backWaited()))
+    engine.focus('home')
+    engine.act('back', 'key')
+    ;(window.history as { state: unknown }).state = { idx: 1, key: 'e2' }
+    engine.act('back', 'key')
+    engine.setEntry('e2')
+    engine.arrived()
+    engine.act('back', 'key')
+    expect(waited).toEqual([false, true, false])
   })
 })
 

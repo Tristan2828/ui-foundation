@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { Input } from '@/components/ui/input'
 import { useFocusable, useInputMode } from '../focus'
 import { useFocusContext } from '../focus/focus-context'
+import { typesOnScreen } from './keys'
 
 export type TvTextFieldProps = {
   /** The box's focus key, while it is one. */
@@ -18,15 +19,18 @@ export type TvTextFieldProps = {
   onCancel?: () => void
 }
 
+// A remote's buttons, as keys.
+const REMOTE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape']
+
 const LOOK = 'h-12 w-full rounded-lg px-4 text-lg md:text-lg'
 
 /**
- * The text being typed: with the pad, a display of it with a caret, which
+ * The text being typed: with the pad or a TV's remote, a display of it with a caret, which
  * focus passes by (the keyboard beside it types); with the keys or the
  * mouse, a text box, focused as it appears. Up and down leave the box.
  */
 export function TvTextField(props: TvTextFieldProps) {
-  return useInputMode() === 'pad' ? <TextDisplay {...props} /> : <TextBox {...props} />
+  return typesOnScreen(useInputMode()) ? <TextDisplay {...props} /> : <TextBox {...props} />
 }
 
 function TextDisplay({ value, label, placeholder }: TvTextFieldProps) {
@@ -60,6 +64,7 @@ function TextBox({ id, value, onChange, label, placeholder, onSubmit, onCancel }
   const pressed = useRef<string | null>(null)
   // The id it last appeared as: StrictMode's second run comes after a restore has landed, and would take focus back.
   const appeared = useRef<string | null>(null)
+  const typed = useRef(false)
 
   useLayoutEffect(() => {
     if (appeared.current !== id) {
@@ -78,6 +83,12 @@ function TextBox({ id, value, onChange, label, placeholder, onSubmit, onCancel }
       return
     }
     if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
+    // An app with a remote draws the box only for the mouse. Until something is typed in it, these are the remote's: the press puts the mouse down.
+    if (engine.hasRemote() && !typed.current && REMOTE_KEYS.includes(event.key)) {
+      event.preventDefault()
+      if (!event.repeat) engine.act('select', 'key')
+      return
+    }
     // Taken here: the engine leaves a text box's keys alone.
     const ends = event.key === 'Enter' ? onSubmit && (() => onSubmit(value)) : event.key === 'Escape' ? onCancel : undefined
     if (ends) {
@@ -103,7 +114,10 @@ function TextBox({ id, value, onChange, label, placeholder, onSubmit, onCancel }
       spellCheck={false}
       placeholder={placeholder}
       value={value}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={(event) => {
+        typed.current = true
+        onChange(event.target.value)
+      }}
       onKeyDown={onKeyDown}
       className={cn(LOOK, 'focus-visible:ring-0 input-mouse:focus-visible:ring-3')}
     />

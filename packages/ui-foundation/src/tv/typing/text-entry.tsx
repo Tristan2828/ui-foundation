@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { FocusGroup, useInputMode } from '../focus'
 import { useFocusContext } from '../focus/focus-context'
 import { KeyCap, KeyGrid } from './key-grid'
-import { withoutLast, type KeyboardLayout } from './keys'
+import { typesOnScreen, withoutLast, type KeyboardLayout } from './keys'
 import { TvTextField } from './tv-text-field'
 
 export type TextEntryProps = {
@@ -31,14 +31,14 @@ function characterOf(event: KeyboardEvent): string | null {
 
 /**
  * Asks for a line of text over the page: the on-screen keyboard while the
- * pad is in use, a text box and a button while the keys or the mouse are.
+ * pad or a TV's remote is in use, a text box and a button while the keys or the mouse are.
  * The text is kept as one turns into the other, and the press that turns it
  * does nothing else, except that a character typed is typed and Escape
  * cancels. In the text box Enter submits and Escape cancels.
  */
 export function TextEntry({ open, label, value, layout, submitLabel = 'Done', autoCapitalize, onSubmit, onCancel }: TextEntryProps) {
   const { engine } = useFocusContext()
-  const pad = useInputMode() === 'pad'
+  const onScreen = typesOnScreen(useInputMode())
   const [text, setText] = useState(value)
   const [opened, setOpened] = useState(value)
   const [wasOpen, setWasOpen] = useState(open)
@@ -53,12 +53,12 @@ export function TextEntry({ open, label, value, layout, submitLabel = 'Done', au
   const cancel = () => onCancel(opened)
   const submit = () => onSubmit(text)
   // The engine's mode is already the press's own; what is drawn is still the last one's.
-  const turns = () => (engine.mode() === 'pad') !== pad
+  const turns = () => typesOnScreen(engine.mode()) !== onScreen
 
-  const grid = useRef(pad)
+  const grid = useRef(onScreen)
   useLayoutEffect(() => {
-    grid.current = pad
-  }, [pad])
+    grid.current = onScreen
+  }, [onScreen])
   // On the window, for a key that is also one of the app's actions: it has
   // turned the grid into the text box by the time it gets here, its target
   // (a grid key) gone from the page. Added once per opening, since a
@@ -70,6 +70,8 @@ export function TextEntry({ open, label, value, layout, submitLabel = 'Done', au
       if (!grid.current && !fromGrid) return
       const character = characterOf(event)
       if (character === null && event.key !== 'Backspace') return
+      // With a remote the grid stays, and its own back has deleted.
+      if (character === null && engine.mode() === 'remote') return
       event.preventDefault()
       setText((now) => (character === null ? withoutLast(now) : now + character))
       if (engine.mode() === 'pad') engine.act(TYPED, 'key')
@@ -105,7 +107,7 @@ export function TextEntry({ open, label, value, layout, submitLabel = 'Done', au
         >
           <DialogTitle>{label}</DialogTitle>
           <TvTextField id="text-entry:field" label={label} value={text} onChange={setText} onSubmit={onSubmit} onCancel={cancel} />
-          {pad ? (
+          {onScreen ? (
             <KeyGrid
               name="text-entry:keys"
               layout={layout}

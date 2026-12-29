@@ -75,7 +75,8 @@ export class FakeElement {
   }
 }
 
-let listeners: Record<'click' | 'keydown' | 'pointermove' | 'pointerdown', Set<Listener>>
+const TYPES = ['click', 'keydown', 'keyup', 'pointermove', 'pointerdown', 'blur', 'visibilitychange', 'play', 'pause'] as const
+let listeners: Record<(typeof TYPES)[number], Set<Listener>>
 
 /** An item `key` drawn at `left`, `top`, 100 by 100. */
 export function item(key: string, left: number, top: number, attributes: Attributes = {}): FakeElement {
@@ -94,7 +95,7 @@ export function group(key: string, children: FakeElement[], attributes: Attribut
 
 /** Stubs the globals the engine uses around a page of `children`. `storage` is kept by the caller to outlive a page (a reload). */
 export function fakePage(children: FakeElement[], storage = new Map<string, string>()) {
-  listeners = { click: new Set(), keydown: new Set(), pointermove: new Set(), pointerdown: new Set() }
+  listeners = Object.fromEntries(TYPES.map((type) => [type, new Set<Listener>()])) as typeof listeners
   const body = new FakeElement('body', {}, children)
   const documentElement = new FakeElement('html', {}, [body])
   const target = {
@@ -141,6 +142,10 @@ export function fakePage(children: FakeElement[], storage = new Map<string, stri
       listeners.keydown.forEach((listener) => listener(event as never))
       return event.preventDefault.mock.calls.length > 0
     },
+    /** A key let go. */
+    keyUp: (name: string) => listeners.keyup.forEach((listener) => listener({ key: name } as never)),
+    /** An event the engine only hears of: the window losing focus, a video starting. */
+    happens: (type: 'blur' | 'visibilitychange' | 'play' | 'pause') => listeners[type].forEach((listener) => listener({} as never)),
     pointerMove: (clientX: number, clientY: number, timeStamp: number, over: FakeElement = body) =>
       pointer('pointermove', { clientX, clientY, timeStamp, target: over }),
     pointerDown: () => pointer('pointerdown', {}),

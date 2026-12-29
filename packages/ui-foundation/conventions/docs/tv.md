@@ -3,18 +3,19 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Setting an app up](#setting-an-app-up) · lines 57–97
-- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 99–135
-- [Focus](#focus) · lines 137–191
-  - [Where a page starts](#where-a-page-starts) · lines 162–183
-  - [Moving focus from code](#moving-focus-from-code) · lines 185–191
-- [Pages](#pages) · lines 193–217
-- [A section's own colour](#a-sections-own-colour) · lines 219–247
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 249–275
-- [Typing](#typing) · lines 277–297
-- [The player](#the-player) · lines 299–345
-- [Testing a couch screen](#testing-a-couch-screen) · lines 347–372
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 374–387
+- [Setting an app up](#setting-an-app-up) · lines 58–98
+- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 100–136
+- [A remote](#a-remote) · lines 138–183
+- [Focus](#focus) · lines 185–239
+  - [Where a page starts](#where-a-page-starts) · lines 210–231
+  - [Moving focus from code](#moving-focus-from-code) · lines 233–239
+- [Pages](#pages) · lines 241–265
+- [A section's own colour](#a-sections-own-colour) · lines 267–295
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 297–323
+- [Typing](#typing) · lines 325–345
+- [The player](#the-player) · lines 347–397
+- [Testing a couch screen](#testing-a-couch-screen) · lines 399–427
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 429–442
 
 <!-- /index -->
 
@@ -84,10 +85,10 @@ const SECTIONS: readonly TvSection[] = [
   the rail opens nothing; the same goes for tabs.
 - **Back**, when nothing on the page takes it: on a section's own page,
   focus goes to the rail; deeper, to the page before; in the rail,
-  nowhere. It reads the browser's history, so use a browser or hash
-  router, not a memory one. Pressed before a page just opened is drawn,
-  it waits for that page and goes back from it, to the card that was
-  left.
+  nowhere, unless the app says so (`onBackAtRail`, "A remote"). It reads
+  the browser's history, so use a browser or hash router, not a memory
+  one. Pressed before a page just opened is drawn, it waits for that page
+  and goes back from it, to the card that was left.
 - **One `FocusProvider` in an app.** `TvShell` has it, so every page goes
   inside the shell, the player too ("The player").
 - **Sizes follow the screen's width**: a page looks the same at 1920 and
@@ -133,6 +134,53 @@ name the rest; what one means is said where it applies:
   one button taken on the same screen.
 - **Every action needs a key too**, except one that only types
   ("Typing").
+
+## A remote
+
+A couch app on an Android TV can have only the TV's own remote: the
+arrows, OK, Back, Play/Pause, Rewind and Fast-Forward, which reach the page
+as keys (`Enter` for OK, `Escape` for Back, `MediaPlayPause`, `MediaRewind`,
+`MediaFastForward`). Three props of `TvShell` make it enough, each on its
+own:
+
+```tsx
+const CONTROLS: readonly Control<Action>[] = [
+  { action: 'queue', keys: ['x'], buttons: ['west'] },
+  { action: 'menu', keys: ['m'], buttons: ['start'], remote: 'Hold OK' },
+]
+
+<TvShell
+  controls={CONTROLS}
+  remote={onTheTv}
+  holdSelect="menu"
+  onBackAtRail={(section) => (section.key === 'home' ? leave() : navigate('/'))}
+  …
+>
+```
+
+- **`remote`** says the keys are a remote's: `useInputMode()` is `remote`
+  where it would be `keys`, from the start. Hints then name its buttons,
+  and an action with no `remote` in the table is left out of them. The kit
+  names `select`, `back` and `PLAYER_CONTROLS`' own. A pad or the mouse used
+  beside it shows its own hints until the next press of the remote.
+- **`holdSelect`** names the action that holding OK (Enter, or the pad's A)
+  for half a second runs: a card's menu, the player's. Where something takes
+  that action now, a short press acts on the release, and letting go after a
+  hold does nothing. Everywhere else a press acts at once. So take the
+  action only where it does something. A press whose focus moved or whose
+  page changed before the release does nothing. It works with or without
+  `remote`.
+- **`onBackAtRail`** is called when Back is pressed in the rail, with the
+  section the page is in: the place to leave the app. A Back pressed before
+  a page just opened is drawn never calls it.
+- **What has no button** has to be in a menu: every action of a card in its
+  own, and a player's chapters and captions in the player's. A toast's Undo
+  isn't shown with the remote unless its action has a `remote`, so what it
+  takes back needs another way.
+- **Typing** is on the on-screen keyboard, as with a pad: Back deletes a
+  letter, and with nothing typed goes back. Its keys take no hold.
+- **Words that name a button** in the app's own text ("Press A to Play")
+  follow `useInputMode()`.
 
 ## Focus
 
@@ -276,7 +324,7 @@ function ClipsLayout() {
 
 ## Typing
 
-`TvTextField` shows the text. With the pad it is a display, and the
+`TvTextField` shows the text. With the pad or a remote it is a display, and the
 keyboard beside it types; with the keys or the mouse it is a text box. A
 search page puts both in the page, with `layout="search"`; anything else
 is a `TextEntry`, which asks over the page.
@@ -331,7 +379,11 @@ const { visible } = useIdleChrome({ hold: paused || menuOpen })
   `playPause`, `seekBack`, `seekForward`, `seekBackLong`,
   `seekForwardLong`, `chapterPrev`, `chapterNext`, `chapters`, `captions`
   and `menu`. Leave out the app's own action of the same name.
-- **Take `playPause`, never `select`**: both are on A, and both fire.
+- **Take `playPause`, never `select`**: both are on A and Enter, and both
+  fire. An item in focus keeps Enter for itself.
+- **The media keys** play, pause and seek too. A Play/Pause the browser has
+  already answered itself, by starting or stopping the page's media, isn't
+  counted again.
 - **`chapterStep`** returns the seconds to go to, or null for nowhere.
 - **The chrome hides** 3.5 seconds after the last press or mouse move,
   the cursor with it, unless `hold`. For a first press that only brings
@@ -360,6 +412,9 @@ test('a removed card hands focus to the next', async ({ page }) => {
 })
 ```
 
+- **A remote** is `page.keyboard`: `down('Enter')`, wait for the menu,
+  `up('Enter')` for a hold. Playwright's keyboard has no media keys, so
+  dispatch a `keydown` with that `key`.
 - **`tvFocus(page)`**: `expectKey(key)`, `expectOne()` (one item is
   focused, no more and no fewer), `focused()`, `key()` and `mode()`.
 - **Walk each page twice**, with the pad and with the arrow keys, and

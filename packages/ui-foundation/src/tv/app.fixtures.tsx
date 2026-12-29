@@ -132,7 +132,9 @@ function useCouchDensity() {
   }, [])
 }
 
-function App() {
+// On a TV with only its own remote (`remote`): holding OK is a card's menu, and
+// Back on Home's rail entry leaves, elsewhere it goes Home.
+function App({ remote = false }: { remote?: boolean }) {
   useCouchDensity()
   const navigate = useNavigate()
   const [lists, setLists] = useState(LISTS)
@@ -195,8 +197,13 @@ function App() {
     { key: 'shows', label: 'Shows', to: '/shows' },
     { key: 'search', label: 'Search', to: '/search' },
   ]
+  const onRemote = {
+    remote: true,
+    holdSelect: 'menu' as const,
+    onBackAtRail: (section: TvSection) => (section.key === 'home' ? tvNotify('Evening would close here') : void navigate('/')),
+  }
   return (
-    <TvShell brand={<span className="text-link">evening</span>} sections={sections} footer={FOOTER} controls={CONTROLS}>
+    <TvShell brand={<span className="text-link">evening</span>} sections={sections} footer={FOOTER} controls={CONTROLS} {...(remote && onRemote)}>
       <Outlet context={evening} />
       <ActionMenu
         open={menu !== null}
@@ -546,21 +553,42 @@ function SlowHome() {
   )
 }
 
-function SlowApp() {
+const LATE: TvSection = { key: 'late', label: 'Late', to: '/late' }
+
+function LatePage({ ready }: { ready: Promise<void> }) {
+  use(ready)
+  return (
+    <TvPage title="Late">
+      <TvLoading shape="portrait" />
+    </TvPage>
+  )
+}
+
+function SlowShell({ lateSection }: { lateSection: boolean }) {
+  const [left, setLeft] = useState('evening')
+  return (
+    <TvShell
+      brand={<span className="text-link">{left}</span>}
+      sections={lateSection ? [...SLOW_SECTIONS, LATE] : SLOW_SECTIONS}
+      onBackAtRail={lateSection ? ({ label }) => setLeft(`left ${label}`) : undefined}
+    >
+      <Outlet />
+    </TvShell>
+  )
+}
+
+function SlowApp({ lateSection = false }: { lateSection?: boolean }) {
   useCouchDensity()
   const [ready] = useState(untilReady)
   const [router] = useState(() =>
     createHashRouter([
       {
-        element: (
-          <TvShell brand={<span className="text-link">evening</span>} sections={SLOW_SECTIONS}>
-            <Outlet />
-          </TvShell>
-        ),
+        element: <SlowShell lateSection={lateSection} />,
         children: [
           { path: '/', element: <SlowHome /> },
           { path: '/shows', element: <SlowShows /> },
           { path: '/shows/ready', element: <SlowShow /> },
+          { path: '/late', element: <LatePage ready={ready} /> },
           { path: '/shows/held', element: <HeldShow ready={ready} /> },
           { path: '/shows/loading', element: <SlowShow ready={false} /> },
         ],
@@ -706,11 +734,11 @@ function Player() {
   )
 }
 
-function EveningApp() {
+function EveningApp({ remote }: { remote?: boolean }) {
   const [router] = useState(() =>
     createHashRouter([
       {
-        element: <App />,
+        element: <App remote={remote} />,
         children: [
           { path: '/', element: <Home /> },
           { path: '/videos', element: <Videos /> },
@@ -734,5 +762,11 @@ export default meta
 
 export const Evening: StoryObj = { render: () => <EveningApp /> }
 
+/** The same app on a TV with only its own remote. */
+export const Remote: StoryObj = { render: () => <EveningApp remote /> }
+
 /** Pages slow to open, for what Back does between two of them. */
 export const SlowPages: StoryObj = { render: () => <SlowApp /> }
+
+/** The same with a section slow to open, saying where Back was pressed in the rail. */
+export const SlowSection: StoryObj = { render: () => <SlowApp lateSection /> }

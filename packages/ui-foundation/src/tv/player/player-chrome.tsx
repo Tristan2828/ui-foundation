@@ -34,7 +34,7 @@ function BackHint({ label }: { label: string }) {
   const { controls, letters } = useFocusContext()
   const mode = useInputMode()
   const back = controls.find(({ action }) => action === 'back')
-  const key = back?.keys?.[0]
+  const key = mode === 'remote' ? back?.remote : back?.keys?.[0]
   return (
     <p data-slot="player-back" className="flex items-center gap-2 type-label">
       {mode === 'pad' ? <PadGlyphs buttons={back?.buttons ?? []} letters={letters} /> : key && <Kbd className="border border-border">{keyLabel(key)}</Kbd>}

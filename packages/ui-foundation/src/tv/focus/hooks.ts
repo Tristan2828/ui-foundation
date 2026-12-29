@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { useLocation } from 'react-router'
-import type { PadState } from '@/hooks/use-controls'
+import type { Control, PadState } from '@/hooks/use-controls'
 import type { FocusActions, Handlers, InputMode, RestoreHold } from './engine'
 import { FocusGroupContext, PadContext, useFocusContext } from './focus-context'
 
@@ -104,7 +104,7 @@ export function usePad(): PadState {
   return useContext(PadContext)
 }
 
-/** Which of the pad, the keys and the mouse is in use. */
+/** Which of the pad, the keys (`remote` when they are a TV's own remote) and the mouse is in use. */
 export function useInputMode(): InputMode {
   const { engine } = useFocusContext()
   return useSyncExternalStore(engine.subscribe, engine.mode, engine.mode)
@@ -150,6 +150,13 @@ export function useDoesNow(actions: readonly string[]): (string | undefined)[] {
   const read = useCallback(() => JSON.stringify(actions.map((action) => engine.doesNow(action) ?? null)), [engine, actions])
   const now = useSyncExternalStore(engine.subscribe, read, read)
   return useMemo(() => (JSON.parse(now) as (string | null)[]).map((words) => words ?? undefined), [now])
+}
+
+/** Names a control's button on a TV's remote, or undefined: `Hold OK` only while a hold runs that action. */
+export function useRemoteName(): (control: Control) => string | undefined {
+  const { engine } = useFocusContext()
+  const held = useSyncExternalStore(engine.subscribe, engine.holdNow, engine.holdNow)
+  return ({ action, remote }) => (remote === 'Hold OK' && action !== held ? undefined : remote)
 }
 
 /** Whether a toast's Undo can be pressed now: not under an open menu or dialog. */
