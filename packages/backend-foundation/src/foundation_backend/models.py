@@ -157,8 +157,8 @@ class OAuthGrant(SQLModel, table=True):
 
 
 class AuditEntry(SQLModel, table=True):
-    """Every record a person or an AI chat created, changed, deleted or
-    restored: an app's own routes and the MCP tools write here
+    """Every record a person, an AI chat or another app's key created,
+    changed, deleted or restored: an app's own routes and the MCP tools write here
     (foundation_backend.audit)."""
 
     __tablename__ = "audit_log"
@@ -170,8 +170,12 @@ class AuditEntry(SQLModel, table=True):
     # and the connection.
     user_id: int = Field(index=True)
     # The chat that made the change, or None for a write made in the app
-    # itself by the person signed in.
+    # itself by the person signed in, or with a key (read_key).
     client_id: str | None = Field(default=None, max_length=64)
+    # The label of the key another app's server made the change with
+    # (read_keys.label), or None for one made without a key. The label, never
+    # the key; kept after the key is revoked or its account removed.
+    read_key: str | None = Field(default=None, max_length=100)
     # "create", "update", "delete" or "restore".
     action: str = Field(max_length=16)
     entity: str = Field(max_length=64)

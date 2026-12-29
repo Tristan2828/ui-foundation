@@ -21,7 +21,10 @@ started a run and the parameters it ran with (the template's `0023`), and
 `0021_read_keys.py`, the `read_keys` table (`foundation_backend.read_keys`;
 the template's `0024`), and `0022_read_key_paths.py`,
 `read_keys.only_paths`, the paths a key is limited to (the template's
-`0025`).
+`0025`), and `0023_read_key_scopes.py`, `read_keys.scopes`, the scopes a
+key that may write was made for, with `audit_log.read_key`, the key a
+logged write was made with (the template's `0026`; an app without
+`read_keys` takes out the lines that name it).
 
 They are copies to take, never run from here: an app's migration chain is
 its own (`backend/migrations/versions/`), so revision ids and

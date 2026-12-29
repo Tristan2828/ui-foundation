@@ -1,8 +1,9 @@
 """Read keys' table (foundation_backend.read_keys): the keys another app's
-server sends to read this one's API as a user. Apart from models.py, so it
+server sends to read this one's API, or call the routes of its scopes, as
+a user. Apart from models.py, so it
 reaches `SQLModel.metadata` only for an app that uses read keys: importing
 read_keys or this module puts it there. Its migration is the reference
-copies 0021 and 0022 in `migrations/`.
+copies 0021, 0022 and 0023 in `migrations/`.
 """
 
 from datetime import datetime
@@ -37,5 +38,11 @@ class ReadKey(SQLModel, table=True):
     revoked_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
     # The paths the key may read, and those under them, as a JSON array of
     # strings in text (`["/api/media/shows"]`); None: every path its user
-    # can (read_keys.only_paths_of).
+    # can (read_keys.only_paths_of). `[]` for a key made for scopes, whose
+    # `scopes` decides.
     only_paths: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    # The scopes the key was made for, by the names the app registers
+    # (read_keys.register_scopes), as a JSON array of strings in text: it
+    # opens their routes, writes included, and nothing else. None: a key
+    # that only reads.
+    scopes: str | None = Field(default=None, sa_column=Column(Text, nullable=True))

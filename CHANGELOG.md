@@ -17,7 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.81.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Records under another record" in `add-an-entity.md`); nothing else: an entity that sets neither field answers as before; optional: `nested_paths` (and `address_nested`) on an `McpEntity` whose records the app shows under a parent, so a chat reaches one by the link the app gives it |
+| 6.80.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Records under another record" in `add-an-entity.md`); nothing else: an entity that sets neither field answers as before; optional: `nested_paths` (and `address_nested`) on an `McpEntity` whose records the app shows under a parent, so a chat reaches one by the link the app gives it |
+| 6.79.0 | **Yes**, every app (`0023_read_key_scopes`; without a `read_keys` table, take out its lines) | Copy and run the migration before the new version serves, or every write that logs fails; nothing else: keys made before still only read; optional: `register_scopes` and `create_read_key … --scope <name>`, for another app's server that writes to named routes (`docs/consuming.md` "Keys that may write, for named routes only") |
 | 6.78.0 | None | Run `npx ui-foundation sync` and commit what it writes (`tv.md`, "Records that live in another app" in `add-an-entity.md`); a couch app drops a negative margin that took back the shell's room at the foot of a page; optional: `current` on a `MediaRow`, `sidebarRoute` in the a11y suite, the type `ItemProps` from `/tv`, `titles` on an `McpEntity` whose records live in another app |
 | 6.77.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `tv.md`); nothing else: on a couch app's search page used with the keys or the mouse, Back lands on the result the page was left on, not on the text box; an app that put focus back on that result itself can stop |
 | 6.77.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Section accents" in `design-language.md`, "A section's own colour" in `tv.md`); nothing else: an app that names no accent looks as it did; an app on `core.css` that names one imports `palettes/accent-red.css`; optional: `usePageAccent('red')` or `accent="red"` for a section with a colour of its own |
@@ -123,9 +124,9 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
 
-## 6.81.0 — AI chats: a record reached by its address under its parent
+## 6.80.0 — AI chats: a record reached by its address under its parent
 
-`ui-foundation-backend` and npm package 6.81.0. No migration. An entity
+`ui-foundation-backend` and npm package 6.80.0. No migration. An entity
 that sets neither new field answers exactly as before.
 
 - **`nested_paths` on `McpEntity`** (optional): the app's addresses for a
@@ -154,12 +155,60 @@ that sets neither new field answers exactly as before.
   under `/api`, or whose field isn't a whole number of `out` (or is `id`);
   and on `address_nested` with no nested path.
 
-How an app adopts it: bump both packages to 6.81.0, run
+How an app adopts it: bump both packages to 6.80.0, run
 `npx ui-foundation sync` and commit what it writes. Then, optionally, for
 each entity whose records the app shows under a parent, set
 `nested_paths` (and `address_nested`, for answers that give that address)
 in `backend/app/mcp_entities.py` (`docs/foundation/add-an-entity.md`
 "Records under another record").
+
+## 6.79.0 — Keys that may write, for named routes only
+
+npm package and `ui-foundation-backend` 6.79.0 (the npm package doesn't
+change). **One migration to copy and run before upgrading, every app:**
+`AuditEntry` reads and writes `audit_log.read_key`, so a write that logs
+fails without it.
+
+- **An app names a scope in code:** `read_keys.register_scopes(app,
+  {"notes": [("GET", "/api/notes"), ("PATCH", "/api/notes/{note_id}")]})`,
+  after its last `include_router`. A route the app doesn't have, by that
+  method and path, stops the app at start; so does a sign-in, `/mcp` or
+  OAuth route, or one whose router is also mounted (`app.mount`), which
+  would open at the mount's address too.
+- **`create_read_key <email> <label> --scope <name>`**, repeatable, makes a
+  key that opens exactly the routes its scopes name, writes included, and
+  is a 403 ("This key can't use this route") on every other route and
+  method, reads included. The route the router matched is compared, never
+  the address's text. An unknown scope is refused; the script loads the app
+  from `--app` (`app.main:app`) to check. Not with `--only`.
+- **Every other key still only reads,** `--only` keys included, and an app
+  that registers no scope can't make one that writes. A scope a key holds
+  and the app no longer registers opens nothing. Revoke a scope's keys when
+  you remove it, and never reuse its name: a key still held would open the
+  new routes.
+- **A key never opens** `/auth`, `/mcp`, `/oauth` or `/.well-known`,
+  whatever its scope says. That is now checked on the matched route's path
+  too, so a proxy's path prefix (`root_path`) doesn't hide one.
+- **The write log names the key:** `audit_log.read_key` holds the label of
+  the key a write was made with, in the package's session and in one
+  `audit_dependency` was given; null without a key. `Change.read_key` and
+  the `history` tool show it. The key itself is never logged.
+- **The wrong-key limits are unchanged.**
+- **Rolling back:** a scoped key holds an empty `only_paths`, so 6.76.0 or
+  later refuses it everywhere. **6.20.0 to 6.75.0 don't read that column
+  and let it read every path its user can:** before rolling back that far,
+  revoke every scoped key or set `READ_KEYS_ENABLED=false`.
+
+How an app adopts it: bump both packages to 6.79.0 and run
+`npx ui-foundation sync`.
+
+1. Copy `foundation_backend/migrations/0023_read_key_scopes.py` into
+   `backend/migrations/versions/`, renumbered after the app's last revision
+   (the template's `0026`), and run it before 6.79.0 serves. An app
+   without `read_keys` takes out the lines that name it.
+2. Optional: register a scope, make a key for it, and copy "A key that may
+   write" and the new rows of the template's `docs/deploy.md` "Read keys"
+   into the app's.
 
 ## 6.78.0 — Couch screens: Back between pages, a list entered at its current row; AI chats: records in another app
 
