@@ -3,61 +3,62 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 78–113
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 115–158
-- [The steps](#the-steps) · lines 160–616
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 162–168
-  - Step 2: `npm run gen:api` · lines 169–172
-  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 173–181
-  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 182–187
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 188–231
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 232–425
-  - Step 7: Register routes · lines 426–448
-  - Step 8: Add Playwright specs for all three screens · lines 449–555
-  - Step 9: Register the nav entry and route names · lines 556–569
-  - Step 10: Build the backend side · lines 570–611
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 612–616
-- [Step 6 in detail](#step-6-in-detail) · lines 618–1330
-  - [A `reference`](#a-reference) · lines 623–628
-  - [A `single choice`](#a-single-choice) · lines 630–639
-  - [A `date-time`](#a-date-time) · lines 641–647
-  - [A `yes/no`](#a-yesno) · lines 649–659
-  - [A `multi choice`](#a-multi-choice) · lines 661–669
-  - [A `multi reference`](#a-multi-reference) · lines 671–684
-  - [Sub-records](#sub-records) · lines 686–735
-  - [A `computed` field](#a-computed-field) · lines 737–746
-  - [A `date`](#a-date) · lines 748–777
-  - [A `month-day`](#a-month-day) · lines 779–799
-  - [A `recurrence`](#a-recurrence) · lines 801–822
-  - [An image on a record](#an-image-on-a-record) · lines 824–911
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 913–972
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 974–989
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 991–1003
-  - [The view](#the-view) · lines 1005–1144
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1146–1212
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1214–1281
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1283–1295
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1297–1314
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1316–1330
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1332–1939
-  - [The record view](#the-record-view) · lines 1501–1704
-  - [Forms](#forms) · lines 1706–1816
-  - [Dialogs](#dialogs) · lines 1818–1861
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1863–1939
-- [What not to copy](#what-not-to-copy) · lines 1941–1968
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1970–1987
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1989–2064
-- [A list of summaries](#a-list-of-summaries) · lines 2066–2123
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2125–2172
-- [Deleting](#deleting) · lines 2174–2223
-- [Names that must be unique](#names-that-must-be-unique) · lines 2225–2252
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2254–2273
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2275–2284
-- [Walls between modules](#walls-between-modules) · lines 2287–2314
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2316–2335
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2338–2398
-- [Records that live in another app](#records-that-live-in-another-app) · lines 2400–2428
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2430–2464
+- [The reference files](#the-reference-files) · lines 79–114
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 116–159
+- [The steps](#the-steps) · lines 161–617
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 163–169
+  - Step 2: `npm run gen:api` · lines 170–173
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 174–182
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 183–188
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 189–232
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 233–426
+  - Step 7: Register routes · lines 427–449
+  - Step 8: Add Playwright specs for all three screens · lines 450–556
+  - Step 9: Register the nav entry and route names · lines 557–570
+  - Step 10: Build the backend side · lines 571–612
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 613–617
+- [Step 6 in detail](#step-6-in-detail) · lines 619–1331
+  - [A `reference`](#a-reference) · lines 624–629
+  - [A `single choice`](#a-single-choice) · lines 631–640
+  - [A `date-time`](#a-date-time) · lines 642–648
+  - [A `yes/no`](#a-yesno) · lines 650–660
+  - [A `multi choice`](#a-multi-choice) · lines 662–670
+  - [A `multi reference`](#a-multi-reference) · lines 672–685
+  - [Sub-records](#sub-records) · lines 687–736
+  - [A `computed` field](#a-computed-field) · lines 738–747
+  - [A `date`](#a-date) · lines 749–778
+  - [A `month-day`](#a-month-day) · lines 780–800
+  - [A `recurrence`](#a-recurrence) · lines 802–823
+  - [An image on a record](#an-image-on-a-record) · lines 825–912
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 914–973
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 975–990
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 992–1004
+  - [The view](#the-view) · lines 1006–1145
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1147–1213
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1215–1282
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1284–1296
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1298–1315
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1317–1331
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1333–1940
+  - [The record view](#the-record-view) · lines 1502–1705
+  - [Forms](#forms) · lines 1707–1817
+  - [Dialogs](#dialogs) · lines 1819–1862
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1864–1940
+- [What not to copy](#what-not-to-copy) · lines 1942–1969
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1971–1988
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1990–2065
+- [A list of summaries](#a-list-of-summaries) · lines 2067–2124
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2126–2173
+- [Deleting](#deleting) · lines 2175–2224
+- [Names that must be unique](#names-that-must-be-unique) · lines 2226–2253
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2255–2274
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2276–2285
+- [Walls between modules](#walls-between-modules) · lines 2288–2315
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2317–2336
+- [Records under another record](#records-under-another-record) · lines 2338–2380
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2383–2443
+- [Records that live in another app](#records-that-live-in-another-app) · lines 2445–2473
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2475–2509
 
 <!-- /index -->
 
@@ -2333,6 +2334,50 @@ one from then on. Keep the alias for as long as old links may be pasted.
 The backend refuses to start on an alias that is any entity's path (its
 own included) or another alias, or that is under `/api`. An entity that
 never moved leaves `aliases` empty.
+
+## Records under another record
+
+A record the app shows under its parent (a task's pages at
+`/tasks/<task>/pages/<id>`, say) is linked there in the parent's notes, so
+that's the address a chat is handed. List the app's form in
+`nested_paths`, with the parent's id as `{field}`: a field of `out` by
+its wire name, holding that id as a whole number:
+
+```python
+McpEntity(
+    name="task-pages",
+    ...,
+    path="/tasks/pages",
+    nested_paths=("/tasks/{taskId}/pages",),
+    address_nested=True,  # optional: answers give /tasks/<task>/pages/<id>
+)
+```
+
+- **The address opens the record by its own id**, in every tool that takes
+  one but `restore` (`fetch`, `update`, `edit_text`, `delete`), as a path
+  (`/tasks/80/pages/5`) or a full link, with a query or a trailing `/`.
+  `path` (`/tasks/pages/5`) and the API's form still reach it.
+- **The parent is checked against the record:** `/tasks/81/pages/5` for a
+  page whose `taskId` is 80 is refused ("No page at /tasks/81/pages/5:
+  page 5 isn't under task 81."), with nothing of the record and nothing
+  written. A segment that isn't a number is no record address.
+- **`restore` takes `path`'s address only.** A deleted record can't be
+  read, so its parent can't be checked; `delete`'s answer names that
+  address when it differs.
+- **`address_nested`** (optional) makes answers give the first nested
+  path, filled from the record: `fetch`, `list`, `search` and every
+  write's answer. A record whose field is null, and a relation's link to
+  one (where only its id is known), are given under `path`. Left off,
+  answers use `path`, as before. The tools' descriptions and the server's
+  instructions name the nested form either way.
+
+The backend refuses to start on a nested path that isn't lowercase
+segments and `{field}`s, starts with a `{field}`, names none (an old page
+path is an alias), is under `/api`, or names a field of `out` that isn't
+a whole number (or is `id`). Also on one that can be the same address as
+any entity's `path`, alias or other nested path (`/tasks/{taskId}/pages`
+and a path `/tasks/80/pages`, say), and on `address_nested` with no nested
+path.
 
 
 ## What a chat is told about an entity

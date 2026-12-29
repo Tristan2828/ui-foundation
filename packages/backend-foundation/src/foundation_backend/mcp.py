@@ -93,6 +93,19 @@ class McpEntity:
     # one still reaches the record, so links kept in notes keep working.
     # Read only; every answer gives the address under `path`.
     aliases: tuple[str, ...] = ()
+    # The app's addresses for a record kept under another, before /<id>,
+    # each with the parent's id as {field}, a field of `out` by its wire
+    # name holding that id: "/tasks/{taskId}/pages" for a task's pages at
+    # /tasks/<task>/pages/<id>. An address in that form (or the full link)
+    # reaches the record by its own id, once its field holds the id the
+    # address gives: under any other parent it is no record. `path` still
+    # reaches it, so a relation's link and a deleted record's address use
+    # that.
+    nested_paths: tuple[str, ...] = ()
+    # Whether answers give a record's address as the first of
+    # `nested_paths`, filled from the record, rather than under `path`.
+    # A record with no parent (its field null) is given under `path`.
+    address_nested: bool = False
     # Where the record is in the API, before /<id>: "/api/media/channels" for
     # an API grouped by module. Empty means /api/<name>. Read only from a
     # pasted address, so a copied request URL works too.
@@ -137,6 +150,24 @@ class McpEntity:
 
 _PATH = re.compile(r"^(/[a-z0-9][a-z0-9-]*)+$")
 _GROUP = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_NESTED = re.compile(r"^(/([a-z0-9][a-z0-9-]*|\{[A-Za-z_][A-Za-z0-9_]*\}))+$")
+
+# One segment of an address form: (literal text, None), or (None, field)
+# for a {field} segment, which an id fills.
+Segment: TypeAlias = tuple[str | None, str | None]
+
+
+def nested_parts(pattern: str) -> tuple[Segment, ...]:
+    """A nested path's segments, in order (one of `nested_paths`, already
+    checked by check_entities)."""
+    return tuple(
+        (None, part[1:-1]) if part.startswith("{") else (part, None) for part in pattern.split("/")[1:]
+    )
+
+
+def nested_form(pattern: str) -> str:
+    """The nested path as a tool's description gives it: /tasks/<taskId>/pages."""
+    return re.sub(r"\{([^}]*)\}", r"<\1>", pattern)
 
 
 def _check_path(entity: McpEntity, option: str, value: str, example: str) -> None:
@@ -231,7 +262,12 @@ def check_entities(entities: Mapping[str, McpEntity], *, long_text_min_length: i
     page path under /api, which is where the API's form of an address
     starts, or an API path outside it. An alias held to the same rules as
     a page path: one that is any entity's page path (its own included) or
-    another alias is refused. And a `script_only` name that isn't
+    another alias is refused. A nested path that isn't segments and
+    {field}s (starting with a segment, naming at least one field, never
+    under /api), whose {field} isn't a whole-number field of `out` other
+    than id, or that can be the same address as any entity's page path,
+    alias or another nested path; and `address_nested` with no
+    nested path. And a `script_only` name that isn't
     a field a chat could otherwise write, or that create requires, and a
     `group` that isn't lowercase words joined by -.
 
@@ -270,6 +306,83 @@ def check_entities(entities: Mapping[str, McpEntity], *, long_text_min_length: i
                 f"MCP entity {entity.name!r}: group {entity.group!r} must be lowercase words joined by - (e.g. health)."
             )
     _check_aliases(entities, pages)
+    _check_nested(entities)
+
+
+def _id_field(out: type[CamelModel], name: str) -> bool:
+    """Whether `name` is a field of `out` (by its wire name) holding a whole
+    number, or null."""
+    prop = out.model_json_schema(by_alias=True).get("properties", {}).get(name)
+    if not isinstance(prop, dict):
+        return False
+    kinds = {p.get("type") for p in prop.get("anyOf", [prop])} - {"null"}
+    return kinds == {"integer"}
+
+
+def _overlap(a: tuple[Segment, ...], b: tuple[Segment, ...]) -> bool:
+    """Whether some address is in both forms: as long, with each segment
+    the same literal, or a literal of digits where the other takes an id."""
+    if len(a) != len(b):
+        return False
+    for (a_text, _), (b_text, _) in zip(a, b, strict=True):
+        if a_text is not None and b_text is not None:
+            if a_text != b_text:
+                return False
+        elif a_text is not None or b_text is not None:
+            literal = a_text if a_text is not None else b_text
+            if literal is None or not literal.isdigit():
+                return False
+    return True
+
+
+def _check_nested(entities: Mapping[str, McpEntity]) -> None:
+    """Each nested path's form, its {field}s against the entity's `out`, and
+    the addresses it reaches against every page path and alias, and every
+    other nested path, all of them known by now. API paths need no check:
+    a nested path is never under /api."""
+    flat: list[tuple[str, str]] = []
+    for entity in entities.values():
+        flat.append((f"the path of {entity.name!r}", entity.page_path))
+        flat.extend((f"an alias of {entity.name!r}", alias) for alias in entity.aliases)
+    seen: list[tuple[str, str, tuple[Segment, ...]]] = []
+    for entity in entities.values():
+        if entity.address_nested and not entity.nested_paths:
+            raise ValueError(f"MCP entity {entity.name!r}: address_nested needs a nested path in nested_paths.")
+        for pattern in entity.nested_paths:
+            where = f"MCP entity {entity.name!r}: nested path {pattern!r}"
+            if not _NESTED.match(pattern):
+                raise ValueError(
+                    f"{where} must be lowercase segments and {{field}}s, each after a /, with no trailing / "
+                    "(e.g. /tasks/{taskId}/pages)."
+                )
+            parts = nested_parts(pattern)
+            fields = [name for _, name in parts if name is not None]
+            if parts[0][0] is None:
+                raise ValueError(f"{where} must start with a lowercase segment, not a {{field}}.")
+            if pattern == "/api" or pattern.startswith("/api/"):
+                raise ValueError(f"{where} is under /api, the API's own addresses.")
+            if not fields:
+                raise ValueError(f"{where} names no {{field}}; an old page path is one of aliases.")
+            for name in fields:
+                if name == "id" or not _id_field(entity.out, name):
+                    raise ValueError(
+                        f"{where}: {{{name}}} must be a field of its out schema, by its wire name, holding "
+                        "the parent's id (a whole number), and not id."
+                    )
+            if len(set(fields)) != len(fields):
+                raise ValueError(f"{where} names a {{field}} twice.")
+            for what, path in flat:
+                if _overlap(parts, nested_parts(path)):
+                    raise ValueError(f"{where} and {what}, {path!r}, can be the same address, so one <id> would be two records.")
+            for owner, other, other_parts in seen:
+                if _overlap(parts, other_parts):
+                    if other == pattern and owner == entity.name:
+                        raise ValueError(f"{where} is listed twice.")
+                    raise ValueError(
+                        f"{where} and the nested path {other!r} of {owner!r} can be the same address, "
+                        "so one <id> would be two records."
+                    )
+            seen.append((entity.name, pattern, parts))
 
 
 def _check_aliases(entities: Mapping[str, McpEntity], pages: Mapping[str, str]) -> None:
@@ -348,13 +461,16 @@ def _names(entities: list[McpEntity]) -> str:
 
 def built_in_instructions() -> str:
     """The foundation's instructions, from the registered entities: how
-    records are addressed, how writes are checked, what can be deleted
+    records are addressed (nested paths included), how writes are checked, what can be deleted
     (soft only, with restore), which long texts edit_text changes, and
     that history answers who changed a record."""
     entities = list(ENTITIES.values())
     lines = [
         "Records are addressed /<entity>/<id>. Use search or list to find them and fetch to read one.",
     ]
+    nested = [nested_form(pattern) + "/<id>" for e in entities for pattern in e.nested_paths]
+    if nested:
+        lines.append(f"A record the app shows under another is also reached at that address ({', '.join(nested)}).")
     if any(e.create is not None or e.update is not None for e in entities):
         lines.append("create and update are checked like the app's own forms: if a field is refused, the answer says why.")
     deletable = [e for e in entities if e.delete is not None and e.restore is not None]
