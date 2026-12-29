@@ -18,7 +18,8 @@ has no session cookie and does have a Bearer header. The rules:
   those scopes name, each by the method named, and is a 403 anywhere else,
   reads included. The app names its scopes in code (`register_scopes`). The
   check compares the route the router matched, never the address's text. A
-  scope the app no longer registers opens nothing;
+  scope the app no longer registers opens nothing, until its name is
+  registered again: a removed scope's keys are revoked, its name not reused;
 - a key never opens the sign-in routes, AI chats' or their OAuth
   (`/auth/*`, `/mcp`, `/oauth/*`, `/.well-known/*`, with or without the
   `/api` prefix): there it is a 401, as if it weren't sent;
@@ -40,7 +41,7 @@ has no session cookie and does have a Bearer header. The rules:
 import json
 import re
 import secrets
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -48,6 +49,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.routing import APIRoute, iter_route_contexts
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+from starlette.routing import BaseRoute, Mount, Router
 
 from foundation_backend import login_limits
 from foundation_backend.models import User
@@ -165,9 +167,11 @@ def register_scopes(app: FastAPI, scopes: Mapping[str, Iterable[ScopeRoute]]) ->
     ValueError, so the app doesn't start, for a name already registered or
     not lower-case words joined by hyphens, a scope with no routes, a route
     the app doesn't have (its path as declared, prefix included, and that
-    method), or a sign-in, AI chats' or OAuth one."""
+    method), a sign-in, AI chats' or OAuth one, or one whose router is also
+    mounted. A mount added after this call isn't seen."""
     registered: dict[str, tuple[_OpenRoute, ...]] = dict(_scopes_of(app))
     served = [context for context in iter_route_contexts(app.routes) if isinstance(context.original_route, APIRoute)]
+    mounted = list(_mounted_routes(app.routes))
     for name, routes in scopes.items():
         if not _SCOPE_NAME.fullmatch(name) or len(name) > _SCOPE_NAME_MAX_LENGTH:
             raise ValueError(
@@ -186,6 +190,11 @@ def register_scopes(app: FastAPI, scopes: Mapping[str, Iterable[ScopeRoute]]) ->
                 getattr(context.endpoint, "__module__", None) in _REFUSED_MODULES for context in found
             ):
                 raise ValueError(f"The read key scope {name!r} names a route no key may open: {method} {path}")
+            if any(context.original_route is route for context in found for route in mounted):
+                raise ValueError(
+                    f"The read key scope {name!r} names a route whose router is also mounted, so a key would "
+                    f"open it at the mount's address too: {method} {path}"
+                )
             for context in found:
                 assert isinstance(context.original_route, APIRoute)
                 opened.append(_OpenRoute(method, path, context.original_route))
@@ -193,6 +202,17 @@ def register_scopes(app: FastAPI, scopes: Mapping[str, Iterable[ScopeRoute]]) ->
             raise ValueError(f"The read key scope {name!r} names no routes.")
         registered[name] = tuple(opened)
     setattr(app.state, _SCOPES_STATE, registered)
+
+
+def _mounted_routes(routes: Iterable[BaseRoute]) -> Iterator[BaseRoute]:
+    """The routes of every router mounted (`app.mount("/x", router)`) rather
+    than included. A mounted app of its own has its own scopes, so it isn't
+    one of these."""
+    for context in iter_route_contexts(list(routes)):
+        mount = context.original_route
+        if isinstance(mount, Mount) and isinstance(mount.app, Router):
+            yield from (inner.original_route for inner in iter_route_contexts(mount.app.routes))
+            yield from _mounted_routes(mount.app.routes)
 
 
 def _scopes_of(app: FastAPI) -> Mapping[str, tuple[_OpenRoute, ...]]:
@@ -339,8 +359,9 @@ async def create_read_key(
                 raise ValueError(f"The app registers no read key scope {name!r}.")
         scope_names = json.dumps(names)
         # No path at all, so code that reads only_paths and knows no scopes
-        # (the app rolled back to an older release) refuses the key instead
-        # of letting it read everything.
+        # (the app rolled back) refuses the key. Code older than only_paths
+        # reads neither and lets the key read everything: revoke scoped keys,
+        # or turn READ_KEYS_ENABLED off, before rolling back to it.
         only_paths = "[]"
     existing = await session.exec(select(ReadKey).where(ReadKey.label == label))
     if existing.first() is not None:

@@ -6,9 +6,11 @@ audit_log.read_key, which key a logged write was made with
 scopes is a JSON array of strings in text, as only_paths is: the scopes,
 named in the app's code, whose routes the key opens. Null: the key only
 reads. Every existing key gets null, so it reads as it did. A key made for
-scopes holds an empty only_paths, so the code before this revision, or the
-table after its downgrade, refuses it instead of letting it read
-everything. read_key holds the key's label, never the key.
+scopes holds an empty only_paths, so ui-foundation-backend 6.76.0 or later
+refuses it everywhere, as it does on this table after its downgrade. An
+older release doesn't read only_paths and lets the key read everything:
+before rolling back that far, revoke scoped keys or set
+READ_KEYS_ENABLED=false. read_key holds the key's label, never the key.
 
 An app without the read_keys table (it never turned read keys on) takes
 out the lines that name read_keys and keeps audit_log's.

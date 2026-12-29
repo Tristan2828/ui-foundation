@@ -104,7 +104,7 @@ export function fakePage(children: FakeElement[], storage = new Map<string, stri
   const observers = new Set<() => void>()
   vi.stubGlobal('Element', FakeElement)
   vi.stubGlobal('document', { ...target, body, documentElement, activeElement: body, querySelectorAll: (selector: string) => documentElement.querySelectorAll(selector) })
-  vi.stubGlobal('window', { ...target, innerWidth: 1000, innerHeight: 1000 })
+  vi.stubGlobal('window', { ...target, innerWidth: 1000, innerHeight: 1000, history: { state: null } })
   vi.stubGlobal(
     'MutationObserver',
     class {

@@ -3,60 +3,61 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [The reference files](#the-reference-files) · lines 77–112
-- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 114–157
-- [The steps](#the-steps) · lines 159–615
-  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 161–167
-  - Step 2: `npm run gen:api` · lines 168–171
-  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 172–180
-  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 181–186
-  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 187–230
-  - Step 6: Copy the reference files, one for one, not just the two screens · lines 231–424
-  - Step 7: Register routes · lines 425–447
-  - Step 8: Add Playwright specs for all three screens · lines 448–554
-  - Step 9: Register the nav entry and route names · lines 555–568
-  - Step 10: Build the backend side · lines 569–610
-  - Step 11: `npm run verify` and `npm run verify:backend` · lines 611–615
-- [Step 6 in detail](#step-6-in-detail) · lines 617–1329
-  - [A `reference`](#a-reference) · lines 622–627
-  - [A `single choice`](#a-single-choice) · lines 629–638
-  - [A `date-time`](#a-date-time) · lines 640–646
-  - [A `yes/no`](#a-yesno) · lines 648–658
-  - [A `multi choice`](#a-multi-choice) · lines 660–668
-  - [A `multi reference`](#a-multi-reference) · lines 670–683
-  - [Sub-records](#sub-records) · lines 685–734
-  - [A `computed` field](#a-computed-field) · lines 736–745
-  - [A `date`](#a-date) · lines 747–776
-  - [A `month-day`](#a-month-day) · lines 778–798
-  - [A `recurrence`](#a-recurrence) · lines 800–821
-  - [An image on a record](#an-image-on-a-record) · lines 823–910
-  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 912–971
-  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 973–988
-  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 990–1002
-  - [The view](#the-view) · lines 1004–1143
-  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1145–1211
-  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1213–1280
-  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1282–1294
-  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1296–1313
-  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1315–1329
-- [How a list opens a record](#how-a-list-opens-a-record) · lines 1331–1938
-  - [The record view](#the-record-view) · lines 1500–1703
-  - [Forms](#forms) · lines 1705–1815
-  - [Dialogs](#dialogs) · lines 1817–1860
-  - [Toasts and feedback](#toasts-and-feedback) · lines 1862–1938
-- [What not to copy](#what-not-to-copy) · lines 1940–1967
-- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1969–1986
-- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1988–2063
-- [A list of summaries](#a-list-of-summaries) · lines 2065–2122
-- [Log the entity's writes](#log-the-entitys-writes) · lines 2124–2171
-- [Deleting](#deleting) · lines 2173–2222
-- [Names that must be unique](#names-that-must-be-unique) · lines 2224–2251
-- [Fields only a script writes](#fields-only-a-script-writes) · lines 2253–2272
-- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2274–2283
-- [Walls between modules](#walls-between-modules) · lines 2286–2313
-- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2315–2334
-- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2337–2397
-- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2399–2433
+- [The reference files](#the-reference-files) · lines 78–113
+- [Before anything: the entity plan](#before-anything-the-entity-plan) · lines 115–158
+- [The steps](#the-steps) · lines 160–616
+  - Step 1: Add `<Entity>` to `openapi.yaml` · lines 162–168
+  - Step 2: `npm run gen:api` · lines 169–172
+  - Step 3: Add gateway tests in `tests/gateway/<entities>.test.ts`, derived from the spec · lines 173–181
+  - Step 4: Add MSW handlers in `src/mocks/<entities>.ts` · lines 182–187
+  - Step 5: Add a gateway module in `src/api/gateway/<entities>.ts` · lines 188–231
+  - Step 6: Copy the reference files, one for one, not just the two screens · lines 232–425
+  - Step 7: Register routes · lines 426–448
+  - Step 8: Add Playwright specs for all three screens · lines 449–555
+  - Step 9: Register the nav entry and route names · lines 556–569
+  - Step 10: Build the backend side · lines 570–611
+  - Step 11: `npm run verify` and `npm run verify:backend` · lines 612–616
+- [Step 6 in detail](#step-6-in-detail) · lines 618–1330
+  - [A `reference`](#a-reference) · lines 623–628
+  - [A `single choice`](#a-single-choice) · lines 630–639
+  - [A `date-time`](#a-date-time) · lines 641–647
+  - [A `yes/no`](#a-yesno) · lines 649–659
+  - [A `multi choice`](#a-multi-choice) · lines 661–669
+  - [A `multi reference`](#a-multi-reference) · lines 671–684
+  - [Sub-records](#sub-records) · lines 686–735
+  - [A `computed` field](#a-computed-field) · lines 737–746
+  - [A `date`](#a-date) · lines 748–777
+  - [A `month-day`](#a-month-day) · lines 779–799
+  - [A `recurrence`](#a-recurrence) · lines 801–822
+  - [An image on a record](#an-image-on-a-record) · lines 824–911
+  - [A `reference` inside a sub-record item](#a-reference-inside-a-sub-record-item) · lines 913–972
+  - [A `yes/no` marked `toggle`](#a-yesno-marked-toggle) · lines 974–989
+  - [Keep column definitions stable](#keep-column-definitions-stable) · lines 991–1003
+  - [The view](#the-view) · lines 1005–1144
+  - [The view: long text and notes](#the-view-long-text-and-notes) · lines 1146–1212
+  - [The view: quick actions and editing in place](#the-view-quick-actions-and-editing-in-place) · lines 1214–1281
+  - [The table opens the view, and the form opens the new record](#the-table-opens-the-view-and-the-form-opens-the-new-record) · lines 1283–1295
+  - [`<SelectValue>` shows the value, not the label](#selectvalue-shows-the-value-not-the-label) · lines 1297–1314
+  - [Choosing how each column looks](#choosing-how-each-column-looks) · lines 1316–1330
+- [How a list opens a record](#how-a-list-opens-a-record) · lines 1332–1939
+  - [The record view](#the-record-view) · lines 1501–1704
+  - [Forms](#forms) · lines 1706–1816
+  - [Dialogs](#dialogs) · lines 1818–1861
+  - [Toasts and feedback](#toasts-and-feedback) · lines 1863–1939
+- [What not to copy](#what-not-to-copy) · lines 1941–1968
+- [After a commit, in the backend](#after-a-commit-in-the-backend) · lines 1970–1987
+- [Saves that don't overwrite](#saves-that-dont-overwrite) · lines 1989–2064
+- [A list of summaries](#a-list-of-summaries) · lines 2066–2123
+- [Log the entity's writes](#log-the-entitys-writes) · lines 2125–2172
+- [Deleting](#deleting) · lines 2174–2223
+- [Names that must be unique](#names-that-must-be-unique) · lines 2225–2252
+- [Fields only a script writes](#fields-only-a-script-writes) · lines 2254–2273
+- [Searching one part of the app](#searching-one-part-of-the-app) · lines 2275–2284
+- [Walls between modules](#walls-between-modules) · lines 2287–2314
+- [Moving an entity's pages](#moving-an-entitys-pages) · lines 2316–2335
+- [What a chat is told about an entity](#what-a-chat-is-told-about-an-entity) · lines 2338–2398
+- [Records that live in another app](#records-that-live-in-another-app) · lines 2400–2428
+- [Behind a sign-in proxy](#behind-a-sign-in-proxy) · lines 2430–2464
 
 <!-- /index -->
 
@@ -2395,6 +2396,36 @@ def note(caller, tool, arguments, entities):
 register_entities(ENTITIES, instructions="Amounts are in the account's currency.")
 register_answer_note(note)
 ```
+
+## Records that live in another app
+
+An entity's functions in `backend/app/mcp_entities.py` may read from
+another app's API instead of this app's tables. Two things to do:
+
+- **Raise `ToolError`** (from `foundation_backend.mcp_tools`) when that app
+  can't be reached, with words a chat can pass on
+  (`raise ToolError("The music app didn't answer.")`). Never return an
+  empty list. `search` then answers from the other entities and names this
+  one with those words; a record that points at one of its records still
+  opens, with "(couldn't be read)" beside the address. Only `ToolError`
+  does this: any other exception fails the tool and is reported.
+- **Give `titles`,** so that `fetch` asks once for all the ids in a
+  relation instead of calling `get` for each:
+
+```python
+async def song_titles(session, user, ids):
+    songs = await music.songs(ids=ids)  # one request
+    return {song.id: song.title for song in songs}
+
+McpEntity(name="songs", ..., titles=song_titles)
+```
+
+  Each id comes once. Leave out an id with no record the user may read: it
+  shows as "(missing)". An entity without `titles` is read with `get`, one
+  id at a time, which is right for this app's own tables.
+
+`search` asks its entities one after another, so give each request a short
+time limit.
 
 ## Behind a sign-in proxy
 

@@ -583,7 +583,9 @@ migration adds a column to `read_keys`, for an app with that table.
    "/api/notes/{note_id}")]})`), then make a key with `create_read_key
    <email> <label> --scope notes`. The template's `docs/deploy.md` "A key
    that may write" has the rules; copy it and the new table rows into the
-   app's.
+   app's. Removing a scope later, revoke its keys and never reuse its name.
+   Before rolling back to a release older than 6.76, revoke scoped keys or
+   set `READ_KEYS_ENABLED=false`: it would let them read everything.
 4. `npm run verify:backend`, and `scripts/check-backend-postgres.sh` where
    Docker is.
 

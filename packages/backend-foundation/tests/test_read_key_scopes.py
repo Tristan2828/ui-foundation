@@ -289,7 +289,7 @@ async def test_a_scoped_key_holds_no_path_for_code_that_knows_no_scopes(served: 
     await served.key("Notes app", "notes", "notes")
     row = served.reader.exec(select(ReadKey)).one()
     assert read_keys.scopes_of(row) == ["notes"]
-    # An older release reads only_paths alone: null would open every path.
+    # A release that has only_paths and no scopes: null would open every path.
     assert read_keys.only_paths_of(row) == []
 
 
@@ -353,6 +353,33 @@ def test_a_sign_in_route_served_elsewhere_is_refused_too() -> None:
     app.include_router(auth.password_router, prefix="/v1/account")
     with pytest.raises(ValueError, match="no key may open"):
         read_keys.register_scopes(app, {"account": [("POST", "/v1/account/auth/password")]})
+
+
+def test_an_apps_own_route_under_a_refused_path_is_refused() -> None:
+    # Not the package's route: the path alone refuses it.
+    app = FastAPI()
+    app.add_api_route("/api/auth/custom", shared_route, methods=["POST"])
+    with pytest.raises(ValueError, match="no key may open"):
+        read_keys.register_scopes(app, {"custom": [("POST", "/api/auth/custom")]})
+
+
+def test_a_route_whose_router_is_also_mounted_is_refused() -> None:
+    router = APIRouter()
+    router.add_api_route("/notes", shared_route, methods=["POST"])
+    outer = APIRouter()
+    outer.mount("/inner", router)
+    for mounted in (router, outer):
+        app = FastAPI()
+        app.include_router(router)
+        app.mount("/x", mounted)
+        with pytest.raises(ValueError, match="also mounted"):
+            read_keys.register_scopes(app, {"notes": [("POST", "/notes")]})
+    # Another router's mount, or an app of its own, is no reason to refuse.
+    app = FastAPI()
+    app.include_router(router)
+    app.mount("/x", notes)
+    app.mount("/y", FastAPI())
+    read_keys.register_scopes(app, {"notes": [("POST", "/notes")]})
 
 
 def test_a_scope_is_registered_once() -> None:

@@ -4,7 +4,7 @@ import { Kbd } from '@/components/ui/kbd'
 import { keyLabel } from '@/hooks/use-controls'
 import { useInputMode } from '../focus'
 import { useFocusContext } from '../focus/focus-context'
-import { useGroupHandlers } from '../focus/hooks'
+import { useGroupHandlers, useHearsToasts } from '../focus/hooks'
 import { newestToast, onNewestToast } from './newest-toast'
 import { UndoActionContext } from './undo-action'
 
@@ -15,7 +15,7 @@ type TvToastProps = {
   undo?: () => void
 }
 
-/** One toast, inside TvToaster. While it is up and the newest, the app's undo action runs its `undo`. */
+/** One toast, inside TvToaster. While it is up and the newest, the app's undo action runs its `undo`, shown only when it can be pressed. */
 export function TvToast({ number, message, undo: ownUndo }: TvToastProps) {
   const isNewest = useSyncExternalStore(onNewestToast, newestToast, newestToast) === number
   const undo = isNewest ? ownUndo : undefined
@@ -23,6 +23,7 @@ export function TvToast({ number, message, undo: ownUndo }: TvToastProps) {
   const action = useContext(UndoActionContext)
   const { controls, letters } = useFocusContext()
   const mode = useInputMode()
+  const canPress = useHearsToasts()
   const undone = useRef(false)
   const bound = controls.filter((control) => control.action === action)
   const buttons = bound.flatMap((control) => control.buttons ?? [])
@@ -51,7 +52,7 @@ export function TvToast({ number, message, undo: ownUndo }: TvToastProps) {
     <div ref={ref} className="pt-3 font-sans" onMouseDown={(event) => event.preventDefault()}>
       <div className="mx-auto flex w-fit max-w-full items-center gap-6 rounded-xl border border-border bg-popover px-5 py-3 text-sm text-popover-foreground shadow-lg">
         <span className="min-w-0">{message}</span>
-        {undo && bound.length > 0 && (
+        {undo && canPress && bound.length > 0 && (
           <span className="flex shrink-0 items-center gap-2 font-semibold">
             {mode === 'pad' && buttons.length > 0 ? (
               <PadGlyphs buttons={buttons} letters={letters} />

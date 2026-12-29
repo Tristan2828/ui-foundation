@@ -18,6 +18,7 @@ app's chain, renumbered, and run before the new version serves.
 | Version | Migration | What else an app must do |
 |---|---|---|
 | 6.79.0 | **Yes**, every app (`0023_read_key_scopes`; without a `read_keys` table, take out its lines) | Copy and run the migration before the new version serves, or every write that logs fails; nothing else: keys made before still only read; optional: `register_scopes` and `create_read_key … --scope <name>`, for another app's server that writes to named routes (`docs/consuming.md` "Keys that may write, for named routes only") |
+| 6.78.0 | None | Run `npx ui-foundation sync` and commit what it writes (`tv.md`, "Records that live in another app" in `add-an-entity.md`); a couch app drops a negative margin that took back the shell's room at the foot of a page; optional: `current` on a `MediaRow`, `sidebarRoute` in the a11y suite, the type `ItemProps` from `/tv`, `titles` on an `McpEntity` whose records live in another app |
 | 6.77.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `tv.md`); nothing else: on a couch app's search page used with the keys or the mouse, Back lands on the result the page was left on, not on the text box; an app that put focus back on that result itself can stop |
 | 6.77.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Section accents" in `design-language.md`, "A section's own colour" in `tv.md`); nothing else: an app that names no accent looks as it did; an app on `core.css` that names one imports `palettes/accent-red.css`; optional: `usePageAccent('red')` or `accent="red"` for a section with a colour of its own |
 | 6.76.0 | **Yes**, every app with `read_keys` (`0022_read_key_paths`) | Nothing else; for another app's server, a key made with `create_read_key … --only <path>` in place of one that reads everything (`docs/consuming.md` "Read keys limited to paths") |
@@ -133,7 +134,8 @@ fails without it.
   {"notes": [("GET", "/api/notes"), ("PATCH", "/api/notes/{note_id}")]})`,
   after its last `include_router`. A route the app doesn't have, by that
   method and path, stops the app at start; so does a sign-in, `/mcp` or
-  OAuth route.
+  OAuth route, or one whose router is also mounted (`app.mount`), which
+  would open at the mount's address too.
 - **`create_read_key <email> <label> --scope <name>`**, repeatable, makes a
   key that opens exactly the routes its scopes name, writes included, and
   is a 403 ("This key can't use this route") on every other route and
@@ -142,7 +144,9 @@ fails without it.
   from `--app` (`app.main:app`) to check. Not with `--only`.
 - **Every other key still only reads,** `--only` keys included, and an app
   that registers no scope can't make one that writes. A scope a key holds
-  and the app no longer registers opens nothing.
+  and the app no longer registers opens nothing. Revoke a scope's keys when
+  you remove it, and never reuse its name: a key still held would open the
+  new routes.
 - **A key never opens** `/auth`, `/mcp`, `/oauth` or `/.well-known`,
   whatever its scope says. That is now checked on the matched route's path
   too, so a proxy's path prefix (`root_path`) doesn't hide one.
@@ -151,8 +155,10 @@ fails without it.
   `audit_dependency` was given; null without a key. `Change.read_key` and
   the `history` tool show it. The key itself is never logged.
 - **The wrong-key limits are unchanged.**
-- **Rolling back is safe:** a scoped key holds an empty `only_paths`, so an
-  older release refuses it everywhere.
+- **Rolling back:** a scoped key holds an empty `only_paths`, so 6.76.0 or
+  later refuses it everywhere. **6.20.0 to 6.75.0 don't read that column
+  and let it read every path its user can:** before rolling back that far,
+  revoke every scoped key or set `READ_KEYS_ENABLED=false`.
 
 How an app adopts it: bump both packages to 6.79.0 and run
 `npx ui-foundation sync`.
@@ -164,6 +170,76 @@ How an app adopts it: bump both packages to 6.79.0 and run
 2. Optional: register a scope, make a key for it, and copy "A key that may
    write" and the new rows of the template's `docs/deploy.md` "Read keys"
    into the app's.
+
+## 6.78.0 — Couch screens: Back between pages, a list entered at its current row; AI chats: records in another app
+
+npm package and `ui-foundation-backend` 6.78.0. No migration. Only couch
+apps look any different, and an app that already uses the connector changes
+nothing.
+
+**Couch screens**
+
+- **Back pressed before a new page is drawn goes back from that page.**
+  React Router changes the address first and draws the page a moment
+  later, longer on a busy machine or for a page loaded on demand. A Back
+  in between was heard by the page being left, which sent focus to the
+  rail: the press was lost. It now waits for the new page.
+- **The page being left keeps the card it was left on.** Anything focused
+  in that moment was saved as its place, so the next Back landed on the
+  rail.
+- **`MediaRow` takes `current`**, as `TvRow` does: a `TvList` with
+  `enter="current"` is entered at it, for a season's next episode. The row
+  is filled and says `aria-current`. Back to the page still lands on the
+  row it was left on.
+- **A page that fits the screen isn't scrolled.** `TvShell` keeps room at
+  the foot of a page, and focus on a button down there scrolled a page
+  that fits, its title out of view. A longer page still centres what is
+  focused.
+- **A toast shown over an open menu or dialog is drawn above its
+  dimming**, not under it. Its Undo, which can't be pressed there, is
+  hidden until the menu closes. A player with `toastUndo` shows it as
+  before.
+- **At a phone's width a `Shelf`'s and a `CardGrid`'s title is whole**,
+  with the note and the place under it. From 768px up nothing changes.
+- **`defineA11ySuite` takes `sidebarRoute`** (default `/`), the page it
+  reads the sidebar from, for an app whose `/` has none.
+- **`/tv` exports the type `ItemProps`**: what every part focus can land
+  on takes.
+
+**AI chats: records that live in another app**
+
+- **`search` answers without an entity that can't be reached.** An entity
+  whose `list` raises `ToolError` failed the whole search. Now the others
+  answer, and the answer names that entity with the error's words, a search
+  that finds nothing included. When no entity searched could be reached,
+  the search is refused, as before.
+- **`fetch` shows a related record that can't be read** as "(couldn't be
+  read)" beside its address, when the related entity raises `ToolError`,
+  and the fetched record still answers. A record just saved is shown the
+  same way.
+- **`titles` on `McpEntity`** (optional): `titles(session, user, ids)`
+  gives the titles of many records at once, by id. `fetch` then asks once
+  for all of a relation's ids, each given once, instead of calling `get`
+  for each. An id left out shows as "(missing)". An entity without it is
+  read as before.
+- **Only `ToolError` counts as "can't be reached".** Any other exception
+  still fails the tool and is reported.
+
+How an app adopts it: bump both packages to 6.78.0, run
+`npx ui-foundation sync` and commit what it writes. Then, in a couch app:
+
+1. Drop a negative margin (or anything like it) that took back the
+   shell's room at the foot, so a page that fits stayed still.
+2. For a list with a next one: `enter="current"` on its `TvList` and
+   `current` on that `MediaRow`.
+3. A test that expects "Undo" in a toast while a menu is open looks after
+   the menu has closed.
+4. A spec that waited for the new page only to get past the lost Back can
+   stop.
+
+For a connector's entity that reads another app's API: raise `ToolError`
+when that app doesn't answer, and give `titles` if other records point at it
+(`docs/foundation/add-an-entity.md` "Records that live in another app").
 
 ## 6.77.1 — Back to a search page lands on the result, not on the text box
 

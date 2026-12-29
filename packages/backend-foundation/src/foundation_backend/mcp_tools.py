@@ -11,6 +11,11 @@ a refusal (an unknown record, a field the API would reject) is raised as
 `ToolError` and goes back as a tool result marked as an error, with the
 field errors in words, so the chat can fix its call and try again.
 
+An entity may keep its records in another app, and raises `ToolError` when
+that app can't be reached. That costs `search` the one entity, which the
+answer names, and costs a record that points at one of its records only
+the title. Any other exception still fails the tool.
+
 Writes go through the entity's own router function, so validation, the
 per-user scoping and the 404 for another user's record are the API's. Each
 write is then logged in `audit_log` (foundation_backend.audit): who, when,
@@ -209,6 +214,37 @@ def _format_value(value: Any) -> str:
     return str(value)
 
 
+async def _related_titles(
+    session: AsyncSession, user: User, related: McpEntity, ids: list[int]
+) -> dict[int, str]:
+    """What `fetch` prints beside each related id: the record's title,
+    "(missing)", or "(couldn't be read)" when the entity raised ToolError
+    (the app its records live in can't be reached). One call for all of them
+    when the entity has `titles`."""
+    unread = "(couldn't be read)"
+    wanted = list(dict.fromkeys(ids))
+    if related.titles is not None:
+        if not wanted:
+            return {}
+        try:
+            found_titles = await related.titles(session, user, wanted)
+        except ToolError:
+            return dict.fromkeys(wanted, unread)
+        return {related_id: found_titles.get(related_id, "(missing)") for related_id in wanted}
+    titles: dict[int, str] = {}
+    for related_id in wanted:
+        try:
+            found = await related.get(session, user, related_id)
+        except HTTPException:
+            found = None
+        except ToolError:
+            titles[related_id] = unread
+            continue
+        # By wire name, as everywhere: `title` may be camelCase.
+        titles[related_id] = str(_dump(related, found)[related.title]) if found is not None else "(missing)"
+    return titles
+
+
 async def _render(session: AsyncSession, user: User, entity: McpEntity, data: dict[str, Any]) -> str:
     lines = [f"# {data[entity.title]}", f"Address: {_address(entity, data['id'])}"]
     for key, value in data.items():
@@ -217,15 +253,8 @@ async def _render(session: AsyncSession, user: User, entity: McpEntity, data: di
         if key in entity.relations and value is not None:
             related = _entity(entity.relations[key])
             ids = value if isinstance(value, list) else [value]
-            names = []
-            for related_id in ids:
-                try:
-                    found = await related.get(session, user, related_id)
-                except HTTPException:
-                    found = None
-                # By wire name, as everywhere: `title` may be camelCase.
-                title = _dump(related, found)[related.title] if found is not None else "(missing)"
-                names.append(f"{title} ({_address(related, related_id)})")
+            titles = await _related_titles(session, user, related, ids)
+            names = [f"{titles[related_id]} ({_address(related, related_id)})" for related_id in ids]
             text = ", ".join(names) if names else "(none)"
         else:
             text = _format_value(value)
@@ -356,12 +385,21 @@ async def tool_search(session: AsyncSession, caller: Caller, args: dict[str, Any
             allowed = ", ".join(groups) or "none (no entity has a group)"
             raise ToolError(f"group must be one of: {allowed}.")
     sections = []
+    unreached: list[str] = []
+    answered = False
     for entity in ENTITIES.values():
         if not entity.searchable or (group is not None and entity.group != group):
             continue
-        items, total = await entity.list(
-            session, caller.user, ListArgs(offset=0, limit=SEARCH_PER_ENTITY, sort=None, search=query.strip(), filters={})
-        )
+        try:
+            items, total = await entity.list(
+                session, caller.user, ListArgs(offset=0, limit=SEARCH_PER_ENTITY, sort=None, search=query.strip(), filters={})
+            )
+        except ToolError as exc:
+            # The app its records live in can't be reached: named below, so
+            # the chat never takes it for an entity where nothing matches.
+            unreached.append(f"- {entity.name}: {exc}")
+            continue
+        answered = True
         dumped = [_dump(entity, item) for item in items]
         # A record whose only match is inside a table's widths comment
         # isn't one: none of its text holds the query once that's hidden.
@@ -372,10 +410,14 @@ async def tool_search(session: AsyncSession, caller: Caller, args: dict[str, Any
             more = f" (showing {len(kept)} of {total}; use list to see more)" if total > len(kept) else ""
             lines = [_list_line(entity, data) for data in kept]
             sections.append(f"{entity.name}{more}:\n" + "\n".join(lines))
-    if sections:
-        return "\n\n".join(sections)
-    where = f" in {group}" if group is not None else ""
-    return f"Nothing{where} matches {query.strip()!r}."
+    if unreached and not answered:
+        raise ToolError("Nothing could be searched.\n" + "\n".join(unreached))
+    if not sections:
+        where = f" in {group}" if group is not None else ""
+        sections.append(f"Nothing{where} matches {query.strip()!r}.")
+    if unreached:
+        sections.append("Couldn't be searched, so this answer leaves them out:\n" + "\n".join(unreached))
+    return "\n\n".join(sections)
 
 
 async def tool_list(session: AsyncSession, caller: Caller, args: dict[str, Any]) -> str:

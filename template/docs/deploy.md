@@ -463,6 +463,15 @@ cd backend && .venv/Scripts/python -m foundation_backend.scripts.create_read_key
 - **A scope changes with a deploy,** for every key made for it, with no new
   key. A key can't gain a scope: make another. A scope taken out of the
   code opens nothing.
+- **Removing a scope, revoke its keys too, and never reuse its name.** The
+  key holds the name alone, so one left in use would open whatever routes
+  the name is given later.
+- **Don't also mount a scope's router** (`app.mount("/x", router)`): the key
+  would open it there too. `register_scopes` refuses a mount made before
+  it is called.
+- **Rolling back:** `ui-foundation-backend` 6.76.0 or later refuses a scoped
+  key everywhere. An older one lets it read every path its user can, so
+  revoke scoped keys or set `READ_KEYS_ENABLED=false` first.
 - **An app that registers no scope can't make a key that writes.**
 - **`audit_log.read_key` names the key** (its label) on every row a write
   made with it logged, so a route in a scope asks for the log

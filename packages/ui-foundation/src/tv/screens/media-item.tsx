@@ -3,8 +3,14 @@ import { cn } from 'cn'
 import { Focusable, useFocus } from '../focus'
 import type { ItemProps } from './item-props'
 
+type MediaItemProps = ItemProps &
+  Pick<ComponentProps<'button'>, 'className' | 'children'> & {
+    /** Its group's current one. */
+    current?: boolean
+  }
+
 /** The button a MediaCard and a MediaRow are. A right-click runs its `menu` action, if it has one. */
-export function MediaItem({ className, ...props }: ItemProps & Pick<ComponentProps<'button'>, 'className' | 'children'>) {
+export function MediaItem({ className, current = false, ...props }: MediaItemProps) {
   const { focus } = useFocus()
   const menu = props.actions?.menu
   const onContextMenu = (event: MouseEvent) => {
@@ -15,5 +21,13 @@ export function MediaItem({ className, ...props }: ItemProps & Pick<ComponentPro
     if (typeof menu === 'function') menu('key')
     else menu.run('key')
   }
-  return <Focusable {...props} onContextMenu={onContextMenu} className={cn('group/media text-left', className)} />
+  return (
+    <Focusable
+      {...props}
+      current={current}
+      aria-current={current ? 'true' : undefined}
+      onContextMenu={onContextMenu}
+      className={cn('group/media text-left', className)}
+    />
+  )
 }

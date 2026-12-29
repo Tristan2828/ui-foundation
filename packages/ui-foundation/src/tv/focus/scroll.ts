@@ -1,5 +1,5 @@
 // Bringing the focused item into view: its row sideways by just enough, its
-// page up or down to the middle. `scrollIntoView` is never used: it also
+// page up or down to the middle, or to the top when all of it fits. `scrollIntoView` is never used: it also
 // scrolls the page behind a dialog.
 
 const BLOCK = '[data-focus-block]'
@@ -53,6 +53,12 @@ export function bringIntoView(item: Element, within: Element, smooth: boolean) {
 
   const page = scrollerOf(item, 'y', within)
   if (page) {
+    // Only the room at its foot is past the screen: all there is to see fits, from the top.
+    // Asked for even when it is there, since a page can have been scrolled while it was longer.
+    if (page.scrollHeight - page.clientHeight <= Number.parseFloat(getComputedStyle(page).paddingBottom) + 1) {
+      page.scrollTo({ top: 0, behavior })
+      return
+    }
     const view = edgesOf(page)
     const height = view.bottom - view.top
     const block = item.closest(BLOCK)

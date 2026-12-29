@@ -47,16 +47,17 @@ function Filled({ name, title, note, total, onNearEnd, nearEnd, className, style
   )
 }
 
+// Stacked and whole on a phone, where the rail leaves too little for one line.
 function TitleLine({ titleId, title, note, place }: { titleId?: string; title?: ReactNode; note?: ReactNode; place?: string }) {
   if (title === undefined && note === undefined && place === undefined) return null
   return (
-    <div className="flex items-baseline gap-3">
+    <div className="flex flex-col items-start md:flex-row md:items-baseline md:gap-3">
       {title !== undefined && (
-        <h2 id={titleId} className="truncate text-xl font-semibold">
+        <h2 id={titleId} className="max-w-full wrap-break-word text-xl font-semibold md:truncate">
           {title}
         </h2>
       )}
-      {note !== undefined && <span className="shrink-0 text-sm text-muted-foreground">{note}</span>}
+      {note !== undefined && <span className="max-w-full wrap-break-word text-sm md:max-w-none md:shrink-0 text-muted-foreground">{note}</span>}
       {place !== undefined && <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{place}</span>}
     </div>
   )

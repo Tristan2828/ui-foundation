@@ -83,6 +83,13 @@ const keyOf = (el: HTMLElement) => el.dataset.focusItem ?? ''
 const run = (action: FocusAction, source: InputSource) => (typeof action === 'function' ? action(source) : action.run(source)) !== false
 const wordsOf = (action: FocusAction) => (typeof action === 'function' ? undefined : action.does)
 
+// The history entry the address is on, as `location.key` names it, from what
+// React Router keeps in `history.state`; null where it keeps nothing there.
+function addressEntry(): string | null {
+  const state = window.history.state as { idx?: unknown; key?: string } | null
+  return typeof state?.idx === 'number' ? (state.key ?? 'default') : null
+}
+
 function rectOf(el: Element): Rect {
   const { top, bottom, left, right } = el.getBoundingClientRect()
   return { top, bottom, left, right }
@@ -122,6 +129,8 @@ export function createFocusEngine() {
   let pressedKey: string | null = null
   // The item this visit's history entry was left on, until something is saved for the visit.
   let returnsTo: string | null = null
+  // A Back pressed between two pages, for the entry whose page wasn't drawn yet.
+  let waitingBack: { entry: string; source: InputSource } | null = null
 
   const emit = () => {
     for (const listener of listeners) listener()
@@ -167,6 +176,14 @@ export function createFocusEngine() {
     return { root, snapshot: { root: rootBox, viewport }, elements }
   }
 
+  // The entry the address has moved on to while the page left is still drawn:
+  // React Router changes the address first and draws the page in a
+  // transition. Null once the page is here.
+  const entryAhead = () => {
+    const address = addressEntry()
+    return address === entryKey ? null : address
+  }
+
   const memory = () => entries.get(entryKey).memory
 
   const mark = (el: HTMLElement | null) => {
@@ -189,11 +206,14 @@ export function createFocusEngine() {
     place = placeOf(page.snapshot, key)
     // What a waiting restore is for stays saved, for a reload meanwhile, and so does the page's under a trap.
     const saves = traps.length === 0 && !pending?.waiting
-    if (saves) returnsTo = null
-    entries.set(entryKey, {
-      memory: remember(page.snapshot, memory(), key),
-      last: saves ? key : entries.get(entryKey).last,
-    })
+    // A page being left keeps the place it was left on.
+    if (entryAhead() === null) {
+      if (saves) returnsTo = null
+      entries.set(entryKey, {
+        memory: remember(page.snapshot, memory(), key),
+        last: saves ? key : entries.get(entryKey).last,
+      })
+    }
     takeFocus(el)
     if (scroll !== 'none') bringIntoView(el, page.root, scroll === 'smooth')
     emit()
@@ -280,6 +300,9 @@ export function createFocusEngine() {
     return backTo === undefined ? list : [...list, { actions: { back: () => enter(backTo) } }]
   }
 
+  // Whether a toast's Undo is heard over this trap (none: the page's own place).
+  const letsToastsIn = (trap: OpenTrap | undefined) => !trap || (groupHandlers.get(trap.key)?.some((handlers) => handlers.toastUndo) ?? false)
+
   // Who hears an action, in order: the focused item, its groups from the
   // inside out, then the page, which an open trap keeps out. One that lets a
   // toast's Undo in hears it just before its own, as the page does.
@@ -287,9 +310,8 @@ export function createFocusEngine() {
     const trap = traps.at(-1)
     const groups = place ? place.levels.map((level) => level.group) : trap ? [trap.key] : []
     const item = place && itemHandlers.get(place.key)
-    const letsUndoIn = trap && groupHandlers.get(trap.key)?.some((handlers) => handlers.toastUndo)
     const heardIn = (group: string) =>
-      letsUndoIn && group === trap.key ? [...pageHandlers.filter((handlers) => handlers.isToast), ...handlersOf(group)] : handlersOf(group)
+      group === trap?.key && letsToastsIn(trap) ? [...pageHandlers.filter((handlers) => handlers.isToast), ...handlersOf(group)] : handlersOf(group)
     return [...(item ? [item] : []), ...groups.flatMap(heardIn), ...(trap ? [] : pageHandlers)]
   }
 
@@ -312,6 +334,12 @@ export function createFocusEngine() {
 
   // An action, whatever asked for it: its handlers in turn, then its default.
   const perform = (action: string, source: InputSource, repeat = false): boolean => {
+    const ahead = action === 'back' ? entryAhead() : null
+    if (ahead !== null) {
+      // Back is the new page's, so it waits for it.
+      waitingBack = { entry: ahead, source }
+      return true
+    }
     const page = check()
     for (const { actions } of chain()) {
       const handler = actions?.[action]
@@ -451,6 +479,12 @@ export function createFocusEngine() {
       pending = null
       returnsTo = entries.get(key).last
     },
+    /** The entry's page is drawn, its own effects run: a Back pressed before it was goes back from it now. */
+    arrived() {
+      const back = waitingBack
+      waitingBack = null
+      if (back?.entry === entryKey) perform('back', back.source)
+    },
     setOnBack(next: (() => void) | undefined) {
       onBack = next
     },
@@ -529,7 +563,9 @@ export function createFocusEngine() {
       }
       return undefined
     },
-    /** Called when the focused item, the input mode or a handler's words may have changed. */
+    /** Whether a toast's Undo can be pressed now: no trap is open, or the one on top lets it in. */
+    hearsToasts: () => letsToastsIn(traps.at(-1)),
+    /** Called when the focused item, the open traps, the input mode or a handler's words may have changed. */
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => void listeners.delete(listener)
