@@ -152,6 +152,12 @@ export function useDoesNow(actions: readonly string[]): (string | undefined)[] {
   return useMemo(() => (JSON.parse(now) as (string | null)[]).map((words) => words ?? undefined), [now])
 }
 
+/** Whether a toast's Undo can be pressed now: not under an open menu or dialog. */
+export function useHearsToasts(): boolean {
+  const { engine } = useFocusContext()
+  return useSyncExternalStore(engine.subscribe, engine.hearsToasts, engine.hearsToasts)
+}
+
 /** Calls back on every action and every mouse move, whatever they do. */
 export function useFocusActivity(onActivity: () => void): void {
   const { engine } = useFocusContext()

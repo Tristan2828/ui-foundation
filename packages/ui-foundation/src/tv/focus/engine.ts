@@ -280,6 +280,9 @@ export function createFocusEngine() {
     return backTo === undefined ? list : [...list, { actions: { back: () => enter(backTo) } }]
   }
 
+  // Whether a toast's Undo is heard over this trap (none: the page's own place).
+  const letsToastsIn = (trap: OpenTrap | undefined) => !trap || (groupHandlers.get(trap.key)?.some((handlers) => handlers.toastUndo) ?? false)
+
   // Who hears an action, in order: the focused item, its groups from the
   // inside out, then the page, which an open trap keeps out. One that lets a
   // toast's Undo in hears it just before its own, as the page does.
@@ -287,9 +290,8 @@ export function createFocusEngine() {
     const trap = traps.at(-1)
     const groups = place ? place.levels.map((level) => level.group) : trap ? [trap.key] : []
     const item = place && itemHandlers.get(place.key)
-    const letsUndoIn = trap && groupHandlers.get(trap.key)?.some((handlers) => handlers.toastUndo)
     const heardIn = (group: string) =>
-      letsUndoIn && group === trap.key ? [...pageHandlers.filter((handlers) => handlers.isToast), ...handlersOf(group)] : handlersOf(group)
+      group === trap?.key && letsToastsIn(trap) ? [...pageHandlers.filter((handlers) => handlers.isToast), ...handlersOf(group)] : handlersOf(group)
     return [...(item ? [item] : []), ...groups.flatMap(heardIn), ...(trap ? [] : pageHandlers)]
   }
 
@@ -529,7 +531,9 @@ export function createFocusEngine() {
       }
       return undefined
     },
-    /** Called when the focused item, the input mode or a handler's words may have changed. */
+    /** Whether a toast's Undo can be pressed now: no trap is open, or the one on top lets it in. */
+    hearsToasts: () => letsToastsIn(traps.at(-1)),
+    /** Called when the focused item, the open traps, the input mode or a handler's words may have changed. */
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => void listeners.delete(listener)

@@ -28,7 +28,8 @@ import {
 // back and a reload are the browser's own: Home (a way to resume and
 // shelves), Videos (tabs over a grid, a page under it), Shows (a page that
 // restores nothing), Reading (one that draws nothing until its answer is in,
-// `fixture:ready` on window) and Settings. States is another, for pages that
+// `fixture:ready` on window), Settings, Fits (a page that fits the screen, its
+// button at the foot) and Season (a list entered at its current row). States is another, for pages that
 // load, fail and have two levels (e2e/tv-additions.spec.ts). The rest are one
 // part each, with no frame around them.
 
@@ -233,6 +234,55 @@ function Settings() {
   )
 }
 
+// Fits a 16:9 screen, but not with the shell's room at the foot as well.
+function Fits() {
+  useFocusRestore({ ready: true })
+  return (
+    <TvPage title="A Page That Fits">
+      <div className="h-[45rem] rounded-xl bg-card" />
+      <TvButton id="fits-end" variant="secondary" does="Choose">
+        At the Foot
+      </TvButton>
+    </TvPage>
+  )
+}
+
+const NEXT_EPISODE = 14
+
+function Season() {
+  const navigate = useNavigate()
+  useFocusRestore({ ready: true, fallback: ['season-play'] })
+  return (
+    <TvPage title="Season 2">
+      <div className="grid grid-cols-[20rem_1fr] items-start gap-10">
+        <FocusGroup name="season-buttons" className="flex flex-col gap-3">
+          <TvButton id="season-play" variant="primary" does="Play">
+            Play
+          </TvButton>
+          <TvButton id="season-list" variant="secondary" does="Add">
+            Add to List
+          </TvButton>
+        </FocusGroup>
+        <TvList name="episodes" enter="current">
+          {Array.from({ length: 24 }, (_, i) => (
+            <MediaRow
+              key={i}
+              id={`episode-${i + 1}`}
+              shape="landscape"
+              art={<Art n={i} />}
+              title={`${i + 1}. ${titleOf(i)}`}
+              meta={lengthOf(i)}
+              current={i + 1 === NEXT_EPISODE}
+              does="Play"
+              onSelect={() => navigate(`/videos/${i + 1}`)}
+            />
+          ))}
+        </TvList>
+      </div>
+    </TvPage>
+  )
+}
+
 function Screen() {
   useCouchDensity()
   return (
@@ -254,6 +304,8 @@ function ShellStory() {
           { path: '/shows', element: <Shows /> },
           { path: '/reading', element: <Reading /> },
           { path: '/settings', element: <Settings /> },
+          { path: '/fits', element: <Fits /> },
+          { path: '/season', element: <Season /> },
         ],
       },
     ]),

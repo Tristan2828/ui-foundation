@@ -23,7 +23,7 @@ import {
   TvIcon,
   WalletIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { AuthContext, type AuthContextValue } from '@/auth/auth-context'
 import { Button } from '@/components/ui/button'
@@ -404,6 +404,15 @@ function CompactPage({ path }: { path: string }) {
   )
 }
 
+// The device's light or dark on <html>, as an app without a palette puts
+// it there. An address that names a theme keeps the harness's.
+function useDeviceTheme(on: boolean) {
+  useLayoutEffect(() => {
+    if (!on || new URLSearchParams(location.search).has('theme')) return
+    document.documentElement.className = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }, [on])
+}
+
 function Shell({
   nav,
   navCounts,
@@ -424,6 +433,7 @@ function Shell({
   frame,
   fill,
   compact = false,
+  deviceTheme = false,
 }: {
   nav: NavEntry[]
   /** Live counts by address (AppShell's `navCounts`), beside a nav that doesn't change. */
@@ -458,7 +468,10 @@ function Shell({
   fill?: boolean
   /** The page asks for 12px at a phone's sides (usePagePadding('compact')). */
   compact?: boolean
+  /** The page follows the device's light or dark (useDeviceTheme). */
+  deviceTheme?: boolean
 }) {
+  useDeviceTheme(deviceTheme)
   // Once, before the palette can read them.
   useState(() => seedRecent(recent))
   // Signed in until Log Out, which signs out (the shell then leaves for /login).
@@ -504,6 +517,7 @@ function Shell({
                 { path: 'finance/accounts/:id/statements/:statement', element: <StatementPage /> },
               ]
             : []),
+          ...(deviceTheme ? [{ path: 'story.html', element: <h1 className="type-page-title text-foreground">This Page</h1> }] : []),
           { path: '*', element: compact ? <CompactPage path={path} /> : <p>Page at {path}</p> },
         ],
       },
@@ -814,3 +828,13 @@ export const BareFill: Story = { args: { ...Bare.args, fill: true } }
 // A page that asks for 12px at a phone's sides (usePagePadding), with the
 // bottom bar's room below it unchanged.
 export const CompactPadding: Story = { args: { nav: FLAT, path: '/projects/7', compact: true, bottomBar: BOTTOM_BAR } }
+
+// Its only entry is this page's own address, so a suite can open what the
+// sidebar links. e2e/a11y-suite.spec.ts.
+export const OwnAddress: Story = {
+  args: {
+    nav: [{ to: '/story.html?id=app-appshell--own-address', label: 'This Page', icon: HomeIcon }],
+    path: '/story.html?id=app-appshell--own-address',
+    deviceTheme: true,
+  },
+}

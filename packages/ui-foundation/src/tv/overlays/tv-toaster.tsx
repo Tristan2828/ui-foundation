@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { Toaster } from '@/components/ui/sonner'
 import type { PadState } from '@/hooks/use-controls'
 import { usePad } from '../focus'
@@ -36,11 +37,15 @@ function useControllerToasts() {
  * read. Once
  * per app, inside the FocusProvider. Focus never goes to a toast: its Undo
  * is the app's action, taken at the page level, so an open menu or dialog
- * keeps it to itself, and a trap with `toastUndo` (a player) doesn't.
+ * keeps it to itself, and a trap with `toastUndo` (a player) doesn't. While
+ * it can't be pressed it isn't shown.
+ *
+ * Drawn in the body: TvShell's frame is a stacking context of its own, and
+ * inside it a toast would be under an open menu's dimming.
  */
 export function TvToaster({ undoAction = 'undo' }: TvToasterProps) {
   useControllerToasts()
-  return (
+  return createPortal(
     <UndoActionContext value={undoAction}>
       <FocusGroupContext value={null}>
         <Toaster
@@ -55,6 +60,7 @@ export function TvToaster({ undoAction = 'undo' }: TvToasterProps) {
           style={{ '--width': 'min(48rem, 100% - 4rem)' } as CSSProperties}
         />
       </FocusGroupContext>
-    </UndoActionContext>
+    </UndoActionContext>,
+    document.body,
   )
 }

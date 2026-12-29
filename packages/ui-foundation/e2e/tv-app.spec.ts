@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import AxeBuilder from './axe'
 import { expect, test } from './test'
 import { fakeGamepad, type FakeGamepad } from '../src/testing/gamepad'
+import { waitForTransitions } from '../src/testing/transitions'
 import { pressOnClock, tvFocus } from '../src/testing/tv'
 
 // TV/App Evening, a whole couch app from the kit's exports, walked with the
@@ -134,6 +135,41 @@ for (const [name, pressing] of [
     })
   })
 }
+
+test('a toast is drawn over an open menu, and its Undo is hidden until the menu closes', async ({ page }) => {
+  const { pad, tv } = await open(page, 'resume')
+  const menu = page.getByRole('menu')
+  await pad.press('down')
+  await tv.expectKey('continue-synth')
+  await pad.press('start')
+  await expect(menu).toBeVisible()
+  await pad.disconnect()
+  const said = toast(page, 'Controller disconnected')
+  await expect(said).toBeVisible()
+  await waitForTransitions(page)
+  const onTop = await said.getByText('Controller disconnected').evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  })
+  expect(onTop).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+
+  await pad.connect()
+  await pad.press('west')
+  const added = toast(page, 'Added to Queue')
+  await expect(added).toContainText('Undo')
+  await pad.press('start')
+  await expect(menu).toBeVisible()
+  await expect(added).toBeVisible()
+  await expect(added).not.toContainText('Undo')
+  await pad.press('east')
+  await expect(menu).toHaveCount(0)
+  await expect(added).toContainText('Undo')
+  await expect(item(page, 'queue-synth')).toHaveCount(1)
+  await pad.press('select')
+  await expect(item(page, 'queue-synth')).toHaveCount(0)
+})
 
 test('a search typed on the on-screen keyboard, to a result and back', async ({ page }) => {
   const { pad, tv } = await open(page, 'search-keys:0:0', { path: '/search' })
@@ -349,9 +385,11 @@ test.describe('the player', () => {
       await isAt(page, SPONSOR.end)
       await expect(menu).toBeVisible()
       await expect(skipped(page)).toBeVisible()
+      await expect(skipped(page)).not.toContainText('Undo')
 
       await pressOnClock(page, pad, 'east')
       await expect(menu).toHaveCount(0)
+      await expect(skipped(page)).toContainText('Undo')
       await undo(page, pad)
       await isAt(page, SPONSOR.start)
     })
@@ -469,6 +507,12 @@ for (const theme of ['light', 'dark'] as const) {
         await pad.press('start')
         await expect(page.getByRole('menu')).toBeVisible()
         await passes('a card menu')
+        await pad.press('east')
+        await pad.press('west')
+        await expect(toast(page, 'Already in Queue')).toBeVisible()
+        await pad.press('start')
+        await expect(page.getByRole('menu')).toBeVisible()
+        await passes('a card menu with a toast over it')
       }
       if (name === 'Settings') {
         for (const button of ['right', 'down', 'down', 'down', 'south'] as const) await pad.press(button)

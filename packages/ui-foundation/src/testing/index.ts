@@ -436,8 +436,8 @@ export async function expectInside(part: Locator, container: Locator, { toleranc
 // deliberately not a link count: count() doesn't retry, so on a slow first
 // paint it read 0 on desktop too, clicked the trigger (which collapses the
 // desktop sidebar) and then waited for a sheet that never came.
-async function navRoutes(page: Page, isMobile: boolean | undefined): Promise<string[]> {
-  await page.goto('/')
+async function navRoutes(page: Page, isMobile: boolean | undefined, sidebarRoute: string): Promise<string[]> {
+  await page.goto(sidebarRoute)
   const nav = isMobile
     ? (await page.getByRole('button', { name: 'Toggle Sidebar' }).first().click(), page.getByRole('dialog'))
     : page.getByRole('navigation', { name: 'Primary' })
@@ -491,6 +491,12 @@ export type A11ySuiteOptions = {
    * the check in one file that passes the whole nav.
    */
   checkSidebar?: boolean
+  /**
+   * The page the sidebar is read from (default `/`), to check it against
+   * `nav` or to find the pages without one. For an app whose `/` has no
+   * sidebar: any page that has it.
+   */
+  sidebarRoute?: string
   /**
    * For an app with a palette (`<FoundationProviders palette>`), which
    * forces its theme: the palettes to check instead of light and dark, each
@@ -633,6 +639,7 @@ export function defineA11ySuite({
   loggedOutRoutes = [],
   nav,
   checkSidebar = true,
+  sidebarRoute = '/',
   palettes,
   plainThemes = false,
 }: A11ySuiteOptions): void {
@@ -641,7 +648,7 @@ export function defineA11ySuite({
   const listed = nav && navTargets(nav)
   if (listed && checkSidebar) {
     test('the sidebar links exactly the pages in nav', async ({ page, isMobile }) => {
-      const rendered = await navRoutes(page, isMobile)
+      const rendered = await navRoutes(page, isMobile, sidebarRoute)
       expect(
         pagePaths(rendered),
         'The sidebar and the nav given to defineA11ySuite differ: pass the same NavEntry[] AppShell gets',
@@ -663,7 +670,7 @@ export function defineA11ySuite({
         }
       } else {
         test('every nav page has zero axe violations', async ({ page, isMobile }, testInfo) => {
-          const routes = await navRoutes(page, isMobile)
+          const routes = await navRoutes(page, isMobile, sidebarRoute)
           // One test for every page: its time grows with the app.
           test.setTimeout(testInfo.timeout + routes.length * NAV_PAGE_BUDGET_MS)
           for (const route of routes) {

@@ -439,6 +439,37 @@ describe('who hears an action', () => {
     expect(heard).toEqual(['toast', 'player', 'player'])
   })
 
+  it("a toast's Undo can be pressed with no trap open, or over one with toastUndo, and listeners hear it change", () => {
+    const { engine, page } = start()
+    engine.focus('a1')
+    const said: boolean[] = []
+    engine.subscribe(() => said.push(engine.hearsToasts()))
+    const open = (key: string) => {
+      const trap = group(key, [item(`${key}-close`, 0, 0)], { 'data-focus-trap': true })
+      page.body.append(trap)
+      page.changed()
+      return trap
+    }
+    const close = (trap: FakeElement) => {
+      trap.remove()
+      page.changed()
+    }
+    expect(engine.hearsToasts()).toBe(true)
+
+    const dialog = open('dialog')
+    expect(said.at(-1)).toBe(false)
+    close(dialog)
+    expect(said.at(-1)).toBe(true)
+
+    engine.addGroup('player', { toastUndo: true })
+    open('player')
+    expect(said.at(-1)).toBe(true)
+    const menu = open('menu')
+    expect(said.at(-1)).toBe(false)
+    close(menu)
+    expect(said.at(-1)).toBe(true)
+  })
+
   it('a trap with nothing to focus hears every action, and says so as it opens and as its words change', () => {
     const { engine, page } = start([])
     const player = { actions: { play: { does: 'Pause', run: vi.fn() } } }
