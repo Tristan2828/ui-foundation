@@ -428,7 +428,7 @@ def test_the_scripts_from_the_command_line(tmp_path: Path) -> None:
             totp_secret TEXT, totp_last_step INTEGER, disabled_at TIMESTAMP);
         CREATE TABLE read_keys (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
             label VARCHAR(100) NOT NULL UNIQUE, key_hash VARCHAR(64) NOT NULL UNIQUE,
-            created_at TIMESTAMP NOT NULL, last_used_at TIMESTAMP, revoked_at TIMESTAMP, only_paths TEXT);
+            created_at TIMESTAMP NOT NULL, last_used_at TIMESTAMP, revoked_at TIMESTAMP, only_paths TEXT, scopes TEXT);
         INSERT INTO users (id, email, name, password_hash) VALUES (1, 'reader@example.com', 'R', 'x');
         INSERT INTO users (id, email, name, password_hash, disabled_at) VALUES (2, 'gone@example.com', 'G', 'x', '2026-01-01');
         """

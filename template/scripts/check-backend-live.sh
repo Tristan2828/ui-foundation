@@ -290,6 +290,10 @@ key_read=$(curl -s -o "$WIDGET_BODY" -w '%{http_code}' -H "Authorization: Bearer
 [ "$(psql_value "SELECT count(*) FROM read_keys WHERE last_used_at IS NOT NULL")" = "1" ] || fail "the read key's last_used_at wasn't written"
 key_write=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H "Authorization: Bearer $READ_KEY" -H 'Content-Type: application/json'   -d '{"inStock":true}' "$BASE/api/widgets/$widget_id")
 [ "$key_write" = "403" ] || fail "PATCH with a read key returned $key_write, expected 403"
+# The template registers no scope, so no key of its can write.
+(cd backend && "$PY" -m foundation_backend.scripts.create_read_key "$FRESH_EMAIL" "Postgres scope check" --scope widgets >/dev/null 2>&1) &&
+  fail "create_read_key made a key for a scope the app doesn't register"
+[ "$(psql_value "SELECT count(*) FROM read_keys WHERE scopes IS NOT NULL")" = "0" ] || fail "a key with a scope is stored"
 key_me=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_KEY" $BASE/api/auth/me)
 [ "$key_me" = "401" ] || fail "GET /api/auth/me with a read key returned $key_me, expected 401"
 (cd backend && "$PY" -m foundation_backend.scripts.revoke_read_key "Postgres check" >/dev/null) || fail "revoke_read_key failed"
