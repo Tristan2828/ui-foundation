@@ -8,7 +8,7 @@ tests/test_mcp.py, through its own entities.
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -136,6 +136,124 @@ BOOK = McpEntity(
 
 async def _found(value: Any) -> Any:
     return value
+
+
+# ------------------------------------------------ records that live in another app
+
+
+class PlaylistOut(CamelModel):
+    id: int
+    title: str
+    song_ids: list[int]
+    cover_id: int | None
+
+
+async def _unreachable(*_args: Any) -> Any:
+    raise ToolError("The music app didn't answer.")
+
+
+async def _bug(*_args: Any) -> Any:
+    raise RuntimeError("a bug")
+
+
+SONG = replace(NOTE, name="songs", singular="song")
+PLAYLIST = McpEntity(
+    name="playlists",
+    singular="playlist",
+    out=PlaylistOut,
+    title="title",
+    get=lambda _s, _u, record_id: _found(PlaylistOut(id=record_id, title="Evening", song_ids=[2, 9, 1, 2], cover_id=1)),
+    list=lambda _s, _u, _a: _found(([], 0)),
+    relations={"songIds": "songs", "coverId": "songs"},
+)
+
+
+async def test_search_answers_without_an_entity_that_cant_be_reached_and_names_it(
+    session: AsyncSession, caller: Caller
+) -> None:
+    # Registered first: the entities after it are still searched.
+    register_entities({"songs": replace(SONG, list=_unreachable), "notes": NOTE})
+    found = await call_tool(session, caller, "search", {"query": "garden"})
+    unreached = "Couldn't be searched, so this answer leaves them out:\n- songs: The music app didn't answer."
+    assert found == f"notes:\n- Garden plan — /notes/2 (pinned: no)\n\n{unreached}"
+    # No match elsewhere is never said as if songs had been looked in.
+    nothing = await call_tool(session, caller, "search", {"query": "zebra"})
+    assert nothing == f"Nothing matches 'zebra'.\n\n{unreached}"
+
+
+async def test_search_is_refused_when_no_entity_could_be_reached(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"songs": replace(SONG, list=_unreachable, group="music"), "notes": NOTE})
+    with pytest.raises(ToolError, match="Nothing could be searched.\n- songs: The music app didn't answer."):
+        await call_tool(session, caller, "search", {"query": "garden", "group": "music"})
+
+
+async def test_search_still_fails_on_an_unexpected_error(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"notes": NOTE, "songs": replace(SONG, list=_bug)})
+    with pytest.raises(RuntimeError, match="a bug"):
+        await call_tool(session, caller, "search", {"query": "garden"})
+
+
+async def test_fetch_asks_get_for_each_related_record_without_titles(session: AsyncSession, caller: Caller) -> None:
+    register_entities({"playlists": PLAYLIST, "songs": SONG})
+    fetched = await call_tool(session, caller, "fetch", {"url": "/playlists/1"})
+    assert fetched is not None
+    songs = "Garden plan (/songs/2), (missing) (/songs/9), Shopping (/songs/1), Garden plan (/songs/2)"
+    assert f"Song: {songs}\n" in fetched and fetched.endswith("Cover: Shopping (/songs/1)")
+
+
+@pytest.mark.parametrize("broken", [{"get": _unreachable}, {"get": _bug, "titles": _unreachable}])
+async def test_fetch_shows_a_related_record_that_cant_be_read_by_its_address(
+    session: AsyncSession, caller: Caller, broken: dict[str, Any]
+) -> None:
+    register_entities({"playlists": PLAYLIST, "songs": replace(SONG, **broken)})
+    fetched = await call_tool(session, caller, "fetch", {"url": "/playlists/1"})
+    assert fetched is not None and fetched.startswith("# Evening\nAddress: /playlists/1\n")
+    assert "(couldn't be read) (/songs/2), (couldn't be read) (/songs/9)" in fetched
+    assert fetched.endswith("Cover: (couldn't be read) (/songs/1)")
+
+
+async def test_one_related_record_that_cant_be_read_costs_only_its_own_title(session: AsyncSession, caller: Caller) -> None:
+    async def get(session: AsyncSession, user: User, record_id: int) -> NoteOut:
+        return await _unreachable() if record_id == 2 else await _get(session, user, record_id)
+
+    register_entities({"playlists": PLAYLIST, "songs": replace(SONG, get=get)})
+    fetched = await call_tool(session, caller, "fetch", {"url": "/playlists/1"})
+    assert fetched is not None and "(couldn't be read) (/songs/2), (missing) (/songs/9), Shopping (/songs/1)" in fetched
+
+
+@pytest.mark.parametrize("broken", [{"get": _bug}, {"titles": _bug}])
+async def test_fetch_still_fails_on_an_unexpected_error_in_a_related_record(
+    session: AsyncSession, caller: Caller, broken: dict[str, Any]
+) -> None:
+    register_entities({"playlists": PLAYLIST, "songs": replace(SONG, **broken)})
+    with pytest.raises(RuntimeError, match="a bug"):
+        await call_tool(session, caller, "fetch", {"url": "/playlists/1"})
+
+
+async def test_fetch_asks_titles_once_for_all_of_a_relations_ids(session: AsyncSession, caller: Caller) -> None:
+    asked: list[list[int]] = []
+
+    async def titles(_session: AsyncSession, _user: User, ids: Sequence[int]) -> dict[int, str]:
+        asked.append(list(ids))
+        return {note.id: note.title for note in NOTES if note.id in ids}
+
+    # get is never called: it would fail.
+    register_entities({"playlists": PLAYLIST, "songs": replace(SONG, get=_bug, titles=titles)})
+    fetched = await call_tool(session, caller, "fetch", {"url": "/playlists/1"})
+    # One call for each relation, each id once; the answer keeps the record's order.
+    assert asked == [[2, 9, 1], [1]]
+    assert fetched is not None
+    songs = "Garden plan (/songs/2), (missing) (/songs/9), Shopping (/songs/1), Garden plan (/songs/2)"
+    assert f"Song: {songs}\n" in fetched and fetched.endswith("Cover: Shopping (/songs/1)")
+
+
+async def test_a_relation_with_no_ids_asks_for_no_titles(session: AsyncSession, caller: Caller) -> None:
+    empty = replace(
+        PLAYLIST, get=lambda _s, _u, record_id: _found(PlaylistOut(id=record_id, title="New", song_ids=[], cover_id=None))
+    )
+    register_entities({"playlists": empty, "songs": replace(SONG, get=_bug, titles=_bug)})
+    fetched = await call_tool(session, caller, "fetch", {"url": "/playlists/1"})
+    assert fetched is not None and fetched.endswith("Song: (none)\nCover: (not set)")
 
 
 class NoteFilters(CamelModel):
