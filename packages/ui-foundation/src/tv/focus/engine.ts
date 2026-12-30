@@ -59,6 +59,8 @@ type Pending = {
   offered?: string
   /** The root it was asked in: a trap opening over it doesn't wait for it. */
   root: string
+  /** A hold made with a trap open: what that trap gives focus back to is the last page's. */
+  underTrap?: boolean
 }
 
 /** What the app's table and `TvShell` say of the buttons the engine hears itself. */
@@ -304,12 +306,14 @@ export function createFocusEngine({ remote = false }: { remote?: boolean } = {})
 
     const went = change.returnTo !== undefined
     if (!place && !went && traps.length === 0) return page
-    if (pending && pending.root === snapshot.root.key && !change.opened) {
+    const lost = went ? (change.returnTo ?? null) : change.opened ? null : place
+    const back = lost && elements.has(lost.key) ? lost.key : null
+    // A lost item isn't replaced while a request waits, so focus doesn't
+    // touch a neighbour on its way. A trap that went still gives focus back.
+    if (pending && pending.root === snapshot.root.key && !change.opened && (back === null || pending.underTrap)) {
       clear()
       return page
     }
-    const lost = went ? (change.returnTo ?? null) : change.opened ? null : place
-    const back = lost && elements.has(lost.key) ? lost.key : null
     const key = back ?? (lost ? afterLoss(snapshot, memory(), lost) : enterGroup(snapshot, memory(), snapshot.root))
     if (key !== null) settle(page, key, mode === 'mouse' ? 'none' : 'smooth')
     else if (place) clear()
@@ -669,7 +673,7 @@ export function createFocusEngine({ remote = false }: { remote?: boolean } = {})
       const saved = entries.get(entryKey).last
       if (stay && saved === null && focusedEl && isDrawn(focusedEl)) return null
       const hold: RestoreHold = { saved }
-      pending = { request: { keys: [] }, hold, waiting: true, root: '' }
+      pending = { request: { keys: [] }, hold, waiting: true, root: '', underTrap: traps.length > 0 }
       return hold
     },
     /** The held page is ready: its request is made, unless the user has moved since. */

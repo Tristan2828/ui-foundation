@@ -960,6 +960,65 @@ describe('as the page changes', () => {
     expect(engine.focusedKey()).toBe('a9')
   })
 
+  it('a trap that closes while a request waits gives focus back, and the request is still met', () => {
+    const { page, engine, find } = start()
+    engine.focus('a2')
+    engine.request(['a9'])
+    const el = dialog()
+    page.body.append(el)
+    page.changed()
+    expect(engine.focusedKey()).toBe('cancel')
+    el.remove()
+    page.changed()
+    expect(page.focused()).toEqual(['a2'])
+    find('a2').parentElement!.append(item('a9', 600, 0))
+    page.changed()
+    expect(page.focused()).toEqual(['a9'])
+  })
+
+  it('a trap that closes on a page still loading gives focus back, and the restore still lands', () => {
+    const { page, engine } = start()
+    engine.focus('shows')
+    engine.setEntry('e2')
+    const hold = engine.hold()!
+    const el = dialog()
+    page.body.append(el)
+    page.changed()
+    el.remove()
+    page.changed()
+    expect(page.focused()).toEqual(['shows'])
+    engine.release(hold, ['b2'])
+    expect(page.focused()).toEqual(['b2'])
+  })
+
+  it('a trap that closes with its opener gone leaves focus to the request that waits', () => {
+    const { page, engine, find } = start()
+    engine.focus('a2')
+    engine.request(['a9'])
+    const el = dialog()
+    page.body.append(el)
+    page.changed()
+    find('a2').remove()
+    el.remove()
+    page.changed()
+    expect(page.focused()).toEqual([])
+  })
+
+  it("a new page that comes as a trap closes isn't given the last page's item, though it draws one of the same key", () => {
+    const { page, engine } = start()
+    engine.focus('a2')
+    const el = dialog()
+    page.body.append(el)
+    page.changed()
+    engine.setEntry('e2')
+    const hold = engine.hold()!
+    el.remove()
+    page.changed()
+    expect(page.focused()).toEqual([])
+    engine.release(hold, [])
+    expect(page.focused()).toEqual(['a1'])
+  })
+
   it('a request is dropped when the user moves, and when the history entry changes', () => {
     const { page, engine, find } = start()
     const row = find('a1').parentElement!

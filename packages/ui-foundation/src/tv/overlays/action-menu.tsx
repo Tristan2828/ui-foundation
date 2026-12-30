@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { DialogTitle } from '@/components/ui/dialog'
 import { Focusable, FocusGroup } from '../focus'
+import { useFocusContext } from '../focus/focus-context'
 import { Overlay } from './overlay'
 
 export type MenuItem = {
@@ -64,6 +65,19 @@ function OpenMenu({ onClose, title, meta, items }: Omit<ActionMenuProps, 'open'>
   const pageName = [name, ...page.path].join('/')
   const start = page.items.find((item) => item.key === at.from) ?? page.items.find((item) => item.checked)
   const checks = page.items.some((item) => item.checked !== undefined)
+
+  // The engine leaves a lost item's place empty while a request waits, and one
+  // for the page behind waits until the menu closes: the new page is entered
+  // here. As the menu opens, the engine enters it.
+  const { engine } = useFocusContext()
+  const entered = useRef(pageName)
+  const first = start ?? page.items[0]
+  const firstId = first && `${pageName}/${first.key}`
+  useLayoutEffect(() => {
+    if (entered.current === pageName) return
+    entered.current = pageName
+    if (firstId !== undefined) engine.offer(firstId)
+  }, [engine, pageName, firstId])
 
   const goBack = () => setAt({ path: page.path.slice(0, -1), from: page.path.at(-1) })
   const select = (item: MenuItem) => {
