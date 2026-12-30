@@ -85,7 +85,8 @@ test.describe("TvToaster's toasts, in StrictMode", () => {
     await page.goto(`${url}tv-toasts.html`)
     await expect(page.getByRole('heading', { name: 'Evening' })).toBeVisible({ timeout: 60_000 })
   })
-  const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
+  // Not with the mouse: on this unstyled page a toast can lie over a button.
+  const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).dispatchEvent('click')
   const toasts = (page: Page) => page.locator('[data-sonner-toast]')
 
   test('a toast up before it mounts stays, through the second mount', async ({ page }) => {
