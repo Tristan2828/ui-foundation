@@ -6,16 +6,16 @@
 - [Setting an app up](#setting-an-app-up) · lines 58–98
 - [Actions and the hint bar](#actions-and-the-hint-bar) · lines 100–136
 - [A remote](#a-remote) · lines 138–183
-- [Focus](#focus) · lines 185–239
+- [Focus](#focus) · lines 185–242
   - [Where a page starts](#where-a-page-starts) · lines 210–231
-  - [Moving focus from code](#moving-focus-from-code) · lines 233–239
-- [Pages](#pages) · lines 241–265
-- [A section's own colour](#a-sections-own-colour) · lines 267–295
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 297–327
-- [Typing](#typing) · lines 329–349
-- [The player](#the-player) · lines 351–401
-- [Testing a couch screen](#testing-a-couch-screen) · lines 403–431
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 433–446
+  - [Moving focus from code](#moving-focus-from-code) · lines 233–242
+- [Pages](#pages) · lines 244–268
+- [A section's own colour](#a-sections-own-colour) · lines 270–298
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 300–330
+- [Typing](#typing) · lines 332–352
+- [The player](#the-player) · lines 354–404
+- [Testing a couch screen](#testing-a-couch-screen) · lines 406–434
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 436–449
 
 <!-- /index -->
 
@@ -238,8 +238,8 @@ is on screen when it is made: after a `navigate()` that is still the old
 page, so make it in an effect on the new one. While one waits, an item
 that leaves isn't replaced: nothing is focused until the request is met or
 a direction is pressed. A menu or dialog that closes still gives focus
-back, and the request takes it once its item is drawn. Never call `.focus()` on an
-element, and never wait with a timer.
+back, and the request takes it once its item is drawn. Never call
+`.focus()` on an element, and never wait with a timer.
 
 ## Pages
 
