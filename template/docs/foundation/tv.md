@@ -11,11 +11,11 @@
   - [Moving focus from code](#moving-focus-from-code) · lines 233–239
 - [Pages](#pages) · lines 241–265
 - [A section's own colour](#a-sections-own-colour) · lines 267–295
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 297–323
-- [Typing](#typing) · lines 325–345
-- [The player](#the-player) · lines 347–397
-- [Testing a couch screen](#testing-a-couch-screen) · lines 399–427
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 429–442
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 297–327
+- [Typing](#typing) · lines 329–349
+- [The player](#the-player) · lines 351–401
+- [Testing a couch screen](#testing-a-couch-screen) · lines 403–431
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 433–446
 
 <!-- /index -->
 
@@ -315,6 +315,10 @@ function ClipsLayout() {
 - **A toast is drawn over an open menu or dialog**, with its Undo hidden
   while it can't be pressed. The Undo is back if the menu closes while the
   toast is up.
+- **A toast goes with its `TvToaster`:** a desk screen opening next doesn't
+  draw it, and another `TvToaster` opening in its place keeps it. Call
+  `tvNotify` on couch screens only: one called once a desk screen is up
+  (by a request that ends late) takes that screen down.
 - **The controller coming and going** is said by `TvToaster`. A browser
   shows a pad only at its first press, so "Controller connected" comes
   then, after every load.

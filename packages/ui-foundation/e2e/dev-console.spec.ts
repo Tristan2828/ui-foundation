@@ -1,6 +1,7 @@
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { Page } from '@playwright/test'
 import react from '@vitejs/plugin-react'
 import { expect, test } from './test'
 import { createServer, type ViteDevServer } from 'vite'
@@ -10,7 +11,8 @@ import { createServer, type ViteDevServer } from 'vite'
 // own Vite dev server on e2e/dev-console/ (FoundationProviders around a
 // page, as an app's root has it) and fails on React 19's "Encountered a
 // script tag", which next-themes' inline script set off on every page.
-// Its tv.html draws TV/App Evening in StrictMode, where effects run twice.
+// Its tv.html draws TV/App Evening in StrictMode, where effects run twice,
+// and its tv-toasts.html couch screens and a desk one, for their toasts.
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(dirname, 'dev-console')
 
@@ -75,4 +77,45 @@ test('in StrictMode, Back from a search result lands on it, not on the text box'
   await page.goBack()
   await expect(box).toBeVisible()
   await expect(page.locator('[data-focused]')).toHaveAttribute('data-focus-item', 'found-town')
+})
+
+test.describe("TvToaster's toasts, in StrictMode", () => {
+  test.beforeEach(async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.goto(`${url}tv-toasts.html`)
+    await expect(page.getByRole('heading', { name: 'Evening' })).toBeVisible({ timeout: 60_000 })
+  })
+  const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
+  const toasts = (page: Page) => page.locator('[data-sonner-toast]')
+
+  test('a toast up before it mounts stays, through the second mount', async ({ page }) => {
+    await expect(toasts(page)).toHaveText(['Up before the screen'])
+    // Its dismissal, had one been sent, would have been drawn by now.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await expect(page.locator('[data-sonner-toast][data-removed=false]')).toHaveCount(1)
+  })
+
+  test("they go when it does: the desk's Toaster draws the desk's toast alone", async ({ page }) => {
+    await press(page, 'Say as the Desk')
+    await press(page, 'Say')
+    await expect(toasts(page).filter({ hasText: 'Said on the couch' })).toBeVisible()
+    await press(page, 'Open Desk')
+    await expect(page.getByRole('heading', { name: 'Desk' })).toBeVisible()
+    await expect(toasts(page)).toHaveText(['Said by the desk'])
+    await expect(page.locator('[data-sonner-toast][data-removed=false]')).toHaveCount(1)
+  })
+
+  test('one said by the press that opens the desk goes too', async ({ page }) => {
+    await press(page, 'Say as the Desk')
+    await press(page, 'Say and Leave')
+    await expect(page.getByRole('heading', { name: 'Desk' })).toBeVisible()
+    await expect(toasts(page)).toHaveText(['Said by the desk'])
+  })
+
+  test('the next couch screen keeps them up', async ({ page }) => {
+    await press(page, 'Say')
+    await press(page, 'Open Library')
+    await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+    await expect(toasts(page).filter({ hasText: 'Said on the couch' })).toBeVisible()
+  })
 })

@@ -251,7 +251,11 @@ function usePinnedStatus(field: RefObject<HTMLElement | null>, enabled: boolean)
       if (element && box && line && text) {
         const end = text.getBoundingClientRect().bottom
         under = Math.round(end - box.top)
-        if (!line.hasAttribute('data-pinned')) reserve = Math.max(0, line.getBoundingClientRect().bottom - end)
+        // The gap and the line's own height, never how far down it is now:
+        // until React puts it under the text it is still at the bottom of
+        // the filled field, and pinned by that distance it would never be
+        // measured again, so never come back up.
+        if (!line.hasAttribute('data-pinned')) reserve = line.getBoundingClientRect().height + (parseFloat(getComputedStyle(element).rowGap) || 0)
         bottom = end + reserve
       } else if (element && box && line) {
         if (line.hasAttribute('data-pinned')) {
