@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.81.1 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else: a couch toast still up no longer takes down a desk screen that opens, a short note's Keep Mine is never left at the screen's bottom, and a couch menu keeps focus while the page behind waits for an item; an app that calls `toast.dismiss()` as its desk screens open can stop |
 | 6.81.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A remote" in `tv.md`); nothing else, unless it is a couch app with `PLAYER_CONTROLS` in its table: Enter now plays and pauses, and so do the keyboard's media keys, so an action of its own on Enter in a player goes; optional, for a couch app on a TV with only its own remote: `remote`, `holdSelect` and `onBackAtRail` on `TvShell` |
 | 6.80.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Records under another record" in `add-an-entity.md`); nothing else: an entity that sets neither field answers as before; optional: `nested_paths` (and `address_nested`) on an `McpEntity` whose records the app shows under a parent, so a chat reaches one by the link the app gives it |
 | 6.79.0 | **Yes**, every app (`0023_read_key_scopes`; without a `read_keys` table, take out its lines) | Copy and run the migration before the new version serves, or every write that logs fails; nothing else: keys made before still only read; optional: `register_scopes` and `create_read_key … --scope <name>`, for another app's server that writes to named routes (`docs/consuming.md` "Keys that may write, for named routes only") |
@@ -124,6 +125,33 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.81.1 — A couch toast stays off the desk, and Keep Mine under its text
+
+npm package and `ui-foundation-backend` 6.81.1 (the backend doesn't
+change). No migration. An app runs `npx ui-foundation sync` and commits
+what it writes.
+
+- **`TvToaster` takes its toasts with it.** A `tvNotify` toast still up when
+  a desk screen opened was drawn again by the desk's `Toaster`, threw "A
+  couch part needs a <FocusProvider>" and took the page down. Now
+  `TvToaster` dismisses the toasts `tvNotify` showed as it unmounts, and only
+  those: a toast of the desk's stays. Another `TvToaster` mounting in its
+  place (the next couch screen, or StrictMode's second mount) keeps them up.
+  An app that calls `toast.dismiss()` as its desk screens open can drop it.
+- **A filled note's status line no longer sticks to the screen's bottom.**
+  On a touch screen, in a note whose text fills its field (`fill`), a
+  refusal or a conflict that came just as the editor was drawn could leave
+  its line, Keep Mine and Show Saved included, pinned above the row of tools
+  instead of under the text, until the field was drawn again. The buttons
+  worked and nothing typed was lost. The line's room is now its own height
+  and gap, not how far down the page it happened to be.
+- **A couch menu keeps focus while the page behind waits for an item.** With
+  a `request()` not met yet (a list still loading), closing a menu or dialog
+  left nothing focused, and so did an `ActionMenu` going back from a
+  sub-page after one was made. Closing now gives focus back, the menu's page
+  is entered, and the request is still met once its item is drawn. An item
+  that leaves the page while a request waits is still not replaced meanwhile.
 
 ## 6.81.0 — TV kit: a TV's own remote
 

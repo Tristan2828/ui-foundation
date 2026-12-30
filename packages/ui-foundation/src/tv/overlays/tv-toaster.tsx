@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/sonner'
 import type { PadState } from '@/hooks/use-controls'
 import { usePad } from '../focus'
 import { FocusGroupContext } from '../focus/focus-context'
+import { leaveCouchToasts, takeCouchToasts } from './couch-toasts'
 import { tvNotify } from './tv-notify'
 import { UndoActionContext } from './undo-action'
 
@@ -42,9 +43,16 @@ function useControllerToasts() {
  *
  * Drawn in the body: TvShell's frame is a stacking context of its own, and
  * inside it a toast would be under an open menu's dimming.
+ *
+ * Its toasts go when it does, so a desk screen opening next never draws
+ * one; another TvToaster in its place keeps them. A desk toast stays up.
  */
 export function TvToaster({ undoAction = 'undo' }: TvToasterProps) {
   useControllerToasts()
+  useEffect(() => {
+    takeCouchToasts()
+    return leaveCouchToasts
+  }, [])
   return createPortal(
     <UndoActionContext value={undoAction}>
       <FocusGroupContext value={null}>

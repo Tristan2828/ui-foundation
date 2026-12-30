@@ -570,6 +570,34 @@ test.describe('EditInPlaceScope, a note that fills a phone\'s window', () => {
     await expect(saved(page, 'shopping')).toContainText('Added in another tab.')
     await expect(keep).toHaveCount(0)
   })
+
+  // A busy phone: the row of tools and the conflict are both there before
+  // the field is next measured, its line still where it was before the
+  // text was drawn, at the window's bottom.
+  test('a conflict that comes before the text is first measured still shows Keep Mine under it', async ({ page }) => {
+    await page.addInitScript(() => {
+      const request = window.requestAnimationFrame.bind(window)
+      const held: FrameRequestCallback[] = []
+      let released = false
+      window.requestAnimationFrame = (callback) =>
+        released || !document.querySelector('[data-fill-text]') ? request(callback) : -held.push(callback)
+      window.addEventListener('release-frames', () => {
+        released = true
+        for (const callback of held.splice(0)) request(callback)
+      })
+    })
+    await page.goto(story('filled-page'))
+    await typeAtEnd(page, editor(page), ' Mine.')
+    await press(page, 'Change Shopping Elsewhere')
+    const keep = line(page).getByRole('button', { name: 'Keep Mine' })
+    await expect(keep).toBeVisible({ timeout: 5000 })
+    await expect(bar(page)).toBeVisible()
+    const before = (await keep.boundingBox())!.y
+    await page.evaluate(() => window.dispatchEvent(new Event('release-frames')))
+    await expect.poll(async () => (await keep.boundingBox())!.y).not.toBe(before)
+    await expectUnderText(page)
+    expect(await onTop(keep)).toBe(true)
+  })
 })
 
 // The same page with a note longer than the window. While the text has

@@ -6,16 +6,16 @@
 - [Setting an app up](#setting-an-app-up) · lines 58–98
 - [Actions and the hint bar](#actions-and-the-hint-bar) · lines 100–136
 - [A remote](#a-remote) · lines 138–183
-- [Focus](#focus) · lines 185–239
+- [Focus](#focus) · lines 185–242
   - [Where a page starts](#where-a-page-starts) · lines 210–231
-  - [Moving focus from code](#moving-focus-from-code) · lines 233–239
-- [Pages](#pages) · lines 241–265
-- [A section's own colour](#a-sections-own-colour) · lines 267–295
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 297–323
-- [Typing](#typing) · lines 325–345
-- [The player](#the-player) · lines 347–397
-- [Testing a couch screen](#testing-a-couch-screen) · lines 399–427
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 429–442
+  - [Moving focus from code](#moving-focus-from-code) · lines 233–242
+- [Pages](#pages) · lines 244–268
+- [A section's own colour](#a-sections-own-colour) · lines 270–298
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 300–330
+- [Typing](#typing) · lines 332–352
+- [The player](#the-player) · lines 354–404
+- [Testing a couch screen](#testing-a-couch-screen) · lines 406–434
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 436–449
 
 <!-- /index -->
 
@@ -235,8 +235,11 @@ Call `showMore` only while there are more: it adds a page each time.
 `useFocus()` gives `focus(key)`, for an item that is drawn, and
 `request(keys, { group })`, for one that will be. A request is met by what
 is on screen when it is made: after a `navigate()` that is still the old
-page, so make it in an effect on the new one. Never call `.focus()` on an
-element, and never wait with a timer.
+page, so make it in an effect on the new one. While one waits, an item
+that leaves isn't replaced: nothing is focused until the request is met or
+a direction is pressed. A menu or dialog that closes still gives focus
+back, and the request takes it once its item is drawn. Never call
+`.focus()` on an element, and never wait with a timer.
 
 ## Pages
 
@@ -315,6 +318,10 @@ function ClipsLayout() {
 - **A toast is drawn over an open menu or dialog**, with its Undo hidden
   while it can't be pressed. The Undo is back if the menu closes while the
   toast is up.
+- **A toast goes with its `TvToaster`:** a desk screen opening next doesn't
+  draw it, and another `TvToaster` opening in its place keeps it. Call
+  `tvNotify` on couch screens only: one called once a desk screen is up
+  (by a request that ends late) takes that screen down.
 - **The controller coming and going** is said by `TvToaster`. A browser
   shows a pad only at its first press, so "Controller connected" comes
   then, after every load.

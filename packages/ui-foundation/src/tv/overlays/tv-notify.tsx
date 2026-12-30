@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { messageOf } from '@/lib/refusal'
+import { couchToastId } from './couch-toasts'
 import { nextToast } from './newest-toast'
 import { TvToast } from './tv-toast'
 
@@ -34,5 +35,5 @@ export function tvNotify(message: string, { undo }: TvNotifyOptions = {}): void 
       }
     />
   )
-  toast.custom(show, { duration: undo ? SHOWN_WITH_UNDO_MS : SHOWN_MS })
+  toast.custom(show, { id: couchToastId(number), duration: undo ? SHOWN_WITH_UNDO_MS : SHOWN_MS })
 }
