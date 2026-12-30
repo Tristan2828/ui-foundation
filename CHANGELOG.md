@@ -17,7 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.81.1 | None | Run `npx ui-foundation sync` and commit what it writes (a line of `tv.md`); nothing else: a couch toast still up no longer takes down a desk screen that opens, and a short note's Keep Mine is never left at the screen's bottom; an app that calls `toast.dismiss()` as its desk screens open can stop |
+| 6.81.1 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else: a couch toast still up no longer takes down a desk screen that opens, a short note's Keep Mine is never left at the screen's bottom, and a couch menu keeps focus while the page behind waits for an item; an app that calls `toast.dismiss()` as its desk screens open can stop |
 | 6.81.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A remote" in `tv.md`); nothing else, unless it is a couch app with `PLAYER_CONTROLS` in its table: Enter now plays and pauses, and so do the keyboard's media keys, so an action of its own on Enter in a player goes; optional, for a couch app on a TV with only its own remote: `remote`, `holdSelect` and `onBackAtRail` on `TvShell` |
 | 6.80.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Records under another record" in `add-an-entity.md`); nothing else: an entity that sets neither field answers as before; optional: `nested_paths` (and `address_nested`) on an `McpEntity` whose records the app shows under a parent, so a chat reaches one by the link the app gives it |
 | 6.79.0 | **Yes**, every app (`0023_read_key_scopes`; without a `read_keys` table, take out its lines) | Copy and run the migration before the new version serves, or every write that logs fails; nothing else: keys made before still only read; optional: `register_scopes` and `create_read_key … --scope <name>`, for another app's server that writes to named routes (`docs/consuming.md` "Keys that may write, for named routes only") |
@@ -146,6 +146,12 @@ what it writes.
   instead of under the text, until the field was drawn again. The buttons
   worked and nothing typed was lost. The line's room is now its own height
   and gap, not how far down the page it happened to be.
+- **A couch menu keeps focus while the page behind waits for an item.** With
+  a `request()` not met yet (a list still loading), closing a menu or dialog
+  left nothing focused, and so did an `ActionMenu` going back from a
+  sub-page after one was made. Closing now gives focus back, the menu's page
+  is entered, and the request is still met once its item is drawn. An item
+  that leaves the page while a request waits is still not replaced meanwhile.
 
 ## 6.81.0 — TV kit: a TV's own remote
 

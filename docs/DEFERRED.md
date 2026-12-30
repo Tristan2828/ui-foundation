@@ -224,6 +224,7 @@ app's first entities moved onto it are the trial the plan measures.
 | [`useGridFocus` stays beside the TV kit's focus](deferred/usegridfocus-stays-beside-the-tv-kits-focus.md) |
 | [Nothing keeps a desk composite off a couch screen](deferred/nothing-keeps-a-desk-composite-off-a-couch-screen.md) |
 | [A couch toast said late takes down a desk screen](deferred/a-couch-toast-said-late-takes-down-a-desk-screen.md) |
+| [A dialog's own item can go while a request waits](deferred/a-dialogs-own-item-can-go-while-a-request-waits.md) |
 | [Tab doesn't walk a couch screen](deferred/tab-doesnt-walk-a-couch-screen.md) |
 | [Row virtualization](deferred/row-virtualization.md) |
 | [Plain days and month-days are hand-built on `Date` and `Intl`](deferred/plain-days-and-month-days-are-hand-built-on-date-and-intl.md) |

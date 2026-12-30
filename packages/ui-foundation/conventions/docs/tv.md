@@ -235,7 +235,10 @@ Call `showMore` only while there are more: it adds a page each time.
 `useFocus()` gives `focus(key)`, for an item that is drawn, and
 `request(keys, { group })`, for one that will be. A request is met by what
 is on screen when it is made: after a `navigate()` that is still the old
-page, so make it in an effect on the new one. Never call `.focus()` on an
+page, so make it in an effect on the new one. While one waits, an item
+that leaves isn't replaced: nothing is focused until the request is met or
+a direction is pressed. A menu or dialog that closes still gives focus
+back, and the request takes it once its item is drawn. Never call `.focus()` on an
 element, and never wait with a timer.
 
 ## Pages

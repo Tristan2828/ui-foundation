@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
-import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router'
 import { ActionMenu, TvDialog, tvNotify, TvToaster, useDiscardGuard, type MenuItem } from '.'
-import { FocusGroup, FocusProvider, Focusable, useFocusActions, useFocusRestore } from '../focus'
+import { FocusGroup, FocusProvider, Focusable, useFocus, useFocusActions, useFocusRestore } from '../focus'
 import type { Control } from '@/hooks/use-controls'
 
 // The couch overlays (docs/plans/tv-kit.md "The Parts") over a row of plain
@@ -103,6 +103,35 @@ function PlayerMenu({ card, close, say }: Screen) {
     },
   ]
   return <ActionMenu open={card !== null} onClose={close} title="Playback" items={items} />
+}
+
+// X opens the menu. The page asks for More (`story-asks`) before it is drawn
+// (`story-loaded`), both sent by the test, so either can come under the menu.
+function WaitingPage() {
+  const { request } = useFocus()
+  const [open, setOpen] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  useFocusActions({ undo: () => setOpen(true) })
+  useEffect(() => {
+    const ask = () => request(['more'])
+    const load = () => setLoaded(true)
+    window.addEventListener('story-asks', ask)
+    window.addEventListener('story-loaded', load)
+    return () => {
+      window.removeEventListener('story-asks', ask)
+      window.removeEventListener('story-loaded', load)
+    }
+  }, [request])
+  return (
+    <Cards>
+      {(screen) => (
+        <>
+          {loaded && <Box id="more">More</Box>}
+          <PlayerMenu {...screen} card={open ? 'open' : null} close={() => setOpen(false)} />
+        </>
+      )}
+    </Cards>
+  )
 }
 
 function RemoveDialog({ card, close, remove }: Screen) {
@@ -215,6 +244,15 @@ export const MenuWithSubPages: StoryObj = {
   render: () => (
     <Routed>
       <Cards>{(screen) => <PlayerMenu {...screen} />}</Cards>
+    </Routed>
+  ),
+}
+
+export const MenuOverAWaitingPage: StoryObj = {
+  name: 'Menu over a waiting page',
+  render: () => (
+    <Routed>
+      <WaitingPage />
     </Routed>
   ),
 }

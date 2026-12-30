@@ -10,7 +10,7 @@ import { tvFocus } from '../src/testing/tv'
 // and with the keys where the two differ.
 const story = (id: string, theme: string) => `http://localhost:6180/story.html?id=tv-overlays--${id}&theme=${theme}`
 
-type Story = 'menu' | 'menu-with-sub-pages' | 'dialog' | 'toast-with-undo'
+type Story = 'menu' | 'menu-with-sub-pages' | 'menu-over-a-waiting-page' | 'dialog' | 'toast-with-undo'
 
 async function open(page: Page, id: Story, { theme = 'light', width = 1920 }: { theme?: 'light' | 'dark'; width?: number } = {}) {
   await page.setViewportSize({ width, height: (width * 9) / 16 })
@@ -33,6 +33,7 @@ const withKeys = (page: Page): Press => async (...buttons) => {
 
 const card = (page: Page, title: string) => page.locator(`[data-focus-item="${title}"]`)
 const dialog = (page: Page) => page.getByRole('dialog')
+const send = (page: Page, event: 'story-asks' | 'story-loaded') => page.evaluate((name) => void window.dispatchEvent(new Event(name)), event)
 const did = (page: Page) => page.getByTestId('did')
 
 for (const [name, pressing] of [
@@ -125,6 +126,36 @@ for (const [name, pressing] of [
       await expect(page.getByRole('menuitemradio', { name: 'English' })).toBeChecked()
       await expect(page.getByRole('menuitemradio', { name: 'Off' })).not.toBeChecked()
       await on('English')
+    })
+
+    test('a menu opened and closed while the page waits for an item gives focus back, and the item still takes it', async ({ page }) => {
+      const { pad, tv, on } = await open(page, 'menu-over-a-waiting-page')
+      const press = pressing(page, pad)
+      await send(page, 'story-asks')
+      await press('west')
+      await on('Chapters')
+      await press('east')
+      await expect(dialog(page)).toHaveCount(0)
+      await tv.expectKey('Harbor Light')
+      await send(page, 'story-loaded')
+      await tv.expectKey('more')
+    })
+
+    test('a menu changes page with focus while the page behind waits for an item', async ({ page }) => {
+      const { pad, tv, on } = await open(page, 'menu-over-a-waiting-page')
+      const press = pressing(page, pad)
+      await press('west', 'down', 'south')
+      await on('1.25×')
+      await send(page, 'story-asks')
+      await press('east')
+      await expect(page.getByRole('dialog', { name: 'Playback' })).toBeVisible()
+      await on('Speed')
+      await expect(page.getByRole('menuitem', { name: 'Speed' })).toBeFocused()
+      await press('east')
+      await expect(dialog(page)).toHaveCount(0)
+      await tv.expectKey('Harbor Light')
+      await send(page, 'story-loaded')
+      await tv.expectKey('more')
     })
 
     test('a dialog opens on Cancel: a stray press and back both change nothing', async ({ page }) => {
