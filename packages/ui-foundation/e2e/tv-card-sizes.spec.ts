@@ -30,7 +30,9 @@ async function open(page: Page, start: string, { story = 'small-cards', path = '
 
 const linesOf = (page: Page, key: string) =>
   titleOf(page, key).evaluate((el) => Math.round(el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight)))
-const isWhole = (page: Page, key: string) => titleOf(page, key).evaluate((el) => el.scrollHeight <= el.clientHeight + 1)
+// Less than half a line over: letters reach a little past their own line.
+const isWhole = (page: Page, key: string) =>
+  titleOf(page, key).evaluate((el) => el.scrollHeight - el.clientHeight < Number.parseFloat(getComputedStyle(el).lineHeight) / 2)
 const heightOf = async (page: Page, key: string) => (await item(page, key).boundingBox())!.height
 
 // Each item's box in its page, so a scroll changes none, and the page's own length.
