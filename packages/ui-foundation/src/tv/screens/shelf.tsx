@@ -7,5 +7,5 @@ const ROW = '-mx-(--tv-page-pad) flex gap-4 overflow-x-auto overflow-y-hidden px
 
 /** A titled row of cards that scrolls sideways. */
 export function Shelf(props: CardsProps & { title: ReactNode }) {
-  return <CardsFrame {...props} className={ROW} />
+  return <CardsFrame {...props} className={ROW} isShelf />
 }

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@/fixtures/types'
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { createHashRouter, createMemoryRouter, Outlet, RouterProvider, useNavigate, useParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import type { Control } from '@/hooks/use-controls'
@@ -8,6 +8,7 @@ import { FocusGroup, FocusProvider, useFocusActions, useFocusRestore, useFocusWi
 import {
   CardGrid,
   HintBar,
+  MediaBadge,
   MediaCard,
   MediaRow,
   PillTabs,
@@ -30,8 +31,10 @@ import {
 // restores nothing), Reading (one that draws nothing until its answer is in,
 // `fixture:ready` on window), Settings, Fits (a page that fits the screen, its
 // button at the foot) and Season (a list entered at its current row). States is another, for pages that
-// load, fail and have two levels (e2e/tv-additions.spec.ts). The rest are one
-// part each, with no frame around them.
+// load, fail and have two levels (e2e/tv-additions.spec.ts), and Small Cards
+// one whose cards wear the words' and badges' custom properties
+// (e2e/tv-card-sizes.spec.ts). The rest are one part each, with no frame
+// around them.
 
 type Action = 'menu' | 'queue'
 const CONTROLS: readonly Control<Action>[] = [
@@ -440,6 +443,125 @@ function StatesStory() {
   return <RouterProvider router={router} />
 }
 
+// Small cards --------------------------------------------------------------------
+
+const SMALL_CARDS = {
+  '--tv-landscape-width': '9.3125rem',
+  '--tv-landscape-title-lines': '2',
+  '--tv-landscape-title-size': '1.125rem',
+  '--tv-landscape-title-leading': '1.35rem',
+  '--tv-landscape-meta-size': '1.0625rem',
+  '--tv-landscape-meta-leading': '1.4rem',
+  '--tv-landscape-badge': 'small',
+  '--tv-portrait-width': '7.5rem',
+  '--tv-portrait-title-lines': '2',
+  '--tv-portrait-title-size': '1.125rem',
+  '--tv-portrait-title-leading': '1.35rem',
+  '--tv-portrait-meta-size': '1.0625rem',
+  '--tv-portrait-meta-leading': '1.4rem',
+  '--tv-portrait-badge': 'small',
+} as CSSProperties
+// Back to the kit's own words, for part of a page.
+const ONE_LINE = { '--tv-landscape-title-lines': '1', '--tv-landscape-badge': 'normal' } as CSSProperties
+const LONG = 'The Long Way Round the Northern Lakes by Bicycle, Ferry and Night Train'
+const LONGEST = `${LONG}, With Every Stop, Every Meal and Every Wrong Turn on the Way Back Home Again`
+const SMALL_TITLES = [LONG, 'Small Boats', 'Counterrevolutionaries', LONGEST, 'A Field Guide to Fog']
+
+const smallCards = (prefix: string, shape: 'landscape' | 'portrait', count = 10) =>
+  Array.from({ length: count }, (_, i) => (
+    <MediaCard
+      key={i}
+      id={`${prefix}-${i + 1}`}
+      shape={shape}
+      art={<Art n={i} />}
+      title={SMALL_TITLES[i % SMALL_TITLES.length]}
+      meta={i === 4 ? undefined : 'Far Corners · 3 days ago'}
+      topLeft={i === 0 ? <MediaBadge tone="primary">Next Up</MediaBadge> : i === 1 ? 'New' : undefined}
+      bottomRight={shape === 'landscape' ? lengthOf(i) : undefined}
+      progress={i === 0 ? 0.4 : undefined}
+      does="Play"
+    />
+  ))
+
+function SmallShelves() {
+  useFocusRestore({ ready: true, fallback: ['wide-1'] })
+  return (
+    <TvPage title="Small Cards">
+      <Shelf name="wide" title="Landscape">
+        {smallCards('wide', 'landscape')}
+      </Shelf>
+      <Shelf name="tall" title="Portrait">
+        {smallCards('tall', 'portrait')}
+      </Shelf>
+      <div style={ONE_LINE}>
+        <Shelf name="plain" title="As the Kit Has Them">
+          {smallCards('plain', 'landscape')}
+        </Shelf>
+      </div>
+      <Shelf name="last" title="The Last Row">
+        {smallCards('last', 'landscape')}
+      </Shelf>
+    </TvPage>
+  )
+}
+
+function SmallGrid() {
+  useFocusRestore({ ready: true, fallback: ['small-1'] })
+  return (
+    <TvPage title="Small Grid">
+      <CardGrid name="small" title="Library" minCard="9.3125rem">
+        {smallCards('small', 'landscape', 64)}
+      </CardGrid>
+    </TvPage>
+  )
+}
+
+// A row whose words end just above the screen's foot, on a page that isn't scrolled for its cards.
+function SmallFits() {
+  useFocusRestore({ ready: true, fallback: ['foot-2'] })
+  return (
+    <TvPage title="A Page That Fits">
+      <div className="h-[33rem] rounded-xl bg-card" />
+      <Shelf name="foot" title="At the Foot">
+        {smallCards('foot', 'landscape')}
+      </Shelf>
+    </TvPage>
+  )
+}
+
+const SMALL: readonly TvSection[] = [
+  { key: 'shelves', label: 'Shelves', to: '/' },
+  { key: 'grid', label: 'Grid', to: '/grid' },
+  { key: 'fits', label: 'Fits', to: '/fits' },
+]
+
+function SmallFrame() {
+  useCouchDensity()
+  return (
+    <TvShell brand="couch" sections={SMALL} controls={CONTROLS}>
+      <div style={SMALL_CARDS}>
+        <Outlet />
+      </div>
+    </TvShell>
+  )
+}
+
+function SmallStory() {
+  const [router] = useState(() =>
+    createHashRouter([
+      {
+        element: <SmallFrame />,
+        children: [
+          { path: '/', element: <SmallShelves /> },
+          { path: '/grid', element: <SmallGrid /> },
+          { path: '/fits', element: <SmallFits /> },
+        ],
+      },
+    ]),
+  )
+  return <RouterProvider router={router} />
+}
+
 // Held as it is, for a look at it.
 function LoadingPart() {
   return (
@@ -661,6 +783,7 @@ export const Loading: StoryObj = bare('beside', LoadingPart)
 export const Shelves: StoryObj = bare('paged-1', ShelvesPart)
 export const Grid: StoryObj = bare('grid-1', GridPart)
 export const Cards: StoryObj = bare('wide-full', CardsPart)
+export const SmallCards: StoryObj = { render: () => <SmallStory /> }
 export const Rows: StoryObj = bare('captions', RowsPart)
 export const Buttons: StoryObj = bare('primary', ButtonsPart)
 export const HintBars: StoryObj = { name: 'Hint Bar', ...bare('play', HintsPart) }

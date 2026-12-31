@@ -3,19 +3,20 @@
 <!-- index: written by `npm run docs:index` in the package from the headings below; never edit it by hand -->
 ## Index
 
-- [Setting an app up](#setting-an-app-up) · lines 58–98
-- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 100–136
-- [A remote](#a-remote) · lines 138–183
-- [Focus](#focus) · lines 185–242
-  - [Where a page starts](#where-a-page-starts) · lines 210–231
-  - [Moving focus from code](#moving-focus-from-code) · lines 233–242
-- [Pages](#pages) · lines 244–268
-- [A section's own colour](#a-sections-own-colour) · lines 270–298
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 300–330
-- [Typing](#typing) · lines 332–352
-- [The player](#the-player) · lines 354–404
-- [Testing a couch screen](#testing-a-couch-screen) · lines 406–434
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 436–449
+- [Setting an app up](#setting-an-app-up) · lines 60–100
+- [Actions and the hint bar](#actions-and-the-hint-bar) · lines 102–144
+- [A remote](#a-remote) · lines 146–191
+- [Focus](#focus) · lines 193–250
+  - [Where a page starts](#where-a-page-starts) · lines 218–239
+  - [Moving focus from code](#moving-focus-from-code) · lines 241–250
+- [Pages](#pages) · lines 252–309
+  - [Card sizes](#card-sizes) · lines 281–309
+- [A section's own colour](#a-sections-own-colour) · lines 311–339
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 341–371
+- [Typing](#typing) · lines 373–393
+- [The player](#the-player) · lines 395–445
+- [Testing a couch screen](#testing-a-couch-screen) · lines 447–475
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 477–490
 
 <!-- /index -->
 
@@ -36,8 +37,9 @@ instead; its rules for keys, buttons and `does` hold here too.
 | `TvShell` | The frame: the rail, the page, the hint bar, going back. Holds the app's one `FocusProvider` |
 | `TvPage`, `PillTabs` | A page's title, and tabs under it |
 | `Shelf`, `CardGrid` | Cards in a row that scrolls sideways, or in rows that wrap |
-| `MediaCard`, `MediaRow` | A record as a card, or as a row |
+| `MediaCard`, `MediaRow`, `MediaBadge` | A record as a card, or as a row; the badge in a card's corner |
 | `TvList`, `TvRow`, `TvButton` | A column of rows (settings, sections); a button |
+| `BASE_CONTROLS` | The kit's own actions, with their keys, buttons and names on a remote |
 | `HintBar` | What the buttons do now (`TvShell` and `PlayerChrome` draw it) |
 | `TvLoading`, `TvErrorState` | A shelf on its way; what failed, with one button |
 | `ActionMenu`, `TvDialog` | What a card can do, with sub-pages; a question that starts on Cancel |
@@ -132,6 +134,12 @@ name the rest; what one means is said where it applies:
 - **One button can be several actions** (X queues a card and opens a
   player's chapters), and every one of them fires. So never have two on
   one button taken on the same screen.
+- **A list of every button** (a legend, a guide) takes the kit's own rows
+  from `BASE_CONTROLS`, ahead of the app's table:
+  `legendRows([...BASE_CONTROLS, ...CONTROLS].map((row) => ({ ...row, does: WORDS[row.action] })))`
+  ([`controls.md`](controls.md) has `legendRows`). They are the rows the kit
+  binds, so never write them out again, and never put them in `controls`.
+  Each has its button on a remote as `remote`.
 - **Every action needs a key too**, except one that only types
   ("Typing").
 
@@ -161,7 +169,7 @@ const CONTROLS: readonly Control<Action>[] = [
 - **`remote`** says the keys are a remote's: `useInputMode()` is `remote`
   where it would be `keys`, from the start. Hints then name its buttons,
   and an action with no `remote` in the table is left out of them. The kit
-  names `select`, `back` and `PLAYER_CONTROLS`' own. A pad or the mouse used
+  names the directions, `select`, `back` and `PLAYER_CONTROLS`' own. A pad or the mouse used
   beside it shows its own hints until the next press of the remote.
 - **`holdSelect`** names the action that holding OK (Enter, or the pad's A)
   for half a second runs: a card's menu, the player's. Where something takes
@@ -254,8 +262,11 @@ back, and the request takes it once its item is drawn. Never call
 - **`CardGrid`**'s `minCard` is the narrowest a card gets, in `rem`
   (default `20rem`; about `12rem` for portrait ones).
 - **`MediaCard`**: `art` is drawn until `image` has loaded and when it
-  can't. Text in `topLeft` and `bottomRight` gets a badge. `progress` is
-  0 to 1.
+  can't. Text in `topLeft` and `bottomRight` gets a badge; one in the main
+  colour is `<MediaBadge tone="primary">`, never a pill of the app's own,
+  which wouldn't change size with the rest. `progress` is 0 to 1.
+- **Smaller cards** ("Card sizes" below) take two title lines and small
+  badges from custom properties, not props.
 - **`TvRow`**: `value` is a setting's value; `checked` draws a switch, and
   A runs `onSelect`, which changes it.
 - **`MediaRow`**'s `current` is the one a list is entered at, drawn
@@ -266,6 +277,36 @@ back, and the request takes it once its item is drawn. Never call
   `TvErrorState` takes the page's `AppError` and shows Try Again when that
   can help, else Go Back, so a failed page always has something focused. A
   lapsed proxy sign-in shows Go Back: signing in again needs a keyboard.
+
+### Card sizes
+
+A card is as wide as its shape's custom property in a `Shelf` (its column
+in a `CardGrid`), and its words and badges follow others. Set them on
+`<html>` or on any part of a page, for one shape or both:
+
+```css
+.small-cards {
+  --tv-landscape-width: 9.25rem; /* default 22rem; portrait 12.75rem */
+  --tv-landscape-title-lines: 2; /* default 1 */
+  --tv-landscape-title-size: 1.125rem;
+  --tv-landscape-title-leading: 1.35rem;
+  --tv-landscape-meta-size: 1.0625rem;
+  --tv-landscape-meta-leading: 1.4rem;
+  --tv-landscape-badge: small; /* default normal */
+}
+```
+
+`--tv-portrait-…` are the same for 2:3 cards. Unset, each is as the
+density has it. Sizes and leadings are lengths in `rem`.
+
+- **From 2 `title-lines`** (up to 5), a shorter title keeps no empty line,
+  and a focused card shows the whole of a longer one, up to 6 lines, with
+  its `meta` under it. That is drawn over what is below: nothing moves, and
+  the page scrolls for it only where the foot of the screen would cut it off.
+- **The words are drawn on `background`**, so keep such cards on the page
+  itself, not in a `Card`.
+- **An older browser** without CSS style queries keeps one line and the
+  full-size badge.
 
 ## A section's own colour
 

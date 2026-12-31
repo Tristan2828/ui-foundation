@@ -55,18 +55,27 @@ export function bringIntoView(item: Element, within: Element, smooth: boolean) {
   if (page) {
     // Only the room at its foot is past the screen: all there is to see fits, from the top.
     // Asked for even when it is there, since a page can have been scrolled while it was longer.
-    if (page.scrollHeight - page.clientHeight <= Number.parseFloat(getComputedStyle(page).paddingBottom) + 1) {
-      page.scrollTo({ top: 0, behavior })
-      return
-    }
+    const fits = page.scrollHeight - page.clientHeight <= Number.parseFloat(getComputedStyle(page).paddingBottom) + 1
     const view = edgesOf(page)
     const height = view.bottom - view.top
     const block = item.closest(BLOCK)
     const blockRect = block && page.contains(block) && block !== page ? block.getBoundingClientRect() : null
     const rect = blockRect && blockRect.height <= height * TALLEST_BLOCK ? blockRect : item.getBoundingClientRect()
-    const by = (rect.top + rect.bottom) / 2 - (view.top + view.bottom) / 2
+    const toTop = -page.scrollTop
+    const to = fits ? toTop : Math.max(toTop, (rect.top + rect.bottom) / 2 - (view.top + view.bottom) / 2)
+    const by = to + Math.max(0, overBottom(item) - to - view.bottom)
     if (Math.abs(by) >= 1) page.scrollTo({ top: page.scrollTop + by, behavior })
   }
+}
+
+// Where what the item draws past its own box ends (`data-focus-over`: a whole
+// title over what is below), with a little room. It counts only when the
+// screen's foot would cut it off.
+const OVER_ROOM = 0.5
+function overBottom(item: Element): number {
+  const over = item.querySelector('[data-focus-over]')?.getBoundingClientRect()
+  if (!over || over.bottom <= item.getBoundingClientRect().bottom + 1) return -Infinity
+  return over.bottom + OVER_ROOM * (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
 }
 
 // The part of the window a scroller shows its content in.
