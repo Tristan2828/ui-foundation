@@ -9,14 +9,14 @@
 - [Focus](#focus) · lines 193–250
   - [Where a page starts](#where-a-page-starts) · lines 218–239
   - [Moving focus from code](#moving-focus-from-code) · lines 241–250
-- [Pages](#pages) · lines 252–309
-  - [Card sizes](#card-sizes) · lines 281–309
-- [A section's own colour](#a-sections-own-colour) · lines 311–339
-- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 341–371
-- [Typing](#typing) · lines 373–393
-- [The player](#the-player) · lines 395–445
-- [Testing a couch screen](#testing-a-couch-screen) · lines 447–475
-- [Trying it on a TV](#trying-it-on-a-tv) · lines 477–490
+- [Pages](#pages) · lines 252–316
+  - [Card sizes](#card-sizes) · lines 281–316
+- [A section's own colour](#a-sections-own-colour) · lines 318–346
+- [Menus, dialogs and toasts](#menus-dialogs-and-toasts) · lines 348–378
+- [Typing](#typing) · lines 380–400
+- [The player](#the-player) · lines 402–452
+- [Testing a couch screen](#testing-a-couch-screen) · lines 454–482
+- [Trying it on a TV](#trying-it-on-a-tv) · lines 484–497
 
 <!-- /index -->
 
@@ -300,9 +300,16 @@ in a `CardGrid`), and its words and badges follow others. Set them on
 density has it. Sizes and leadings are lengths in `rem`.
 
 - **From 2 `title-lines`** (up to 5), a shorter title keeps no empty line,
-  and a focused card shows the whole of a longer one, up to 6 lines, with
-  its `meta` under it. That is drawn over what is below: nothing moves, and
-  the page scrolls for it only where the foot of the screen would cut it off.
+  and a focused card shows more of a longer one, with its `meta` under it:
+  up to 4 lines in a `Shelf` and 3 in a `CardGrid`, whose rows are closer.
+  That is drawn over the gap below: nothing moves, and the page scrolls for
+  it only where the foot of the screen would cut it off.
+- **Focus never shows fewer lines than rest.** With `title-lines` at the
+  limit or past it (4 or 5 in a shelf, 3 to 5 in a grid), a focused title
+  has as many lines as at rest, and a longer one stays cut.
+- **Four lines need the small type above.** At the density's own size, two
+  at rest and four focused cover about 1rem of the next shelf's heading: set
+  `--tv-focus-title-lines: 3` with it. A grid's 3 is clear at both sizes.
 - **The words are drawn on `background`**, so keep such cards on the page
   itself, not in a `Card`.
 - **An older browser** without CSS style queries keeps one line and the

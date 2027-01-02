@@ -463,8 +463,8 @@ const SMALL_CARDS = {
 } as CSSProperties
 // Back to the kit's own words, for part of a page.
 const ONE_LINE = { '--tv-landscape-title-lines': '1', '--tv-landscape-badge': 'normal' } as CSSProperties
-const LONG = 'The Long Way Round the Northern Lakes by Bicycle, Ferry and Night Train'
-const LONGEST = `${LONG}, With Every Stop, Every Meal and Every Wrong Turn on the Way Back Home Again`
+const LONG = 'The Long Way Round the Northern Lakes by Bicycle'
+const LONGEST = `${LONG}, Ferry and Night Train, With Every Stop, Every Meal and Every Wrong Turn on the Way Back Home Again`
 const SMALL_TITLES = [LONG, 'Small Boats', 'Counterrevolutionaries', LONGEST, 'A Field Guide to Fog']
 
 const smallCards = (prefix: string, shape: 'landscape' | 'portrait', count = 10) =>
@@ -505,12 +505,12 @@ function SmallShelves() {
   )
 }
 
-function SmallGrid() {
+function SmallGrid({ shape = 'landscape' }: { shape?: 'landscape' | 'portrait' }) {
   useFocusRestore({ ready: true, fallback: ['small-1'] })
   return (
     <TvPage title="Small Grid">
       <CardGrid name="small" title="Library" minCard="9.3125rem">
-        {smallCards('small', 'landscape', 64)}
+        {smallCards('small', shape, 64)}
       </CardGrid>
     </TvPage>
   )
@@ -554,6 +554,7 @@ function SmallStory() {
         children: [
           { path: '/', element: <SmallShelves /> },
           { path: '/grid', element: <SmallGrid /> },
+          { path: '/posters', element: <SmallGrid shape="portrait" /> },
           { path: '/fits', element: <SmallFits /> },
         ],
       },

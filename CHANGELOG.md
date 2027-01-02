@@ -17,7 +17,8 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
-| 6.82.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Card sizes" and passages of `tv.md`); nothing else: a card that sets none of the new custom properties looks as it did; optional, for a couch app: two title lines, smaller words and small badges on small cards, `MediaBadge` in place of a pill of the app's own, `BASE_CONTROLS` for a legend or a guide; optional, for any app: `pg_isready -h 127.0.0.1` in its own Postgres health check |
+| 6.82.1 | None | Run `npx ui-foundation sync` and commit what it writes ("Card sizes" in `tv.md`); nothing else: only cards with two title lines or more change, and a focused one's title stops at 4 lines in a `Shelf` and 3 in a `CardGrid`, so it no longer covers what is below; with the density's own type size in a shelf, set `--tv-focus-title-lines: 3` too |
+| 6.82.0 (not published: take 6.82.1) | None | Run `npx ui-foundation sync` and commit what it writes ("Card sizes" and passages of `tv.md`); nothing else: a card that sets none of the new custom properties looks as it did; optional, for a couch app: two title lines, smaller words and small badges on small cards, `MediaBadge` in place of a pill of the app's own, `BASE_CONTROLS` for a legend or a guide; optional, for any app: `pg_isready -h 127.0.0.1` in its own Postgres health check |
 | 6.81.1 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else: a couch toast still up no longer takes down a desk screen that opens, a short note's Keep Mine is never left at the screen's bottom, and a couch menu keeps focus while the page behind waits for an item; an app that calls `toast.dismiss()` as its desk screens open can stop |
 | 6.81.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A remote" in `tv.md`); nothing else, unless it is a couch app with `PLAYER_CONTROLS` in its table: Enter now plays and pauses, and so do the keyboard's media keys, so an action of its own on Enter in a player goes; optional, for a couch app on a TV with only its own remote: `remote`, `holdSelect` and `onBackAtRail` on `TvShell` |
 | 6.80.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Records under another record" in `add-an-entity.md`); nothing else: an entity that sets neither field answers as before; optional: `nested_paths` (and `address_nested`) on an `McpEntity` whose records the app shows under a parent, so a chat reaches one by the link the app gives it |
@@ -126,6 +127,28 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.82.1 — A focused card's title stays clear of what is below
+
+npm package and `ui-foundation-backend` 6.82.1 (the backend doesn't
+change). No migration. 6.82.0 was never published: an app goes from 6.81.1
+to this version and takes both entries. Only a couch app that set two title lines or more
+on its cards changes.
+
+- **A focused `MediaCard`'s title stops at four lines in a `Shelf` and three
+  in a `CardGrid`**, then an ellipsis. It ran to six, over the next shelf's
+  heading or the top of the card below. It never has fewer lines than at
+  rest, so from 3 `title-lines` in a grid or 4 in a shelf, focus opens no
+  more of it.
+- **The background behind the words** reaches past them to the sides only.
+- **The limits are custom properties:** `--tv-focus-title-lines` and
+  `--tv-grid-focus-title-lines`, for `<html>` or any part of a page. Four
+  lines are clear of the next heading with the small type in "Card sizes"
+  (`docs/foundation/tv.md`), not with the density's own size, which needs 3.
+
+How an app adopts it: bump both packages to 6.82.1, run
+`npx ui-foundation sync` and commit what it writes. A test that expected
+more lines on a focused card expects four, or three in a grid.
 
 ## 6.82.0 — TV kit: smaller cards, and the kit's own controls
 

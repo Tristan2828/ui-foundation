@@ -5,9 +5,10 @@ import { fakeGamepad } from '../src/testing/gamepad'
 import { tvFocus } from '../src/testing/tv'
 
 // A MediaCard's words and badges from its shape's custom properties
-// (TV/Screens, Small Cards): two title lines at rest, the whole title on the
-// focused card with nothing else moving, small badges, and a card with none
-// of them set as it always was.
+// (TV/Screens, Small Cards): two title lines at rest, more of a longer one on
+// the focused card (four in a shelf, three in a grid) with nothing else moving
+// and nothing below covered, small badges, and a card with none of them set as
+// it always was.
 const STORY = 'http://localhost:6180/story.html'
 
 const item = (page: Page, key: string) => page.locator(`[data-focus-item="${key}"]`)
@@ -75,7 +76,7 @@ for (const width of [1920, 3840]) {
     await expect(item(page, 'wide-4').locator('[data-tv-meta]')).toHaveCSS('font-size', `${1.0625 * rem}px`)
   })
 
-  test(`the focused card shows its whole title over what is below, and nothing moves, at ${width} wide`, async ({ page }) => {
+  test(`the focused card shows more of its title over the gap below, and nothing moves, at ${width} wide`, async ({ page }) => {
     const { pad, tv } = await open(page, 'wide-1', { width })
     expect(await linesOf(page, 'wide-1')).toBeGreaterThan(2)
     expect(await isWhole(page, 'wide-1')).toBe(true)
@@ -93,11 +94,11 @@ for (const width of [1920, 3840]) {
     expect(await linesOf(page, 'wide-2')).toBe(1)
     expect(await layout(page)).toEqual(before)
 
-    // Longer than six lines is cut there.
+    // Longer than four lines is cut there.
     await pad.press('right')
     await pad.press('right')
     await tv.expectKey('wide-4')
-    expect(await linesOf(page, 'wide-4')).toBe(6)
+    expect(await linesOf(page, 'wide-4')).toBe(4)
     expect(await isOnTop(page, 'wide-4')).toBe(true)
     expect(await layout(page)).toEqual(before)
 
@@ -113,10 +114,84 @@ for (const width of [1920, 3840]) {
   })
 }
 
+// The density's own type in place of the small one.
+const DEFAULT_TYPE = `[style*="--tv-landscape-title-lines: 2"] {
+  ${['landscape', 'portrait'].flatMap((shape) => ['title-size', 'title-leading', 'meta-size', 'meta-leading'].map((name) => `--tv-${shape}-${name}: initial !important;`)).join(' ')}
+}`
+const setLines = (shape: string, lines: number) => `[style*="--tv-landscape-title-lines: 2"] { --tv-${shape}-title-lines: ${lines} !important; }`
+
+// From the foot of what the focused card's words draw, their background's spread too, to the top of what is below.
+const clearance = (page: Page, key: string, below: string) =>
+  words(page, key).evaluate((el, selector) => {
+    const next = selector.startsWith('h2:') ? Array.from(document.querySelectorAll('h2')).find((h) => h.textContent === selector.slice(3)) : document.querySelector(selector)
+    const spread = Math.max(
+      0,
+      ...getComputedStyle(el)
+        .boxShadow.replace(/\w+\([^)]*\)/g, '')
+        .split(',')
+        .map((shadow) => shadow.match(/-?[\d.]+(?=px)/g)?.map(Number) ?? [0, 0, 0, 0])
+        .map(([, y, blur, size]) => y + blur + size),
+    )
+    return next!.getBoundingClientRect().top - el.getBoundingClientRect().bottom - spread
+  }, below)
+
+for (const width of [1920, 3840]) {
+  test(`in a shelf the focused words end above the next heading, at ${width} wide`, async ({ page }) => {
+    const { pad, tv } = await open(page, 'wide-1', { width })
+    for (let i = 0; i < 3; i++) await pad.press('right')
+    await tv.expectKey('wide-4')
+    expect(await linesOf(page, 'wide-4')).toBe(4)
+    expect(await clearance(page, 'wide-4', 'h2:Portrait')).toBeGreaterThan(0)
+    // The density's own type is too tall for four; with three it is clear.
+    await page.addStyleTag({ content: `${DEFAULT_TYPE} :root { --tv-focus-title-lines: 3; }` })
+    await expect.poll(() => linesOf(page, 'wide-4')).toBe(3)
+    expect(await clearance(page, 'wide-4', 'h2:Portrait')).toBeGreaterThan(0)
+  })
+
+  test(`in a shelf of 2:3 cards too, at ${width} wide`, async ({ page }) => {
+    const { pad, tv } = await open(page, 'wide-1', { width })
+    await pad.press('down')
+    for (let i = 0; i < 10 && (await linesOf(page, (await tv.key())!)) < 4; i++) await pad.press('right')
+    const key = (await tv.key())!
+    expect(key).toMatch(/^tall-/)
+    expect(await linesOf(page, key)).toBe(4)
+    expect(await clearance(page, key, 'h2:As the Kit Has Them')).toBeGreaterThan(0)
+  })
+
+  for (const path of ['/grid', '/posters']) {
+    test(`in a grid (${path}) the focused words end above the next picture, at ${width} wide`, async ({ page }) => {
+      const { pad, tv } = await open(page, 'small-1', { path, width })
+      for (let i = 0; i < 3; i++) await pad.press('right')
+      await tv.expectKey('small-4')
+      const columns = await page.locator('[data-focus-group="small"] > :last-child').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+      const below = `[data-focus-item="small-${4 + columns}"] [data-focus-ring]`
+      expect(await linesOf(page, 'small-4')).toBe(3)
+      expect(await clearance(page, 'small-4', below)).toBeGreaterThan(0)
+      await page.addStyleTag({ content: DEFAULT_TYPE })
+      await expect(titleOf(page, 'small-4')).toHaveCSS('font-size', `${(22 * width) / 1920}px`)
+      expect(await linesOf(page, 'small-4')).toBe(3)
+      expect(await clearance(page, 'small-4', below)).toBeGreaterThan(0)
+    })
+  }
+}
+
+test('a focused title never has fewer lines than at rest', async ({ page }) => {
+  const { pad, tv } = await open(page, 'small-1', { path: '/grid' })
+  for (let i = 0; i < 3; i++) await pad.press('right')
+  await tv.expectKey('small-4')
+  for (const lines of [4, 5]) {
+    await page.addStyleTag({ content: setLines('landscape', lines) })
+    await expect.poll(() => linesOf(page, 'small-4')).toBe(lines)
+    const at = (await item(page, 'small-4').boundingBox())!
+    const drawn = (await words(page, 'small-4').boundingBox())!
+    expect(drawn.y + drawn.height).toBeCloseTo(at.y + at.height, 0)
+  }
+})
+
 test('the whole title is the accessible name, focused or not', async ({ page }) => {
   await open(page, 'wide-1')
   await expect(item(page, 'wide-4')).toHaveAccessibleName(/by Bicycle, Ferry and Night Train, With Every Stop.* Home Again Far Corners/)
-  await expect(item(page, 'wide-1')).toHaveAccessibleName(/by Bicycle, Ferry and Night Train Far Corners/)
+  await expect(item(page, 'wide-1')).toHaveAccessibleName(/by Bicycle Far Corners/)
 })
 
 for (const [name, path, start, last] of [
@@ -124,7 +199,7 @@ for (const [name, path, start, last] of [
   ['a grid', '/grid', 'small-1', 'small-64'],
   ['a row at the foot of a page that fits', '/fits', 'foot-2', 'foot-4'],
 ] as const) {
-  test(`${name}: a whole title is clear of the hint bar and lengthens no page`, async ({ page }) => {
+  test(`${name}: an opened title is clear of the hint bar and lengthens no page`, async ({ page }) => {
     const { pad, tv } = await open(page, start, { path })
     const content = page.locator('[data-focus-group="content"]')
     const length = () => content.evaluate((el) => el.scrollHeight)
@@ -132,7 +207,7 @@ for (const [name, path, start, last] of [
     for (let i = 0; i < 20 && !(await tv.key())?.startsWith(last.split('-')[0]); i++) await pad.press('down')
     if (path === '/grid') for (let i = 0; i < 8; i++) await pad.press('down')
     // To a card of that row whose title is longer than two lines.
-    for (let i = 0; i < 10 && (await linesOf(page, (await tv.key())!)) < 5; i++) await pad.press('right')
+    for (let i = 0; i < 10 && (await linesOf(page, (await tv.key())!)) < 3; i++) await pad.press('right')
     const key = (await tv.key())!
     expect(await linesOf(page, key)).toBeGreaterThan(2)
     const foot = (await page.locator('main').boundingBox())!
@@ -207,7 +282,7 @@ test('a card with none of it set is one line of the density’s type, focused or
 })
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`axe passes on small cards with a whole title open, ${theme}`, async ({ page }) => {
+  test(`axe passes on small cards with a title open, ${theme}`, async ({ page }) => {
     for (const [path, start] of [
       ['/', 'wide-1'],
       ['/grid', 'small-1'],

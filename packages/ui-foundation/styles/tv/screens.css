@@ -10,6 +10,11 @@
   --tv-portrait-width: 12.75rem;
   --tv-row-landscape-width: 11rem;
   --tv-row-portrait-width: 5rem;
+  /* The most lines a focused card's title takes, where it has two or more at
+     rest: as many as end above what is below, with small type. A grid's rows
+     are closer than a page's shelves. */
+  --tv-focus-title-lines: 4;
+  --tv-grid-focus-title-lines: 3;
 }
 
 /* A MediaCard's words and badges, for each shape. An app sets these on
@@ -17,7 +22,7 @@
    density's own type with a full-size badge:
 
      --tv-<shape>-title-lines     the title's lines at rest. From 2, the
-                                  focused card shows the whole of a longer one
+                                  focused card shows more of a longer one
      --tv-<shape>-title-size      and -title-leading (a length)
      --tv-<shape>-meta-size       and -meta-leading (a length)
      --tv-<shape>-badge           `small` */
@@ -43,7 +48,7 @@
 
 /* Two boxes round the words: the outer one is never taller than the words at
    rest, so the card keeps its height, and the inner one runs out of it over
-   what is below while a longer title is whole. */
+   the gap below while a longer title is open. */
 @container not style(--tv-card-title-lines: 1) {
   [data-tv-words] {
     --tv-card-meta-gap: 0.1rem;
@@ -80,11 +85,15 @@
     position: relative;
     z-index: 10;
     background: var(--background);
-    box-shadow: 0 0 0 0.5rem var(--background);
+    /* To the sides only: what is below stays clear of it. */
+    box-shadow:
+      -0.5rem 0 var(--background),
+      0.5rem 0 var(--background);
   }
 
   [data-focused] [data-tv-title] {
-    -webkit-line-clamp: 6;
+    /* Never fewer than at rest. */
+    -webkit-line-clamp: max(var(--tv-card-focus-lines, var(--tv-focus-title-lines)), var(--tv-card-title-lines));
   }
 }
 
