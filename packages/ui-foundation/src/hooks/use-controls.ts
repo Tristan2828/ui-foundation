@@ -43,7 +43,7 @@ export type PadButton =
   | 'rsRight'
 
 /** A TV remote's button, by the name a hint gives it. */
-export type RemoteButton = 'OK' | 'Hold OK' | 'Back' | 'Play/Pause' | 'Rewind' | 'Fast-Forward'
+export type RemoteButton = 'Up' | 'Down' | 'Left' | 'Right' | 'OK' | 'Hold OK' | 'Back' | 'Play/Pause' | 'Rewind' | 'Fast-Forward'
 
 export type Control<A extends string = string> = {
   action: A

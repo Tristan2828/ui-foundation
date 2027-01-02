@@ -19,7 +19,7 @@ export type CardsProps = {
   children?: ReactNode
 }
 
-type CardsFrameProps = CardsProps & { title?: ReactNode; className: string; style?: CSSProperties }
+type CardsFrameProps = CardsProps & { title?: ReactNode; className: string; style?: CSSProperties; isShelf?: boolean }
 
 /** The title line over a block of cards, scrolled to as one. `className` lays the cards out. */
 export function CardsFrame({ children, empty, ...props }: CardsFrameProps) {
@@ -33,14 +33,14 @@ export function CardsFrame({ children, empty, ...props }: CardsFrameProps) {
   )
 }
 
-function Filled({ name, title, note, total, onNearEnd, nearEnd, className, style, children }: Omit<CardsFrameProps, 'empty'>) {
+function Filled({ name, title, note, total, onNearEnd, nearEnd, className, style, isShelf, children }: Omit<CardsFrameProps, 'empty'>) {
   const group = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const place = useCardPlace(group, { onNearEnd, nearEnd })
   return (
     <FocusGroup ref={group} name={name} block role="group" aria-labelledby={title === undefined ? undefined : titleId} className="flex flex-col gap-1.5">
       <TitleLine titleId={titleId} title={title} note={note} place={total === undefined || place === null ? undefined : `${place} of ${total}`} />
-      <div className={className} style={style}>
+      <div data-tv-shelf={isShelf ? '' : undefined} className={className} style={style}>
         {children}
       </div>
     </FocusGroup>

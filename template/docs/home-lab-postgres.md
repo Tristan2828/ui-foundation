@@ -71,7 +71,7 @@ services:
       - ${POSTGRES_DATA_DIR:?}:/var/lib/postgresql    # postgres:18: this path, not .../data
       - ./initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
     networks: [db]
 
   backup:

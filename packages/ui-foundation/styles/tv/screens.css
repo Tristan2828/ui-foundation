@@ -11,3 +11,119 @@
   --tv-row-landscape-width: 11rem;
   --tv-row-portrait-width: 5rem;
 }
+
+/* A MediaCard's words and badges, for each shape. An app sets these on
+   <html> or on any part of a page; unset, a card is one line of the
+   density's own type with a full-size badge:
+
+     --tv-<shape>-title-lines     the title's lines at rest. From 2, the
+                                  focused card shows the whole of a longer one
+     --tv-<shape>-title-size      and -title-leading (a length)
+     --tv-<shape>-meta-size       and -meta-leading (a length)
+     --tv-<shape>-badge           `small` */
+[data-tv-card="landscape"] {
+  --tv-card-title-lines: var(--tv-landscape-title-lines, 1);
+  --tv-card-title-size: var(--tv-landscape-title-size, var(--text-base));
+  --tv-card-title-leading: var(--tv-landscape-title-leading, var(--text-base--line-height));
+  --tv-card-meta-size: var(--tv-landscape-meta-size, var(--text-sm));
+  --tv-card-meta-leading: var(--tv-landscape-meta-leading, var(--text-sm--line-height));
+  --tv-card-meta-line: var(--tv-landscape-meta-leading, calc(var(--tv-card-meta-size) * var(--text-sm--line-height)));
+  --tv-card-badge: var(--tv-landscape-badge, normal);
+}
+
+[data-tv-card="portrait"] {
+  --tv-card-title-lines: var(--tv-portrait-title-lines, 1);
+  --tv-card-title-size: var(--tv-portrait-title-size, var(--text-base));
+  --tv-card-title-leading: var(--tv-portrait-title-leading, var(--text-base--line-height));
+  --tv-card-meta-size: var(--tv-portrait-meta-size, var(--text-sm));
+  --tv-card-meta-leading: var(--tv-portrait-meta-leading, var(--text-sm--line-height));
+  --tv-card-meta-line: var(--tv-portrait-meta-leading, calc(var(--tv-card-meta-size) * var(--text-sm--line-height)));
+  --tv-card-badge: var(--tv-portrait-badge, normal);
+}
+
+/* Two boxes round the words: the outer one is never taller than the words at
+   rest, so the card keeps its height, and the inner one runs out of it over
+   what is below while a longer title is whole. */
+@container not style(--tv-card-title-lines: 1) {
+  [data-tv-words] {
+    --tv-card-meta-gap: 0.1rem;
+    display: flow-root;
+    width: 100%;
+    max-height: calc(var(--tv-card-title-lines) * 1lh);
+    margin-top: calc(var(--spacing) * 2.5);
+    font-size: var(--tv-card-title-size);
+    line-height: var(--tv-card-title-leading);
+  }
+
+  [data-tv-words]:has([data-tv-meta]) {
+    max-height: calc(var(--tv-card-title-lines) * 1lh + var(--tv-card-meta-gap) + var(--tv-card-meta-line));
+  }
+
+  [data-tv-words] > [data-focus-over] {
+    display: block;
+  }
+
+  [data-tv-title] {
+    display: -webkit-box;
+    margin-top: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--tv-card-title-lines);
+  }
+
+  [data-tv-meta] {
+    margin-top: var(--tv-card-meta-gap);
+  }
+
+  [data-focused] [data-focus-over] {
+    position: relative;
+    z-index: 10;
+    background: var(--background);
+    box-shadow: 0 0 0 0.5rem var(--background);
+  }
+
+  [data-focused] [data-tv-title] {
+    -webkit-line-clamp: 6;
+  }
+}
+
+/* A shelf cuts off what leaves it, so it reaches down over what is below by
+   the shell's room at the foot, which lengthens no page. The mouse goes
+   through to what is there. */
+@container style(--tv-landscape-title-lines) or style(--tv-portrait-title-lines) {
+  [data-tv-shelf] {
+    --tv-shelf-over: calc(var(--spacing) * 24);
+    padding-bottom: calc(var(--spacing) * 3 + var(--tv-shelf-over));
+    margin-bottom: calc(-1 * var(--tv-shelf-over));
+    pointer-events: none;
+  }
+
+  [data-tv-shelf] > * {
+    pointer-events: auto;
+  }
+}
+
+@container style(--tv-card-badge: small) {
+  [data-tv-badge] {
+    padding: 0 0.35rem;
+    border-radius: 0.35rem;
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+  }
+
+  [data-tv-corner="top"] {
+    top: 0.3rem;
+    left: 0.3rem;
+  }
+
+  [data-tv-corner="bottom"],
+  [data-tv-corner="above-bar"] {
+    right: 0.3rem;
+    bottom: 0.3rem;
+  }
+
+  [data-tv-corner="above-bar"] {
+    bottom: 0.65rem;
+  }
+}

@@ -17,6 +17,7 @@ app's chain, renumbered, and run before the new version serves.
 
 | Version | Migration | What else an app must do |
 |---|---|---|
+| 6.82.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Card sizes" and passages of `tv.md`); nothing else: a card that sets none of the new custom properties looks as it did; optional, for a couch app: two title lines, smaller words and small badges on small cards, `MediaBadge` in place of a pill of the app's own, `BASE_CONTROLS` for a legend or a guide; optional, for any app: `pg_isready -h 127.0.0.1` in its own Postgres health check |
 | 6.81.1 | None | Run `npx ui-foundation sync` and commit what it writes (passages of `tv.md`); nothing else: a couch toast still up no longer takes down a desk screen that opens, a short note's Keep Mine is never left at the screen's bottom, and a couch menu keeps focus while the page behind waits for an item; an app that calls `toast.dismiss()` as its desk screens open can stop |
 | 6.81.0 | None | Run `npx ui-foundation sync` and commit what it writes ("A remote" in `tv.md`); nothing else, unless it is a couch app with `PLAYER_CONTROLS` in its table: Enter now plays and pauses, and so do the keyboard's media keys, so an action of its own on Enter in a player goes; optional, for a couch app on a TV with only its own remote: `remote`, `holdSelect` and `onBackAtRail` on `TvShell` |
 | 6.80.0 | None | Run `npx ui-foundation sync` and commit what it writes ("Records under another record" in `add-an-entity.md`); nothing else: an entity that sets neither field answers as before; optional: `nested_paths` (and `address_nested`) on an `McpEntity` whose records the app shows under a parent, so a chat reaches one by the link the app gives it |
@@ -125,6 +126,45 @@ app's chain, renumbered, and run before the new version serves.
 | 6.1.1 | None | Nothing |
 | 6.1.0 | None | Nothing |
 | 6.0.0 | None | **Major:** an app that names `graphite-sky` changes it (`docs/consuming.md` "Moving a 5.x app to 6.0") |
+
+## 6.82.0 — TV kit: smaller cards, and the kit's own controls
+
+npm package and `ui-foundation-backend` 6.82.0 (the backend doesn't
+change). No migration. Only couch apps change, and the template's Postgres.
+
+- **A `MediaCard`'s words and badges can be smaller**, from custom
+  properties set on `<html>` or on any part of a page, for each shape
+  (`landscape`, `portrait`): `--tv-<shape>-title-lines`, `-title-size`,
+  `-title-leading`, `-meta-size`, `-meta-leading` and `-badge` (`small`).
+  With none set, a card looks as it did.
+- **From two title lines, the focused card shows its whole title**, up to
+  six lines, drawn over what is below. Nothing moves, in a `Shelf` or a
+  `CardGrid`; the page scrolls for it only where the foot of the screen
+  would cut it off. A browser without CSS style queries keeps one line and
+  the full-size badge.
+- **`MediaBadge`** is the badge text in a card's corner gets, for one passed
+  as an element: `tone="primary"` for the main colour. It changes size with
+  the rest; a pill of the app's own doesn't.
+- **`BASE_CONTROLS`** (and its type `BaseAction`) are the kit's own actions,
+  the rows `FocusProvider` binds, for a legend or a guide of every button.
+- **The directions have names on a remote:** `RemoteButton` gains `Up`,
+  `Down`, `Left` and `Right`. With `remote`, a direction that has words
+  (`does`) is now in the hint bar, as it was with a pad or the keys.
+- **`ItemProps` has `disabled`**, so `MediaCard`, `MediaRow`, `TvRow` and
+  `TvButton` take it: focus passes the item by, and a click does nothing.
+- **The template's Postgres is healthy only once the real server is up.** Its
+  health check asks over TCP (`pg_isready -h 127.0.0.1`). On a first start
+  the image runs a temporary server on the socket alone, which the old check
+  took for the real one.
+
+How an app adopts it: bump both packages to 6.82.0, run
+`npx ui-foundation sync` and commit what it writes. For smaller cards, set
+the custom properties as "Card sizes" in `docs/foundation/tv.md` has them,
+and give `MediaBadge` to a corner that had a pill of its own. An app that
+wrote out the kit's directions, `select` and `back` for a list of buttons
+uses `BASE_CONTROLS` instead. A `Record` over every `RemoteButton` gains the
+four directions (`tsc` names it). An app's own `docker-compose.yml` adds
+`-h 127.0.0.1` to its `pg_isready`.
 
 ## 6.81.1 — A couch toast stays off the desk, and Keep Mine under its text
 

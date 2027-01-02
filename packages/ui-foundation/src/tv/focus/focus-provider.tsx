@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { useControls, type Control } from '@/hooks/use-controls'
+import { BASE_CONTROLS } from './base-controls'
 import { createFocusEngine, type FocusEngine } from './engine'
 import { FocusContext, PadContext, type FocusContextValue } from './focus-context'
 import { FocusRing } from './focus-ring'
@@ -29,15 +30,6 @@ const withoutPress = (control: Control): Control =>
 
 const actionsOn = (table: readonly Control[], isOn: (control: Control) => boolean | undefined) =>
   table.filter((control) => !control.repeat && isOn(control)).map(({ action }) => action)
-
-const BASE_CONTROLS: readonly Control[] = [
-  { action: 'up', keys: ['ArrowUp'], buttons: ['up', 'lsUp'], repeat: true },
-  { action: 'down', keys: ['ArrowDown'], buttons: ['down', 'lsDown'], repeat: true },
-  { action: 'left', keys: ['ArrowLeft'], buttons: ['left', 'lsLeft'], repeat: true },
-  { action: 'right', keys: ['ArrowRight'], buttons: ['right', 'lsRight'], repeat: true },
-  { action: 'select', keys: ['Enter'], buttons: ['south'], remote: 'OK' },
-  { action: 'back', keys: ['Escape', 'Backspace', 'BrowserBack'], buttons: ['east'], remote: 'Back' },
-]
 
 // Rendered before the app, so its effects run before any page's: the engine
 // is on the new history entry by the time a page asks for its focus.

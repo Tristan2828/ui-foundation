@@ -1,3 +1,4 @@
+export { BASE_CONTROLS, type BaseAction } from './base-controls'
 export { FocusProvider } from './focus-provider'
 export { FocusGroup } from './focus-group'
 export { Focusable } from './focusable'

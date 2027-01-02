@@ -64,6 +64,8 @@ for (const timezoneId of ['Pacific/Honolulu', 'Pacific/Kiritimati']) {
     })
 
     test('typed: the day typed is the day saved, and the box reads it back', async ({ page }) => {
+      // A day typed with no year is this year's.
+      await page.clock.setFixedTime(new Date('2026-11-24T12:00:00Z'))
       await page.goto(story('typed'))
       const finished = page.getByRole('textbox', { name: 'Finished' })
       await expect(finished).toHaveValue('Sep 2, 2026')
