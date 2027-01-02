@@ -831,6 +831,8 @@
   ":root | --toast-icon-info": "var(--info-text)",
   ":root | --toast-icon-success": "var(--success-text)",
   ":root | --toast-icon-warning": "var(--warning-text)",
+  ":root | --tv-focus-title-lines": "4",
+  ":root | --tv-grid-focus-title-lines": "3",
   ":root | --tv-hint-height": "4.75rem",
   ":root | --tv-key-gap": "0.625rem",
   ":root | --tv-key-size": "4rem",

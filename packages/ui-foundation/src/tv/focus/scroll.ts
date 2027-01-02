@@ -68,8 +68,8 @@ export function bringIntoView(item: Element, within: Element, smooth: boolean) {
   }
 }
 
-// Where what the item draws past its own box ends (`data-focus-over`: a whole
-// title over what is below), with a little room. It counts only when the
+// Where what the item draws past its own box ends (`data-focus-over`: a longer
+// title over the gap below), with a little room. It counts only when the
 // screen's foot would cut it off.
 const OVER_ROOM = 0.5
 function overBottom(item: Element): number {

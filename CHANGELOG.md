@@ -137,11 +137,15 @@ change). No migration. Only couch apps change, and the template's Postgres.
   (`landscape`, `portrait`): `--tv-<shape>-title-lines`, `-title-size`,
   `-title-leading`, `-meta-size`, `-meta-leading` and `-badge` (`small`).
   With none set, a card looks as it did.
-- **From two title lines, the focused card shows its whole title**, up to
-  six lines, drawn over what is below. Nothing moves, in a `Shelf` or a
-  `CardGrid`; the page scrolls for it only where the foot of the screen
-  would cut it off. A browser without CSS style queries keeps one line and
-  the full-size badge.
+- **From two title lines, the focused card shows more of a longer title**, up
+  to four lines in a `Shelf` and three in a `CardGrid`, drawn over the gap
+  below. Nothing moves, and the page scrolls for it only where the foot of
+  the screen would cut it off. A browser without CSS style queries keeps one
+  line and the full-size badge.
+- **Those limits are custom properties too:** `--tv-focus-title-lines` and
+  `--tv-grid-focus-title-lines`. Four lines end above the next shelf's
+  heading with the small type in "Card sizes" (`docs/foundation/tv.md`), not
+  with the density's own size, which needs 3.
 - **`MediaBadge`** is the badge text in a card's corner gets, for one passed
   as an element: `tone="primary"` for the main colour. It changes size with
   the rest; a pill of the app's own doesn't.

@@ -12,7 +12,7 @@ export function CardGrid({ minCard = '20rem', ...props }: CardGridProps) {
   return (
     <CardsFrame
       {...props}
-      className="grid gap-x-4 gap-y-6 py-3 [--tv-card-width:100%]"
+      className="grid gap-x-4 gap-y-6 py-3 [--tv-card-width:100%] [--tv-card-focus-lines:var(--tv-grid-focus-title-lines)]"
       style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCard}), 1fr))` }}
     />
   )

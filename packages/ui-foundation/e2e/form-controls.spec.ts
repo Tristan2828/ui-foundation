@@ -30,6 +30,8 @@ test.describe('on a form', () => {
   })
 
   test('a date is typed: 3/20, Mar 21, today, and the box reads it back as shown', async ({ page }) => {
+    // A day typed with no year is this year's.
+    await page.clock.setFixedTime(new Date('2026-11-24T12:00:00Z'))
     await page.goto(story('form'))
     const finished = page.getByRole('textbox', { name: 'Finished On' })
     await expect(finished).toHaveAttribute('placeholder', '3/14 or Mar 14')
@@ -49,6 +51,8 @@ test.describe('on a form', () => {
   })
 
   test('an unreadable date says what to type, and gives empty, not the day it had', async ({ page }) => {
+    // A day typed with no year is this year's.
+    await page.clock.setFixedTime(new Date('2026-11-24T12:00:00Z'))
     await page.goto(story('form'))
     const started = page.getByRole('textbox', { name: 'Started On' })
     await expect(started).toHaveValue('Mar 14, 2026')
@@ -242,6 +246,8 @@ test.describe('edited in place', () => {
   })
 
   test('a date is typed in place: Enter saves it; an unreadable one is refused and not sent', async ({ page }) => {
+    // A day typed with no year is this year's.
+    await page.clock.setFixedTime(new Date('2026-11-24T12:00:00Z'))
     await page.goto(story('edit-in-place'))
     const started = row(page, 'Started On')
     await expect(started).toContainText('Mar 14, 2026')
